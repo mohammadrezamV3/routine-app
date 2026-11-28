@@ -355,7 +355,7 @@ describe("کشف منتور", () => {
     }
     const card = (await j(await discover(req("GET", `/api/mentors?q=${tag}`)))).mentors[0];
     expect(Object.keys(card).sort()).toEqual(
-      ["acceptingStudents", "activeStudents", "availability", "avatarUrl", "awayUntil", "categories", "certifications", "golden", "headline", "identityVerified", "memberSince", "name", "ratingAvg", "ratingCount", "responseTimeHours", "routineRole", "staff", "totalStudents", "userId"].sort()
+      ["acceptingStudents", "activeStudents", "availability", "avatarUrl", "awayUntil", "categories", "certifications", "golden", "headline", "identityVerified", "memberSince", "name", "ratingAvg", "ratingCount", "responseTimeHours", "routineRole", "staff", "totalStudents", "userId", "username"].sort()
     );
     expect(unpublished && suspended).toBeTruthy();
   });
@@ -369,9 +369,11 @@ describe("کشف منتور", () => {
     expect(last).toBe(429);
   });
 
-  it("کشف برای ناشناس ۴۰۱", async () => {
+  it("کشف برای مهمان باز است (فقط خواندن فهرست عمومی)", async () => {
     as(null);
-    expect((await discover(req("GET", "/api/mentors"))).status).toBe(401);
+    const res = await discover(req("GET", "/api/mentors"));
+    expect(res.status).toBe(200);
+    expect(Array.isArray((await res.json()).mentors)).toBe(true);
   });
 
   it("setPrivacy روی رابطه‌ی دیگران ۴۰۴ (helper sanity)", async () => {

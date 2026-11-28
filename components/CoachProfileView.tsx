@@ -2,6 +2,7 @@
 
 import "./coach.css";
 import "./coach-discover.css";
+import "./coach-hub.css";
 import { useCallback, useEffect, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import { useSession } from "next-auth/react";
@@ -24,6 +25,8 @@ import { SavedMentorsProvider, useSavedMentors } from "./MentorSaved";
 import { MentorTermsAcceptance, isMentorTermsError, mentorTermsPayload, useMentorTermsStatus } from "./MentorTermsAcceptance";
 import { categoryLabel } from "./MentorBadges";
 import { fetchMentorProfile } from "@/lib/mentorProfileCache";
+import { vtAvatarName, vtNameName } from "@/lib/coachViewTransition";
+import { rememberRequest } from "@/lib/coachHub";
 import { availabilityShort } from "@/lib/mentorAvailability";
 import { fmtDate, networkError, readApiError } from "@/lib/mentorFormat";
 import { faNum } from "@/lib/jalali";
@@ -174,113 +177,120 @@ function Profile({ mentorId, initial, username, path }: { mentorId: string; init
   }
   if (authed && !isSelf) menu.push({ label: tr("گزارش این مربی", "Report this mentor"), icon: <Flag size={16} aria-hidden="true" />, onClick: () => setReport({ type: "USER", id: mentor.userId }) });
 
+  const ringValue = hasRating ? (mentor.ratingAvg / 5) * 100 : null;
   return (
-    <div className="ch-page">
-      <div className="ch-halo" aria-hidden="true" />
-      <div className="chpf-top">
-        {authed && <SmartLink href="/mentors" className="ch-back" aria-label={tr("برگشت", "Back")}><ChevronRight size={20} className="dir-flip" aria-hidden="true" /></SmartLink>}
-        <span className="chpf-top-space" />
-        {authed && !isSelf && <SaveButton mentorId={mentor.userId} name={mentor.name} />}
-        {menu.length > 0 && <MentorKebabMenu actions={menu} className="btn btn-ghost btn-icon" iconSize={20} label={tr("بیشتر", "More")} />}
-      </div>
-
-      <section className="chpf-hero">
-        <span className="chpf-avatar"><CoachAvatar user={user} size={104} /></span>
-        <h1 className="chpf-name">
-          <GoldenName golden={mentor.golden} staff={mentor.staff}>{mentor.name}</GoldenName>
-          {mentor.identityVerified && <CoachVerifiedMark size={20} />}
-        </h1>
-        {headline && <p className="chpf-headline">{headline}</p>}
-      </section>
-
-      <div className="chpf-stats">
-        <div className="chpf-stat"><b>{hasRating ? faNum(mentor.ratingAvg.toFixed(1)) : "-"}</b><span>{tr(`${faNum(mentor.ratingCount)} نظر`, `${faNum(mentor.ratingCount)} ${mentor.ratingCount === 1 ? "review" : "reviews"}`)}</span></div>
-        <div className="chpf-stat"><b>{faNum(mentor.activeStudents)}</b><span>{tr("شاگرد", "Students")}</span></div>
-        {mentor.responseTimeHours ? (
-          <div className="chpf-stat"><b>{tr(`${faNum(mentor.responseTimeHours)} ساعت`, `${faNum(mentor.responseTimeHours)} h`)}</b><span>{tr("زمان پاسخ", "Reply time")}</span></div>
-        ) : (
-          <div className="chpf-stat"><b>{faNum(mentor.completedPrograms)}</b><span>{tr("برنامه‌ی تمام‌شده", "Programs done")}</span></div>
-        )}
-      </div>
-
-      {mentor.awayUntil && (
-        <div className="chpf-away" role="note">
-          <span>
-            {tr(`تا ${fmtDate(mentor.awayUntil)} در دسترس نیست`, `Away until ${fmtDate(mentor.awayUntil)}`)}
-            {mentor.awayMessage ? ` - ${mentor.awayMessage}` : ""}
-          </span>
+    <div className="ch-page hubp-page">
+      <header className="hubp-hero">
+        <span className="hub-aurora" aria-hidden="true" />
+        <div className="chpf-top">
+          <SmartLink href="/mentors" className="ch-back" aria-label={tr("برگشت", "Back")}><ChevronRight size={20} className="dir-flip" aria-hidden="true" /></SmartLink>
+          <span className="chpf-top-space" />
+          {authed && !isSelf && <SaveButton mentorId={mentor.userId} name={mentor.name} />}
+          {menu.length > 0 && <MentorKebabMenu actions={menu} className="btn btn-ghost btn-icon" iconSize={20} label={tr("بیشتر", "More")} />}
         </div>
-      )}
+        <span className="hubp-avatar" data-vt={vtAvatarName(mentor.userId)} style={{ viewTransitionName: vtAvatarName(mentor.userId) } as React.CSSProperties}>
+          <CoachAvatar user={user} size={116} ring={ringValue} />
+        </span>
+        <h1 className="hubp-name">
+          <span data-vt-name style={{ viewTransitionName: vtNameName(mentor.userId) } as React.CSSProperties}><GoldenName golden={mentor.golden} staff={mentor.staff}>{mentor.name}</GoldenName></span>
+          {mentor.identityVerified && <CoachVerifiedMark size={22} />}
+        </h1>
+        {headline && <p className="hubp-headline">{headline}</p>}
+        {(mentor.categories.length > 0 || mentor.specialties.length > 0) && (
+          <ul className="chpf-chips hubp-chips" aria-label={tr("تخصص‌ها", "Specialties")}>
+            {mentor.categories.map((c) => <li key={`c-${c}`} className="chpf-chip is-cat">{categoryLabel(c)}</li>)}
+            {mentor.specialties.map((sp) => <li key={`s-${sp}`} className="chpf-chip">{toEnDigits(sp)}</li>)}
+          </ul>
+        )}
+      </header>
 
-      {mentor.bio && (
-        <section className="ch-card">
-          <p className="chpf-bio">{toEnDigits(mentor.bio)}</p>
-        </section>
-      )}
+      <div className="hubp-grid">
+        <div className="hubp-main">
+          <div className="hubp-stats m-stagger">
+            <div className="ch-card hubp-stat"><b>{hasRating ? faNum(mentor.ratingAvg.toFixed(1)) : "-"}</b><span>{tr(`${faNum(mentor.ratingCount)} نظر`, `${faNum(mentor.ratingCount)} ${mentor.ratingCount === 1 ? "review" : "reviews"}`)}</span></div>
+            <div className="ch-card hubp-stat"><b>{faNum(mentor.activeStudents)}</b><span>{tr("شاگرد", "Students")}</span></div>
+            {mentor.responseTimeHours ? (
+              <div className="ch-card hubp-stat"><b>{tr(`${faNum(mentor.responseTimeHours)} ساعت`, `${faNum(mentor.responseTimeHours)} h`)}</b><span>{tr("زمان پاسخ", "Reply time")}</span></div>
+            ) : (
+              <div className="ch-card hubp-stat"><b>{faNum(mentor.completedPrograms)}</b><span>{tr("برنامه‌ی تمام‌شده", "Programs done")}</span></div>
+            )}
+          </div>
 
-      {(mentor.categories.length > 0 || mentor.specialties.length > 0) && (
-        <ul className="chpf-chips" aria-label={tr("تخصص‌ها", "Specialties")}>
-          {mentor.categories.map((c) => <li key={`c-${c}`} className="chpf-chip">{categoryLabel(c)}</li>)}
-          {mentor.specialties.map((s) => <li key={`s-${s}`} className="chpf-chip">{toEnDigits(s)}</li>)}
-        </ul>
-      )}
+          {mentor.awayUntil && (
+            <div className="chpf-away" role="note">
+              <span>
+                {tr(`تا ${fmtDate(mentor.awayUntil)} در دسترس نیست`, `Away until ${fmtDate(mentor.awayUntil)}`)}
+                {mentor.awayMessage ? ` - ${mentor.awayMessage}` : ""}
+              </span>
+            </div>
+          )}
 
-      <section>
-        <h2 className="ch-section-title">{tr("چطور کار می‌کنیم", "How we work")}</h2>
-        <ol className="chpf-steps ch-card">
-          <li><span className="chpf-step-n">1</span><span>{tr("با هم یک هدف می‌ذاریم", "We set a goal together")}</span></li>
-          <li><span className="chpf-step-n">2</span><span>{tr("برنامه میاد توی روتینت", "The plan lands in your routine")}</span></li>
-          <li><span className="chpf-step-n">3</span><span>{tr("هر هفته پیشرفتت رو می‌بینم", "I check your progress every week")}</span></li>
-        </ol>
-      </section>
+          {mentor.bio && (
+            <section className="ch-card">
+              <p className="chpf-bio">{toEnDigits(mentor.bio)}</p>
+            </section>
+          )}
 
-      <section>
-        <h2 className="ch-section-title">{tr("نظرها", "Reviews")}</h2>
-        <div className="ch-card">
-          {authed && !isSelf && (data.canReview || data.myReview) && (
-            <div className="ch-stack" style={{ paddingBlockEnd: reviews.length ? 8 : 0 }}>
-              <button type="button" className="btn btn-ghost" onClick={() => setReviewOpen(true)}>
-                {data.myReview ? <><Pencil size={16} aria-hidden="true" /> {tr("ویرایش نظر من", "Edit my review")}</> : tr("نظر بده", "Write a review")}
+          <section>
+            <h2 className="ch-section-title">{tr("چطور کار می‌کنیم", "How we work")}</h2>
+            <ol className="chpf-steps ch-card">
+              <li><span className="chpf-step-n">1</span><span>{tr("با هم یک هدف می‌ذاریم", "We set a goal together")}</span></li>
+              <li><span className="chpf-step-n">2</span><span>{tr("برنامه میاد توی روتینت", "The plan lands in your routine")}</span></li>
+              <li><span className="chpf-step-n">3</span><span>{tr("هر هفته پیشرفتت رو می‌بینم", "I check your progress every week")}</span></li>
+            </ol>
+          </section>
+
+          <section>
+            <h2 className="ch-section-title">{tr("نظرها", "Reviews")}</h2>
+            <div className="ch-card">
+              {authed && !isSelf && (data.canReview || data.myReview) && (
+                <div className="ch-stack" style={{ paddingBlockEnd: reviews.length ? 8 : 0 }}>
+                  <button type="button" className="btn btn-ghost" onClick={() => setReviewOpen(true)}>
+                    {data.myReview ? <><Pencil size={16} aria-hidden="true" /> {tr("ویرایش نظر من", "Edit my review")}</> : tr("نظر بده", "Write a review")}
+                  </button>
+                </div>
+              )}
+              {reviews.length === 0 ? (
+                <p className="ch-row-sub" style={{ margin: 0, textAlign: "center", padding: "8px 0" }}>{tr("هنوز نظری ثبت نشده", "No reviews yet")}</p>
+              ) : (
+                <div className="chpf-reviews">
+                  {reviews.map((r) => <ReviewRow key={r.id} review={r} canReport={authed && !isSelf && r.id !== data.myReview?.id} onReport={() => setReport({ type: "REVIEW", id: r.id })} />)}
+                </div>
+              )}
+            </div>
+          </section>
+
+          <MentorPlatformNotice />
+
+          {shortUrl && (
+            <div className="chpf-link">
+              <span>{shortUrl}</span>
+              <button type="button" className="btn btn-ghost btn-icon" onClick={copyLink} aria-label={copied ? tr("کپی شد", "Copied") : tr("کپی لینک", "Copy link")}>
+                {copied ? <Check size={18} aria-hidden="true" /> : <Copy size={18} aria-hidden="true" />}
               </button>
             </div>
           )}
-          {reviews.length === 0 ? (
-            <p className="ch-row-sub" style={{ margin: 0, textAlign: "center", padding: "8px 0" }}>{tr("هنوز نظری ثبت نشده", "No reviews yet")}</p>
-          ) : (
-            <div className="chpf-reviews">
-              {reviews.map((r) => <ReviewRow key={r.id} review={r} canReport={authed && !isSelf && r.id !== data.myReview?.id} onReport={() => setReport({ type: "REVIEW", id: r.id })} />)}
-            </div>
-          )}
         </div>
-      </section>
 
-      <MentorPlatformNotice />
-
-      {shortUrl && (
-        <div className="chpf-link">
-          <span>{shortUrl}</span>
-          <button type="button" className="btn btn-ghost btn-icon" onClick={copyLink} aria-label={copied ? tr("کپی شد", "Copied") : tr("کپی لینک", "Copy link")}>
-            {copied ? <Check size={18} aria-hidden="true" /> : <Copy size={18} aria-hidden="true" />}
-          </button>
-        </div>
-      )}
-
-      {/* ── دکمه‌ی اصلی چسبان ── */}
-      <div className="chpf-cta">
-        {actionError && !confirmCancel && <p className="chpf-error" role="alert">{actionError}</p>}
-        <Cta
-          authed={authed} isSelf={isSelf} mine={mine} first={first} path={path}
-          mentorId={mentor.userId} mentorName={mentor.name}
-          availability={availability} accepting={mentor.acceptingStudents} awayUntil={mentor.awayUntil ?? null}
-          waitlist={data.waitlist ?? null} waitlistCount={data.waitlistCount ?? 0}
-          busy={busy} onOpen={() => setRequestOpen(true)} onPatch={patch} onWaitlist={setWaitlist} onStale={load}
-        />
+        {/* دکمه‌ی اصلی: موبایل چسبان پایین صفحه، دسکتاپ ستون چسبان کنار */}
+        <aside className="chpf-cta hubp-cta">
+          {actionError && !confirmCancel && <p className="chpf-error" role="alert">{actionError}</p>}
+          <Cta
+            authed={authed} isSelf={isSelf} mine={mine} first={first} path={path}
+            mentorId={mentor.userId} mentorName={mentor.name}
+            availability={availability} accepting={mentor.acceptingStudents} awayUntil={mentor.awayUntil ?? null}
+            waitlist={data.waitlist ?? null} waitlistCount={data.waitlistCount ?? 0}
+            busy={busy} onOpen={() => setRequestOpen(true)} onPatch={patch} onWaitlist={setWaitlist} onStale={load}
+          />
+        </aside>
       </div>
 
       {requestOpen && (
         <RequestSheet
           open mentorId={mentor.userId} mentorName={first} mentorCategories={mentor.categories} intakeQuestions={mentor.intakeQuestions ?? []}
-          onClose={() => setRequestOpen(false)} onDone={(m) => { setRequestOpen(false); setMine(m); }} onStale={load}
+          onClose={() => setRequestOpen(false)} onStale={load}
+          onSent={(m) => { setMine(m); rememberRequest({ id: m.id, mentorId: mentor.userId, name: mentor.name, avatarUrl: mentor.avatarUrl, golden: mentor.golden, at: new Date().toISOString() }); }}
+          onDone={() => setRequestOpen(false)}
         />
       )}
       {reviewOpen && (

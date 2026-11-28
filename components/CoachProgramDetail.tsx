@@ -88,7 +88,7 @@ export function CoachProgramDetail() {
   return (
     <CoachPanelShell
       title={head?.title ?? tr("برنامه", "Program")}
-      back={{ href: head?.backHref ?? "/mentorship" }}
+      back={{ href: head?.backHref ?? "/mentors" }}
       nav={false}
       action={menu.length ? <MentorKebabMenu actions={menu} className="btn btn-ghost btn-icon" iconSize={20} label={tr("بیشتر", "More")} /> : undefined}
     >

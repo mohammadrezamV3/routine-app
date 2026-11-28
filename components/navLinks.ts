@@ -48,15 +48,8 @@ export const getLinks = (): NavItem[] => [
     ],
   },
   { href: "/analysis/weekly", label: tr("آنالیز هفتگی", "Weekly review"), icon: "weeklyReport", module: "AI_INSIGHT", feature: "weeklyAnalysis" },
-  // گروه مربی‌ها: فقط صفحه‌های سمت شاگرد؛ «پنل منتور» در پاپ‌آپ پروفایل است.
-  // آیکون زیرمجموعه‌ها در داده هست ولی زیرمجموعه‌های منو آیکون رندر نمی‌کنند (globals.css → .nav-link-sub-item).
-  {
-    label: tr("مربی‌ها", "Mentors"), icon: "mentors", feature: "mentors",
-    children: [
-      { href: "/mentors", label: tr("مربی‌ها", "Mentors"), icon: "mentorsDiscover" },
-      { href: "/mentorship", label: tr("مربی‌های من", "My mentors"), icon: "mentorsMine" },
-    ],
-  },
+  // مربی‌ها: یک آیتم ساده به صفحه‌ی ادغام‌شده‌ی «مربی‌ها» (مربی‌های من + پیدا کردن مربی)؛ «پنل مربی» در پاپ‌آپ پروفایل است.
+  { href: "/mentors", label: tr("مربی‌ها", "Mentors"), icon: "mentors", feature: "mentors" },
   {
     label: tr("بیشتر", "More"), icon: "more",
     children: [
@@ -78,15 +71,15 @@ type Features = Parameters<typeof featureVisible>[0];
 // داره (مثلا «بیشتر» وقتی مقاله‌ها خاموشه) به یک لینک ساده‌ی بالاسطحی تبدیل می‌شه.
 // ترتیب نمایش هر بخش در هدر (درخواست صریح: اولویت‌بندی هر صفحه). کلید = href لینک یا
 // icon گروه. آیتمی که اینجا نیست آخر می‌ره؛ دامنه‌ی اصلی بدون بخش (null) ترتیب اصلی
-// getLinks رو نگه می‌داره. گروهی که به یک لینک تبدیل می‌شه (مثلا مربی‌ها) همون جای گروه می‌مونه.
+// getLinks رو نگه می‌داره. گروهی که به یک لینک تبدیل می‌شه همون جای گروه می‌مونه.
 export const SECTION_ORDER: Record<SectionKey, string[]> = {
   // ترتیب بخش روتین (درخواست صریح مالک): داشبورد، برنامه روزانه، خواب، رودمپ، مربی‌ها، آنالیز، بیشتر.
-  routine: ["/dashboard", "/weekly", "/sleep", "/roadmaps", "mentors", "/analysis/weekly", "more"],
-  workout: ["/dashboard", "/exercise", "/calorie", "/sleep", "/analysis/weekly", "mentors", "more"],
+  routine: ["/dashboard", "/weekly", "/sleep", "/roadmaps", "/mentors", "/analysis/weekly", "more"],
+  workout: ["/dashboard", "/exercise", "/calorie", "/sleep", "/analysis/weekly", "/mentors", "more"],
   // ترتیب بخش ترید (درخواست صریح): داشبورد، چارت، ژورنال، چک‌لیست، یادداشت‌ها، ابزار.
   // «/trade» (هاب قدیمی) فقط وقتی فلگ داشبورد خاموشه دیده می‌شه و همون جای اول می‌مونه.
   // آنالیز، مربی‌ها و بیشتر بعد از این شش آیتم میان.
-  trade: ["/dashboard", "/trade", "/trade/chart", "/trade/journal", "/trade/checklists", "/trade/notes", "tools", "/analysis/weekly", "mentors", "more"],
+  trade: ["/dashboard", "/trade", "/trade/chart", "/trade/journal", "/trade/checklists", "/trade/notes", "tools", "/analysis/weekly", "/mentors", "more"],
 };
 
 export function getVisibleLinks(features: Features, section: SectionKey | null = null): NavItem[] {

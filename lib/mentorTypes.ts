@@ -36,6 +36,8 @@ export type Certification = { category: string; verified: boolean };
 export type MentorCard = {
   userId: string;
   name: string;
+  /** نام کاربری عمومی (لینک کوتاه /c/...) */
+  username?: string | null;
   avatarUrl: string | null;
   golden?: boolean;
   staff?: boolean;
