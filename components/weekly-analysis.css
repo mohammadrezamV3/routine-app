@@ -43,7 +43,7 @@ body[data-theme="light"] .wk-scope{
 .wk-card{
   position:relative; min-width:0;
   padding:16px; border-radius:22px;
-  background:var(--box-bg); border:1px solid var(--box-line);
+  background:var(--box-glass); backdrop-filter:var(--box-blur); -webkit-backdrop-filter:var(--box-blur); border:1px solid var(--box-line);
   box-shadow:inset 0 1px 0 var(--wk-rim), var(--wk-drop);
   transition:border-color .25s ease, box-shadow .3s ease;
 }

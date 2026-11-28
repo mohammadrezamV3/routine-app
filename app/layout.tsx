@@ -43,6 +43,7 @@ import { InviteRefCapture } from "@/components/InviteRefCapture";
 import { PopupExitAnimator } from "@/components/PopupExitAnimator";
 import { MotionRuntime } from "@/components/MotionRuntime";
 import { BoxHoverTracker } from "@/components/BoxHoverTracker";
+import { GlassTierSync } from "@/components/GlassTierSync";
 import { RouteProgress } from "@/components/RouteProgress";
 import { Suspense } from "react";
 import { BootSplash } from "@/components/BootSplash";
@@ -347,6 +348,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
       // کند (برعکس: کوکی را با آن هم‌گام می‌کند) — lib/themeColor.ts
       data-theme-src={fromAccount ? "account" : undefined}
       data-event-theme={eventThemeId ?? undefined}
+      data-lg-tier="static"
       data-section={section ?? undefined}
       data-palette={palette}
       data-palette-set={paletteSetting !== "auto" ? "1" : undefined}
@@ -408,6 +410,8 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         <MotionRuntime />
         {/* نور هاور دور همه‌ی باکس‌ها — lib/boxHover.ts */}
         <BoxHoverTracker />
+        {/* ردیف شیشه‌ی مایع سراسری روی <html> — بلاک «شیشه‌ی مایع سراسری» در globals */}
+        <GlassTierSync />
         <I18nProvider locale={locale}>
         <SectionProvider section={section}>
         <AuthSessionProvider session={session}>

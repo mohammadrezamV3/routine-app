@@ -8,7 +8,7 @@
   position:relative; isolation:isolate; overflow:hidden; margin-bottom:12px;
   display:flex; flex-direction:column; gap:18px;
   padding:18px 16px 18px; border-radius:28px;
-  background:var(--box-bg); border:1px solid var(--box-line);
+  background:var(--box-glass); backdrop-filter:var(--box-blur); -webkit-backdrop-filter:var(--box-blur); border:1px solid var(--box-line);
   box-shadow:var(--wl-hi), 0 26px 60px -36px rgba(0,0,0,.6);
 }
 .wlh::after{

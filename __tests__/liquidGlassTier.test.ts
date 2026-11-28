@@ -1,31 +1,27 @@
 import { describe, expect, it } from "vitest";
-import { capGlassTier, selectGlassTier, DEFAULT_GLASS_TIER, type GlassCaps } from "@/lib/liquidGlassTier";
+import { capGlassTier, selectGlassTier, DEFAULT_GLASS_TIER, GLASS_TIERS, type GlassCaps } from "@/lib/liquidGlassTier";
 import { glassMapPixel } from "@/lib/liquidGlassMap";
 
-const strong: GlassCaps = { perfWeak: false, reducedTransparency: false, saveData: false, deviceMemory: 8, cores: 12, hasBackdropFilter: true, svgBackdrop: true, hoverFine: true };
+const base: GlassCaps = { reducedTransparency: false, hasBackdropFilter: true };
 
 describe("selectGlassTier", () => {
   it("ssr default is the cheapest tier", () => expect(DEFAULT_GLASS_TIER).toBe("static"));
-  it("chromium desktop gets full regardless of memory/cores", () => {
-    expect(selectGlassTier(strong)).toBe("full");
-    expect(selectGlassTier({ ...strong, deviceMemory: 4, cores: 4 })).toBe("full");
+  it("every device gets lite by default (desktop chromium, safari, firefox, phones, tablets)", () => {
+    expect(selectGlassTier(base)).toBe("lite");
   });
-  it("safari/firefox desktop (no svg backdrop) gets lite", () => expect(selectGlassTier({ ...strong, svgBackdrop: false })).toBe("lite"));
-  it("every phone/tablet gets lite, even weak or low memory", () => {
-    expect(selectGlassTier({ ...strong, hoverFine: false })).toBe("lite");
-    expect(selectGlassTier({ ...strong, mobile: true })).toBe("lite");
-    expect(selectGlassTier({ ...strong, mobile: true, perfWeak: true, deviceMemory: 2, saveData: true })).toBe("lite");
-  });
-  it("weak or save-data desktop drops full to lite, not static", () => {
-    expect(selectGlassTier({ ...strong, perfWeak: true })).toBe("lite");
-    expect(selectGlassTier({ ...strong, saveData: true })).toBe("lite");
+  it("never auto-selects full, whatever the caps", () => {
+    for (const reducedTransparency of [false, true]) for (const hasBackdropFilter of [false, true]) {
+      expect(selectGlassTier({ reducedTransparency, hasBackdropFilter })).not.toBe("full");
+    }
   });
   it.each([
     ["reduced transparency", { reducedTransparency: true }],
     ["no backdrop-filter", { hasBackdropFilter: false }],
-  ])("%s forces static (even on mobile)", (_n, o) => {
-    expect(selectGlassTier({ ...strong, ...o })).toBe("static");
-    expect(selectGlassTier({ ...strong, mobile: true, ...o })).toBe("static");
+  ])("%s forces static", (_n, o) => {
+    expect(selectGlassTier({ ...base, ...o })).toBe("static");
+  });
+  it("the tier list still contains full (forced by the admin preview only)", () => {
+    expect(GLASS_TIERS).toContain("full");
   });
 });
 
@@ -47,6 +43,7 @@ describe("glassMapPixel", () => {
 
 describe("capGlassTier", () => {
   it("caps full to lite", () => expect(capGlassTier("full", "lite")).toBe("lite"));
+  it("forced full stays full without a max", () => expect(capGlassTier("full", undefined)).toBe("full"));
   it("never raises a lower tier", () => { expect(capGlassTier("static", "lite")).toBe("static"); expect(capGlassTier("lite", "full")).toBe("lite"); });
   it("no max keeps tier", () => expect(capGlassTier("full", undefined)).toBe("full"));
 });

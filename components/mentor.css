@@ -1488,7 +1488,7 @@ body[data-theme] .mv2-today-pill{
 .mv2-today-tiles{ display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:var(--m-2); }
 body[data-theme] .mv2-today-tile{
   display:flex; flex-direction:column; align-items:center; justify-content:center; gap:8px; min-height:84px; padding:8px;
-  border-radius:18px; border:1px solid var(--surface-line); background:var(--box-bg); box-shadow:none;
+  border-radius:18px; border:1px solid var(--surface-line); background:var(--box-glass); backdrop-filter:var(--box-blur); -webkit-backdrop-filter:var(--box-blur); box-shadow:none;
   color:var(--text); font-family:inherit; font-size:12.5px; font-weight:700; text-decoration:none; cursor:pointer; box-sizing:border-box;
 }
 .mv2-today-tile > svg{ color:var(--mv2-c, var(--accent)); }

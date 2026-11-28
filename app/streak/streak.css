@@ -152,7 +152,7 @@ html[dir="ltr"] .stk-ach-bar i{ transform-origin:left; background:linear-gradien
 .stk-toast{
   position:fixed; bottom:24px; inset-inline:0; margin-inline:auto; width:max-content; max-width:calc(100vw - 32px); z-index:60;
   display:flex; align-items:center; gap:12px; padding:10px 18px 10px 12px; border-radius:20px; cursor:pointer;
-  background:var(--box-bg); border:1px solid color-mix(in srgb, #f5c542 50%, var(--box-line));
+  background:var(--box-glass); backdrop-filter:var(--box-blur); -webkit-backdrop-filter:var(--box-blur); border:1px solid color-mix(in srgb, #f5c542 50%, var(--box-line));
   box-shadow:0 18px 50px -12px rgba(0,0,0,.45), 0 0 30px -10px #f5c542;
 }
 .stk-toast div{ display:flex; flex-direction:column; gap:2px; }

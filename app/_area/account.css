@@ -253,7 +253,7 @@
 
 .pls-grid{ display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-top:8px; }
 
-.pls-card{ height:120px; border-radius:18px; border:1px solid var(--box-line); background:var(--box-bg); }
+.pls-card{ height:120px; border-radius:18px; border:1px solid var(--box-line); background:var(--box-glass); backdrop-filter:var(--box-blur); -webkit-backdrop-filter:var(--box-blur); }
 
 .pls-card.pls-wide{ grid-column:1 / -1; height:150px; }
 
@@ -737,7 +737,7 @@ html[data-navigated] .page-enter > [style*="position:fixed"]{ animation-name:m-f
 /* ── کارت پایه ─────────────────────────────────────────────── */
 .account-shell .ap-card{
   position:relative; min-width:0;
-  border:1px solid var(--box-line); border-radius:22px; background:var(--box-bg);
+  border:1px solid var(--box-line); border-radius:22px; background:var(--box-glass); backdrop-filter:var(--box-blur); -webkit-backdrop-filter:var(--box-blur);
 }
 .account-shell .ap-card.is-clip{ overflow:hidden; }
 

@@ -23,7 +23,7 @@
 /* پیش‌نمایش زنده */
 .ca-preview{
   display:flex; flex-direction:column; gap:12px; padding:16px; box-sizing:border-box;
-  border-radius:24px; border:1px solid var(--surface-line); background:var(--box-bg);
+  border-radius:24px; border:1px solid var(--surface-line); background:var(--box-glass); backdrop-filter:var(--box-blur); -webkit-backdrop-filter:var(--box-blur);
 }
 .ca-preview-head{ display:flex; align-items:center; justify-content:space-between; gap:10px; }
 .ca-count{ font-size:12px; font-weight:800; color:var(--accent); font-family:var(--font-latin), var(--font-vazir), sans-serif; }

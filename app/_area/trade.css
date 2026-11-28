@@ -137,7 +137,7 @@ body[data-theme="light"] button.trade-add-btn:disabled:hover,
 @media (min-width:1024px) {
   .trade-desktop .trade-stat-tile{
       border:1px solid var(--surface-line); border-radius:18px;
-      background:var(--box-bg); padding:14px 16px;
+      background:var(--box-glass); backdrop-filter:var(--box-blur); -webkit-backdrop-filter:var(--box-blur); padding:14px 16px;
     } }
 
 /* فاصله‌ی پیش‌فرض .cal-controls برای صفحه‌ی روتین است؛ این‌جا آمارها باید
@@ -1767,7 +1767,7 @@ body:not([data-theme="light"]) .fx-hub-dot{ fill:#101820; }
 
 .pls-grid{ display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-top:8px; }
 
-.pls-card{ height:120px; border-radius:18px; border:1px solid var(--box-line); background:var(--box-bg); }
+.pls-card{ height:120px; border-radius:18px; border:1px solid var(--box-line); background:var(--box-glass); backdrop-filter:var(--box-blur); -webkit-backdrop-filter:var(--box-blur); }
 
 .pls-card.pls-wide{ grid-column:1 / -1; height:150px; }
 
@@ -2369,7 +2369,7 @@ html[data-perf-weak] .th-skel::after{ animation:none; }
   .th-group h2.th-sec{ font-size:12.5px; margin:6px 4px 0; }
   .th-grid{
     display:block; border:1px solid var(--surface-line); border-radius:20px; overflow:hidden;
-    background:var(--box-bg);
+    background:var(--box-glass); backdrop-filter:var(--box-blur); -webkit-backdrop-filter:var(--box-blur);
   }
   .th-grid > .th-card{
     flex-direction:row; align-items:center; gap:12px; min-height:64px; padding:14px 16px;
