@@ -1640,7 +1640,7 @@ html body .btn .btn-spinner{
     font-size:13.5px; font-weight:800; color:var(--text);
   }
   .acc-block-body{
-    border:1px solid var(--surface-line); border-radius:18px; background:var(--box-bg);
+    border:1px solid var(--surface-line); border-radius:18px; background:var(--box-glass); backdrop-filter:var(--box-blur); -webkit-backdrop-filter:var(--box-blur);
     padding:16px;
   }
   .acc-line-icon{
@@ -1753,7 +1753,7 @@ html body .btn .btn-spinner{
   /* ردیف نسل جدید — کارتی، آیکون در دایره‌ی نرم، هاور ظریف */
   .account-card{
     border:1px solid var(--surface-line); border-radius:18px; overflow:hidden;
-    background:var(--box-bg);
+    background:var(--box-glass); backdrop-filter:var(--box-blur); -webkit-backdrop-filter:var(--box-blur);
   }
     .account-row2{
     position:relative; display:flex; align-items:center; gap:12px; padding:14px 15px;
@@ -4085,7 +4085,7 @@ html[data-perf="low"] .dash-context-menu{ backdrop-filter:blur(24px) saturate(18
 /* سطح مشترک همه‌ی کارت‌های ترید — دقیقا همان دستور .rm-card */
 .trade-surface{
   border:1px solid var(--surface-line); border-radius:18px;
-  background:var(--box-bg);
+  background:var(--box-glass); backdrop-filter:var(--box-blur); -webkit-backdrop-filter:var(--box-blur);
   transition:border-color .18s ease, background .18s ease, transform .18s ease;
 }
 .trade-back-link svg{ width:18px; height:18px; transition:transform .18s ease; }
@@ -5283,17 +5283,55 @@ body[data-theme] :is(
   .trade-cal-card, .modal-panel, .friend-profile-panel, .exercise-catalog-popup-panel,
   .exercise-catalog-detail-card, .premium-celebration-card
 ){
-  background:var(--box-bg);
+  background:var(--box-glass);
+  backdrop-filter:var(--box-blur); -webkit-backdrop-filter:var(--box-blur);
 }
-/* بلور پشت یک سطح توپر هیچ اثر دیدنی‌ای ندارد ولی هزینه‌اش (نمونه‌برداری
-   و بلور دوباره‌ی پشت در هر فریم اسکرول) کامل پرداخت می‌شود. این کارت‌های
-   درون‌صفحه‌ای (نه پاپ‌آپ‌ها) روی لمسی از قبل بدون بلور بودند؛ حالا روی
-   دسکتاپ هم — بدون هیچ تفاوت بصری. */
-body[data-theme] :is(
-  .bg-dash-card, .weekly-glass, .checklist-glass, .glass-box, .auth-box, .fx-card,
-  .tv-surface, .tv-chart-box, .trade-chart-side, .trade-chat-panel, .trade-cal-card
-){
-  backdrop-filter:none; -webkit-backdrop-filter:none;
+/* ── شیشه‌ی مایع سراسری (درخواست صریح صاحب محصول: «روی همه‌ی صفحه‌ها، نه فقط داشبورد») ──────────
+   یک سازوکار: ردیف شیشه روی <html data-lg-tier> (سرور static؛ GlassTierSync بعد از هیدریشن lite می‌کنه،
+   سیاست lib/liquidGlassTier.ts) و دو توکن زیر. هر باکسی که بک‌گراندش var(--box-glass) و
+   backdrop-filter:var(--box-blur) باشه خودکار شیشه می‌شه؛ باکس جدید همین دو خط رو بگیره، کپی جدا نساز.
+   • static: تقریبا توپر و بدون بلور (کنتراست مستقل از پشت)؛ lite: نیمه‌شفاف + بلور سبک؛
+     دستگاه ضعیف همان lite با بلور کوچک‌تر. شیشه‌ی تودرتو بلور دوباره نمی‌گیره (قاعده‌ی زیر).
+   • --box-bg همچنان رنگ توپر پالت/تم است (حلقه‌ها، SVG، حاشیه‌ها)؛ فقط سطح باکس‌ها شیشه‌ایه. خواب و
+     تم نوآر ادمین خودشون --box-bg رو شیشه/سیاه می‌کنن و --box-glass رو همون می‌کنن. */
+body{
+  --box-glass:color-mix(in srgb, var(--box-bg) 93%, transparent);
+  --box-blur:none;
+}
+html[data-lg-tier="lite"] body{
+  --box-glass:color-mix(in srgb, var(--box-bg) 66%, transparent);
+  --box-blur:blur(14px) saturate(1.4);
+}
+html[data-lg-tier="lite"] body[data-theme="light"]{
+  --box-glass:color-mix(in srgb, var(--box-bg) 70%, transparent);
+}
+html[data-lg-tier="lite"][data-perf-weak] body{ --box-blur:blur(6px) saturate(1.2); }
+html[data-admin-theme="noir"] body, .sleep-scope{ --box-glass:var(--box-bg); --box-blur:none; }
+@media (prefers-reduced-transparency:reduce){
+  html[data-lg-tier] body{ --box-glass:color-mix(in srgb, var(--box-bg) 96%, transparent); --box-blur:none; }
+}
+/* داخل یک شیشه: هیچ بلور دومی (و پنجره‌ها/برگه‌ها غلیظ‌تر برای خوانایی) */
+:is(.bg-dash-card, .db-card, .db-hero, .account-card, .acc-block-body, .trade-surface, .weekly-glass, .glass-box,
+    .trade-day-card, .modal-panel, .friend-profile-panel, .wl-card, .ch-card, .ch-event-card) :where(*){
+  --box-blur:none;
+}
+body[data-theme] :is(.modal-panel, .friend-profile-panel, .exercise-catalog-popup-panel, .exercise-catalog-detail-card, .premium-celebration-card){
+  --box-glass:color-mix(in srgb, var(--box-bg) 88%, transparent);
+}
+/* پس‌زمینه‌ی محیطی سراسری: چند میدان رنگی ثابت از توکن‌های تم/بخش/مناسبت (پشت شیشه، بدون انیمیشن).
+   خواب آسمان خودش رو داره؛ لندینگ/ورود/بلاگ طرح خودشون رو دارن و این‌جا نیستن. */
+html[data-lg-tier] body:not(:has(.slsky, .lh-copy, .landing-section-title, .auth-box, .auth-page, .blog-root))::before{
+  content:""; position:fixed; inset:-10vmax; z-index:-1; pointer-events:none;
+  background:
+    radial-gradient(38vmax 34vmax at 14% 8%, rgba(var(--accent-rgb), .30), transparent 70%),
+    radial-gradient(42vmax 36vmax at 92% 46%, rgba(var(--secondary-rgb), .26), transparent 70%),
+    radial-gradient(34vmax 30vmax at 30% 96%, rgba(var(--accent-rgb), .20), transparent 70%);
+}
+html[data-lg-tier] body[data-theme="light"]:not(:has(.slsky, .lh-copy, .landing-section-title, .auth-box, .auth-page, .blog-root))::before{
+  background:
+    radial-gradient(38vmax 34vmax at 14% 8%, rgba(var(--accent-rgb), .22), transparent 70%),
+    radial-gradient(42vmax 36vmax at 92% 46%, rgba(var(--secondary-rgb), .18), transparent 70%),
+    radial-gradient(34vmax 30vmax at 30% 96%, rgba(var(--accent-rgb), .14), transparent 70%);
 }
 html[data-perf="low"] body[data-theme] .modal-panel{
   backdrop-filter:none !important; -webkit-backdrop-filter:none !important;
@@ -5396,8 +5434,8 @@ body[data-theme] .app-topbar{
    دیگر اثری ندارد). ردیف‌ها/کاشی‌های *داخل* یک کارت عمدا این‌جا نیستند تا
    سلسله‌مراتب بصری (کارت ← ردیف) از بین نرود. */
 body[data-theme] :is(.manual-day-exercises-box, .exercise-rules-box, .exercise-locked-box){
-  background:var(--box-bg);
-  backdrop-filter:none; -webkit-backdrop-filter:none;
+  background:var(--box-glass);
+  backdrop-filter:var(--box-blur); -webkit-backdrop-filter:var(--box-blur);
 }
 
 /* دایره‌ی تیک/ضربدر DashTaskRow — پدینگ ۸px۱۶px ریست سراسری button{}

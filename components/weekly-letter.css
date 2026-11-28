@@ -51,7 +51,7 @@ section.wl-root{ padding:0 0 40px; border-top:none; color:var(--text); position:
 .wl-root .wl-card{
   position:relative; min-width:0;
   padding:16px; border-radius:var(--wl-r);
-  background:var(--box-bg); border:1px solid var(--box-line);
+  background:var(--box-glass); backdrop-filter:var(--box-blur); -webkit-backdrop-filter:var(--box-blur); border:1px solid var(--box-line);
   box-shadow:var(--wl-hi), 0 14px 32px -22px rgba(0,0,0,.55);
 }
 body[data-theme="light"] .wl-root .wl-card{ box-shadow:var(--wl-hi), 0 12px 28px -20px rgba(58,38,24,.28); }
@@ -102,7 +102,7 @@ body[data-theme="light"] .wl-root .wl-card{ box-shadow:var(--wl-hi), 0 12px 28px
 /* ── جلد ─────────────────────────────────────────────────── */
 .wl-cover{
   position:relative; isolation:isolate; border-radius:28px; padding:16px 16px 22px; margin-bottom:12px;
-  background:var(--box-bg); border:1px solid var(--box-line);
+  background:var(--box-glass); backdrop-filter:var(--box-blur); -webkit-backdrop-filter:var(--box-blur); border:1px solid var(--box-line);
   box-shadow:var(--wl-hi), 0 26px 60px -36px rgba(0,0,0,.6);
 }
 @media (min-width:720px){ .wl-cover{ padding:22px 30px 32px; } }

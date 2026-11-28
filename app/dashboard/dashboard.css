@@ -58,7 +58,7 @@ body[data-theme="light"] .db-page{
 .db-page .db-card{
   position:relative; isolation:isolate;
   padding:16px; border-radius:var(--db-radius);
-  background:var(--box-bg); border:1px solid var(--box-line);
+  background:var(--box-glass); backdrop-filter:var(--box-blur); -webkit-backdrop-filter:var(--box-blur); border:1px solid var(--box-line);
   display:flex; flex-direction:column; gap:14px; min-width:0;
   transition:border-color .25s ease, transform .25s ease;
 }
@@ -145,7 +145,7 @@ body[data-theme="light"] .db-skel::after{ background:linear-gradient(90deg, tran
 .db-empty-cta{ text-decoration:none; }
 .db-error{
   display:flex; align-items:center; justify-content:center; gap:10px; flex-wrap:wrap;
-  padding:16px; margin-bottom:var(--db-gap); border-radius:18px; border:1px solid var(--box-line); background:var(--box-bg);
+  padding:16px; margin-bottom:var(--db-gap); border-radius:18px; border:1px solid var(--box-line); background:var(--box-glass); backdrop-filter:var(--box-blur); -webkit-backdrop-filter:var(--box-blur);
   font-size:13px; color:var(--muted);
 }
 .db-error svg{ width:18px; height:18px; }
@@ -154,7 +154,7 @@ body[data-theme="light"] .db-skel::after{ background:linear-gradient(90deg, tran
 .db-page .db-hero{
   position:relative; isolation:isolate; overflow:hidden;
   display:grid; gap:18px; padding:20px 18px 18px;
-  border-radius:26px; background:var(--box-bg); border:1px solid var(--box-line); margin-bottom:var(--db-gap);
+  border-radius:26px; background:var(--box-glass); backdrop-filter:var(--box-blur); -webkit-backdrop-filter:var(--box-blur); border:1px solid var(--box-line); margin-bottom:var(--db-gap);
   grid-template-columns:1fr auto;
   grid-template-areas:"main orbit" "ribbon ribbon";
 }

@@ -52,14 +52,14 @@
 /* ── کارت و ردیف ── */
 .ch-card{
   position:relative; box-sizing:border-box; border-radius:24px; padding:16px; color:var(--text); text-decoration:none;
-  background:var(--box-bg);
+  background:var(--box-glass); backdrop-filter:var(--box-blur); -webkit-backdrop-filter:var(--box-blur);
   border:1px solid var(--surface-line);
 }
 .ch-card-lg{ border-radius:28px; padding:20px; }
 .ch-row{
   position:relative; box-sizing:border-box; display:flex; align-items:center; gap:12px; inline-size:100%; min-block-size:64px; padding:10px 14px;
   border-radius:20px; text-decoration:none; color:var(--text); text-align:start;
-  background:var(--box-bg);
+  background:var(--box-glass); backdrop-filter:var(--box-blur); -webkit-backdrop-filter:var(--box-blur);
   border:1px solid var(--surface-line); cursor:pointer;
   transition:transform .15s ease, border-color .18s ease;
 }
@@ -129,7 +129,7 @@
 .ch-nomo{
   display:flex; align-items:center; gap:10px; min-block-size:48px; padding:8px 14px; border-radius:20px; font-size:13.5px; line-height:1.7;
   color:color-mix(in srgb, var(--ring-2b) 55%, var(--text));
-  background:var(--box-bg); border:1px solid var(--surface-line);
+  background:var(--box-glass); backdrop-filter:var(--box-blur); -webkit-backdrop-filter:var(--box-blur); border:1px solid var(--surface-line);
 }
 .ch-nomo-ico{ flex:none; display:inline-flex; color:var(--ring-2b); }
 .ch-nomo-text{ flex:1; min-inline-size:0; }
@@ -165,7 +165,7 @@
 /* ── رویدادهای خط زمانی ── */
 .ch-event-card{
   box-sizing:border-box; display:flex; flex-direction:column; gap:8px; inline-size:min(86%, 380px); padding:16px; border-radius:22px;
-  background:var(--box-bg); border:1px solid var(--surface-line);
+  background:var(--box-glass); backdrop-filter:var(--box-blur); -webkit-backdrop-filter:var(--box-blur); border:1px solid var(--surface-line);
 }
 .ch-event-card.is-end{ align-self:flex-end; border-end-end-radius:6px; }
 .ch-event-card.is-start{ align-self:flex-start; border-end-start-radius:6px; }
