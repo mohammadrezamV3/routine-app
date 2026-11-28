@@ -7,6 +7,7 @@ import { useSession } from "next-auth/react";
 import { AuthGate } from "./AuthGate";
 import { PageLoader } from "./PageLoader";
 import { CoachHeader } from "./CoachHeader";
+import { CoachFx } from "./CoachFx";
 import { CoachNav, type CoachNavBadges } from "./CoachNav";
 import { tr } from "@/lib/i18n";
 
@@ -56,6 +57,7 @@ export function CoachPanelShell({
   return (
     <div className={`ch-page${wantWide || side ? " is-wide" : ""}${side ? " has-side" : ""}`}>
       <div className="ch-halo" aria-hidden="true" />
+      <CoachFx />
       {side ? (
         <>
           <aside className="ch-sidebar" aria-label={tr("بخش مربی", "Coach")}>

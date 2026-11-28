@@ -209,7 +209,6 @@ textarea.wsearch-newform-name.trade-glass-field, textarea.wsearch-newform-name.c
 /* دکمه‌ی ذخیره‌ی فرم‌های صفحه‌ی من: کوچک، بی‌بک‌گراند، بالا و سمت پایان (چپ در rtl) */
 .ch-save-top{ order:-1; align-self:flex-end; margin-block:0 !important; }
 .ch-save-top .btn{ --btn-bg:transparent; --btn-bd:transparent; --btn-fg:var(--accent); --btn-hover-bg:transparent; }
-.ch-halo{ display:none; }
 
 /* پنجره‌های مربی روی دسکتاپ عریض‌ترن (پیش‌فرض سایت 560px) */
 @media (min-width:1024px){
@@ -274,3 +273,99 @@ textarea.wsearch-newform-name.trade-glass-field, textarea.wsearch-newform-name.c
 @media (min-width:1024px){
   .mv2-id-steps{ display:grid; grid-template-columns:repeat(2, minmax(0,1fr)); gap:16px; align-items:start; }
 }
+
+
+/* ============================================================
+   نسخه‌ی 4: زبان بصری تازه (شیشه‌ی مایع، خط مو گرادیانی، شفق، حرکت آرام)
+   فقط transform/opacity/clip-path؛ همه‌چیز با reduced-motion و data-perf-weak خاموش.
+   ============================================================ */
+
+/* شفق بالای صفحه: ترکیب شعاعی ثابت + یک لایه‌ی خیلی کند فقط transform */
+.ch-halo{
+  position:absolute; inset-inline:-16px; inset-block-start:-48px; block-size:460px; z-index:-1; pointer-events:none; overflow:hidden;
+  -webkit-mask-image:linear-gradient(transparent, #000 14%, #000 38%, transparent); mask-image:linear-gradient(transparent, #000 14%, #000 38%, transparent);
+  background:
+    radial-gradient(58% 62% at 18% 8%, rgba(var(--accent-rgb), .26), transparent 72%),
+    radial-gradient(48% 56% at 86% 0%, rgba(var(--secondary-rgb, var(--accent-rgb)), .22), transparent 72%),
+    radial-gradient(40% 46% at 55% 42%, color-mix(in srgb, var(--ring-2b) 14%, transparent), transparent 72%);
+}
+.ch-halo::after{
+  content:""; position:absolute; inset:-20% -10%; pointer-events:none;
+  background:radial-gradient(34% 40% at 30% 30%, rgba(var(--accent-rgb), .16), transparent 70%), radial-gradient(30% 36% at 72% 20%, rgba(var(--secondary-rgb, var(--accent-rgb)), .14), transparent 70%);
+  animation:ch-drift 26s ease-in-out infinite alternate; will-change:transform;
+}
+@keyframes ch-drift{ from{ transform:translate3d(-3%, 0, 0) scale(1); } to{ transform:translate3d(4%, 4%, 0) scale(1.08); } }
+
+/* سرتیتر جنبشی: یک بار، clip-path + translate */
+.ch-title{ animation:ch-title-in .7s cubic-bezier(.22,1,.36,1) backwards; }
+@keyframes ch-title-in{ from{ clip-path:inset(0 0 100% 0); transform:translateY(.45em); opacity:0; } to{ clip-path:inset(-10% 0 -10% 0); transform:none; opacity:1; } }
+
+/* خط مو گرادیانی دور کارت و ردیف (تکنیک mask؛ هیچ بک‌گراندی به عنصر اضافه نمی‌شه) */
+.ch-card::after, .ch-row::after{
+  content:""; position:absolute; inset:-1px; border-radius:inherit; padding:1px; pointer-events:none;
+  background:linear-gradient(150deg, rgba(var(--accent-rgb), .5), transparent 32%, transparent 68%, rgba(var(--secondary-rgb, var(--accent-rgb)), .38));
+  -webkit-mask:linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite:xor; mask-composite:exclude;
+  opacity:.5;
+}
+.ch-card-lg::after{ opacity:.8; }
+
+/* کج‌شدن و نور اشاره‌گر (فقط ماوس دقیق؛ CoachFx زاویه رو می‌نویسه، نور از فهرست مشترک globals) */
+@media (hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference){
+  html:not([data-perf-weak]) [data-tilt]{
+    transform:perspective(900px) rotateX(var(--ch-rx, 0deg)) rotateY(var(--ch-ry, 0deg));
+    transition:transform .5s cubic-bezier(.22,1,.36,1), border-color .18s ease;
+  }
+  html:not([data-perf-weak]) [data-tilt].is-tilting{ transition:transform .12s linear, border-color .18s ease; }
+}
+
+/* ورود پله‌ای محتوا */
+.ch-main > *:not(.ch-header), .ch-page:not(.has-side) > *:not(.ch-header):not(.ch-halo):not(.ch-nav){ animation:m-rise .55s cubic-bezier(.22,1,.36,1) backwards; }
+.ch-main > :nth-child(3), .ch-page:not(.has-side) > :nth-child(4){ animation-delay:.06s; }
+.ch-main > :nth-child(4), .ch-page:not(.has-side) > :nth-child(5){ animation-delay:.12s; }
+.ch-main > :nth-child(n+5), .ch-page:not(.has-side) > :nth-child(n+6){ animation-delay:.18s; }
+
+/* اسکلت هم‌قد چیدمان نهایی (بدون پرش) */
+.ch-skel{ display:block; border-radius:18px; background:color-mix(in srgb, var(--text) 8%, transparent); animation:ch-skel 1.3s ease-in-out infinite alternate; }
+.ch-skel.is-round{ border-radius:50%; }
+@keyframes ch-skel{ from{ opacity:.45; } to{ opacity:.9; } }
+.ch-skel-card{ display:flex; align-items:center; gap:16px; padding:20px; border-radius:28px; border:1px solid var(--surface-line); }
+.ch-skel-row{ display:flex; align-items:center; gap:12px; min-block-size:64px; padding:10px 14px; border-radius:20px; border:1px solid var(--surface-line); }
+.ch-skel-lines{ flex:1; display:flex; flex-direction:column; gap:8px; }
+
+/* ناوبری موبایل: قرص شیشه‌ای شناور */
+.ch-nav{ background:var(--box-glass); backdrop-filter:var(--box-blur); -webkit-backdrop-filter:var(--box-blur); box-shadow:0 10px 30px -12px rgba(0,0,0,.45); }
+.ch-nav-item{ overflow:hidden; }
+.ch-nav-item::before{
+  content:""; position:absolute; inset:0; border-radius:inherit; pointer-events:none;
+  border:1px solid rgba(var(--accent-rgb), .45); opacity:0; transform:scale(.85); transition:opacity .22s ease, transform .3s cubic-bezier(.22,1,.36,1);
+}
+.ch-nav-item.is-active::before{ opacity:1; transform:none; }
+.ch-nav-item:active{ transform:scale(.95); }
+
+/* کنار دسکتاپ: نوار کناری شیشه‌ای */
+@media (min-width:1024px){
+  .ch-nav{ box-shadow:none; background:transparent; backdrop-filter:none; -webkit-backdrop-filter:none; }
+  .ch-sidebar{
+    padding:14px 12px; border-radius:28px; border:1px solid var(--surface-line); position:sticky;
+    background:var(--box-glass); backdrop-filter:var(--box-blur); -webkit-backdrop-filter:var(--box-blur);
+  }
+  .ch-sidebar-title{ margin-block-start:2px; }
+}
+
+/* حالت خالی: آیکون با حلقه‌ی شفقی */
+.ch-empty-ico{ position:relative; }
+.ch-empty-ico::after{ content:""; position:absolute; inset:-1px; border-radius:50%; padding:1px; pointer-events:none; opacity:.8;
+  background:linear-gradient(150deg, rgba(var(--accent-rgb), .6), transparent 50%, rgba(var(--secondary-rgb, var(--accent-rgb)), .4));
+  -webkit-mask:linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite:xor; mask-composite:exclude; }
+
+/* پاسخ فشار نرم برای دکمه‌های شیشه‌ای (ردیف) */
+.ch-row:active{ transform:scale(.982); }
+
+/* خاموش با کاهش حرکت و دستگاه ضعیف */
+@media (prefers-reduced-motion:reduce){
+  .ch-halo::after, .ch-skel{ animation:none; }
+  .ch-title, .ch-main > *, .ch-page > *{ animation:none !important; }
+  .ch-nav-item::before{ transition:none; }
+}
+html[data-perf-weak] .ch-halo::after, html[data-perf-weak] .ch-skel{ animation:none; }
+html[data-perf-weak] .ch-title, html[data-perf-weak] .ch-main > *, html[data-perf-weak] .ch-page > *{ animation:none !important; }

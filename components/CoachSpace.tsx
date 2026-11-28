@@ -18,6 +18,8 @@ import { publicUserName } from "@/lib/mentorTypes";
 import { useAsyncAction } from "@/lib/useAsyncAction";
 import { tr } from "@/lib/i18n";
 import { AuthGate } from "./AuthGate";
+import { CoachFx } from "./CoachFx";
+import { CoachSkeleton } from "./CoachSkeleton";
 import { CoachAvatar } from "./CoachAvatar";
 import { CoachChat, CoachSavedReplies, type CoachChatApi, type CoachChatSheet } from "./CoachChat";
 import { CoachEmpty } from "./CoachEmpty";
@@ -133,7 +135,7 @@ function SpaceBody({ role, mentorshipId }: { role: "MENTOR" | "STUDENT"; mentors
     }
     return <div className="ch-page cs-page"><MentorErrorState message={error.msg} onRetry={load} /></div>;
   }
-  if (!data) return <div className="ch-page cs-page"><LoadingBlock /></div>;
+  if (!data) return <div className="ch-page cs-page"><span className="ch-halo" aria-hidden="true" /><CoachSkeleton variant="chat" /></div>;
 
   const d = data;
   const peer = d.counterpart;
@@ -312,6 +314,7 @@ function SpaceBody({ role, mentorshipId }: { role: "MENTOR" | "STUDENT"; mentors
   return (
     <div className={`ch-page cs-page${desktop ? " is-wide" : ""}`}>
       <span className="ch-halo" aria-hidden="true" />
+      <CoachFx />
       {header}
       {subbar}
 

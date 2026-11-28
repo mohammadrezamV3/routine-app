@@ -177,3 +177,45 @@
   .cs-home-cols{ display:grid; }
   .cs-home-a, .cs-home-b{ display:flex; }
 }
+
+/* ============================================================
+   نسخه‌ی 4: فضای همکاری (سرتیتر شیشه‌ای، کارت برنامه، نوشتن مثل پیام‌رسان)
+   ============================================================ */
+.cs-page .ch-header{
+  position:sticky; inset-block-start:8px; z-index:30; min-block-size:56px; padding-inline:10px 12px; border-radius:999px;
+  border:1px solid var(--surface-line); background:var(--box-glass); backdrop-filter:var(--box-blur); -webkit-backdrop-filter:var(--box-blur);
+}
+.cs-page .ch-title{ font-size:17px; }
+.cs-page .ch-back{ margin-inline-start:0; }
+@media (min-width:1024px){ .cs-page .ch-header{ inset-block-start:12px; } .cs-page .ch-title{ font-size:19px; } }
+
+/* روز و رویداد */
+.ch-day-sep{ padding:3px 12px; border-radius:999px; border:1px solid var(--surface-line); }
+
+/* حباب‌ها: خط مو اکسنتی برای پیام خودم */
+.ch-bubble-out{ border-color:rgba(var(--accent-rgb), .5); }
+
+/* کارت برنامه: قبول بزرگ و واضح، تغییر و نه کنارش */
+.ch-program-actions{ justify-content:stretch; }
+.ch-program-actions .btn-primary{ flex:1 1 120px; order:3; }
+.ch-program-actions .btn-ghost{ order:1; flex:none; }
+.cs-card-error{ order:0; }
+
+/* نوار نوشتن: قرص شیشه‌ای، دکمه‌ی فلش انتهای ردیف */
+.cs-dock{ background:linear-gradient(180deg, transparent, var(--bg) 30px); }
+.cs-composer{
+  align-items:flex-end; gap:6px; padding:6px; border-radius:28px; border:1px solid var(--surface-line);
+  background:var(--box-glass); backdrop-filter:var(--box-blur); -webkit-backdrop-filter:var(--box-blur);
+  transition:border-color .2s ease;
+}
+.cs-composer:focus-within{ border-color:rgba(var(--accent-rgb), .55); }
+.cs-composer .cs-input{ border-radius:22px; }
+.cs-composer .btn-round{ flex:none; transition:transform .18s cubic-bezier(.22,1,.36,1), opacity .18s ease; }
+.cs-composer .btn-round:disabled{ transform:scale(.88); opacity:.55; }
+.cs-composer .btn-round:not(:disabled):active{ transform:scale(.9); }
+@media (prefers-reduced-motion:reduce){ .cs-composer, .cs-composer .btn-round{ transition:none; } }
+
+/* ستون کناری دسکتاپ: کارت‌ها یک ریتم */
+.cs-side-card{ border-radius:24px; }
+.cs-student-row{ border-radius:20px; }
+.cs-composer .cs-input{ backdrop-filter:none; -webkit-backdrop-filter:none; }

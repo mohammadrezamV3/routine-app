@@ -4,9 +4,9 @@ import "./coach.css";
 import "./coach-pages.css";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import dynamic from "next/dynamic";
-import { ChevronLeft, MessageSquare, MoreHorizontal, UserPlus } from "lucide-react";
+import { MessageSquare, MoreHorizontal, UserPlus } from "lucide-react";
 import { SmartLink } from "./SmartLink";
-import { PageLoader } from "./PageLoader";
+import { CoachSkeleton } from "./CoachSkeleton";
 import { SegmentedTabs } from "./SegmentedTabs";
 import { CoachPanelShell } from "./CoachPanelShell";
 import { CoachAvatar } from "./CoachAvatar";
@@ -99,7 +99,7 @@ export function CoachStudentsPage() {
 
   let body: React.ReactNode;
   if (error && !rows) body = <MentorDashError message={error} onRetry={() => load()} />;
-  else if (!rows) body = <PageLoader />;
+  else if (!rows) body = <CoachSkeleton variant="list" rows={5} />;
   else {
     body = (
       <>
@@ -138,24 +138,24 @@ export function CoachStudentsPage() {
         ) : shown.length === 0 ? (
           <CoachEmpty text={tr("کسی با این فیلتر پیدا نشد", "Nobody matches this filter")} />
         ) : (
-          <ul className="ch-list chp-students-grid">
+          <ul className="ch-list chp-students-grid chp-students-list m-stagger">
             {shown.map((r) => {
               const st = studentStatusText({ rate: r.weekRate == null ? null : r.weekRate / 100, idleDays: r.idleDays, paused: r.paused });
               const goalLine = r.goal ? tr(`${r.goal.weeksLeft} هفته تا هدف`, `${r.goal.weeksLeft} ${r.goal.weeksLeft === 1 ? "week" : "weeks"} to goal`) : null;
               return (
                 <li key={r.mentorshipId}>
-                  <SmartLink href={`/mentor/students/${r.user.id}`} className="ch-row">
-                    <CoachAvatar user={r.user} size={44} ring={r.paused ? null : r.weekRate} />
-                    <span className="ch-row-main">
-                      <span className="ch-row-title">
+                  <SmartLink href={`/mentor/students/${r.user.id}`} className="ch-card chp-scard" data-tilt>
+                    <CoachAvatar user={r.user} size={48} ring={r.paused ? null : r.weekRate} />
+                    <span className="chp-scard-main">
+                      <span className="chp-scard-title">
                         {publicUserName(r.user)}
                         {r.unread > 0 && <span className="ch-dot" role="img" aria-label={tr("پیام تازه", "New message")} />}
                       </span>
-                      <span className={`ch-row-sub${st.tone === "warn" ? " chp-tone-warn" : st.tone === "ok" ? " chp-tone-ok" : ""}`}>
+                      <span className={`chp-scard-sub${st.tone === "warn" ? " chp-tone-warn" : st.tone === "ok" ? " chp-tone-ok" : ""}`}>
                         {st.text}{goalLine ? ` · ${goalLine}` : ""}
                       </span>
                     </span>
-                    <ChevronLeft size={18} className="ch-chev dir-flip" aria-hidden="true" />
+                    {!r.paused && r.weekRate != null && <span className="chp-scard-rate">{r.weekRate}%</span>}
                   </SmartLink>
                 </li>
               );
