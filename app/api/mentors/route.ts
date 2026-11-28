@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
-import { requireMentorsUser } from "@/lib/mentorGuard";
+import { optionalMentorsUser } from "@/lib/mentorGuard";
 import { isMentorCategory } from "@/lib/mentorCategories";
-import { checkRateLimit } from "@/lib/rateLimit";
+import { checkRateLimit, getClientIp } from "@/lib/rateLimit";
 import { DISCOVERABLE_PROFILE_WHERE, blockedUserIds } from "@/lib/mentorServer";
 import { filtersFromParams } from "@/lib/mentorSearch";
 import { searchMentors } from "@/lib/mentorSearchServer";
@@ -26,9 +26,9 @@ const MAX_PAGE = 50;
 // با عبارت جستجو، فقط منتورهای مرتبط میان و شایستگی فقط ترتیب همون‌ها رو تنظیم
 // می‌کنه. فقط منتورهای قابل کشف (منتشرشده، غیرمعلق، هویت تاییدشده).
 async function handleGET(req: NextRequest) {
-  const g = await requireMentorsUser();
+  const g = await optionalMentorsUser();
   if (!g.ok) return g.response;
-  if (!(await checkRateLimit(`mentors:discover:${g.userId}`, 60, 60_000))) {
+  if (!(await checkRateLimit(`mentors:discover:${g.userId ?? getClientIp(req.headers)}`, 60, 60_000))) {
     return NextResponse.json({ error: tr("درخواست‌ها زیاد بوده؛ کمی بعد دوباره تلاش کن", "There were too many requests; try again shortly") }, { status: 429 });
   }
 
@@ -47,7 +47,7 @@ async function handleGET(req: NextRequest) {
   const page = Number.isInteger(pageNum) && pageNum >= 1 ? Math.min(pageNum, MAX_PAGE) : 1;
 
   // کسی که با من (از بخش دوستان) رابطه‌ی بلاک داره در جستجو دیده نمی‌شه
-  const blocked = await blockedUserIds(g.userId);
+  const blocked = g.userId ? await blockedUserIds(g.userId) : [];
   const base = { ...DISCOVERABLE_PROFILE_WHERE, ...(blocked.length ? { userId: { notIn: blocked } } : {}) };
 
   const { cards, hasMore } = await searchMentors(filters, base, page, PAGE_SIZE, allowed);

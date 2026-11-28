@@ -124,6 +124,8 @@ export type CardProfile = Prisma.MentorProfileGetPayload<{ include: typeof MENTO
 export type MentorCard = {
   userId: string;
   name: string;
+  /** نام کاربری عمومی (لینک کوتاه /c/...) */
+  username?: string | null;
   avatarUrl: string | null;
   golden?: boolean;
   staff?: boolean;
@@ -186,6 +188,7 @@ export function toMentorCard(p: CardProfile, stats: MentorStats | undefined): Me
   return {
     userId: p.userId,
     name: displayName(p.user),
+    username: p.user.username ?? null,
     avatarUrl: p.user.avatarUrl,
     ...nameFlags(p.user),
     headline: p.headline,

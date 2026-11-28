@@ -211,7 +211,7 @@ export async function POST(req: Request) {
       initiatedBy === "STUDENT"
         ? tr(`${displayName(sender)} می‌خواد شاگردت بشه.`, `${iso(displayName(sender))} wants to become your student.`)
         : tr(`${displayName(sender)} دعوتت کرده که مربی‌ات باشه.`, `${iso(displayName(sender))} invited you to be their mentor.`),
-    url: initiatedBy === "STUDENT" ? "/mentor" : "/mentorship",
+    url: initiatedBy === "STUDENT" ? "/mentor" : "/mentors",
   }));
 
   return NextResponse.json({ mentorship });

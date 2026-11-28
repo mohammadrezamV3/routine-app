@@ -1,3 +1,4 @@
+import { NextRequest } from "next/server";
 import { describe, it, expect, afterAll, beforeAll, vi } from "vitest";
 
 vi.mock("next-auth", async (orig) => ({
@@ -238,7 +239,7 @@ describe("رتبه‌بندی شایستگی — ترتیب واقعی", () => {
 
   it("«منتورهای محبوب» فقط واجد شرایط؛ «منتورهای تازه» جدا", async () => {
     as(ids.viewer);
-    const data = await j(await popular());
+    const data = await j(await popular(new NextRequest("http://localhost/api/mentors/popular")));
     const pop = who((data.mentors as { userId: string }[]).map((m) => m.userId));
     expect(pop).toContain("strong");
     for (const k of ["hype", "demoBoost", "suspended", "fresh"]) expect(pop).not.toContain(k);

@@ -2,7 +2,9 @@
 
 import "./coach.css";
 import "./coach-discover.css";
-import { useState } from "react";
+import "./coach-hub.css";
+import { useEffect, useRef, useState } from "react";
+import { MessageSquarePlus } from "lucide-react";
 import { CoachSheet, CoachSheetActions, CoachSheetBody } from "./CoachSheet";
 import { TickOption } from "./TickOption";
 import { Spinner } from "./Spinner";
@@ -19,12 +21,13 @@ import { tr, iso } from "@/lib/i18n";
 const MESSAGE_MAX = 500;
 
 /**
- * شیت درخواست همکاری با مربی (POST /api/mentorships): انتخاب حوزه (فقط اگه مربی
- * بیش از یک حوزه در همین بخش داره)، جواب سوال‌های اول کار، پیام اختیاری و پذیرش
- * شرایط (فقط اگه هنوز نپذیرفته). دکمه‌ی اصلی آخر ردیف.
+ * شیت درخواست همکاری با مربی (POST /api/mentorships): کوتاه و با یک دکمه‌ی اصلی «شروع با {نام}».
+ * حوزه فقط اگه مربی بیش از یک حوزه در همین بخش داره (همه پیش‌انتخابن)، سوال‌های اول کار فقط اگه
+ * مربی گذاشته، پیام اختیاری و تاشده، پذیرش شرایط یک خط تیک‌دار فقط اگه هنوز نپذیرفته.
+ * بعد از موفقیت یک انفجار کوتاه نشون می‌ده و بعد onDone رو صدا می‌زنه (ردیف تازه فورا در نوار مربی‌ها).
  */
 export function CoachRequestSheet({
-  open, mentorId, mentorName, mentorCategories, intakeQuestions, onClose, onDone, onStale,
+  open, mentorId, mentorName, mentorCategories, intakeQuestions, onClose, onDone, onStale, onSent,
 }: {
   open: boolean;
   mentorId: string;
@@ -34,6 +37,8 @@ export function CoachRequestSheet({
   onClose: () => void;
   onDone: (m: MyMentorship) => void;
   onStale: () => void;
+  /** بلافاصله بعد از ثبت موفق (قبل از بسته شدن پنجره) */
+  onSent?: (m: MyMentorship) => void;
 }) {
   const section = useSection();
   // حوزه‌های قابل‌انتخاب = حوزه‌های مربی در همین بخش (وگرنه همه‌ی حوزه‌هاش)
@@ -44,6 +49,10 @@ export function CoachRequestSheet({
   const [cats, setCats] = useState<string[]>(choices);
   const [catsError, setCatsError] = useState<string | null>(null);
   const [message, setMessage] = useState("");
+  const [msgOpen, setMsgOpen] = useState(false);
+  const [sent, setSent] = useState<MyMentorship | null>(null);
+  const doneTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => () => { if (doneTimer.current) clearTimeout(doneTimer.current); }, []);
   const [answers, setAnswers] = useState<string[]>(() => intakeQuestions.map(() => ""));
   const [answerErrs, setAnswerErrs] = useState<(string | null)[]>([]);
   const [busy, setBusy] = useState(false);
@@ -96,8 +105,13 @@ export function CoachRequestSheet({
       if (!res.ok) { setError(await readApiError(res, tr("درخواست ارسال نشد؛ دوباره تلاش کن", "Couldn't send the request. Try again"))); return; }
       const d = await res.json().catch(() => null);
       const m = d?.mentorship;
-      if (m?.id) onDone({ id: m.id, status: m.status ?? "PENDING", initiatedBy: m.initiatedBy ?? "STUDENT" });
-      else { onClose(); onStale(); }
+      if (m?.id) {
+        const mine: MyMentorship = { id: m.id, status: m.status ?? "PENDING", initiatedBy: m.initiatedBy ?? "STUDENT" };
+        setSent(mine);
+        // خوش‌بینانه: ردیف تازه همون لحظه در نوار می‌شینه، انفجار موفقیت هم‌زمان پخش می‌شه
+        onSent?.(mine);
+        doneTimer.current = setTimeout(() => onDone(mine), 1150);
+      } else { onClose(); onStale(); }
     } catch {
       setError(networkError());
     } finally {
@@ -106,7 +120,23 @@ export function CoachRequestSheet({
   }
 
   return (
-    <CoachSheet open={open} onClose={onClose} title={tr(`شروع با ${mentorName}`, `Start with ${iso(mentorName)}`)} dismissible={!busy}>
+    <CoachSheet open={open} onClose={onClose} title={tr(`شروع با ${mentorName}`, `Start with ${iso(mentorName)}`)} dismissible={!busy && !sent}>
+      {sent ? (
+        <CoachSheetBody>
+          <div className="hub-burst" role="status">
+            <span className="hub-burst-core">
+              <span className="hub-burst-ring" aria-hidden="true" />
+              <span className="hub-burst-dots" aria-hidden="true">{Array.from({ length: 12 }, (_, i) => <i key={i} style={{ ["--a" as string]: `${i * 30}deg`, ["--d" as string]: `${i % 2 ? 62 : 84}px` }} />)}</span>
+              <svg className="hub-burst-check" width="64" height="64" viewBox="0 0 64 64" aria-hidden="true">
+                <circle cx="32" cy="32" r="28" fill="none" stroke="currentColor" strokeWidth="3.5" />
+                <path d="M19 33l9 9 17-19" fill="none" stroke="currentColor" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" />
+              </svg>
+            </span>
+            <p className="hub-burst-text">{tr("درخواستت فرستاده شد", "Your request was sent")}</p>
+          </div>
+        </CoachSheetBody>
+      ) : (
+        <>
       <CoachSheetBody>
         {choices.length > 1 && (
           <div className="chpf-field" role="group" aria-label={tr("حوزه‌ی همکاری", "Area of work")}>
@@ -138,17 +168,23 @@ export function CoachRequestSheet({
             {answerErrs[i] && <span className="chpf-field-error" role="alert">{answerErrs[i]}</span>}
           </div>
         ))}
-        <div className="chpf-field">
-          <label htmlFor="chpf-msg">{tr("پیام", "Message")} <span className="chpf-count">{tr("(اختیاری)", "(optional)")}</span></label>
-          <textarea
-            id="chpf-msg" className="wsearch-newform-name trade-glass-field" rows={4} value={message} maxLength={MESSAGE_MAX + 50}
-            onChange={(e) => { setMessage(e.target.value); setError(null); }}
-            placeholder={tr("مثلا «می‌خوام هفته‌ای 4 جلسه تمرین کنم»", "For example: \"I want to train 4 times a week\"")}
-            aria-invalid={tooLong}
-          />
-          <span className="chpf-count">{faNum(len)} / {faNum(MESSAGE_MAX)}</span>
-          {tooLong && <span className="chpf-field-error" role="alert">{tr(`پیام حداکثر ${faNum(MESSAGE_MAX)} حرف است`, `Messages can be up to ${faNum(MESSAGE_MAX)} characters`)}</span>}
-        </div>
+        {msgOpen ? (
+          <div className="chpf-field">
+            <label htmlFor="chpf-msg">{tr("پیام", "Message")} <span className="chpf-count">{tr("(اختیاری)", "(optional)")}</span></label>
+            <textarea
+              id="chpf-msg" className="wsearch-newform-name trade-glass-field" rows={3} value={message} maxLength={MESSAGE_MAX + 50}
+              onChange={(e) => { setMessage(e.target.value); setError(null); }}
+              placeholder={tr("مثلا «می‌خوام هفته‌ای 4 جلسه تمرین کنم»", "For example: \"I want to train 4 times a week\"")}
+              aria-invalid={tooLong} autoFocus
+            />
+            <span className="chpf-count">{faNum(len)} / {faNum(MESSAGE_MAX)}</span>
+            {tooLong && <span className="chpf-field-error" role="alert">{tr(`پیام حداکثر ${faNum(MESSAGE_MAX)} حرف است`, `Messages can be up to ${faNum(MESSAGE_MAX)} characters`)}</span>}
+          </div>
+        ) : (
+          <button type="button" className="btn btn-ghost btn-sm hub-msg-toggle" onClick={() => setMsgOpen(true)} disabled={busy}>
+            <MessageSquarePlus size={16} aria-hidden="true" /> {tr("افزودن پیام", "Add a message")}
+          </button>
+        )}
         {needTerms && (
           <MentorTermsAcceptance
             role="student" checked={termsAccepted} error={termsError} disabled={busy}
@@ -158,11 +194,12 @@ export function CoachRequestSheet({
         {error && <p className="chpf-error" role="alert">{error}</p>}
       </CoachSheetBody>
       <CoachSheetActions>
-        <button type="button" className="btn btn-ghost" onClick={onClose} disabled={busy}>{tr("انصراف", "Cancel")}</button>
-        <button type="button" className={`btn btn-primary${busy ? " is-loading" : ""}`} onClick={submit} disabled={busy || tooLong || terms.loading}>
-          {busy ? <Spinner size={16} /> : tr("ارسال درخواست", "Send request")}
+        <button type="button" className={`btn btn-primary btn-lg${busy ? " is-loading" : ""}`} onClick={submit} disabled={busy || tooLong || terms.loading}>
+          {busy ? <Spinner size={16} /> : tr(`شروع با ${mentorName}`, `Start with ${iso(mentorName)}`)}
         </button>
       </CoachSheetActions>
+        </>
+      )}
     </CoachSheet>
   );
 }
