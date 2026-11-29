@@ -3,12 +3,12 @@ import { dashboardBlocks, hrefAllowedIn, packRows, sectionAreas, type DashArea }
 
 describe("dashboardBlocks", () => {
   it("دامنه‌ی اصلی همه‌ی بلوک‌های قبلی رو داره و خواب نه", () => {
-    expect(dashboardBlocks(null)).toEqual({ routine: true, fitness: true, trade: true, roadmaps: true, sleep: false });
+    expect(dashboardBlocks(null)).toEqual({ routine: true, fitness: true, trade: true, roadmaps: true, sleep: false, timesheet: false });
   });
   it("هر بخش فقط بلوک‌های خودش", () => {
-    expect(dashboardBlocks("routine")).toEqual({ routine: true, fitness: false, trade: false, roadmaps: true, sleep: true });
-    expect(dashboardBlocks("workout")).toEqual({ routine: false, fitness: true, trade: false, roadmaps: false, sleep: true });
-    expect(dashboardBlocks("trade")).toEqual({ routine: false, fitness: false, trade: true, roadmaps: false, sleep: false });
+    expect(dashboardBlocks("routine")).toEqual({ routine: true, fitness: false, trade: false, roadmaps: true, sleep: true, timesheet: true });
+    expect(dashboardBlocks("workout")).toEqual({ routine: false, fitness: true, trade: false, roadmaps: false, sleep: true, timesheet: false });
+    expect(dashboardBlocks("trade")).toEqual({ routine: false, fitness: false, trade: true, roadmaps: false, sleep: false, timesheet: false });
   });
 });
 

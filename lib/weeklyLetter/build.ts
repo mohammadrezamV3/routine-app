@@ -22,6 +22,8 @@ import { applyFitToLetter } from "./fitWeekText";
 import { gatherFitWeek } from "./fitWeekServer";
 import { gatherConnections } from "./connectionsServer";
 import type { ConnectionsBlock } from "./connections";
+import type { WeekNumber } from "@/lib/weeklyAnalysis/types";
+import { gatherTsNumbers } from "./tsWeek";
 
 export type LetterExtras = {
   issueNo: number;
@@ -35,6 +37,8 @@ export type LetterExtras = {
   fit?: FitWeek | null;
   /** فصل ارتباط‌ها (connections.ts) */
   connections?: ConnectionsBlock | null;
+  /** عددهای تایم‌شیت (tsWeek.ts): فقط بخش روتین/دامنه‌ی اصلی و فقط با داده، به «اعداد هفته» اضافه می‌شن */
+  tsNumbers?: WeekNumber[];
 };
 
 /** جایگاه این هفته بین هفته‌های دارای امتیاز ترند (۱ = بهترین)؛ با کمتر از ۳ هفته null */
@@ -98,7 +102,7 @@ export function buildLetterData(a: WeeklyAnalysis, x: LetterExtras): WeeklyLette
     },
     days: a.days,
     domains,
-    numbers: a.numbers,
+    numbers: x.tsNumbers?.length ? [...a.numbers, ...x.tsNumbers] : a.numbers,
     trend: a.trend,
     insights: a.insights,
     wins: isolateAll(wins),
@@ -189,7 +193,7 @@ export async function gatherLetterExtras(
 ): Promise<LetterExtras> {
   const tz = safeTimezone(opts.timezone);
   const section = opts.section ?? null;
-  const [user, streak, globalAchievements, trade, fit, connections] = await Promise.all([
+  const [user, streak, globalAchievements, trade, fit, connections, tsNumbers] = await Promise.all([
     prisma.user.findUnique({ where: { id: userId }, select: { name: true } }),
     // استریک روتین فقط مال بخش روتینه
     sectionShowsRoutineStreak(section) ? routineStreakAt(userId, a.weekEnd).catch(() => null) : Promise.resolve(null),
@@ -204,6 +208,8 @@ export async function gatherLetterExtras(
     a.days && a.domains && a.history
       ? gatherConnections(userId, { weekStart: a.weekStart, weekEnd: a.weekEnd, days: a.days, domains: a.domains, history: a.history }, { timezone: tz, now: opts.now }).catch(() => null)
       : Promise.resolve(null),
+    // عددهای تایم‌شیت فقط روتین و دامنه‌ی اصلی
+    !section || section === "routine" ? gatherTsNumbers(userId, tz, a.weekStart, a.weekEnd, opts.now).catch(() => [] as WeekNumber[]) : Promise.resolve([] as WeekNumber[]),
   ]);
-  return { issueNo: opts.issueNo, greetingName: greetingNameOf(user?.name), streak, globalAchievements, now: opts.now, trade, fit, connections };
+  return { issueNo: opts.issueNo, greetingName: greetingNameOf(user?.name), streak, globalAchievements, now: opts.now, trade, fit, connections, tsNumbers };
 }

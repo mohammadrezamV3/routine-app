@@ -25,6 +25,7 @@ import { resolveFeaturesFor } from "./featureFlagsServer";
 import { announcementViewer, listAnnouncementsFor } from "./announcementsServer";
 import { buildTradeTools } from "./tradeToolsServer";
 import { accountGrowthPct } from "./tradeHubCompute";
+import { buildTimesheetSummary } from "./timesheet/dashboardSummary";
 import type { DashCalorie, DashEvent, DashExercise, DashMentors, DashNotification, DashRoadmap, DashSleep, DashTrade, DashboardData } from "./dashboardTypes";
 import { dashboardBlocks } from "./dashboardSection";
 import { hiddenNotificationUrls, notificationSectionWhere } from "./notificationSection";
@@ -493,7 +494,7 @@ export async function buildDashboard(userId: string, day: { date: string; tz: nu
   const none = Promise.resolve(null);
   const blocks = dashboardBlocks(section);
 
-  const [exercise, calorie, trade, calendar, tradeTools, roadmaps, sleep, mentors, notifications, announcements] = await Promise.all([
+  const [exercise, calorie, trade, calendar, tradeTools, roadmaps, sleep, timesheet, mentors, notifications, announcements] = await Promise.all([
     // هر بخش هم ماژول پولی خودش رو می‌خواد هم فلگ پنل ادمین (/admin/features)؛
     // فلگ خاموش → null، درست مثل ماژول خریده‌نشده
     blocks.fitness && has(ModuleKey.EXERCISE) && features.exercise ? safe("exercise", errors, () => buildExercise(ctx)) : none,
@@ -504,6 +505,8 @@ export async function buildDashboard(userId: string, day: { date: string; tz: nu
     blocks.trade && section === "trade" && has(ModuleKey.TRADE) ? buildTradeTools(ctx, features, errors) : none,
     blocks.roadmaps && has(ModuleKey.ROADMAP) && features.roadmaps ? safe("roadmaps", errors, () => buildRoadmaps(ctx)) : none,
     blocks.sleep && features.sleep ? safe("sleep", errors, () => buildSleep(ctx)) : none,
+    // تایم‌شیت: فقط بخش روتین، با فلگ و ماژول TASKS (کوئری‌های ارزان؛ خاموش/بی‌دسترسی = null)
+    blocks.timesheet && (features as Record<string, boolean>).timesheet === true && has(ModuleKey.TASKS) ? safe("timesheet", errors, () => buildTimesheetSummary(prisma as never, userId, day.date)) : none,
     features.mentors ? safe("mentors", errors, () => buildMentors(ctx)) : none,
     features.notifications ? safe("notifications", errors, () => buildNotifications(ctx, section)) : none,
     safe("announcements", errors, () => buildAnnouncements(ctx)),
@@ -537,6 +540,7 @@ export async function buildDashboard(userId: string, day: { date: string; tz: nu
     tradeTools,
     roadmaps,
     sleep,
+    timesheet,
     mentors,
     notifications: notifications ?? { unread: 0, latest: [] },
     announcements: announcements ?? [],
