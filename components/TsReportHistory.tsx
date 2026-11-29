@@ -143,7 +143,7 @@ export default function TsReportHistory({ report }: { report: TsReport }) {
               <ul>
                 {g.items.map((i) => {
                   const M = KIND_META[i.kind];
-                  const t = timeOf(i.at);
+                  const t = i.kind === "habit" ? "" : timeOf(i.at);
                   return (
                     <li key={i.id} className="tsr-feed-row">
                       <span className="tsr-feed-ico" style={{ color: i.color ? `var(--ts-c-${i.color}, var(--accent))` : undefined }}><M.icon aria-hidden width={16} height={16} /></span>

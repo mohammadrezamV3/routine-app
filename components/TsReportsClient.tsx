@@ -231,7 +231,7 @@ export function TsReportsClient() {
               empty={r.tasks.planned === 0}
               table={{ head: [tr("روز", "Day"), tr("برنامه", "Planned"), tr("انجام‌شده", "Done")], rows: r.tasks.byDay.map((d) => [d.day, d.planned, d.done]) }}>
               <TaskBars days={r.tasks.byDay} />
-              <p className="tsr-key"><i className="k-ghost" />{tr("برنامه‌ریزی‌شده", "Planned")}<i className="k-main" />{tr("انجام‌شده", "Done")}</p>
+              <p className="tsr-key"><span><i className="k-ghost" />{tr("برنامه‌ریزی‌شده", "Planned")}</span><span><i className="k-main" />{tr("انجام‌شده", "Done")}</span></p>
             </ChartCard>
 
             <ChartCard title={tr("زمان به تفکیک دسته", "Time by category")} icon={<Clock width={16} height={16} />}
@@ -267,7 +267,7 @@ export function TsReportsClient() {
               empty={r.work.netMin === 0 && r.work.plannedMin === 0}
               table={{ head: [tr("روز", "Day"), tr("برنامه (دقیقه)", "Planned (min)"), tr("واقعی (دقیقه)", "Actual (min)")], rows: r.work.byDay.map((d, i) => [d.day, Math.round(planned[i] ?? 0), d.netMin]) }}>
               <WorkBars days={r.work.byDay} planned={planned} />
-              <p className="tsr-key"><i className="k-ghost" />{tr("برنامه", "Planned")}<i className="k-main" />{tr("واقعی", "Actual")}<i className="k-over" />{tr("اضافه‌کاری", "Overtime")}</p>
+              <p className="tsr-key"><span><i className="k-ghost" />{tr("برنامه", "Planned")}</span><span><i className="k-main" />{tr("واقعی", "Actual")}</span><span><i className="k-over" />{tr("اضافه‌کاری", "Overtime")}</span></p>
             </ChartCard>
 
             <ChartCard title={tr("تخمین در برابر واقعیت", "Estimate vs actual")} icon={<Hourglass width={16} height={16} />}

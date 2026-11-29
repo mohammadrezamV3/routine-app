@@ -151,11 +151,11 @@ export function EstimateDumbbell({ rows }: { rows: TsReport["estimateVsActual"] 
   const max = niceMax(Math.max(1, ...items.flatMap((r) => [r.estimateMin, r.actualMin])));
   const rtl = !isEn();
   const sx = rtl ? linearScale(0, max, W - R, L) : linearScale(0, max, L, W - R);
-  const H = items.length * rowH + 22;
+  const H = items.length * rowH + 36;
   return (
     <svg viewBox={`0 0 ${W} ${H}`} className="tsr-svg" aria-hidden>
       {items.map((r, i) => {
-        const y = i * rowH + 26;
+        const y = i * rowH + 44;
         const over = r.actualMin > r.estimateMin * 1.2;
         const under = r.actualMin < r.estimateMin * 0.8;
         const tone = over ? "var(--ts-c-rose, #f43f5e)" : under ? "var(--ts-c-cyan, #22d3ee)" : "var(--ts-c-green, #22c55e)";

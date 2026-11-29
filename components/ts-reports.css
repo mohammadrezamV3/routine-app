@@ -1,6 +1,6 @@
 /* گزارش‌های تایم‌شیت (/timesheet/reports): بنتوی نمودارهای SVG دست‌ساز. پیشوند tsr-، فقط ویژگی‌های منطقی.
    ورود نمودارها فقط transform/opacity/stroke-dashoffset؛ با حرکت‌کاهی و data-perf-weak خاموش. */
-.tsr-page{ --tsr-gap:14px; display:flex; flex-direction:column; gap:var(--tsr-gap); min-width:0; padding-block-end:28px; }
+.tsr-page{ container-type:inline-size; --tsr-gap:14px; display:flex; flex-direction:column; gap:var(--tsr-gap); min-width:0; padding-block-end:28px; }
 .tsr-page section{ border-top:none; }
 .tsr-page h3, .tsr-page h4, .tsr-page p, .tsr-page ul, .tsr-page ol, .tsr-page figure{ margin:0; }
 .tsr-num{ font-family:var(--font-latin), var(--font-vazir); font-variant-numeric:tabular-nums; }
@@ -28,7 +28,7 @@
 
 /* ── KPI ───────────────────────────────────────────────────── */
 .tsr-kpis{ display:grid; grid-template-columns:repeat(2, minmax(0,1fr)); gap:var(--tsr-gap); }
-@media (min-width:900px){ .tsr-kpis{ grid-template-columns:repeat(4, minmax(0,1fr)); } }
+@container (min-width:720px){ .tsr-kpis{ grid-template-columns:repeat(4, minmax(0,1fr)); } }
 .tsr-kpi{
   position:relative; isolation:isolate; display:flex; flex-direction:column; gap:8px; padding:14px; min-width:0; border-radius:20px;
   background:var(--box-glass, var(--box-bg)); backdrop-filter:var(--box-blur); -webkit-backdrop-filter:var(--box-blur);
@@ -38,7 +38,7 @@
 .tsr-kpi-label{ overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 .tsr-kpi-ico{ display:inline-grid; place-items:center; inline-size:26px; block-size:26px; border-radius:9px; color:var(--accent); background:rgba(var(--accent-rgb),.12); flex:none; }
 .tsr-kpi-body{ display:flex; align-items:center; justify-content:space-between; gap:8px; }
-.tsr-kpi-val{ font-family:var(--font-latin), var(--font-vazir); font-size:clamp(24px, 6.4vw, 31px); font-weight:800; letter-spacing:-.01em; line-height:1.1; font-variant-numeric:tabular-nums; }
+.tsr-kpi-val{ font-family:var(--font-latin), var(--font-vazir); font-size:clamp(21px, 5.6vw, 29px); white-space:nowrap; font-weight:800; letter-spacing:-.01em; line-height:1.1; font-variant-numeric:tabular-nums; }
 .tsr-delta{ display:inline-flex; align-items:center; gap:5px; align-self:flex-start; font-size:12px; font-weight:700; color:var(--muted); }
 .tsr-delta.is-up{ color:var(--pnl-win, #16c79a); }
 .tsr-delta.is-down{ color:var(--pnl-loss, #e05252); }
@@ -46,8 +46,8 @@
 
 /* ── بنتو ──────────────────────────────────────────────────── */
 .tsr-bento{ display:grid; grid-template-columns:minmax(0,1fr); gap:var(--tsr-gap); }
-@media (min-width:720px){ .tsr-bento{ grid-template-columns:repeat(2, minmax(0,1fr)); } }
-@media (min-width:1100px){ .tsr-bento{ grid-template-columns:repeat(3, minmax(0,1fr)); } .tsr-w2{ grid-column:span 2; } }
+@container (min-width:640px){ .tsr-bento{ grid-template-columns:repeat(2, minmax(0,1fr)); } .tsr-w2{ grid-column:1 / -1; } }
+@container (min-width:1000px){ .tsr-bento{ grid-template-columns:repeat(3, minmax(0,1fr)); } .tsr-w2{ grid-column:span 2; } }
 .tsr-card{
   position:relative; isolation:isolate; display:flex; flex-direction:column; gap:12px; padding:16px; min-width:0; border-radius:22px;
   background:var(--box-glass, var(--box-bg)); backdrop-filter:var(--box-blur); -webkit-backdrop-filter:var(--box-blur);
@@ -59,7 +59,7 @@
 .tsr-tbl-btn{ margin-inline-end:-6px; }
 .tsr-empty{ color:var(--muted); font-size:13px; line-height:1.8; padding-block:10px; }
 .tsr-chart-body{ min-width:0; }
-.tsr-svg{ display:block; inline-size:100%; block-size:auto; overflow:visible; }
+.tsr-svg{ direction:ltr; display:block; inline-size:100%; block-size:auto; overflow:visible; }
 .tsr-t{ font-family:var(--font-latin), var(--font-vazir); font-size:9.5px; fill:var(--muted); font-variant-numeric:tabular-nums; }
 .tsr-t-big{ font-size:15px; font-weight:800; fill:var(--text); }
 .tsr-t-lbl{ fill:var(--text); font-size:10px; font-weight:700; }
@@ -73,7 +73,8 @@
 .tsr-pt.is-best{ fill:var(--bg); stroke:var(--accent); stroke-width:2.4; }
 .tsr-dot-est{ fill:var(--bg); stroke:var(--muted); stroke-width:2; }
 .tsr-key{ display:flex; flex-wrap:wrap; align-items:center; gap:6px 14px; margin-block-start:6px; font-size:11.5px; color:var(--muted); font-weight:600; }
-.tsr-key i{ display:inline-block; inline-size:10px; block-size:10px; border-radius:3px; margin-inline-end:-8px; }
+.tsr-key span{ display:inline-flex; align-items:center; gap:6px; }
+.tsr-key i{ display:inline-block; inline-size:10px; block-size:10px; border-radius:3px; }
 .tsr-key .k-ghost{ background:var(--accent); opacity:.3; }
 .tsr-key .k-main{ background:var(--accent); }
 .tsr-key .k-over{ background:var(--ts-c-amber, #f59e0b); }
@@ -125,7 +126,7 @@ html[dir="rtl"] .tsr-bl-fill, html[dir="rtl"] .tsr-hb-fill{ transform-origin:100
 
 /* ── بینش‌ها ───────────────────────────────────────────────── */
 .tsr-insights{ list-style:none; padding:0; display:grid; grid-template-columns:minmax(0,1fr); gap:10px; }
-@media (min-width:900px){ .tsr-insights{ grid-template-columns:repeat(2, minmax(0,1fr)); } }
+@container (min-width:720px){ .tsr-insights{ grid-template-columns:repeat(2, minmax(0,1fr)); } }
 .tsr-insight{ display:flex; gap:11px; align-items:flex-start; padding:12px; border-radius:16px; border:1px solid var(--box-line, var(--line)); --tone:var(--accent); }
 .tsr-insight.is-good{ --tone:var(--pnl-win, #16c79a); }
 .tsr-insight.is-warn{ --tone:var(--ts-c-amber, #f59e0b); }
