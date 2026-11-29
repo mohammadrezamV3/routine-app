@@ -14,7 +14,7 @@ import { aiCtx, badRequest, dayParam, err, jsonBody, loadSettings } from "@/lib/
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
 /** سقف روزانه (24 ساعت اخیر) فراخوانی موفق نومو تایم‌شیت برای هر کاربر؛ مالک نامحدوده */
-export const TS_AI_DAILY_LIMIT = 20;
+const TS_AI_DAILY_LIMIT = 20;
 
 // POST /api/timesheet/ai { range, anchor, ask } → TsAiResponse
 async function handlePOST(req: NextRequest) {

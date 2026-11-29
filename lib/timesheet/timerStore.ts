@@ -69,6 +69,7 @@ function ensureStarted() {
   } catch { chan = null; }
   window.addEventListener("storage", (e) => { if (e.key === LS_PING) void refreshTsBase(); });
   window.addEventListener("focus", () => void refreshTsBase());
+  window.addEventListener("ts-timer-change", () => notifyTimerChanged());
   document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") void refreshTsBase(); });
   window.setInterval(() => { if (document.visibilityState === "visible") void refreshTsBase(); }, 45000);
   void refreshTsBase();
