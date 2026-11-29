@@ -32,6 +32,7 @@ import { WorkoutHeatBento } from "./WorkoutHeatCard";
 import { DashboardRoutineLock } from "./DashboardRoutineLock";
 import { DashboardCalorie, DashboardExercise } from "./DashboardFitness";
 import { DashboardSleep } from "./DashboardSleep";
+import { DashboardTimesheet } from "./DashboardTimesheet";
 import { useDashboardPrefs } from "@/lib/dashboardPrefs";
 import { DashboardModuleLock } from "./DashboardModuleLock";
 import { useSection } from "./SectionProvider";
@@ -200,6 +201,8 @@ function DashboardBody({ initial }: { initial: { key: string; data: DashboardDat
     };
     if (blocks.routine && routineOn) { set.add("today"); set.add("heat"); }
     if (blocks.sleep && on("sleep")) set.add("sleep");
+    // تایم‌شیت: فقط بخش روتین؛ سرور برای فلگ خاموش/بی‌دسترسی null می‌ده (تا رسیدن داده اسکلت)
+    if (blocks.timesheet && (!data || data.timesheet)) set.add("ts");
     if (blocks.fitness) {
       paid("ex", "EXERCISE", "exercise");
       paid("cal", "CALORIE", "calorie");
@@ -216,7 +219,7 @@ function DashboardBody({ initial }: { initial: { key: string; data: DashboardDat
     if (blocks.roadmaps && owns("ROADMAP") && features?.roadmaps === true) set.add("road");
     return { has: set, locked: lock };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [modules, flagSig, features?.roadmaps, section, prefs.showMedications]);
+  }, [modules, flagSig, features?.roadmaps, section, prefs.showMedications, !!data?.timesheet, !data]);
   const areas = useMemo(() => bentoAreas(has, section), [has, section]);
   // «روتین من» بعد از 7 روز رایگان پلن می‌خواد — تا وقتی ماژول‌ها معلوم نشدن
   // (modules=null) قفل نشون داده نمی‌شه که صفحه‌ی خریده‌شده یک لحظه قفل نپره.
@@ -254,6 +257,7 @@ function DashboardBody({ initial }: { initial: { key: string; data: DashboardDat
           </>
         )}
         {has.has("wheat") && <WorkoutHeatBento exercise={data?.exercise?.heat ?? null} calorie={data?.calorie?.heat ?? null} loading={loading} />}
+        {has.has("ts") && <DashboardTimesheet ts={data?.timesheet ?? null} loading={loading} />}
         {has.has("sleep") && <DashboardSleep sleep={data?.sleep ?? null} loading={loading} onChanged={refreshNow} />}
         {has.has("ex") && (locked.has("ex") ? <DashboardModuleLock area="ex" /> : <DashboardExercise ex={data?.exercise ?? null} loading={loading} />)}
         {has.has("cal") && (locked.has("cal") ? <DashboardModuleLock area="cal" /> : <DashboardCalorie cal={data?.calorie ?? null} loading={loading} />)}
