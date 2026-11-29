@@ -14,23 +14,23 @@ import { tr } from "@/lib/i18n";
 export function DashboardMentors({ m, loading }: { m: DashMentors | null; loading: boolean }) {
   return (
     <BentoCard area="mentor" className="db-mentor" label={tr("مربی‌ها", "Mentors")}>
-      <CardHead icon="mentors" title={tr("مربی‌ها", "Mentors")} href="/mentorship" hrefLabel={tr("مربی‌های من", "My mentors")} />
+      <CardHead icon="mentors" title={tr("مربی‌ها", "Mentors")} href="/mentors" hrefLabel={tr("مربی‌های من", "My mentors")} />
       {loading ? (
         <Skel w="100%" h={90} r={12} />
       ) : !m ? null : m.activeAsStudent + m.activeAsMentor + m.pendingIncoming === 0 && !m.isMentor ? (
         <EmptyState icon="mentors" text={tr("با یه مربی، برنامه‌ت رو حرفه‌ای‌تر پیش ببر.", "Take your routine further with a mentor.")} href="/mentors" cta={tr("پیدا کردن مربی", "Find a mentor")} />
       ) : (
         <div className="db-mentor-body">
-          <Link href="/mentorship" prefetch className={`db-unread${m.unread ? " has" : ""}`}>
+          <Link href="/mentors" prefetch className={`db-unread${m.unread ? " has" : ""}`}>
             <span className="db-unread-icon"><DashIcon name="chat" className="dbi-live" /></span>
             <span className="db-unread-text">
               <b>{m.unread ? <CountUp value={m.unread} /> : tr("بدون", "No")}</b> {tr("پیام خوانده‌نشده", m.unread === 1 ? "unread message" : "unread messages")}
             </span>
           </Link>
           <div className="db-mini-stats">
-            <Link href="/mentorship" prefetch><b>{faNum(m.activeAsStudent)}</b><span>{tr("مربی فعال", "Active mentors")}</span></Link>
+            <Link href="/mentors" prefetch><b>{faNum(m.activeAsStudent)}</b><span>{tr("مربی فعال", "Active mentors")}</span></Link>
             {m.isMentor && <Link href="/mentor" prefetch><b>{faNum(m.activeAsMentor)}</b><span>{tr("شاگرد", "Students")}</span></Link>}
-            <Link href={m.isMentor ? "/mentor" : "/mentorship"} prefetch className={m.pendingIncoming ? "is-alert" : ""}><b>{faNum(m.pendingIncoming)}</b><span>{tr("درخواست منتظر", "Pending requests")}</span></Link>
+            <Link href={m.isMentor ? "/mentor" : "/mentors"} prefetch className={m.pendingIncoming ? "is-alert" : ""}><b>{faNum(m.pendingIncoming)}</b><span>{tr("درخواست منتظر", "Pending requests")}</span></Link>
           </div>
         </div>
       )}

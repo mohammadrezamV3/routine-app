@@ -1,0 +1,237 @@
+/* ============================================================
+   «مربی‌ها» (/mentors) و صفحه‌ی مربی — مربی نسخه‌ی 4، پیشوند hub- / hubp-
+   فقط توکن‌های تم، ویژگی‌های منطقی، فقط transform/opacity/clip-path در انیمیشن‌ها.
+   همه‌ی حرکت‌ها با prefers-reduced-motion و html[data-perf-weak] خاموش می‌شن.
+   ============================================================ */
+
+.ch-page.hub-page{ max-inline-size:1180px; gap:18px; padding-block-start:4px; }
+@media (min-width:1024px){
+  .ch-page.hub-page{ gap:28px; }
+}
+
+/* ── هیرو ── */
+.hub-hero{ position:relative; padding-block:30px 4px; }
+.hub-hero-row{ display:flex; align-items:flex-end; justify-content:space-between; gap:12px; }
+.hub-aurora{
+  position:absolute; inset-inline:-16px; inset-block-start:-76px; block-size:380px; z-index:-1; pointer-events:none; overflow:hidden;
+  -webkit-mask-image:radial-gradient(ellipse 50% 100% at 50% 0%, #000 30%, transparent 100%); mask-image:radial-gradient(ellipse 50% 100% at 50% 0%, #000 30%, transparent 100%);
+}
+.hub-aurora::before, .hub-aurora::after{ content:""; position:absolute; inset:0; }
+.hub-aurora::before{
+  background:
+    radial-gradient(48% 62% at 22% 34%, rgba(var(--accent-rgb), .34), transparent 72%),
+    radial-gradient(44% 58% at 82% 22%, rgba(var(--secondary-rgb, var(--accent-rgb)), .30), transparent 72%),
+    radial-gradient(40% 50% at 58% 92%, rgba(var(--accent-rgb), .16), transparent 74%);
+}
+.hub-aurora::after{
+  background:
+    radial-gradient(36% 46% at 70% 60%, rgba(var(--secondary-rgb, var(--accent-rgb)), .22), transparent 70%),
+    radial-gradient(30% 40% at 30% 70%, rgba(var(--accent-rgb), .18), transparent 70%);
+  animation:hub-drift 22s ease-in-out infinite alternate; will-change:transform;
+}
+@keyframes hub-drift{ from{ transform:translate3d(-4%, 2%, 0) scale(1); } to{ transform:translate3d(5%, -3%, 0) scale(1.1); } }
+@media (min-width:1024px){ .hub-aurora{ inset-inline:-24px; } }
+
+.hub-title{ margin:0; font-size:clamp(46px, 13vw, 84px); font-weight:900; line-height:1.2; color:var(--text); }
+.hub-title-in{
+  display:inline-block; padding-block:.06em;
+  background:linear-gradient(110deg, var(--text) 35%, var(--accent)); -webkit-background-clip:text; background-clip:text; color:transparent; -webkit-text-fill-color:transparent;
+  animation:hub-reveal .9s var(--m-ease-out, cubic-bezier(.22,1,.36,1)) backwards;
+}
+@keyframes hub-reveal{ from{ clip-path:inset(0 0 100% 0); translate:0 .35em; opacity:0; } to{ clip-path:inset(0); translate:0 0; opacity:1; } }
+.hub-chip{ flex:none; margin-block-end:8px; }
+
+/* ── جست‌وجو و دسته ── */
+.hub-bar{ position:relative; z-index:5; display:flex; flex-direction:column; gap:10px; }
+.hub-search{ position:relative; flex:1; min-inline-size:0; }
+.hub-search-ico{ position:absolute; inset-inline-start:16px; inset-block-start:50%; translate:0 -50%; color:var(--muted); pointer-events:none; z-index:1; }
+body .hub-search .hub-search-input{ inline-size:100%; padding-inline-start:46px; }
+@media (min-width:1024px){
+  .hub-bar{
+    flex-direction:row; align-items:center; gap:14px; position:sticky; inset-block-start:76px; padding:6px 8px; border-radius:999px;
+    background:var(--box-glass); backdrop-filter:var(--box-blur); -webkit-backdrop-filter:var(--box-blur);
+  }
+  .hub-tabs{ flex:none; }
+}
+.hub-note{ display:flex; align-items:center; justify-content:space-between; gap:10px; margin:0; padding:12px 14px; border-radius:18px; font-size:13px; color:#E05252; border:1px solid color-mix(in srgb, #E05252 35%, transparent); }
+
+/* ── سرتیتر بخش‌ها ── */
+.hub-sec, .hub-mine{ display:flex; flex-direction:column; gap:12px; }
+.hub-sec-head{ display:flex; align-items:center; gap:8px; }
+.hub-sec-title{ margin:0; display:flex; align-items:center; gap:6px; font-size:20px; font-weight:800; color:var(--text); }
+.hub-count{ display:inline-flex; align-items:center; font-size:12px; font-weight:700; padding:2px 9px; border-radius:999px; color:var(--muted); border:1px solid var(--surface-line); font-family:var(--font-latin), var(--font-vazir), sans-serif; }
+@media (min-width:1024px){ .hub-sec-title{ font-size:24px; } }
+
+/* ── نوار مربی‌های من ── */
+.hub-track{ list-style:none; margin:0; padding:6px 16px 10px; margin-inline:-16px; display:flex; align-items:flex-start; gap:12px; overflow-x:auto; scroll-snap-type:x proximity; scroll-padding-inline:16px; scrollbar-width:none; -webkit-overflow-scrolling:touch; }
+.hub-track::-webkit-scrollbar{ display:none; }
+.hub-slot{ flex:0 0 min(84%, 320px); scroll-snap-align:start; display:flex; }
+.hub-slot > *{ inline-size:100%; }
+@media (min-width:1024px){
+  .hub-track{ margin-inline:0; padding-inline:4px; scroll-padding-inline:4px; }
+  .hub-slot{ flex-basis:300px; }
+}
+.hub-mc{ display:flex; flex-direction:column; gap:10px; padding:14px; border-radius:26px; min-block-size:132px; box-sizing:border-box; text-decoration:none; color:var(--text); }
+a.hub-mc:focus-visible{ outline:2px solid var(--accent); outline-offset:2px; }
+.hub-mc.is-sent{ min-block-size:0; }
+.hub-mc.is-fresh{ animation:hub-in .5s var(--m-ease-spring, cubic-bezier(.34,1.32,.5,1)) backwards; }
+@keyframes hub-in{ from{ opacity:0; scale:.9; } }
+.hub-mc-top{ display:flex; align-items:center; gap:12px; min-inline-size:0; }
+.hub-mc-av{ position:relative; flex:none; display:inline-flex; }
+.hub-mc-who{ flex:1; min-inline-size:0; display:flex; flex-direction:column; gap:2px; }
+.hub-mc-name{ font-size:16px; font-weight:800; color:var(--text); text-decoration:none; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.hub-mc-who small{ font-size:12px; color:var(--muted); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.hub-dot{ position:absolute; inset-block-start:0; inset-inline-end:0; inline-size:12px; block-size:12px; border-radius:50%; background:var(--ring-1a); border:2px solid var(--bg); }
+.hub-dot::after{ content:""; position:absolute; inset:-2px; border-radius:50%; border:2px solid var(--ring-1a); animation:hub-pulse 2.4s ease-out infinite; }
+@keyframes hub-pulse{ from{ transform:scale(.8); opacity:.7; } to{ transform:scale(2.1); opacity:0; } }
+.hub-pill{ align-self:flex-start; display:inline-flex; align-items:center; gap:6px; max-inline-size:100%; min-block-size:26px; padding:0 11px; border-radius:999px; font-size:12px; font-weight:700; color:var(--accent); border:1px solid color-mix(in srgb, var(--accent) 35%, transparent); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; box-sizing:border-box; }
+.hub-pend{ font-size:13px; line-height:1.7; color:var(--muted); }
+.hub-pend.is-unread, .hub-pend.is-week{ color:var(--text); font-weight:700; }
+.hub-pend.is-program{ color:var(--accent); font-weight:700; }
+.hub-chev{ flex:none; color:var(--muted); transition:translate .2s ease; }
+a.hub-mc:hover .hub-chev{ translate:calc(var(--m-dir, 1) * -3px) 0; }
+.hub-quote{ margin:0; padding-inline-start:10px; border-inline-start:2px solid var(--accent); font-size:13px; line-height:1.8; color:var(--muted); overflow-wrap:anywhere; white-space:pre-wrap; }
+.hub-mc-actions{ display:flex; justify-content:flex-end; gap:8px; }
+.hub-past{ display:flex; flex-direction:column; align-items:flex-start; gap:8px; }
+.hub-past-list{ list-style:none; margin:0; padding:0; inline-size:100%; display:flex; flex-direction:column; gap:6px; }
+.hub-past-row{ display:flex; align-items:center; gap:10px; padding:6px 4px; }
+.hub-past-main{ flex:1; min-inline-size:0; display:flex; flex-direction:column; gap:1px; }
+.hub-past-main small{ font-size:12px; color:var(--muted); }
+
+/* ── چرخ افقی ویترین ── */
+.hub-rail{ list-style:none; margin:0; padding:8px 16px 16px; margin-inline:-16px; display:flex; gap:12px; overflow-x:auto; scroll-snap-type:x mandatory; scroll-padding-inline:16px; scrollbar-width:none; -webkit-overflow-scrolling:touch; }
+.hub-rail::-webkit-scrollbar{ display:none; }
+.hub-rail-item{ flex:0 0 min(80%, 300px); scroll-snap-align:center; display:flex; }
+.hub-rail.is-big .hub-rail-item{ flex-basis:min(82%, 330px); }
+@media (min-width:1024px){
+  .hub-rail{ margin-inline:0; scroll-snap-type:x proximity; scroll-padding-inline:24px; -webkit-mask-image:linear-gradient(90deg, transparent, #000 40px, #000 calc(100% - 40px), transparent); mask-image:linear-gradient(90deg, transparent, #000 40px, #000 calc(100% - 40px), transparent); padding-inline:24px; }
+  .hub-rail-item{ flex-basis:300px; scroll-snap-align:start; }
+  .hub-rail.is-big .hub-rail-item{ flex-basis:360px; }
+}
+@supports (animation-timeline: view(inline)){
+  .hub-rail.is-big .hub-rail-item > .hub-card{ animation:hub-focus linear both; animation-timeline:view(inline); animation-range:cover 0% cover 100%; }
+}
+@keyframes hub-focus{ 0%{ scale:.9; opacity:.6; } 50%{ scale:1; opacity:1; } 100%{ scale:.9; opacity:.6; } }
+
+/* ── شبکه ── */
+.hub-grid{ list-style:none; margin:0; padding:0; display:grid; gap:12px; grid-template-columns:minmax(0, 1fr); }
+@media (min-width:640px){ .hub-grid{ grid-template-columns:repeat(2, minmax(0, 1fr)); } }
+@media (min-width:1024px){ .hub-grid{ grid-template-columns:repeat(3, minmax(0, 1fr)); gap:16px; } }
+@media (min-width:1360px){ .hub-grid{ grid-template-columns:repeat(4, minmax(0, 1fr)); } }
+.hub-grid-item{ display:flex; content-visibility:auto; contain-intrinsic-size:auto 190px; }
+.hub-more{ display:flex; flex-direction:column; align-items:center; gap:8px; padding-block:6px; }
+
+/* ── کارت مربی ── */
+.hub-card{ position:relative; box-sizing:border-box; display:flex; flex-direction:column; gap:8px; inline-size:100%; padding:14px; border-radius:26px; }
+.hub-card-link{ display:flex; align-items:center; gap:14px; min-inline-size:0; color:inherit; text-decoration:none; }
+.hub-card-link::after{ content:""; position:absolute; inset:0; border-radius:inherit; }
+.hub-card-link:focus-visible{ outline:none; }
+.hub-card-link:focus-visible::after{ outline:2px solid var(--accent); outline-offset:2px; }
+.hub-card-av{ flex:none; display:inline-flex; border-radius:50%; }
+.hub-card-main{ flex:1; min-inline-size:0; display:flex; flex-direction:column; gap:4px; }
+.hub-name{ display:flex; align-items:center; gap:6px; min-inline-size:0; font-size:16px; font-weight:800; }
+.hub-name > span:first-child{ overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.hub-head{ font-size:13px; color:var(--muted); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.hub-meta{ display:flex; align-items:center; flex-wrap:wrap; gap:4px 8px; font-size:12px; color:var(--muted); font-family:var(--font-latin), var(--font-vazir), sans-serif; }
+.hub-meta b{ color:var(--text); font-weight:700; }
+.hub-cats{ display:flex; flex-wrap:wrap; gap:6px; }
+.hub-cat{ font-size:11.5px; font-weight:700; padding:2px 9px; border-radius:999px; color:var(--muted); border:1px solid var(--surface-line); }
+.hub-card-actions{ position:relative; z-index:1; display:flex; align-items:center; justify-content:flex-end; gap:8px; min-block-size:40px; }
+.hub-rel{ margin-inline-end:auto; padding-inline-start:6px; font-size:12px; font-weight:700; color:var(--accent); }
+.hub-card.is-big{ padding:20px 18px 14px; border-radius:30px; gap:12px; }
+.hub-card.is-big .hub-card-link{ flex-direction:column; text-align:center; gap:12px; }
+.hub-card.is-big .hub-name, .hub-card.is-big .hub-meta, .hub-card.is-big .hub-cats{ justify-content:center; }
+.hub-card.is-big .hub-name{ font-size:18px; }
+.hub-card.is-big .hub-card-actions{ justify-content:space-between; }
+.hub-card.is-big .hub-rel{ margin-inline-end:0; }
+.hub-card.is-big .btn-primary{ flex:1; }
+
+/* حاشیه‌ی مویی گرادیانی (تکنیک ماسک؛ بدون بک‌گراند روی خود کارت) */
+.hub-hair::after{
+  content:""; position:absolute; inset:0; border-radius:inherit; padding:1px; pointer-events:none; opacity:.75;
+  background:linear-gradient(140deg, rgba(var(--accent-rgb), .6), transparent 38%, transparent 62%, rgba(var(--secondary-rgb, var(--accent-rgb)), .5));
+  -webkit-mask:linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite:xor;
+  mask:linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); mask-composite:exclude;
+}
+a.hub-mc.hub-hair{ position:relative; }
+
+/* کج‌شدن زیر ماوس (فقط ماوس دقیق؛ مقدار از useCardTilt) */
+@media (hover:hover) and (pointer:fine){
+  .hub-tilt{ transform:perspective(900px) rotateX(var(--hub-rx, 0deg)) rotateY(var(--hub-ry, 0deg)); transition:transform .3s var(--m-ease-out, cubic-bezier(.22,1,.36,1)); }
+}
+
+/* ── ردیف مربی شو ── */
+.hub-become{ display:flex; align-items:center; justify-content:center; gap:10px; padding:14px 16px; border-radius:20px; font-size:14px; color:var(--muted); text-decoration:none; border:1px dashed var(--surface-line); }
+.hub-become b{ color:var(--accent); font-weight:800; }
+.hub-become-ico{ display:inline-flex; color:var(--accent); }
+.hub-become:focus-visible{ outline:2px solid var(--accent); outline-offset:2px; }
+
+/* ── اسکلت‌ها (هم‌اندازه‌ی نتیجه‌ی نهایی) ── */
+.hub-sk{ display:block; inline-size:100%; border-radius:26px; border:1px solid var(--surface-line); background:var(--box-glass); animation:hub-sk 1.3s ease-in-out infinite alternate; }
+@keyframes hub-sk{ from{ opacity:.45; } to{ opacity:.9; } }
+.hub-sk-title{ inline-size:140px; block-size:26px; border-radius:10px; }
+.hub-sk-mc{ block-size:132px; }
+.hub-sk-big{ block-size:236px; }
+.hub-sk-card{ block-size:150px; }
+
+/* ── شیت درخواست ── */
+.hub-msg-toggle{ align-self:flex-start; }
+.hub-burst{ display:flex; flex-direction:column; align-items:center; gap:10px; padding:26px 0 18px; color:var(--ring-1a); }
+.hub-burst-core{ position:relative; inline-size:64px; block-size:64px; display:grid; place-items:center; }
+.hub-burst-core > *{ grid-area:1 / 1; }
+.hub-burst-check{ animation:hub-pop .55s var(--m-ease-spring, cubic-bezier(.34,1.32,.5,1)) backwards; }
+@keyframes hub-pop{ from{ scale:.3; opacity:0; } }
+.hub-burst-check path{ stroke-dasharray:60; animation:hub-draw .5s .15s ease-out backwards; }
+@keyframes hub-draw{ from{ stroke-dashoffset:60; } }
+.hub-burst-ring{ inline-size:64px; block-size:64px; border-radius:50%; border:3px solid currentColor; box-sizing:border-box; animation:hub-ring .85s ease-out both; }
+@keyframes hub-ring{ from{ transform:scale(.6); opacity:.7; } to{ transform:scale(2.4); opacity:0; } }
+.hub-burst-dots{ display:grid; place-items:center; }
+.hub-burst-dots i{ grid-area:1 / 1; inline-size:7px; block-size:7px; border-radius:50%; background:currentColor; animation:hub-spark .95s ease-out both; }
+@keyframes hub-spark{
+  from{ transform:rotate(var(--a)) translateY(0) scale(1); opacity:1; }
+  to{ transform:rotate(var(--a)) translateY(calc(var(--d) * -1)) scale(.2); opacity:0; }
+}
+.hub-burst-text{ margin:6px 0 0; font-size:16px; font-weight:800; color:var(--text); }
+
+/* ============================================================
+   صفحه‌ی مربی (hubp-)
+   ============================================================ */
+.ch-page.hubp-page{ max-inline-size:1100px; padding-block-end:calc(148px + env(safe-area-inset-bottom)); gap:18px; }
+.hubp-hero{ position:relative; display:flex; flex-direction:column; align-items:center; gap:10px; text-align:center; }
+.hubp-hero .hub-aurora{ inset-block-start:-30px; }
+.hubp-hero .chpf-top{ inline-size:100%; }
+.hubp-avatar{ display:inline-flex; border-radius:50%; margin-block-start:-4px; }
+.hubp-name{ display:flex; align-items:center; justify-content:center; gap:8px; margin:8px 0 0; font-size:clamp(28px, 7vw, 46px); font-weight:900; line-height:1.3; color:var(--text); }
+.hubp-headline{ margin:0; max-inline-size:520px; font-size:15px; line-height:1.9; color:var(--muted); }
+.hubp-chips{ justify-content:center; }
+.chpf-chip.is-cat{ color:var(--accent); border-color:color-mix(in srgb, var(--accent) 40%, transparent); }
+.hubp-grid{ display:flex; flex-direction:column; gap:16px; }
+.hubp-main{ display:flex; flex-direction:column; gap:16px; min-inline-size:0; }
+.hubp-stats{ display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:10px; }
+.hubp-stat{ display:flex; flex-direction:column; align-items:center; gap:4px; padding:14px 8px; text-align:center; border-radius:22px; }
+.hubp-stat b{ font-size:22px; font-weight:800; font-family:var(--font-latin), var(--font-vazir), sans-serif; }
+.hubp-stat span{ font-size:12px; color:var(--muted); }
+@media (min-width:1024px){
+  .ch-page.hubp-page{ padding-block-end:48px; gap:24px; }
+  .hubp-grid{ display:grid; grid-template-columns:minmax(0, 1fr) 360px; gap:28px; align-items:start; }
+  .ch-page .chpf-cta.hubp-cta{
+    position:sticky; inset-inline:auto; inset-block:96px auto; z-index:5; padding:20px; border-radius:28px; align-items:stretch;
+    background:var(--box-glass); backdrop-filter:var(--box-blur); -webkit-backdrop-filter:var(--box-blur); border:1px solid var(--surface-line);
+  }
+  .ch-page .chpf-cta.hubp-cta > *{ max-inline-size:none; }
+}
+
+/* ── حرکت‌کاهی و دستگاه ضعیف ── */
+@media (prefers-reduced-motion:reduce){
+  .hub-aurora::after, .hub-dot::after, .hub-sk, .hub-title-in, .hub-mc.is-fresh,
+  .hub-burst-check, .hub-burst-check path, .hub-burst-ring, .hub-burst-dots i{ animation:none; }
+  .hub-rail.is-big .hub-rail-item > .hub-card{ animation:none; }
+  .hub-tilt{ transform:none; transition:none; }
+  .hub-chev{ transition:none; }
+  .hub-burst-ring{ opacity:0; }
+  .hub-burst-dots i{ opacity:0; }
+}
+html[data-perf-weak] .hub-aurora::after, html[data-perf-weak] .hub-dot::after, html[data-perf-weak] .hub-sk,
+html[data-perf-weak] .hub-title-in, html[data-perf-weak] .hub-mc.is-fresh{ animation:none; }
+html[data-perf-weak] .hub-rail.is-big .hub-rail-item > .hub-card{ animation:none; }
+html[data-perf-weak] .hub-tilt{ transform:none; transition:none; }

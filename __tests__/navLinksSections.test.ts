@@ -34,14 +34,14 @@ describe("getVisibleLinks per section", () => {
 
   it("workout: dashboard first, then plan, calorie and sleep as separate pages", () => {
     const items = getVisibleLinks(null, "workout");
-    expect(topHrefs(items)).toEqual(["/dashboard", "/exercise", "/calorie", "/sleep", "/analysis/weekly", "mentors", "more"]);
+    expect(topHrefs(items)).toEqual(["/dashboard", "/exercise", "/calorie", "/sleep", "/analysis/weekly", "/mentors", "more"]);
     expect(hrefs(items)).not.toContain("/weekly");
     expect(hrefs(items)).not.toContain("/roadmaps");
     expect(hrefs(items).some((h) => h.includes("?tab="))).toBe(false);
   });
 
   it("header priority: routine order (dashboard, daily plan, sleep, roadmaps, mentors, analysis, more)", () => {
-    expect(topHrefs(getVisibleLinks(null, "routine"))).toEqual(["/dashboard", "/weekly", "/sleep", "/roadmaps", "mentors", "/analysis/weekly", "more"]);
+    expect(topHrefs(getVisibleLinks(null, "routine"))).toEqual(["/dashboard", "/weekly", "/sleep", "/roadmaps", "/mentors", "/analysis/weekly", "more"]);
   });
 
   it("routine menu lists no page twice", () => {
@@ -52,10 +52,10 @@ describe("getVisibleLinks per section", () => {
 
   it("header priority: trade order, with and without the dashboard", () => {
     expect(topHrefs(getVisibleLinks(null, "trade"))).toEqual([
-      "/dashboard", "/trade/chart", "/trade/journal", "/trade/checklists", "/trade/notes", "tools", "/analysis/weekly", "mentors", "more",
+      "/dashboard", "/trade/chart", "/trade/journal", "/trade/checklists", "/trade/notes", "tools", "/analysis/weekly", "/mentors", "more",
     ]);
     expect(topHrefs(rawVisible({ ...ALL_ON, dashboard: false }, "trade"))).toEqual([
-      "/trade", "/trade/chart", "/trade/journal", "/trade/checklists", "/trade/notes", "tools", "/analysis/weekly", "mentors", "more",
+      "/trade", "/trade/chart", "/trade/journal", "/trade/checklists", "/trade/notes", "tools", "/analysis/weekly", "/mentors", "more",
     ]);
   });
 
@@ -87,9 +87,18 @@ describe("getVisibleLinks per section", () => {
 
   it("a group that collapses to one link keeps its position", () => {
     const items = rawVisible({ ...ALL_ON, blog: false }, "workout");
-    expect(topHrefs(items)).toEqual(["/dashboard", "/exercise", "/calorie", "/sleep", "/analysis/weekly", "mentors", "/about"]);
-    const noMentorsKid = rawVisible(ALL_ON, "routine");
-    expect(noMentorsKid.findIndex((i) => isGroup(i) && i.icon === "mentors")).toBe(4);
+    expect(topHrefs(items)).toEqual(["/dashboard", "/exercise", "/calorie", "/sleep", "/analysis/weekly", "/mentors", "/about"]);
+  });
+
+  it("mentors is one plain item (no children) at its place in every section", () => {
+    for (const [section, index] of [["routine", 4], ["workout", 5]] as const) {
+      const items = rawVisible(ALL_ON, section);
+      const i = items.findIndex((x) => !isGroup(x) && x.href === "/mentors");
+      expect(i).toBe(index);
+      expect(isGroup(items[i])).toBe(false);
+    }
+    expect(hrefs(rawVisible(ALL_ON, "trade"))).toContain("/mentors");
+    expect(hrefs(rawVisible(ALL_ON, null))).not.toContain("/mentorship");
   });
 
   it("apex keeps the original order", () => {
@@ -97,11 +106,10 @@ describe("getVisibleLinks per section", () => {
     expect(top.slice(0, 5)).toEqual(["/dashboard", "/weekly", "/sleep", "/roadmaps", "/exercise"]);
   });
 
-  it("only two groups: Mentors and More (articles + about)", () => {
+  it("only one group: More (articles + about)", () => {
     const groups = getVisibleLinks(null, "routine").filter(isGroup);
-    expect(groups.map((g) => g.icon)).toEqual(["mentors", "more"]);
-    expect(groups[0].children.map((c) => c.href)).toEqual(["/mentors", "/mentorship"]);
-    expect(groups[1].children.map((c) => c.href)).toEqual(["/blog", "/about"]);
+    expect(groups.map((g) => g.icon)).toEqual(["more"]);
+    expect(groups[0].children.map((c) => c.href)).toEqual(["/blog", "/about"]);
   });
 
   it("workout flags: exercise off hides only the plan link", () => {
@@ -115,7 +123,7 @@ describe("getVisibleLinks per section", () => {
     expect(all).toEqual([
       "/dashboard", "/trade/chart", "/trade/journal", "/trade/checklists", "/trade/notes",
       "/trade/risk", "/trade/money", "/trade/metatrader",
-      "/analysis/weekly", "/mentors", "/mentorship", "/trade/calendar", "/trade/clock", "/blog", "/about",
+      "/analysis/weekly", "/mentors", "/trade/calendar", "/trade/clock", "/blog", "/about",
     ]);
   });
 

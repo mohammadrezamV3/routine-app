@@ -23,6 +23,23 @@ export async function requireMentorsUser(): Promise<FeatureGuardResult> {
   return g;
 }
 
+/**
+ * کشف مربی برای مهمان هم باز است (فقط خواندن فهرست عمومی): فلگ «mentors» با نقش مهمان یا کاربر سنجیده می‌شه،
+ * کاربر واردشده مثل requireMentorsUser چک می‌شه و userId برای مهمان null است.
+ */
+export async function optionalMentorsUser(): Promise<{ ok: true; userId: string | null } | { ok: false; response: NextResponse }> {
+  const { getSessionFast } = await import("@/lib/serverSession");
+  const session = await getSessionFast();
+  const uid = (session?.user as { id?: string } | undefined)?.id;
+  if (uid) {
+    const g = await requireMentorsUser();
+    return g.ok ? { ok: true, userId: g.userId } : g;
+  }
+  const { featureBlocked } = await import("@/lib/featureFlagsServer");
+  const blocked = await featureBlocked("mentors", undefined);
+  return blocked ? { ok: false, response: blocked } : { ok: true, userId: null };
+}
+
 /** پروفایل منتوری فعال (غیرتعلیق) یا پاسخ خطا */
 export async function getActiveMentorProfile(
   userId: string

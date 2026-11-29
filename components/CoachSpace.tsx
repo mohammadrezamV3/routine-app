@@ -18,6 +18,8 @@ import { publicUserName } from "@/lib/mentorTypes";
 import { useAsyncAction } from "@/lib/useAsyncAction";
 import { tr } from "@/lib/i18n";
 import { AuthGate } from "./AuthGate";
+import { CoachFx } from "./CoachFx";
+import { CoachSkeleton } from "./CoachSkeleton";
 import { CoachAvatar } from "./CoachAvatar";
 import { CoachChat, CoachSavedReplies, type CoachChatApi, type CoachChatSheet } from "./CoachChat";
 import { CoachEmpty } from "./CoachEmpty";
@@ -127,13 +129,13 @@ function SpaceBody({ role, mentorshipId }: { role: "MENTOR" | "STUDENT"; mentors
     if (error.status === 404 || error.status === 403) {
       return (
         <div className="ch-page cs-page">
-          <CoachEmpty text={tr("این همکاری پیدا نشد یا به آن دسترسی نداری", "This mentorship wasn't found or you don't have access to it")} action={<SmartLink href={isMentor ? "/mentor/students" : "/mentorship"} className="btn btn-primary">{tr("برگشت", "Back")}</SmartLink>} />
+          <CoachEmpty text={tr("این همکاری پیدا نشد یا به آن دسترسی نداری", "This mentorship wasn't found or you don't have access to it")} action={<SmartLink href={isMentor ? "/mentor/students" : "/mentors"} className="btn btn-primary">{tr("برگشت", "Back")}</SmartLink>} />
         </div>
       );
     }
     return <div className="ch-page cs-page"><MentorErrorState message={error.msg} onRetry={load} /></div>;
   }
-  if (!data) return <div className="ch-page cs-page"><LoadingBlock /></div>;
+  if (!data) return <div className="ch-page cs-page"><span className="ch-halo" aria-hidden="true" /><CoachSkeleton variant="chat" /></div>;
 
   const d = data;
   const peer = d.counterpart;
@@ -141,7 +143,7 @@ function SpaceBody({ role, mentorshipId }: { role: "MENTOR" | "STUDENT"; mentors
   const studentId = isMentor ? peer.id : "";
   const active = d.status === "ACTIVE";
   const chatOpen = active || d.status === "ENDED";
-  const backHref = isMentor ? "/mentor/students" : "/mentorship";
+  const backHref = isMentor ? "/mentor/students" : "/mentors";
   const goal = d.goal;
 
   // ── منوی سه‌نقطه ──
@@ -312,6 +314,7 @@ function SpaceBody({ role, mentorshipId }: { role: "MENTOR" | "STUDENT"; mentors
   return (
     <div className={`ch-page cs-page${desktop ? " is-wide" : ""}`}>
       <span className="ch-halo" aria-hidden="true" />
+      <CoachFx />
       {header}
       {subbar}
 

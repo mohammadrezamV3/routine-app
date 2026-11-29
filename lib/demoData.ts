@@ -947,7 +947,7 @@ export async function seedDemoData(ownerId: string): Promise<SeedResult> {
       const notes = await tx.inAppNotification.createManyAndReturn({
         data: [
           { userId: ownerId, type: "mentor.request", title: "درخواست شاگردی جدید", body: "حسین جعفری درخواست شاگردی فرستاده.", url: "/mentor", createdAt: S.ago(0, 20) },
-          { userId: ownerId, type: "mentor.invite", title: "دعوت مربی", body: "امیر رضایی شما را به‌عنوان شاگرد دعوت کرده.", url: "/mentorship", createdAt: S.ago(1) },
+          { userId: ownerId, type: "mentor.invite", title: "دعوت مربی", body: "امیر رضایی شما را به‌عنوان شاگرد دعوت کرده.", url: "/mentors", createdAt: S.ago(1) },
           { userId: ownerId, type: "program.new", title: "برنامه‌ی جدید", body: "سارا احمدی «برنامه‌ی آمادگی آزمون آبان» را فرستاده.", url: `/mentor-programs/${ownerPending}`, createdAt: S.ago(0, 90) },
         ],
         select: { id: true },

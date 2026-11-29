@@ -1,6 +1,6 @@
-import { CoachStudentHome } from "@/components/CoachStudentHome";
+import { redirect } from "next/navigation";
 
-/** «مربی من» برای شاگرد (docs/coach-v3.md) */
-export default function MentorshipHomePage() {
-  return <CoachStudentHome />;
+// صفحه‌ی فهرست «مربی‌های من» با «پیدا کردن مربی» در /mentors ادغام شد؛ فضای هر همکاری (/mentorship/[id]) سر جاشه
+export default function MentorshipHomeRedirect() {
+  redirect("/mentors");
 }

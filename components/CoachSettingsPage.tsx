@@ -9,7 +9,8 @@ import {
   BadgeCheck, Bell, ChevronLeft, Copy, DoorOpen, HelpCircle, LayoutTemplate, MessageSquare, MessageSquareText, Share2, ShieldCheck, Star, Tag, UserRound, Users,
 } from "lucide-react";
 import { SmartLink } from "./SmartLink";
-import { PageLoader } from "./PageLoader";
+import { CoachSkeleton } from "./CoachSkeleton";
+import { SegmentedTabs } from "./SegmentedTabs";
 import { TickOption } from "./TickOption";
 import { CoachPanelShell } from "./CoachPanelShell";
 import { CoachAvatar } from "./CoachAvatar";
@@ -18,7 +19,6 @@ import { CoachSheet } from "./CoachSheet";
 import { MentorDashError, fa, mentorApi } from "./MentorDashKit";
 import { setMentorSelf, useMentorSelf } from "./useMentorSelf";
 import { alertToChoice, alertValueText, type AlertChoice } from "./MentorAlertsSettings";
-import type { MentorSettingsSection } from "./MentorSettingsForm";
 import type { AlertsResponse } from "@/lib/mentorToolsTypes";
 import type { MentorSelf, MentorSettingsResponse, StudentLabel } from "@/lib/mentorTypes";
 import { tr } from "@/lib/i18n";
@@ -33,20 +33,20 @@ const LabelManager = dynamic(() => import("./MentorLabelManager").then((m) => m.
 const TemplatesList = dynamic(() => import("./MentorTemplatesList").then((m) => m.MentorTemplatesList), { ssr: false });
 const SavedReplies = dynamic(() => import("./MentorSavedReplies").then((m) => m.MentorSavedRepliesManager), { ssr: false });
 
-type SheetKey = "profile" | "verification" | "availability" | MentorSettingsSection | "alerts" | "labels" | "templates" | "replies";
-const SHEET_KEYS: SheetKey[] = ["profile", "verification", "availability", "capacity", "response", "intake", "alerts", "labels", "templates", "replies"];
+type SheetKey = "profile" | "verification" | "availability" | "intake" | "alerts" | "labels" | "templates";
+// آدرس‌های قدیمی (?open=capacity|response|replies) به شیت ادغام‌شده‌ی خودشون می‌رن
+const SHEET_KEYS: SheetKey[] = ["profile", "verification", "availability", "intake", "alerts", "labels", "templates"];
+const LEGACY_OPEN: Record<string, SheetKey> = { capacity: "availability", response: "intake", replies: "templates" };
+type MsgTab = "templates" | "replies";
 
 const sheetTitle = (): Record<SheetKey, string> => ({
   profile: tr("پروفایل", "Profile"),
   verification: tr("تایید هویت", "Identity check"),
-  availability: tr("وضعیت پذیرش", "Accepting students"),
-  capacity: tr("ظرفیت", "Capacity"),
-  response: tr("پیام خوش‌آمد", "Welcome message"),
-  intake: tr("سوال‌های اول کار", "Starter questions"),
+  availability: tr("پذیرش شاگرد", "Taking students"),
+  intake: tr("شروع همکاری", "Getting started"),
   alerts: tr("یادآور بی‌خبری", "Inactivity reminder"),
   labels: tr("برچسب‌ها", "Labels"),
-  templates: tr("قالب‌ها", "Templates"),
-  replies: tr("پیام‌های آماده", "Saved replies"),
+  templates: tr("قالب‌ها و پیام‌های آماده", "Templates and saved replies"),
 });
 
 const identityText = (): Record<MentorSelf["identityStatus"], string> => ({
@@ -127,6 +127,7 @@ export function CoachSettingsPage() {
   const [state, setState] = useState<{ kind: "loading" } | { kind: "error"; msg: string } | { kind: "none" } | ({ kind: "ok" } & Loaded)>({ kind: "loading" });
   const [account, setAccount] = useState<AccountLite | null>(null);
   const [sheet, setSheet] = useState<SheetKey | null>(null);
+  const [msgTab, setMsgTab] = useState<MsgTab>("templates");
   const [pubBusy, setPubBusy] = useState(false);
   const [pubError, setPubError] = useState<string | null>(null);
   const openedFromUrl = useRef(false);
@@ -149,9 +150,11 @@ export function CoachSettingsPage() {
     if (openedFromUrl.current || state.kind === "loading" || state.kind === "error") return;
     openedFromUrl.current = true;
     try {
-      const k = new URLSearchParams(window.location.search).get("open") as SheetKey | null;
+      const raw = new URLSearchParams(window.location.search).get("open");
+      const k = (raw ? (LEGACY_OPEN[raw] ?? raw) : null) as SheetKey | null;
       if (k && SHEET_KEYS.includes(k)) setSheet(k);
-      if (k) window.history.replaceState(null, "", window.location.pathname);
+      if (raw === "replies") setMsgTab("replies");
+      if (raw) window.history.replaceState(null, "", window.location.pathname);
     } catch { /* بدون پارامتر */ }
   }, [state.kind]);
 
@@ -170,7 +173,7 @@ export function CoachSettingsPage() {
   }
 
   let body: ReactNode;
-  if (state.kind === "loading") body = <PageLoader />;
+  if (state.kind === "loading") body = <CoachSkeleton variant="settings" rows={5} />;
   else if (state.kind === "error") body = <MentorDashError message={state.msg} onRetry={() => { setState({ kind: "loading" }); load(); }} />;
   else if (state.kind === "none") {
     body = (
@@ -218,17 +221,14 @@ export function CoachSettingsPage() {
         </Group>
 
         <Group title={tr("پذیرش", "Taking students")}>
-          <Row icon={<DoorOpen size={20} />} title={tr("وضعیت", "Status")} value={accept} onClick={() => setSheet("availability")} />
-          <Row icon={<Users size={20} />} title={tr("ظرفیت", "Capacity")} value={capacity} onClick={() => setSheet("capacity")} />
-          <Row icon={<MessageSquare size={20} />} title={tr("پیام خوش‌آمد", "Welcome message")} value={welcome} onClick={() => setSheet("response")} />
-          <Row icon={<HelpCircle size={20} />} title={tr("سوال‌های اول کار", "Starter questions")} value={qn ? tr(`${fa(qn)} سوال`, `${fa(qn)} ${qn === 1 ? "question" : "questions"}`) : tr("ندارم", "None")} onClick={() => setSheet("intake")} />
+          <Row icon={<DoorOpen size={20} />} title={tr("پذیرش و ظرفیت", "Status and capacity")} value={`${accept} · ${capacity}`} onClick={() => setSheet("availability")} />
+          <Row icon={<MessageSquare size={20} />} title={tr("شروع همکاری", "Getting started")} value={`${welcome}${tr(" · ", " · ")}${qn ? tr(`${fa(qn)} سوال`, `${fa(qn)} ${qn === 1 ? "question" : "questions"}`) : tr("بدون سوال", "No questions")}`} onClick={() => setSheet("intake")} />
         </Group>
 
         <Group title={tr("کار با شاگردها", "Working with students")}>
           <Row icon={<Bell size={20} />} title={tr("یادآور بی‌خبری", "Inactivity reminder")} value={alertValueText(alert)} onClick={() => setSheet("alerts")} />
           <Row icon={<Tag size={20} />} title={tr("برچسب‌ها", "Labels")} value={labels.length ? tr(`${fa(labels.length)} برچسب`, `${fa(labels.length)} ${labels.length === 1 ? "label" : "labels"}`) : tr("ندارم", "None")} onClick={() => setSheet("labels")} />
-          <Row icon={<LayoutTemplate size={20} />} title={tr("قالب‌ها", "Templates")} onClick={() => setSheet("templates")} />
-          <Row icon={<MessageSquareText size={20} />} title={tr("پیام‌های آماده", "Saved replies")} onClick={() => setSheet("replies")} />
+          <Row icon={<LayoutTemplate size={20} />} title={tr("قالب‌ها و پیام‌های آماده", "Templates and saved replies")} onClick={() => setSheet("templates")} />
         </Group>
         </div>
       </div>
@@ -244,14 +244,29 @@ export function CoachSettingsPage() {
           <ProfileForm profile={profile} onSaved={(p) => { const first = !profile; setMentorSelf(p); if (first) load(); }} />
         )}
         {sheet === "verification" && <Verification profile={profile} onChanged={() => self.reload(true)} />}
-        {sheet === "availability" && okData && <AvailabilityQuick bare initial={okData.settings} onChange={(d) => patch({ settings: d })} />}
-        {(sheet === "capacity" || sheet === "response" || sheet === "intake") && okData && (
-          <SettingsForm key={sheet} section={sheet} initial={okData.settings} onSaved={(d) => patch({ settings: d })} onDone={close} />
+        {sheet === "availability" && okData && (
+          <div className="ch-sheet-body">
+            <AvailabilityQuick bare initial={okData.settings} onChange={(d) => patch({ settings: d })} />
+            <SettingsForm key="capacity" section="capacity" initial={okData.settings} onSaved={(d) => patch({ settings: d })} onDone={() => { /* ادامه‌ی همین پنجره */ }} />
+          </div>
+        )}
+        {sheet === "intake" && okData && (
+          <div className="ch-sheet-body">
+            <SettingsForm key="response" section="response" initial={okData.settings} onSaved={(d) => patch({ settings: d })} onDone={() => { /* ادامه‌ی همین پنجره */ }} />
+            <SettingsForm key="intake" section="intake" initial={okData.settings} onSaved={(d) => patch({ settings: d })} onDone={close} />
+          </div>
         )}
         {sheet === "alerts" && okData && <AlertsSettings initial={okData.alert} onSaved={(v) => patch({ alert: v })} onDone={close} />}
         {sheet === "labels" && okData && <LabelManager initial={okData.labels} onChange={(l) => patch({ labels: l })} />}
-        {sheet === "templates" && <TemplatesList />}
-        {sheet === "replies" && <SavedReplies />}
+        {sheet === "templates" && (
+          <div className="ch-sheet-body">
+            <SegmentedTabs<MsgTab>
+              active={msgTab} onChange={setMsgTab} ariaLabel={tr("نوع پیام", "Message type")}
+              options={[{ value: "templates", label: tr("قالب‌ها", "Templates") }, { value: "replies", label: tr("پیام‌های آماده", "Saved replies") }]}
+            />
+            {msgTab === "templates" ? <TemplatesList /> : <SavedReplies />}
+          </div>
+        )}
       </CoachSheet>
     </CoachPanelShell>
   );

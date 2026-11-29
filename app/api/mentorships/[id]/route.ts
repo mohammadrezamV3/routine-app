@@ -167,7 +167,7 @@ export async function PATCH(req: Request, { params }: Ctx) {
             url: `/mentorship/${m.id}`,
           }
         : action === "reject"
-          ? { type: "mentor.rejected", title: tr("درخواست رد شد", "Request declined"), body: tr(`${displayName(actor)} درخواستت رو نپذیرفت.`, `${name} declined your request.`), url: counterpartId === m.mentorId ? "/mentor" : "/mentorship" }
+          ? { type: "mentor.rejected", title: tr("درخواست رد شد", "Request declined"), body: tr(`${displayName(actor)} درخواستت رو نپذیرفت.`, `${name} declined your request.`), url: counterpartId === m.mentorId ? "/mentor" : "/mentors" }
           : {
               type: "mentor.ended",
               title: tr("پایان رابطه", "Mentorship ended"),
