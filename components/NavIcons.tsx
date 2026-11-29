@@ -18,6 +18,10 @@ export const ICONS: Record<string, JSX.Element> = {
   friends: (
     <svg viewBox="0 0 24 24" fill="none"><circle cx="9" cy="8" r="3.2" stroke="currentColor" strokeWidth="1.7"/><path d="M3 19.5c1-3.3 3.3-5 6-5s5 1.7 6 5" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round"/><circle cx="16.6" cy="8.6" r="2.6" stroke="currentColor" strokeWidth="1.6"/><path d="M16.2 13.9c2.4 0 4.2 1.6 4.8 4.3" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round"/></svg>
   ),
+  // تایم‌شیت — ساعت با تیک
+  timesheet: (
+    <svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="8.5" stroke="currentColor" strokeWidth="1.7"/><path d="M12 7.5V12l3 1.8" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"/></svg>
+  ),
   sleep: (
     <svg viewBox="0 0 24 24" fill="none"><path d="M20 14.2A8 8 0 0 1 9.8 4a8 8 0 1 0 10.2 10.2Z" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"/></svg>
   ),
