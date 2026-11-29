@@ -24,17 +24,19 @@ export function dayLabel(day: string) {
 export function TsActivityTab() {
   const base = useTsBase();
   const [mode, setMode] = useState<"day" | "week">("day");
-  const [anchor, setAnchor] = useState(todayIso);
+  const [anchor, setAnchor] = useState(""); // بعد از mount (تاریخ سرور و کلاینت ممکنه فرق کنه)
+  useEffect(() => { setAnchor(todayIso()); }, []);
   const [entries, setEntries] = useState<TsTimeEntry[] | null>(null);
   const [error, setError] = useState(false);
   const [pick, setPick] = useState(false);
   const [sheet, setSheet] = useState<{ entry: TsTimeEntry | null; kind?: TsEntryKind } | null>(null);
   const [rev, setRev] = useState(0);
 
-  const range = useMemo(() => (mode === "day" ? { from: anchor, to: anchor } : { from: weekStart(anchor), to: addDays(weekStart(anchor), 6) }), [mode, anchor]);
+  const range = useMemo(() => (!anchor ? { from: "", to: "" } : mode === "day" ? { from: anchor, to: anchor } : { from: weekStart(anchor), to: addDays(weekStart(anchor), 6) }), [mode, anchor]);
   const runId = base.running?.id ?? "";
 
   useEffect(() => {
+    if (!range.from) return;
     const ac = new AbortController();
     setError(false);
     tsApi.entries(range.from, range.to)
@@ -64,14 +66,14 @@ export function TsActivityTab() {
         <div className="tst-nav">
           <button type="button" className="btn btn-ghost btn-icon" aria-label={tr("قبلی", "Previous")} onClick={() => setAnchor(addDays(anchor, -step))}><ChevronRight size={18} className="dir-flip" /></button>
           <button type="button" className="jdate-btn tst-datebtn" onClick={() => setPick(true)}>
-            {mode === "day" ? dayLabel(anchor) : `${formatJalali(jalaliOf(range.from))} - ${formatJalali(jalaliOf(range.to))}`}
+            {!anchor ? "..." : mode === "day" ? dayLabel(anchor) : `${formatJalali(jalaliOf(range.from))} - ${formatJalali(jalaliOf(range.to))}`}
           </button>
           <button type="button" className="btn btn-ghost btn-icon" aria-label={tr("بعدی", "Next")} onClick={() => setAnchor(addDays(anchor, step))}><ChevronLeft size={18} className="dir-flip" /></button>
           {!isToday && <button type="button" className="btn btn-tonal btn-sm" onClick={() => setAnchor(todayIso())}>{tr("امروز", "Today")}</button>}
         </div>
       </div>
 
-      {entries == null ? <div className="tst-loading"><Spinner size={22} /></div> : (
+      {entries == null || !anchor ? <div className="tst-loading"><Spinner size={22} /></div> : (
         <>
           {error && <div className="field-error-msg" role="alert" style={{ display: "block" }}>{tr("خوندن سوابق انجام نشد", "Could not load entries")}</div>}
           <div className="tst-grid">

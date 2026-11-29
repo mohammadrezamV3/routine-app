@@ -25,7 +25,8 @@ const fromPayload = (p: TsDayPayload): Form => ({
 const same = (a: Form, b: Form) => JSON.stringify(a) === JSON.stringify(b);
 
 export function TsReviewForm() {
-  const [day, setDay] = useState(todayIso);
+  const [day, setDay] = useState("");
+  useEffect(() => { setDay(todayIso()); }, []);
   const [data, setData] = useState<TsDayPayload | null>(null);
   const [form, setForm] = useState<Form | null>(null);
   const [orig, setOrig] = useState<Form | null>(null);
@@ -49,7 +50,7 @@ export function TsReviewForm() {
     }).catch((e) => { if ((e as Error).name !== "AbortError") setLoadErr(errMsg(e, tr("خوندن انجام نشد", "Could not load"))); });
     return () => ac.abort();
   }, []);
-  useEffect(() => { setData(null); setForm(null); setSaved(false); setErr(null); return load(day); }, [day, load]);
+  useEffect(() => { if (!day) return; setData(null); setForm(null); setSaved(false); setErr(null); return load(day); }, [day, load]);
 
   const dirty = !!form && !!orig && !same(form, orig);
   // هشدار خروج با تغییر ذخیره‌نشده
@@ -97,8 +98,8 @@ export function TsReviewForm() {
     <div className="tsr-root">
       <div className="tsr-bar">
         <button type="button" className="btn btn-ghost btn-icon" aria-label={tr("روز قبل", "Previous day")} onClick={() => tryDay(addDays(day, -1))}><ChevronRight size={18} className="dir-flip" /></button>
-        <button type="button" className="jdate-btn tst-datebtn" onClick={() => setPick(true)}>{dayLabel(day)}</button>
-        <button type="button" className="btn btn-ghost btn-icon" aria-label={tr("روز بعد", "Next day")} disabled={day >= todayIso()} onClick={() => tryDay(addDays(day, 1))}><ChevronLeft size={18} className="dir-flip" /></button>
+        <button type="button" className="jdate-btn tst-datebtn" onClick={() => setPick(true)}>{day ? dayLabel(day) : "..."}</button>
+        <button type="button" className="btn btn-ghost btn-icon" aria-label={tr("روز بعد", "Next day")} disabled={!day || day >= todayIso()} onClick={() => tryDay(addDays(day, 1))}><ChevronLeft size={18} className="dir-flip" /></button>
         {day !== todayIso() && <button type="button" className="btn btn-tonal btn-sm" onClick={() => tryDay(todayIso())}>{tr("امروز", "Today")}</button>}
       </div>
       {loadErr && <div className="field-error-msg" role="alert" style={{ display: "block" }}>{loadErr}</div>}
@@ -171,7 +172,7 @@ export function TsReviewForm() {
         </div>
       )}
       {!dirty && !saved && err && <div className="field-error-msg" role="alert" style={{ display: "block" }}>{err}</div>}
-      {pick && <JalaliDatePicker initial={jalaliOf(day)} disableFuture onClose={() => setPick(false)} onPick={(j) => { setPick(false); tryDay(dayFromJalali(j)); }} />}
+      {pick && day && <JalaliDatePicker initial={jalaliOf(day)} disableFuture onClose={() => setPick(false)} onPick={(j) => { setPick(false); tryDay(dayFromJalali(j)); }} />}
     </div>
   );
 }
