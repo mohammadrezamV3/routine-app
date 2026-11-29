@@ -4,15 +4,25 @@
 // ورود: فقط با CSS (stroke-dashoffset / transform) در components/ts-reports.css؛ با حرکت‌کاهی خاموش.
 import { useId, useState, type ReactNode } from "react";
 import { isEn, tr } from "@/lib/i18n";
+import { fmtDur } from "@/lib/timesheet/format";
 import type { TsColor, TsReport } from "@/lib/timesheet/types";
 import {
-  areaPath, bandLayout, dayTickLabel, donutSlices, fmtMinutes, hourBars, linearScale, niceMax, polar, ringSlicePath, smoothPath, ticks, hhmm,
+  areaPath, bandLayout, dayTickLabel, weekdayShort, donutSlices, hourBars, linearScale, niceMax, polar, ringSlicePath, smoothPath, ticks, hhmm,
 } from "@/lib/timesheet/chartGeom";
 
 const col = (c: TsColor | string) => `var(--ts-c-${c}, var(--accent))`;
-export const unitH = () => tr("س", "h");
-export const unitM = () => tr("د", "m");
-export const dur = (min: number) => fmtMinutes(min, unitH(), unitM());
+export const dur = (min: number) => fmtDur(min);
+
+/** برچسب محور روز: در بازه‌ی هفته نام کوتاه روز + تاریخ ریز زیرش؛ در ماه فقط شماره */
+function DayTick({ x, y, day, week }: { x: number; y: number; day: string; week: boolean }) {
+  if (!week) return <text x={x} y={y - 5} textAnchor="middle" className="tsr-t">{dayTickLabel(day)}</text>;
+  return (
+    <text x={x} textAnchor="middle" className="tsr-t">
+      <tspan x={x} y={y - 18} className="tsr-t-wd">{weekdayShort(day)}</tspan>
+      <tspan x={x} y={y - 6} className="tsr-t-date">{dayTickLabel(day)}</tspan>
+    </text>
+  );
+}
 
 // ── قاب مشترک کارت نمودار: عنوان، تاگل جدول داده، خلاصه‌ی دسترس‌پذیر ──────────
 export type ChartTable = { head: string[]; rows: (string | number)[][] };
@@ -50,7 +60,8 @@ export function ChartCard({ title, icon, summary, table, empty, children, classN
 // ── ستونی انباشته: برنامه‌ریزی‌شده در برابر انجام‌شده هر روز ───────────────────
 export function TaskBars({ days }: { days: { day: string; planned: number; done: number }[] }) {
   const rtl = !isEn();
-  const W = 320, H = 150, L = 22, B = 20, T = 8;
+  const W = 320, H = 150, L = 22, T = 8;
+  const B = days.length <= 7 ? 34 : 20;
   const max = niceMax(Math.max(1, ...days.map((d) => Math.max(d.planned, d.done))));
   const y = linearScale(0, max, H - B, T);
   const band = bandLayout(days.length, W - L - 4, days.length > 14 ? 0.25 : 0.4);
@@ -70,7 +81,7 @@ export function TaskBars({ days }: { days: { day: string; planned: number; done:
           <g key={d.day}>
             <rect x={x} y={y(d.planned)} width={band.w} height={Math.max(0, H - B - y(d.planned))} rx={Math.min(4, band.w / 2)} className="tsr-bar-ghost tsr-grow" style={{ ["--i" as string]: i }} />
             <rect x={x + band.w * 0.18} y={y(d.done)} width={band.w * 0.64} height={Math.max(0, H - B - y(d.done))} rx={Math.min(3, band.w / 3)} className="tsr-bar-main tsr-grow" style={{ ["--i" as string]: i + 2 }} />
-            {k % every === 0 && <text x={x + band.w / 2} y={H - 5} textAnchor="middle" className="tsr-t">{dayTickLabel(d.day)}</text>}
+            {k % every === 0 && <DayTick x={x + band.w / 2} y={H} day={d.day} week={days.length <= 7} />}
           </g>
         );
       })}
@@ -214,7 +225,8 @@ export function FocusClock({ byHour, peakHours }: { byHour: number[]; peakHours:
 // ── ساعت کار: برنامه در برابر واقعی (اضافه‌کاری رنگ دیگه) ─────────────────────
 export function WorkBars({ days, planned }: { days: { day: string; netMin: number }[]; planned: number[] }) {
   const rtl = !isEn();
-  const W = 320, H = 150, L = 26, B = 20, T = 8;
+  const W = 320, H = 150, L = 26, T = 8;
+  const B = days.length <= 7 ? 34 : 20;
   const max = niceMax(Math.max(60, ...days.map((d) => d.netMin), ...planned));
   const y = linearScale(0, max, H - B, T);
   const band = bandLayout(days.length, W - L - 4, days.length > 14 ? 0.25 : 0.4);
@@ -237,7 +249,7 @@ export function WorkBars({ days, planned }: { days: { day: string; netMin: numbe
             {p > 0 && <rect x={x} y={y(p)} width={band.w} height={Math.max(0, H - B - y(p))} rx={Math.min(4, band.w / 2)} className="tsr-bar-ghost tsr-grow" style={{ ["--i" as string]: i }} />}
             {d.netMin > 0 && <rect x={x + band.w * 0.15} y={y(base)} width={band.w * 0.7} height={Math.max(0, H - B - y(base))} rx={Math.min(3, band.w / 3)} className="tsr-bar-main tsr-grow" style={{ ["--i" as string]: i + 2 }} />}
             {p > 0 && d.netMin > p && <rect x={x + band.w * 0.15} y={y(d.netMin)} width={band.w * 0.7} height={Math.max(0, y(p) - y(d.netMin))} rx={Math.min(3, band.w / 3)} className="tsr-bar-over tsr-grow" style={{ ["--i" as string]: i + 3 }} />}
-            {k % every === 0 && <text x={x + band.w / 2} y={H - 5} textAnchor="middle" className="tsr-t">{dayTickLabel(d.day)}</text>}
+            {k % every === 0 && <DayTick x={x + band.w / 2} y={H} day={d.day} week={days.length <= 7} />}
           </g>
         );
       })}
@@ -249,7 +261,8 @@ export function WorkBars({ days, planned }: { days: { day: string; netMin: numbe
 export function TrendLine({ points }: { points: { day: string; score: number }[] }) {
   const uid = useId().replace(/:/g, "");
   const rtl = !isEn();
-  const W = 320, H = 150, L = 22, B = 20, T = 10;
+  const W = 320, H = 150, L = 22, T = 10;
+  const B = points.length <= 7 ? 34 : 20;
   const y = linearScale(0, 100, H - B, T);
   const n = points.length;
   const xs = (k: number) => {
@@ -283,7 +296,7 @@ export function TrendLine({ points }: { points: { day: string; score: number }[]
           <title>{`${p.day}: ${Math.round(p.score)}`}</title>
         </circle>
       ))}
-      {points.map((p, k) => (k % every === 0 ? <text key={`l${p.day}`} x={xs(k)} y={H - 5} textAnchor="middle" className="tsr-t">{dayTickLabel(p.day)}</text> : null))}
+      {points.map((p, k) => (k % every === 0 ? <DayTick key={`l${p.day}`} x={xs(k)} y={H} day={p.day} week={n <= 7} /> : null))}
     </svg>
   );
 }

@@ -3,7 +3,17 @@
 .tsf-card{ background:var(--box-glass, var(--box-bg)); backdrop-filter:var(--box-blur, none); -webkit-backdrop-filter:var(--box-blur, none); border:1px solid var(--box-line, var(--line)); border-radius:22px; padding:18px; min-width:0; }
 .tsf-stage{ display:grid; gap:20px; justify-items:center; grid-template-columns:minmax(0,1fr); }
 @media (min-width:760px){ .tsf-stage{ grid-template-columns:auto minmax(0,1fr); justify-items:stretch; align-items:center; } }
-.tsf-bigring{ margin-inline:auto; }
+.tsf-bigring{ margin-inline:auto; margin-block:4px; }
+.tsf-root > .tsf-stage.tsf-card{ padding-block-start:18px; }
+.tsf-launch{ display:flex; flex-wrap:wrap; align-items:flex-end; gap:12px; }
+.tsf-launch .tsf-field{ flex:1 1 220px; max-inline-size:340px; }
+.tsf-launch .tsf-btns{ flex:0 1 auto; }
+@media (min-width:760px){
+  .tsf-stage{ grid-template-columns:auto minmax(0,480px); justify-content:center; column-gap:64px; padding:32px; }
+  .tsf-root > .tsf-stage.tsf-card{ padding-block-start:32px; }
+  .tsf-side{ max-inline-size:520px; }
+  .tsf-dots{ justify-content:flex-start; }
+}
 .tsf-center{ display:flex; flex-direction:column; align-items:center; gap:4px; }
 .tsf-clock{ font-family:var(--font-latin), var(--font-vazir), sans-serif; font-variant-numeric:tabular-nums; font-size:46px; letter-spacing:.01em; font-weight:600; }
 .tsf-center > span{ font-size:13px; color:var(--muted); }

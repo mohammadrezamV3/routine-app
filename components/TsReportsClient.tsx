@@ -12,6 +12,8 @@ import {
   BarList, CategoryDonut, ChartCard, EstimateDumbbell, FocusClock, HabitRows, MoodMultiples, TaskBars, TrendLine, WorkBars, dur,
 } from "@/components/TsChartParts";
 import { TsNomoCard } from "@/components/TsNomoCard";
+import { TsNum } from "@/components/TsNum";
+import { fmtHours } from "@/lib/timesheet/format";
 import { jMonthName, isoLocal, toJalali } from "@/lib/jalali";
 import { tr } from "@/lib/i18n";
 import { TsApiError, tsApi } from "@/lib/timesheet/client";
@@ -53,7 +55,7 @@ function Kpi({ icon, label, children, ring, delta, delay }: { icon: React.ReactN
     <div className="tsr-kpi tsr-rise" style={{ ["--i" as string]: delay }}>
       <div className="tsr-kpi-top"><span className="tsr-kpi-ico" aria-hidden>{icon}</span><span className="tsr-kpi-label">{label}</span></div>
       <div className="tsr-kpi-body">
-        <b className="tsr-kpi-val">{children}</b>
+        <b className="tsr-kpi-val"><TsNum>{children}</TsNum></b>
         {ring}
       </div>
       {delta}
@@ -206,11 +208,11 @@ export function TsReportsClient() {
             </Kpi>
             <Kpi icon={<Flame width={16} height={16} />} label={tr("ساعت تمرکز", "Focus hours")} delay={1} delta={<Delta cur={r.focus.totalMin} prev={prev?.focusMin} unit="pct" />}
               ring={<GradientRing value={Math.min(1, r.focus.totalMin / Math.max(60, 120 * r.days.length))} size={54} stroke={6} grad={RING_BLUE} />}>
-              <CountUp value={r.focus.totalMin / 60} decimals={1} suffix={tr(" س", " h")} />
+              <CountUp value={Number(fmtHours(r.focus.totalMin))} decimals={1} />
             </Kpi>
             <Kpi icon={<Briefcase width={16} height={16} />} label={tr("ساعت کار خالص", "Net work hours")} delay={2} delta={<Delta cur={r.work.netMin} prev={prev?.netWorkMin} unit="pct" />}
               ring={<GradientRing value={r.work.plannedMin > 0 ? Math.min(1, r.work.netMin / r.work.plannedMin) : 0} size={54} stroke={6} grad={RING_AMBER} />}>
-              <CountUp value={r.work.netMin / 60} decimals={1} suffix={tr(" س", " h")} />
+              <CountUp value={Number(fmtHours(r.work.netMin))} decimals={1} />
             </Kpi>
             <Kpi icon={<ListChecks width={16} height={16} />} label={tr("پایبندی به برنامه", "Plan adherence")} delay={3} delta={<Delta cur={r.adherence} prev={prev?.adherence} unit="pt" />}
               ring={<GradientRing value={r.adherence / 100} size={54} stroke={6} grad={RING_GREEN} />}>

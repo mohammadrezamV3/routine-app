@@ -74,3 +74,14 @@ describe("جای کارت در داشبورد روتین", () => {
     expect(sectionAreas(new Set<DashArea>(["today", "heat"]), "routine").lg).not.toContain("ts");
   });
 });
+
+describe("dashboard card matches /timesheet numbers", () => {
+  it("overlapping focus entries are summed exactly like the focus page (3:19) and shown via fmtHours", async () => {
+    const { fmtHours, fmtDur } = await import("@/lib/timesheet/format");
+    const a = { kind: "FOCUS", startedAt: new Date("2026-11-29T11:30:00Z"), endedAt: new Date("2026-11-29T13:41:00Z") };
+    const b = { kind: "FOCUS", startedAt: new Date("2026-11-29T12:49:00Z"), endedAt: new Date("2026-11-29T13:57:00Z") };
+    const min = focusMinutes([a, b], new Date("2026-11-29T05:00:00Z"));
+    expect(fmtDur(min)).toBe("3:19");
+    expect(fmtHours(min)).toBe("3.3");
+  });
+});

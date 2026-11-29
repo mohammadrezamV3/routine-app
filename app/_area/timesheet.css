@@ -16,11 +16,12 @@ body[data-theme="light"] .ts-page{
   --ts-c-green:#167A3D; --ts-c-lime:#4D7C0F; --ts-c-amber:#A16207; --ts-c-orange:#C2410C;
   --ts-c-rose:#BE123C; --ts-c-pink:#BE185D; --ts-c-slate:#475569;
   --ts-now:#E11D48; --ts-now-soft:rgba(225,29,72,.28); --ts-warn:#B45309;
+  --muted:#7A5A3C; --muted2:#85633F;
   --ts-line:rgba(0,0,0,.09); --ts-line-strong:rgba(0,0,0,.16); --ts-soft:rgba(0,0,0,.04);
 }
 
 /* صفحه: موبایل یک ستون؛ دسکتاپ از ستون باریک سایت بیرون می‌زنه */
-.ts-page{ display:flex; flex-direction:column; gap:var(--ts-gap); padding-block-end:calc(86px + env(safe-area-inset-bottom)); min-width:0; font-family:var(--font-latin), var(--font-vazir), sans-serif; }
+.ts-page{ display:flex; flex-direction:column; gap:var(--ts-gap); padding-block-end:calc(var(--ts-dock-bottom, 16px) + 84px + env(safe-area-inset-bottom)); min-width:0; font-family:var(--font-latin), var(--font-vazir), sans-serif; }
 @media (min-width:1024px){
   .ts-page{ --ts-w:min(1320px, calc(100vw - 64px)); width:var(--ts-w); margin-inline:calc((620px - var(--ts-w)) / 2); padding-block-end:32px; }
 }

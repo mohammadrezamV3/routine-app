@@ -1,9 +1,10 @@
 "use client";
 
 // «تاریخچه»: فید یکپارچه‌ی فعالیت بازه. درخواست‌ها کراندار: روز = یک day؛ هفته = 7 day؛ ماه = entries + work + جست‌وجوی تسک‌های انجام‌شده.
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { CheckCircle2, Clock, Flame, Briefcase, Repeat2 } from "lucide-react";
 import { Spinner } from "@/components/Spinner";
+import { TsNum } from "@/components/TsNum";
 import { jMonthName, toJalali } from "@/lib/jalali";
 import { tr } from "@/lib/i18n";
 import { tsApi } from "@/lib/timesheet/client";
@@ -104,13 +105,13 @@ export default function TsReportHistory({ report }: { report: TsReport }) {
     }
   };
   const meta = (i: FeedItem) => {
-    const bits: string[] = [];
+    const bits: ReactNode[] = [];
     if (i.extra === "summary") bits.push(tr(`${i.count}% این بازه`, `${i.count}% this period`));
     if (i.extra === "running") bits.push(tr("در حال اجرا", "running"));
-    if (i.minutes) bits.push(dur(i.minutes));
+    if (i.minutes) bits.push(<TsNum key="d">{dur(i.minutes)}</TsNum>);
     if (i.extra === "overtime") bits.push(tr("اضافه‌کاری", "overtime"));
     if (i.extra === "carried") bits.push(tr("منتقل‌شده", "carried over"));
-    return bits.join(" · ");
+    return bits.flatMap((b, k) => (k ? [" · ", b] : [b]));
   };
 
   return (
@@ -137,6 +138,7 @@ export default function TsReportHistory({ report }: { report: TsReport }) {
         <p className="tsr-empty">{tr("چیزی در این بازه ثبت نشده.", "Nothing recorded in this period.")}</p>
       ) : (
         <>
+          <div className="tsr-feed-grid">
           {groups.map((g) => (
             <div key={g.day} className="tsr-feed-day">
               <h4>{dayName(g.day)} <span className="tsr-num">{g.items.length}</span></h4>
@@ -149,7 +151,7 @@ export default function TsReportHistory({ report }: { report: TsReport }) {
                       <span className="tsr-feed-ico" style={{ color: i.color ? `var(--ts-c-${i.color}, var(--accent))` : undefined }}><M.icon aria-hidden width={16} height={16} /></span>
                       <span className="tsr-feed-main">
                         <b>{label(i)}</b>
-                        {meta(i) && <small className="tsr-num">{meta(i)}</small>}
+                        {i.minutes || i.extra ? <small>{meta(i)}</small> : null}
                       </span>
                       {t && <span className="tsr-feed-time tsr-num" dir="ltr">{t}</span>}
                     </li>
@@ -158,6 +160,7 @@ export default function TsReportHistory({ report }: { report: TsReport }) {
               </ul>
             </div>
           ))}
+          </div>
           {filtered.length > shown && (
             <button type="button" className="btn btn-tonal btn-sm tsr-more" onClick={() => setShown((n) => n + PAGE)}>{tr("نمایش بیشتر", "Show more")}</button>
           )}

@@ -96,7 +96,7 @@ export function TsReviewForm() {
 
   return (
     <div className="tsr-root">
-      <div className="tsr-bar">
+      <div className="tsv-bar">
         <button type="button" className="btn btn-ghost btn-icon" aria-label={tr("روز قبل", "Previous day")} onClick={() => tryDay(addDays(day, -1))}><ChevronRight size={18} className="dir-flip" /></button>
         <button type="button" className="jdate-btn tst-datebtn" onClick={() => setPick(true)}>{day ? dayLabel(day) : "..."}</button>
         <button type="button" className="btn btn-ghost btn-icon" aria-label={tr("روز بعد", "Next day")} disabled={!day || day >= todayIso()} onClick={() => tryDay(addDays(day, 1))}><ChevronLeft size={18} className="dir-flip" /></button>

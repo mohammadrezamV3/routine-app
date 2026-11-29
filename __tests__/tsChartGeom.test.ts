@@ -88,11 +88,11 @@ describe("donutSlices", () => {
 
 describe("قالب‌ها", () => {
   it("fmtMinutes", () => {
-    expect(fmtMinutes(0)).toBe("0m");
-    expect(fmtMinutes(45)).toBe("45m");
-    expect(fmtMinutes(120)).toBe("2h");
-    expect(fmtMinutes(150)).toBe("2h 30m");
-    expect(fmtMinutes(-5)).toBe("0m");
+    expect(fmtMinutes(0)).toBe("0:00");
+    expect(fmtMinutes(45)).toBe("0:45");
+    expect(fmtMinutes(120)).toBe("2:00");
+    expect(fmtMinutes(150)).toBe("2:30");
+    expect(fmtMinutes(-5)).toBe("0:00");
   });
   it("hhmm", () => {
     expect(hhmm(0)).toBe("00:00");

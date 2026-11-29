@@ -12,13 +12,14 @@
 .ts-river-body{ position:relative; --ruler:46px; user-select:none; -webkit-user-select:none; }
 .ts-river-hour{ position:absolute; inset-inline:0; top:0; height:0; border-top:1px solid var(--ts-line); pointer-events:none; }
 .ts-river-hlabel{ position:absolute; inset-inline-start:0; top:-8px; width:var(--ruler); font-size:11px; color:var(--muted2); text-align:start; background:transparent; }
-.ts-river-cols{ position:absolute; inset:0; margin-inline-start:var(--ruler); display:grid; grid-template-columns:minmax(0,1fr) 64px 16px; gap:6px; }
+.ts-river-cols{ position:absolute; inset:0; margin-inline-start:var(--ruler); display:grid; grid-template-columns:minmax(0,1fr) 44px 12px; gap:4px; }
+@media (min-width:480px){ .ts-river-cols{ grid-template-columns:minmax(0,1fr) 64px 16px; gap:6px; } }
 @media (min-width:1024px){ .ts-river-cols{ grid-template-columns:minmax(0,1fr) 110px 22px; } }
 .ts-river-plan, .ts-river-routine, .ts-river-actual{ position:relative; min-width:0; }
 .ts-river-plan{ cursor:crosshair; touch-action:pan-y; }
 
 .ts-block{
-  --c:var(--accent); position:absolute; border-radius:12px; padding:0; overflow:hidden; cursor:grab; touch-action:pan-y;
+  container-type:inline-size; --c:var(--accent); position:absolute; border-radius:12px; padding:0; overflow:hidden; cursor:grab; touch-action:pan-y;
   background:color-mix(in srgb, var(--c) 20%, var(--box-bg)); border:1px solid color-mix(in srgb, var(--c) 55%, transparent);
   border-inline-start:3px solid var(--c); color:var(--text);
   backdrop-filter:blur(8px) saturate(1.3); -webkit-backdrop-filter:blur(8px) saturate(1.3);
@@ -75,3 +76,16 @@ html[dir="rtl"] .ts-river-hlabel{ right:0; left:auto; text-align:right; }
 html[dir="ltr"] .ts-river-hlabel{ left:0; right:auto; text-align:left; }
 html[dir="rtl"] .ts-now-tag{ right:0; left:auto; }
 html[dir="ltr"] .ts-now-tag{ left:0; right:auto; }
+
+/* باریک: عنوان تک‌خطی با سه‌نقطه، ساعت و تیک وقتی جا نیست پنهان می‌شن (container query روی خود بلوک) */
+.ts-block-title{ min-inline-size:0; word-break:normal; overflow-wrap:anywhere; }
+@container (max-width:120px){
+  .ts-block-title{ display:block; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; -webkit-line-clamp:unset; }
+  .ts-block-in{ padding-inline:6px; gap:4px; }
+}
+@container (max-width:112px){ .ts-block-time{ display:none; } }
+@container (max-width:80px){ .ts-block-tick{ display:none; } }
+@media (max-width:479px){ .ts-river-body{ --ruler:36px; } .ts-river-hlabel{ font-size:10px; } }
+.ts-block-time{ white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+body[data-theme="light"] .ts-block.is-done{ opacity:.75; }
+body[data-theme="light"] .ts-rblock.is-done{ opacity:.7; }

@@ -64,10 +64,7 @@ export function fmtMS(totalSec: number): string {
   return `${pad2(Math.floor(s / 60))}:${pad2(s % 60)}`;
 }
 /** دقیقه → h:mm */
-export function fmtHM(min: number): string {
-  const m = Math.max(0, Math.round(min));
-  return `${Math.floor(m / 60)}:${pad2(m % 60)}`;
-}
+export { fmtDur as fmtHM } from "./format";
 /** ISO → HH:MM محلی */
 export function clockOf(iso: string | null | undefined): string {
   if (!iso) return "--:--";

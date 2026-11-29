@@ -20,7 +20,6 @@ export function TsTaskRow({ t, cat, habit, first, last, onTick, onStatus, onOpen
 }) {
   const [menu, setMenu] = useState(false);
   const en = isEn();
-  const h = tr("س", "h"), m = tr("د", "m");
   const overdue = t.deadline && t.status !== "DONE" && new Date(t.deadline).getTime() < Date.now();
   return (
     <li className={`ts-trow${t.status === "DONE" ? " is-done" : ""}${t.status === "MISSED" ? " is-missed" : ""}`} onKeyDown={(e) => {

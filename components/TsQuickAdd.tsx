@@ -11,6 +11,7 @@ import { parseQuick } from "@/lib/timesheet/quickParse";
 import type { TsTaskInput } from "@/lib/timesheet/client";
 import type { TsCategory } from "@/lib/timesheet/types";
 import { tsColorVar } from "@/lib/timesheet/ui";
+import { fmtDur } from "@/lib/timesheet/format";
 
 // نوار فرمان افزودن سریع (Ctrl/Cmd K): جمله‌ی طبیعی را تحلیل می‌کند و پیش‌نمایش زنده می‌دهد
 export function TsQuickAdd({ open, onClose, day, today, categories, onCreate, onMore }: {
@@ -61,7 +62,7 @@ function Bar({ onClose, day, today, categories, onCreate, onMore }: Omit<Paramet
           {parsed.startMin != null && <span className="ts-chip is-plain ts-num"><CalendarClock />{fmtClock(parsed.startMin)}-{fmtClockEnd(parsed.endMin ?? parsed.startMin + (parsed.estimateMin || 30))}</span>}
           {cat && <span className="ts-chip" style={{ ["--c" as string]: tsColorVar(cat.color) }}><Hash />{cat.name}</span>}
           {prio != null && <span className={`ts-chip ${prio === 2 ? "is-bad" : "is-plain"}`}><Flag />{prio === 2 ? tr("زیاد", "High") : prio === 1 ? tr("متوسط", "Medium") : tr("کم", "Low")}</span>}
-          {parsed.estimateMin != null && <span className="ts-chip is-plain ts-num"><Timer />{parsed.estimateMin}{tr("د", "m")}</span>}
+          {parsed.estimateMin != null && <span className="ts-chip is-plain ts-num"><Timer />{fmtDur(parsed.estimateMin)}</span>}
         </div>
         <div className="ts-qa-foot"><span className="ts-hint">Enter {tr("افزودن", "add")} · Alt+Enter {tr("گزینه‌های بیشتر", "more options")} · Esc {tr("بستن", "close")}</span></div>
         {err && <div className="ts-error" role="alert">{err}</div>}

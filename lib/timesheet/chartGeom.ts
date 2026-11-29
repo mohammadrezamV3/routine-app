@@ -1,3 +1,5 @@
+import { fmtDur } from "./format";
+import { tr } from "../i18n";
 // هندسه و مقیاس خالص نمودارهای گزارش تایم‌شیت (بدون ری‌اکت، بدون DOM) — تست‌دار.
 import type { TsRange } from "./types";
 import { isoLocal, jalaliMonthLength, jalaliToIso, toJalali } from "../jalali";
@@ -98,14 +100,9 @@ export function donutSlices<T extends { min: number }>(items: T[], gapDeg = 2): 
   });
 }
 
-/** دقیقه -> «2h 30m»/«45m» (فارسی/انگلیسی با برچسب‌های ورودی) */
-export function fmtMinutes(min: number, h = "h", m = "m"): string {
-  const v = Math.max(0, Math.round(min));
-  const hh = Math.floor(v / 60);
-  const mm = v % 60;
-  if (hh === 0) return `${mm}${m}`;
-  if (mm === 0) return `${hh}${h}`;
-  return `${hh}${h} ${mm}${m}`;
+/** دقیقه -> h:mm (واحد ندارد؛ آرگومان‌های قدیمی نادیده گرفته می‌شن) */
+export function fmtMinutes(min: number, _h?: string, _m?: string): string {
+  return fmtDur(min);
 }
 
 /** تغییر نسبت به دوره‌ی قبل: delta مطلق و درصدی؛ null اگه مقایسه‌ای نیست */
@@ -162,4 +159,12 @@ export function dayTickLabel(iso: string): string {
   const [y, m, d] = iso.split("-").map(Number);
   const j = toJalali(y, m, d);
   return String(j[2]);
+}
+
+/** نام کوتاه روز هفته (شنبه تا جمعه؛ فارسی یا انگلیسی بسته به زبان) از YYYY-MM-DD */
+export function weekdayShort(iso: string): string {
+  const [y, m, d] = iso.split("-").map(Number);
+  const idx = (new Date(Date.UTC(y, m - 1, d)).getUTCDay() + 1) % 7;
+  const names = tr("ش|ی|د|س|چ|پ|ج", "Sat|Sun|Mon|Tue|Wed|Thu|Fri").split("|");
+  return names[idx];
 }

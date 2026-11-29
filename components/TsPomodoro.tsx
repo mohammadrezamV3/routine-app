@@ -120,7 +120,7 @@ export function TsPomodoro() {
   return (
     <div className="tsf-root">
       <section className="tsf-card tsf-stage" data-phase={isPomo ? run!.kind : "idle"}>
-        <GradientRing value={isPomo ? progress(run!.startedAt, run!.plannedMin!, now) : 0} size={230} stroke={10} grad={isPomo && !isFocus ? RING_AMBER : RING_BLUE} className="tsf-bigring">
+        <GradientRing value={isPomo ? progress(run!.startedAt, run!.plannedMin!, now) : 0} size={264} stroke={11} grad={isPomo && !isFocus ? RING_AMBER : RING_BLUE} className="tsf-bigring">
           <span className="tsf-center">
             <b className="tsf-clock" dir="ltr">{isPomo ? fmtMS(rem) : fmtMS(pomo.focusMin * 60)}</b>
             <span>{isPomo ? (isFocus ? tr("در حال تمرکز", "Focusing") : tr("استراحت", "On break")) : tr("آماده", "Ready")}</span>
@@ -131,14 +131,6 @@ export function TsPomodoro() {
           <div className="tsf-dots tsf-dots-lg" aria-label={tr("جلسه‌های این دور", "Sessions this cycle")}>
             {Array.from({ length: pomo.longEvery }, (_, i) => <i key={i} className={i < cycleDone ? "is-done" : ""} />)}
           </div>
-          {!isPomo && (
-            <label className="tsf-field"><span>{tr("تسک", "Task")}</span>
-              <select className="wsearch-newform-name" value={taskId} onChange={(e) => setTaskId(e.target.value)}>
-                <option value="">{tr("بدون تسک", "No task")}</option>
-                {base.tasks.filter((t) => t.status !== "DONE" || t.id === taskId).map((t) => <option key={t.id} value={t.id}>{t.title}</option>)}
-              </select>
-            </label>
-          )}
           {isPomo && isFocus && taskOf(run!.taskId) && <div className="tsf-task">{taskOf(run!.taskId)!.title}</div>}
           {other && <div className="tsf-note" role="status">{tr("یک تایمر دیگه در حال اجراست؛ با شروع، جایگزینش می‌شه.", "Another timer is running; starting will replace it.")}</div>}
           {done && (
@@ -146,6 +138,15 @@ export function TsPomodoro() {
               {done.kind === "FOCUS" ? tr("آفرین، یک جلسه‌ی تمرکز کامل شد.", "Nice, a focus session is complete.") : tr("استراحت تموم شد.", "Break is over.")}
             </div>
           )}
+          <div className="tsf-launch">
+            {!isPomo && (
+              <label className="tsf-field"><span>{tr("تسک", "Task")}</span>
+                <select className="wsearch-newform-name" value={taskId} onChange={(e) => setTaskId(e.target.value)}>
+                  <option value="">{tr("بدون تسک", "No task")}</option>
+                  {base.tasks.filter((t) => t.status !== "DONE" || t.id === taskId).map((t) => <option key={t.id} value={t.id}>{t.title}</option>)}
+                </select>
+              </label>
+            )}
           <div className="tsf-btns">
             {!isPomo && done?.kind === "FOCUS" && (
               <button type="button" className="btn btn-primary btn-lg" disabled={busy} onClick={() => begin("BREAK", done.breakMin)}>{done.long ? tr(`استراحت بلند ${done.breakMin} دقیقه`, `Long break ${done.breakMin} min`) : tr(`استراحت ${done.breakMin} دقیقه`, `Break ${done.breakMin} min`)}</button>
@@ -162,6 +163,7 @@ export function TsPomodoro() {
                 {isFocus && <button type="button" className="btn btn-ghost" disabled={busy} onClick={() => finish(false)}>{tr("رها کردن", "Abandon")}</button>}
               </>
             )}
+          </div>
           </div>
           {err && <div className="field-error-msg" role="alert" style={{ display: "block" }}>{err}</div>}
         </div>

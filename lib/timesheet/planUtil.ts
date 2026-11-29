@@ -44,12 +44,7 @@ export function parseClock(s: string): number | null {
   if (h > 24 || mi > 59 || (h === 24 && mi > 0)) return null;
   return h * 60 + mi;
 }
-/** مدت کوتاه و امن برای RTL: زیر یک ساعت «45m»، بالاتر «1:30» */
-export function fmtDur(min: number): string {
-  const t = Math.max(0, Math.round(min));
-  if (t < 60) return `${t}m`;
-  return `${Math.floor(t / 60)}:${pad2(t % 60)}`;
-}
+export { fmtDur } from "./format";
 export function nowMinOf(d: Date): number { return d.getHours() * 60 + d.getMinutes() + d.getSeconds() / 60; }
 
 export const STATUS_CYCLE: TsStatus[] = ["TODO", "DOING", "DONE", "MISSED"];

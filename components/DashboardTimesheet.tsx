@@ -6,7 +6,9 @@ import { SmartLink as Link } from "@/components/SmartLink";
 import type { DashTimesheet } from "@/lib/dashboardTypes";
 import { faNum } from "@/lib/jalali";
 import { tr } from "@/lib/i18n";
-import { BentoCard, CardHead, CountUp, Skel } from "./DashboardKit";
+import { BentoCard, CardHead, Skel } from "./DashboardKit";
+import { TsNum } from "./TsNum";
+import { fmtHours } from "@/lib/timesheet/format";
 
 const pad = (n: number) => String(n).padStart(2, "0");
 function clock(ms: number) {
@@ -31,7 +33,6 @@ function RunningChip({ running }: { running: NonNullable<DashTimesheet["running"
   );
 }
 
-const hours = (min: number) => Math.round((min / 60) * 10) / 10;
 
 export function DashboardTimesheet({ ts, loading }: { ts: DashTimesheet | null; loading: boolean }) {
   return (
@@ -44,16 +45,16 @@ export function DashboardTimesheet({ ts, loading }: { ts: DashTimesheet | null; 
           {ts.running && <RunningChip running={ts.running} />}
           <div className="db-ts-stats">
             <div className="db-ts-stat">
-              <b className="db-ts-val"><CountUp value={ts.tasks.done} /><span className="db-ts-of">/{faNum(ts.tasks.total)}</span></b>
+              <b className="db-ts-val"><TsNum>{faNum(ts.tasks.done)}<span className="db-ts-of">/{faNum(ts.tasks.total)}</span></TsNum></b>
               <span className="db-ts-cap">{tr("کار انجام‌شده", "Tasks done")}</span>
             </div>
             <div className="db-ts-stat">
-              <b className="db-ts-val"><CountUp value={hours(ts.focusMin)} decimals={1} suffix={tr(" س", " h")} /></b>
-              <span className="db-ts-cap">{tr("تمرکز", "Focus")}</span>
+              <b className="db-ts-val"><TsNum>{fmtHours(ts.focusMin)}</TsNum></b>
+              <span className="db-ts-cap">{tr("ساعت تمرکز", "Focus hours")}</span>
             </div>
             <div className="db-ts-stat">
-              <b className="db-ts-val"><CountUp value={hours(ts.netWorkMin)} decimals={1} suffix={tr(" س", " h")} /></b>
-              <span className="db-ts-cap">{ts.clockedIn ? tr("کار (در حال ثبت)", "Work (clocked in)") : tr("کار خالص", "Net work")}</span>
+              <b className="db-ts-val"><TsNum>{fmtHours(ts.netWorkMin)}</TsNum></b>
+              <span className="db-ts-cap">{ts.clockedIn ? tr("ساعت کار (در حال ثبت)", "Work hours (clocked in)") : tr("ساعت کار خالص", "Net work hours")}</span>
             </div>
           </div>
         </>

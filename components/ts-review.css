@@ -1,6 +1,8 @@
 /* تایم‌شیت: مرور روز. پیشوند tsr-. */
 .tsr-root{ display:flex; flex-direction:column; gap:14px; min-width:0; }
-.tsr-bar{ display:flex; align-items:center; gap:6px; flex-wrap:wrap; }
+.tsv-bar{ display:flex; align-items:center; flex-wrap:nowrap; gap:6px; min-inline-size:0; }
+.tsv-bar .tst-datebtn{ flex:1 1 auto; min-inline-size:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; text-align:center; }
+.tsv-bar .btn{ flex:none; }
 .tsr-grid{ display:grid; gap:14px; grid-template-columns:minmax(0,1fr); }
 @media (min-width:1024px){ .tsr-grid{ grid-template-columns:minmax(0,1fr) minmax(0,1fr); align-items:start; } .tsr-summary, .tsr-missed{ grid-column:1 / -1; } }
 .tsr-card{ background:var(--box-glass, var(--box-bg)); backdrop-filter:var(--box-blur, none); -webkit-backdrop-filter:var(--box-blur, none); border:1px solid var(--box-line, var(--line)); border-radius:22px; padding:18px; min-width:0; }
