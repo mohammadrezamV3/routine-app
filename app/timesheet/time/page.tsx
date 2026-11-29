@@ -1,13 +1,6 @@
-import type { Metadata } from "next";
-import { TsTimeTracker } from "@/components/TsTimeTracker";
-import { tr } from "@/lib/i18n";
+import { redirect } from "next/navigation";
 
-export const dynamic = "force-dynamic";
-
-export function generateMetadata(): Metadata {
-  return { title: tr("زمان و کار", "Time and work"), robots: { index: false, follow: false } };
-}
-
-export default function TimePage() {
-  return <TsTimeTracker />;
+// صفحه‌ی قدیمی «زمان و کار»؛ حالا زبانه‌ی «کار»
+export default function Page() {
+  redirect("/timesheet/work");
 }

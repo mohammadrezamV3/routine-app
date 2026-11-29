@@ -1,18 +1,17 @@
 "use client";
 
-// دستیار نومو در گزارش‌ها: تحلیل و پیشنهاد برنامه‌ی فردا. فقط عددهای تجمیعی میره؛ متن یادداشت هیچ‌وقت.
+// دستیار نومو در گزارش: برنامه‌ی فردا و تحلیل بازه. فقط عددهای تجمیعی میره؛ متن یادداشت هیچ‌وقت.
 import { useState } from "react";
-import { Sparkles, CalendarPlus, Lightbulb, Lock, Clock3 } from "lucide-react";
+import { Lock, Sparkles } from "lucide-react";
 import { SmartLink } from "@/components/SmartLink";
 import { Spinner } from "@/components/Spinner";
 import { tr } from "@/lib/i18n";
 import { TsApiError, tsApi } from "@/lib/timesheet/client";
-import type { TsAiResponse, TsRange } from "@/lib/timesheet/types";
 import { hhmm, shiftAnchor } from "@/lib/timesheet/chartGeom";
 import { isoLocal } from "@/lib/jalali";
+import type { TsAiResponse, TsRange } from "@/lib/timesheet/types";
 
 type Problem = { kind: "upsell" | "busy" | "error"; text: string };
-const PRIO_COLOR = ["slate", "blue", "rose"] as const;
 
 function problemOf(e: unknown): Problem {
   if (e instanceof TsApiError) {
@@ -33,62 +32,41 @@ export function TsNomoCard({ range, anchor }: { range: TsRange; anchor: string }
 
   const run = async (ask: "analyze" | "plan_tomorrow") => {
     if (busy) return;
-    setBusy(ask);
-    setProblem(null);
-    setAdded(null);
+    setBusy(ask); setProblem(null); setAdded(null);
     try {
       const res = await tsApi.ai(range, anchor, ask);
       if (ask === "analyze") setAnalysis(res); else setPlan(res);
-    } catch (e) {
-      setProblem(problemOf(e));
-    } finally {
-      setBusy(null);
-    }
+    } catch (e) { setProblem(problemOf(e)); }
+    finally { setBusy(null); }
   };
 
   const addToTomorrow = async () => {
     if (!plan?.plan?.length || adding) return;
-    setAdding(true);
-    setProblem(null);
+    setAdding(true); setProblem(null);
     const tomorrow = shiftAnchor("day", isoLocal(new Date()), 1);
     let ok = 0;
     try {
-      for (const b of plan.plan) {
-        await tsApi.createTask({ title: b.title, day: tomorrow, startMin: b.startMin, endMin: b.endMin, priority: b.priority });
-        ok++;
-      }
-    } catch (e) {
-      setProblem(problemOf(e));
-    } finally {
-      setAdded(ok);
-      setAdding(false);
-    }
+      for (const b of plan.plan) { await tsApi.createTask({ title: b.title, day: tomorrow, startMin: b.startMin, endMin: b.endMin, priority: b.priority }); ok++; }
+    } catch (e) { setProblem(problemOf(e)); }
+    finally { setAdded(ok); setAdding(false); }
   };
 
   const blocks = plan?.plan ?? [];
-  const lo = blocks.length ? Math.max(0, Math.min(...blocks.map((b) => b.startMin)) - 30) : 0;
-  const hi = blocks.length ? Math.min(1440, Math.max(...blocks.map((b) => b.endMin)) + 30) : 1;
-
   return (
-    <section className="tsr-card tsr-nomo" aria-label={tr("نومو", "Nomo")}>
-      <header className="tsr-card-head">
-        <span className="tsr-card-ico tsr-nomo-ico" aria-hidden><Sparkles width={16} height={16} /></span>
-        <h3>{tr("نومو، دستیار تو", "Nomo, your assistant")}</h3>
-      </header>
-      <p className="tsr-nomo-lead">{tr("نومو فقط عددهای همین گزارش رو می‌بینه، نه یادداشت‌هات رو.", "Nomo only sees the numbers in this report, never your notes.")}</p>
-      <div className="tsr-nomo-actions">
-        <button type="button" className={`btn btn-tonal${busy === "analyze" ? " is-loading" : ""}`} onClick={() => run("analyze")} disabled={!!busy}>
-          {busy === "analyze" ? <Spinner label={null} /> : <Lightbulb aria-hidden width={16} height={16} />}
-          <span>{tr("تحلیل کن", "Analyze")}</span>
+    <section className="ts-card ts-nomo" aria-label={tr("نومو", "Nomo")}>
+      <div className="ts-nomo-head"><Sparkles size={19} aria-hidden /><h2 className="ts-h2">{tr("نومو", "Nomo")}</h2></div>
+      <p className="ts-nomo-lead">{tr("نومو فقط عددهای همین گزارش رو می‌بینه، نه یادداشت‌هات رو.", "Nomo only sees the numbers in this report, never your notes.")}</p>
+      <div className="ts-nomo-btns">
+        <button type="button" className={`btn btn-primary ts-grow${busy === "plan_tomorrow" ? " is-loading" : ""}`} disabled={!!busy} onClick={() => run("plan_tomorrow")}>
+          {busy === "plan_tomorrow" && <Spinner size={16} />}{tr("برنامه‌ی فردا", "Tomorrow's plan")}
         </button>
-        <button type="button" className={`btn btn-outline${busy === "plan_tomorrow" ? " is-loading" : ""}`} onClick={() => run("plan_tomorrow")} disabled={!!busy}>
-          {busy === "plan_tomorrow" ? <Spinner label={null} /> : <CalendarPlus aria-hidden width={16} height={16} />}
-          <span>{tr("برنامه‌ی فردا رو پیشنهاد بده", "Suggest tomorrow's plan")}</span>
+        <button type="button" className={`btn btn-outline${busy === "analyze" ? " is-loading" : ""}`} disabled={!!busy} onClick={() => run("analyze")}>
+          {busy === "analyze" && <Spinner size={16} />}{range === "month" ? tr("تحلیل ماه", "Analyze month") : tr("تحلیل هفته", "Analyze week")}
         </button>
       </div>
 
       {problem && (
-        <div className={`tsr-note is-${problem.kind}`} role="alert">
+        <div className={`ts-note is-${problem.kind}`} role="alert">
           {problem.kind === "upsell" && <Lock aria-hidden width={16} height={16} />}
           <span>{problem.text}</span>
           {problem.kind === "upsell" && <SmartLink href="/subscription" className="btn btn-primary btn-sm">{tr("دیدن پلن‌ها", "See plans")}</SmartLink>}
@@ -96,47 +74,28 @@ export function TsNomoCard({ range, anchor }: { range: TsRange; anchor: string }
       )}
 
       {analysis && (
-        <div className="tsr-ai-out" aria-live="polite">
-          <p className="tsr-ai-summary">{analysis.summary}</p>
-          {analysis.suggestions.length > 0 && (
-            <ul className="tsr-ai-list">
-              {analysis.suggestions.map((s, i) => <li key={i}><span className="tsr-ai-n tsr-num">{i + 1}</span><span>{s}</span></li>)}
-            </ul>
-          )}
+        <div className="ts-ai" aria-live="polite">
+          <p>{analysis.summary}</p>
+          {analysis.suggestions.length > 0 && <ul>{analysis.suggestions.map((s, i) => <li key={i}>{s}</li>)}</ul>}
         </div>
       )}
 
       {plan && (
-        <div className="tsr-ai-out" aria-live="polite">
-          {plan.summary && <p className="tsr-ai-summary">{plan.summary}</p>}
+        <div className="ts-ai" aria-live="polite">
+          {plan.summary && <p>{plan.summary}</p>}
           {blocks.length > 0 ? (
             <>
-              <div className="tsr-strip" role="img" aria-label={tr("نمای کلی برنامه‌ی فردا", "Tomorrow's plan overview")}>
-                {blocks.map((b, i) => (
-                  <span key={i} className="tsr-strip-block" style={{ insetInlineStart: `${((b.startMin - lo) / (hi - lo)) * 100}%`, width: `${Math.max(2, ((b.endMin - b.startMin) / (hi - lo)) * 100)}%`, background: `var(--ts-c-${PRIO_COLOR[b.priority]}, var(--accent))`, ["--i" as string]: i }} />
-                ))}
-              </div>
-              <ol className="tsr-plan">
-                {blocks.map((b, i) => (
-                  <li key={i}>
-                    <span className="tsr-plan-time tsr-num"><Clock3 aria-hidden width={13} height={13} /> {hhmm(b.startMin)} - {hhmm(b.endMin)}</span>
-                    <span className="tsr-plan-title">{b.title}</span>
-                    <i className="tsr-dot" style={{ background: `var(--ts-c-${PRIO_COLOR[b.priority]}, var(--accent))` }} aria-hidden />
-                  </li>
-                ))}
+              <ol className="ts-plan">
+                {blocks.map((b, i) => <li key={i}><span>{b.title}</span><span className="ts-num">{hhmm(b.startMin)} - {hhmm(b.endMin)}</span></li>)}
               </ol>
-              {plan.suggestions.length > 0 && <ul className="tsr-ai-list is-compact">{plan.suggestions.map((s, i) => <li key={i}><span>{s}</span></li>)}</ul>}
-              <div className="tsr-plan-foot">
-                {added !== null && added > 0 && <span className="tsr-ok" role="status">{tr(`${added} مورد به فردا اضافه شد`, `${added} item(s) added to tomorrow`)}</span>}
+              <div className="ts-plan-foot">
+                {added !== null && added > 0 && <span className="ts-ok" role="status">{tr(`${added} مورد به فردا اضافه شد`, `${added} item(s) added to tomorrow`)}</span>}
                 <button type="button" className={`btn btn-primary${adding ? " is-loading" : ""}`} onClick={addToTomorrow} disabled={adding || added === blocks.length}>
-                  {adding && <Spinner label={null} />}
-                  <span>{tr("اضافه به فردا", "Add to tomorrow")}</span>
+                  {adding && <Spinner size={16} />}{tr("اضافه به فردا", "Add to tomorrow")}
                 </button>
               </div>
             </>
-          ) : (
-            <p className="tsr-empty">{tr("پیشنهادی برای فردا ساخته نشد.", "No plan could be suggested for tomorrow.")}</p>
-          )}
+          ) : <p className="ts-hint">{tr("پیشنهادی برای فردا ساخته نشد.", "No plan could be suggested for tomorrow.")}</p>}
         </div>
       )}
     </section>

@@ -1,37 +1,35 @@
 "use client";
 
-import "./ts-river.css";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { AlertTriangle, Waves } from "lucide-react";
-import { TickButton } from "@/components/TickButton";
+import { AlertTriangle } from "lucide-react";
 import { tr } from "@/lib/i18n";
-import { fmtClock, fmtClockEnd, fmtDur } from "@/lib/timesheet/planUtil";
-import { createRange, entryToRange, findConflicts, hourTicks, layoutLanes, minToPx, moveRange, pxToMin, resizeRange, snap } from "@/lib/timesheet/riverLayout";
+import { fmtClock, fmtClockEnd } from "@/lib/timesheet/planUtil";
+import { createRange, findConflicts, hourTicks, layoutLanes, minToPx, moveRange, pxToMin, resizeRange, snap } from "@/lib/timesheet/riverLayout";
 import { tsColorVar } from "@/lib/timesheet/ui";
-import type { TsCategory, TsDayPayload, TsTask, TsTimeEntry } from "@/lib/timesheet/types";
+import type { TsCategory, TsTask } from "@/lib/timesheet/types";
 
-const PPM = 1.25; // پیکسل بر دقیقه
+const PPM = 1; // پیکسل بر دقیقه
 const HOLD_MS = 380;
 
 type Drag = { id: string | null; mode: "move" | "start" | "end" | "create"; startMin: number; endMin: number; moved: boolean };
 type Press = { id: string | null; mode: Drag["mode"]; pointerId: number; type: string; origStart: number; origEnd: number; pointerMin0: number; x0: number; y0: number; active: boolean; timer: number | null };
 
-export function TsTimeRiver({ day, today, now, tasks, routine, entries, running, categories, dayStartMin, dayEndMin, onChange, onCreate, onOpen, onTick }: {
-  day: string; today: string; now: number; tasks: TsTask[]; routine: TsDayPayload["routineBlocks"]; entries: TsTimeEntry[]; running: TsTimeEntry | null;
+// زمان‌بندی روز: ردیف ساعت، بلوک‌های رنگی و خط الان؛ روی دسکتاپ با کشیدن جابه‌جا/تغییر اندازه می‌شه
+export function TsTimeRiver({ day, today, now, tasks, categories, dayStartMin, dayEndMin, onChange, onCreate, onOpen }: {
+  day: string; today: string; now: number; tasks: TsTask[];
   categories: TsCategory[]; dayStartMin: number; dayEndMin: number;
   onChange: (id: string, r: { startMin: number; endMin: number }) => void;
   onCreate: (r: { startMin: number; endMin: number }) => void;
-  onOpen: (t: TsTask) => void; onTick: (t: TsTask) => void;
+  onOpen: (t: TsTask) => void;
 }) {
   const scheduled = useMemo(() => tasks.filter((t) => !t.isTemplate && t.startMin != null).map((t) => ({ ...t, startMin: t.startMin as number, endMin: (t.endMin ?? ((t.startMin as number) + (t.estimateMin || 30))) as number })), [tasks]);
-  const routineBlocks = useMemo(() => routine.filter((r) => r.startMin != null).map((r) => ({ ...r, startMin: r.startMin as number, endMin: (r.endMin ?? (r.startMin as number) + 30) as number })), [routine]);
 
   // نما همه‌ی بلوک‌ها رو می‌گیره حتی بیرون از بازه‌ی تنظیمات
   const [lo, hi] = useMemo(() => {
     let a = dayStartMin, b = dayEndMin;
-    for (const x of [...scheduled, ...routineBlocks]) { a = Math.min(a, Math.floor(x.startMin / 60) * 60); b = Math.max(b, Math.ceil(x.endMin / 60) * 60); }
+    for (const x of scheduled) { a = Math.min(a, Math.floor(x.startMin / 60) * 60); b = Math.max(b, Math.ceil(x.endMin / 60) * 60); }
     return [Math.max(0, a), Math.min(1440, b)];
-  }, [scheduled, routineBlocks, dayStartMin, dayEndMin]);
+  }, [scheduled, dayStartMin, dayEndMin]);
   const H = (hi - lo) * PPM;
 
   const bodyRef = useRef<HTMLDivElement>(null);
@@ -50,8 +48,8 @@ export function TsTimeRiver({ day, today, now, tasks, routine, entries, running,
 
   const conflicts = useMemo(() => {
     const live = drag && drag.id ? scheduled.map((t) => (t.id === drag.id ? { ...t, startMin: drag.startMin, endMin: drag.endMin } : t)) : scheduled;
-    return findConflicts([...live.map((t) => ({ id: t.id, startMin: t.startMin, endMin: t.endMin })), ...routineBlocks.map((r) => ({ id: `r:${r.id}`, startMin: r.startMin, endMin: r.endMin }))]);
-  }, [scheduled, routineBlocks, drag]);
+    return findConflicts(live.map((t) => ({ id: t.id, startMin: t.startMin, endMin: t.endMin })));
+  }, [scheduled, drag]);
 
   const placed = useMemo(() => {
     const live = scheduled.map((t) => (drag && drag.id === t.id ? { ...t, startMin: drag.startMin, endMin: drag.endMin } : t));
@@ -166,29 +164,11 @@ export function TsTimeRiver({ day, today, now, tasks, routine, entries, running,
   };
 
   const ticks = hourTicks(lo, hi);
-  const actual = useMemo(() => entries.filter((en) => en.kind !== "BREAK" || true).map((en) => {
-    const r = entryToRange(en.startedAt, en.endedAt, day, now);
-    if (!r) return null;
-    const task = en.taskId ? taskById.current.get(en.taskId) ?? tasks.find((x) => x.id === en.taskId) : undefined;
-    const cid = en.categoryId ?? task?.categoryId ?? null;
-    return { en, r, cid, title: task?.title ?? en.note ?? "" };
-  }).filter(Boolean) as { en: TsTimeEntry; r: { startMin: number; endMin: number }; cid: string | null; title: string }[], [entries, day, now, tasks]);
-  const runningInDay = running && running.day === day ? running : null;
-  const actualList = runningInDay && !entries.some((e) => e.id === runningInDay.id) ? [...actual, ...[runningInDay].map((en) => { const r = entryToRange(en.startedAt, null, day, now); return r ? { en, r, cid: en.categoryId, title: en.note ?? "" } : null; }).filter(Boolean) as typeof actual] : actual;
-
-  const empty = scheduled.length === 0 && routineBlocks.length === 0 && actualList.length === 0;
+  const empty = scheduled.length === 0;
   const showNow = isToday && nowMin >= lo && nowMin <= hi;
 
   return (
-    <section className="ts-card ts-river ts-rise" style={{ ["--i" as string]: 2 }} aria-label={tr("رود زمان", "Time river")}>
-      <div className="ts-river-head">
-        <h2 className="ts-section-title" style={{ margin: 0 }}><Waves />{tr("رود زمان", "Time river")}</h2>
-        <div className="ts-river-legend" aria-hidden="true">
-          <span><i className="ts-lg-plan" />{tr("برنامه", "Plan")}</span>
-          <span><i className="ts-lg-routine" />{tr("روتین", "Routine")}</span>
-          <span><i className="ts-lg-actual" />{tr("واقعی", "Actual")}</span>
-        </div>
-      </div>
+    <section className="ts-river" aria-label={tr("زمان‌بندی", "Timeline")}>
       <div className="ts-river-scroll" ref={scrollRef}>
         <div className="ts-river-body" ref={bodyRef} style={{ height: H }}>
           {ticks.map((m) => (
@@ -222,14 +202,9 @@ export function TsTimeRiver({ day, today, now, tasks, routine, entries, running,
                   >
                     <span className="ts-block-grip ts-block-grip-top" onPointerDown={(e) => { e.stopPropagation(); begin(e, t.id, "start", t.startMin, t.endMin); }} aria-hidden="true" />
                     <div className="ts-block-in">
-                      {h >= 40 && (
-                        <span onPointerDown={(e) => e.stopPropagation()} className="ts-block-tick">
-                          <TickButton checked={t.status === "DONE"} onToggle={() => onTick(t)} size={18} state={t.status === "MISSED" ? "missed" : "idle"} label={tr("انجام شد", "Done")} />
-                        </span>
-                      )}
                       <div className="ts-block-text">
                         <span className="ts-block-title">{t.title}</span>
-                        {h >= 44 && <span className="ts-block-time ts-num">{fmtClock(t.startMin)} - {fmtClockEnd(t.endMin)}{t.trackedMin ? ` · ${fmtDur(t.trackedMin)}` : ""}</span>}
+                        {h >= 44 && <span className="ts-block-time ts-num">{fmtClock(t.startMin)} - {fmtClockEnd(t.endMin)}</span>}
                       </div>
                       {conflict && <span className="ts-block-warn" title={tr("تداخل زمانی", "Time overlap")}><AlertTriangle size={13} /></span>}
                     </div>
@@ -239,24 +214,10 @@ export function TsTimeRiver({ day, today, now, tasks, routine, entries, running,
               })}
               {empty && <div className="ts-river-empty">{tr("برای ساختن کار، روی رود بکش", "Drag on the river to add a task")}</div>}
             </div>
-            <div className="ts-river-routine" aria-label={tr("برنامه‌های روتین", "Routine")}>
-              {routineBlocks.map((r) => (
-                <div key={r.id} className={`ts-rblock${r.done ? " is-done" : ""}${conflicts.has(`r:${r.id}`) ? " is-conflict" : ""}`} style={{ top: minToPx(r.startMin, lo, PPM), height: Math.max(16, (r.endMin - r.startMin) * PPM - 2) }} title={`${r.title} ${fmtClock(r.startMin)} - ${fmtClockEnd(r.endMin)}`}>
-                  <span>{r.title}</span>
-                </div>
-              ))}
-            </div>
-            <div className="ts-river-actual" aria-label={tr("زمان واقعی", "Actual time")}>
-              {actualList.map(({ en, r, cid, title }) => (
-                <div key={en.id} className={`ts-abar${en.endedAt ? "" : " is-run"}${en.kind === "BREAK" ? " is-break" : ""}`} style={{ top: minToPx(r.startMin, lo, PPM), height: Math.max(4, (r.endMin - r.startMin) * PPM), ["--c" as string]: tsColorVar(catOf(cid)?.color) }} title={`${title} ${fmtClock(r.startMin)} - ${fmtClockEnd(r.endMin)}`}>
-                  {!en.endedAt && <i className="ts-live-dot" />}
-                </div>
-              ))}
-            </div>
           </div>
           {showNow && (
-            <div className="ts-now" style={{ transform: `translateY(${minToPx(nowMin, lo, PPM)}px)` }} aria-hidden="true">
-              <span className="ts-now-tag ts-num">{fmtClock(Math.floor(nowMin))}</span>
+            <div className="ts-now-line" style={{ transform: `translateY(${minToPx(nowMin, lo, PPM)}px)` }} aria-hidden="true">
+              <span className="ts-now-pin ts-num">{fmtClock(Math.floor(nowMin))}</span>
               <i />
             </div>
           )}

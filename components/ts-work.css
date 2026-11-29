@@ -1,0 +1,34 @@
+/* تب «کار»: حلقه‌ی ساعت کاری، هفته، پروژه‌ها و سوابق زمان */
+.ts-work{ display:flex; flex-direction:column; gap:var(--ts-gap); min-width:0; }
+.ts-work-grid, .ts-work-col{ display:flex; flex-direction:column; gap:var(--ts-gap); min-width:0; }
+@media (min-width:1024px){ .ts-work-grid{ display:grid; grid-template-columns:420px minmax(0,1fr); gap:20px; align-items:start; } }
+
+.ts-clockcard{ display:flex; flex-direction:column; align-items:center; gap:16px; padding:22px 20px; border-radius:28px; }
+.ts-clockring{ position:relative; }
+.ts-clockcenter{ display:flex; flex-direction:column; align-items:center; gap:2px; }
+.ts-clocklabel{ font-size:13px; color:var(--muted); }
+.ts-clocknet{ font-size:40px; font-weight:700; letter-spacing:-1px; line-height:1.2; }
+.ts-clockbtns{ display:flex; gap:10px; inline-size:100%; }
+.ts-clockbtns .btn{ --btn-h:54px; }
+.ts-clocknums{ display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); inline-size:100%; text-align:center; font-size:12px; color:var(--muted2); }
+.ts-clocknums > div{ display:flex; flex-direction:column; gap:2px; }
+.ts-clocknums b{ font-size:16px; font-weight:700; color:var(--text); }
+.ts-clocknums b.is-ot{ color:var(--ts-c-amber); }
+
+.ts-weekcard .ts-sec-head b{ font-size:14px; }
+.ts-weekbars{ display:grid; grid-template-columns:repeat(7, minmax(0,1fr)); gap:8px; block-size:130px; }
+.ts-wbar{ display:flex; flex-direction:column; align-items:center; gap:6px; block-size:100%; justify-content:flex-end; font-size:12px; color:var(--muted2); }
+.ts-wbar.is-today{ color:var(--text); font-weight:700; }
+.ts-wbar-track{ inline-size:100%; flex:1; min-block-size:0; display:flex; align-items:flex-end; border-radius:10px; background:color-mix(in srgb, var(--muted2) 14%, transparent); overflow:hidden; }
+.ts-wbar-track > i{ display:block; inline-size:100%; border-radius:10px; background:var(--ring-1a); }
+.ts-wbar-track > i.is-over{ background:linear-gradient(180deg, var(--ring-3a), var(--ring-1a)); }
+
+.ts-projs{ display:flex; flex-direction:column; gap:12px; }
+.ts-proj{ display:flex; flex-direction:column; gap:6px; }
+.ts-proj > div:first-child{ display:flex; justify-content:space-between; gap:8px; font-size:14px; }
+.ts-proj > div:first-child span{ display:inline-flex; align-items:center; gap:8px; min-width:0; }
+.ts-work-actions{ display:flex; gap:10px; }
+.ts-work-actions .btn{ --btn-h:48px; }
+.ts-log{ padding-block:8px; }
+.ts-log-body{ display:flex; flex-direction:column; gap:10px; padding-block:6px 8px; }
+.ts-log-body > .btn{ align-self:flex-start; gap:6px; }

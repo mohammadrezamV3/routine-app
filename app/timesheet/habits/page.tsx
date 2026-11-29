@@ -1,11 +1,6 @@
-import type { Metadata } from "next";
-import { tr } from "@/lib/i18n";
-import { TsHabitBoard } from "@/components/TsHabitBoard";
+import { redirect } from "next/navigation";
 
-export function generateMetadata(): Metadata {
-  return { title: tr("عادت‌ها | تایم‌شیت", "Habits | Timesheet") };
-}
-
+// صفحه‌ی قدیمی؛ تایم‌شیت حالا سه زبانه دارد
 export default function Page() {
-  return <TsHabitBoard />;
+  redirect("/timesheet");
 }
