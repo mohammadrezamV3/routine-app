@@ -28,6 +28,7 @@ export const getLinks = (): NavItem[] => [
   // داشبورد — نمای کلی همه‌ی بخش‌ها و صفحه‌ی اصلی بعد از ورود؛ پشت فلگ `dashboard` (پیش‌فرض روشن برای همه)
   { href: "/dashboard", label: tr("داشبورد", "Dashboard"), icon: "dashboard", feature: "dashboard", sections: ["routine", "trade", "workout"] },
   { href: "/weekly", label: tr("برنامه روزانه", "Daily plan"), icon: "weekly", feature: "routine", sections: ["routine"] },
+  { href: "/timesheet", label: tr("تایم‌شیت", "Timesheet"), icon: "timesheet", feature: "timesheet", sections: ["routine"] },
   { href: "/sleep", label: tr("خواب", "Sleep"), icon: "sleep", module: "SLEEP", feature: "sleep", sections: ["routine", "workout"] },
   { href: "/roadmaps", label: tr("رودمپ‌ها", "Roadmaps"), icon: "roadmaps", feature: "roadmaps", sections: ["routine"] },
   { href: "/exercise", label: tr("برنامه تمرینی", "Workout plan"), icon: "exercise", module: "EXERCISE", feature: "exercise", sections: ["workout"] },
@@ -73,8 +74,8 @@ type Features = Parameters<typeof featureVisible>[0];
 // icon گروه. آیتمی که اینجا نیست آخر می‌ره؛ دامنه‌ی اصلی بدون بخش (null) ترتیب اصلی
 // getLinks رو نگه می‌داره. گروهی که به یک لینک تبدیل می‌شه همون جای گروه می‌مونه.
 export const SECTION_ORDER: Record<SectionKey, string[]> = {
-  // ترتیب بخش روتین (درخواست صریح مالک): داشبورد، برنامه روزانه، خواب، رودمپ، مربی‌ها، آنالیز، بیشتر.
-  routine: ["/dashboard", "/weekly", "/sleep", "/roadmaps", "/mentors", "/analysis/weekly", "more"],
+  // ترتیب بخش روتین (درخواست صریح مالک): داشبورد، برنامه روزانه، تایم‌شیت، خواب، رودمپ، مربی‌ها، آنالیز، بیشتر.
+  routine: ["/dashboard", "/weekly", "/timesheet", "/sleep", "/roadmaps", "/mentors", "/analysis/weekly", "more"],
   workout: ["/dashboard", "/exercise", "/calorie", "/sleep", "/analysis/weekly", "/mentors", "more"],
   // ترتیب بخش ترید (درخواست صریح): داشبورد، چارت، ژورنال، چک‌لیست، یادداشت‌ها، ابزار.
   // «/trade» (هاب قدیمی) فقط وقتی فلگ داشبورد خاموشه دیده می‌شه و همون جای اول می‌مونه.

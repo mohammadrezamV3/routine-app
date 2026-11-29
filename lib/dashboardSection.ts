@@ -5,7 +5,7 @@
 
 import { pathAllowedIn, type SectionKey } from "./sections";
 
-export type DashArea = "today" | "heat" | "ex" | "cal" | "wheat" | "space" | "trade" | "market" | "mentor" | "road" | "inbox" | "sleep" | "tools";
+export type DashArea = "today" | "heat" | "ex" | "cal" | "wheat" | "space" | "trade" | "market" | "mentor" | "road" | "inbox" | "sleep" | "tools" | "ts";
 
 export type DashBlocks = {
   /** کارت‌های برنامه‌ی امروز و نقشه‌ی ثبات */
@@ -17,6 +17,8 @@ export type DashBlocks = {
   roadmaps: boolean;
   /** خواب فقط در بخش روتین و ورزش هست (دامنه‌ی اصلی همون داشبورد قبلیه) */
   sleep: boolean;
+  /** کارت تایم‌شیت فقط در بخش روتین (دامنه‌ی اصلی نه) */
+  timesheet: boolean;
 };
 
 /** کدوم بلوک‌ها در این بخش ساخته و نشون داده می‌شن */
@@ -27,6 +29,7 @@ export function dashboardBlocks(section: SectionKey | null): DashBlocks {
     trade: !section || section === "trade",
     roadmaps: !section || section === "routine",
     sleep: section === "routine" || section === "workout",
+    timesheet: section === "routine",
   };
 }
 
@@ -77,15 +80,15 @@ export function sectionAreas(has: Set<DashArea>, section: SectionKey): { lg: str
   let order: DashArea[] = [];
 
   if (section === "routine") {
-    order = ["today", "heat", "sleep", "road", "mentor", "inbox"];
+    order = ["today", "heat", "sleep", "ts", "road", "mentor", "inbox"];
     const head = has.has("today");
     // خواب زیر نقشه‌ی ثبات و کنار ستون بلند «برنامه‌های امروز» تا دو طرف هم‌قد بشن (بدون نوار خالی)
     const sleepUnderHeat = head && has.has("heat") && has.has("sleep");
     if (head && sleepUnderHeat) lg.push(q(["today", "heat", "heat"]), q(["today", "sleep", "sleep"]));
     else if (head) lg.push(q(["today", "heat", "heat"]));
     if (head) md.push(q(["heat", "heat"]), q(["today", "today"]));
-    const rest = pick(...(sleepUnderHeat ? [] : ["sleep" as DashArea]), "road", "mentor", "inbox");
-    const restMd = pick("sleep", "road", "mentor", "inbox");
+    const rest = pick(...(sleepUnderHeat ? [] : ["sleep" as DashArea]), "ts", "road", "mentor", "inbox");
+    const restMd = pick("sleep", "ts", "road", "mentor", "inbox");
     lg.push(...packRows(rest, 3));
     md.push(...packRows(restMd, 2));
   } else if (section === "workout") {

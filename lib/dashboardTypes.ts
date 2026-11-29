@@ -127,6 +127,17 @@ export type DashMentors = {
   isMentor: boolean;
 };
 
+/** کارت «تایم‌شیت» داشبورد روتین (lib/timesheet/dashboardSummary.ts): عددهای امروز + تایمر در حال اجرا */
+export type DashTimesheet = {
+  tasks: { done: number; total: number };
+  focusMin: number;
+  /** کار خالص امروز (ساعت ورود تا الان یا خروج منهای استراحت) */
+  netWorkMin: number;
+  clockedIn: boolean;
+  /** تایمر در حال اجرا (هر روزی)؛ startedAt ISO */
+  running: { kind: "WORK" | "FOCUS" | "BREAK"; startedAt: string } | null;
+};
+
 export type DashNotification = { id: string; type: string; title: string; body: string; url: string | null; createdAt: string; read: boolean };
 
 export type DashboardData = {
@@ -158,6 +169,8 @@ export type DashboardData = {
   roadmaps: { items: DashRoadmap[]; total: number } | null;
   /** فقط وقتی بخش (روتین یا ورزش) خواب رو نشون می‌ده ساخته می‌شه، وگرنه null */
   sleep: DashSleep | null;
+  /** فقط بخش روتین با فلگ timesheet + ماژول TASKS؛ وگرنه null. اختیاری چون کش آفلاین قدیمی ندارد */
+  timesheet?: DashTimesheet | null;
   mentors: DashMentors | null;
   notifications: { unread: number; latest: DashNotification[] };
   /** اطلاعیه‌های فعال خوانده‌نشده (حداکثر ۳) */

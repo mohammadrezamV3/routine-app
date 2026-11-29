@@ -73,9 +73,9 @@ enum PartnerType {
 }
 
 enum WalletTransactionType {
-  REFERRAL_REWARD     // ۱۰٪ مبلغ خریدِ دعوت‌شونده، واریز به کیفِ دعوت‌کننده
+  REFERRAL_REWARD // ۱۰٪ مبلغ خریدِ دعوت‌شونده، واریز به کیفِ دعوت‌کننده
   CHECKOUT_REDEMPTION // استفاده از موجودیِ کیف برای کم‌کردن مبلغ یک خرید
-  ADMIN_ADJUSTMENT    // اصلاح دستی توسط Owner (ندرتاً، مثلاً جبرانِ خطا)
+  ADMIN_ADJUSTMENT // اصلاح دستی توسط Owner (ندرتاً، مثلاً جبرانِ خطا)
 }
 
 enum FriendshipStatus {
@@ -207,8 +207,8 @@ model User {
   // پلن)، هیچ مسیرِ برداشت/انتقال/اتصال به شبکه‌ی بانکی یا کیف دیگری ندارد.
   // واحد: به کوچک‌ترین واحدِ ارزِ بازارِ کاربر (ریال برای ایران، سنت برای
   // بین‌المللی) — هم‌راستا با Plan.priceMonthly/Payment.amount.
-  walletBalance        Int      @default(0)
-  walletTransactions   WalletTransaction[]
+  walletBalance      Int                 @default(0)
+  walletTransactions WalletTransaction[]
 
   // اگر کاربر از طریق باشگاه اومده
   gymPartnerId String?
@@ -221,6 +221,12 @@ model User {
   achievementRewards     AchievementReward[]
   announcementDismissals AnnouncementDismissal[]
   tasks                  Task[]
+  tsCategories           TsCategory[]
+  tsProjects             TsProject[]
+  tsHabits               TsHabit[]
+  tsTimeEntries          TsTimeEntry[]
+  tsWorkDays             TsWorkDay[]
+  tsDayReviews           TsDayReview[]
   exercisePlans          ExercisePlan[]
   exerciseLogs           ExerciseLog[]
   foodLogs               FoodLogEntry[]
@@ -510,8 +516,8 @@ model Payment {
   subscriptionId String
   subscription   Subscription @relation(fields: [subscriptionId], references: [id], onDelete: Cascade)
 
-  amount              Int    // واحد کوچک ارز، بعد از اعمال تخفیف و بعد از کسرِ سهمِ کیفِ اعتبار — یعنی دقیقاً همان مبلغی که درگاه واقعاً دریافت کرده
-  walletAmountApplied Int    @default(0) // بخشی از قیمتِ این خرید که از کیفِ اعتبارِ کاربر کسر شد (نه از درگاه) — فقط برای حسابرسی/نمایش در پنل کاربری/Owner
+  amount              Int // واحد کوچک ارز، بعد از اعمال تخفیف و بعد از کسرِ سهمِ کیفِ اعتبار — یعنی دقیقاً همان مبلغی که درگاه واقعاً دریافت کرده
+  walletAmountApplied Int      @default(0) // بخشی از قیمتِ این خرید که از کیفِ اعتبارِ کاربر کسر شد (نه از درگاه) — فقط برای حسابرسی/نمایش در پنل کاربری/Owner
   currency            Currency
   provider            String // zibal | ...
   providerRef         String? // شناسه تراکنش سمت درگاه
@@ -576,7 +582,7 @@ model ReferralUsage {
   inviteeRewardApplied Boolean @default(false)
   // مبلغِ دقیقی که به کیفِ دعوت‌کننده واریز شد (به واحدِ ارزِ همین خرید) — برای
   // تطبیق با WalletTransaction.amount و نمایش در تاریخچه/پنل Owner
-  rewardAmount Int?
+  rewardAmount         Int?
 
   subscriptions Subscription[] // اشتراک‌هایی که این کد تخفیف را گرفتند
 
@@ -653,20 +659,20 @@ model Partner {
 // در User.walletBalance نگه داشته می‌شود تا خوانده‌شدنِ موجودی نیاز به SUM
 // نداشته باشد؛ balanceAfter اینجا برای نمایشِ تاریخچه/حسابرسی است).
 model WalletTransaction {
-  id              String                @id @default(cuid())
-  userId          String
-  user            User                  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  id     String @id @default(cuid())
+  userId String
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
 
-  type            WalletTransactionType
-  amount          Int                   // مثبت = واریز به کیف، منفی = خرجِ کیف در یک خرید (هیچ‌وقت برداشتِ بانکی)
-  balanceAfter    Int
+  type         WalletTransactionType
+  amount       Int // مثبت = واریز به کیف، منفی = خرجِ کیف در یک خرید (هیچ‌وقت برداشتِ بانکی)
+  balanceAfter Int
 
-  referralUsageId String?               // فقط برای type=REFERRAL_REWARD
-  paymentId       String?               // فقط برای type=CHECKOUT_REDEMPTION — Payment همان خریدی که کیف صرفش شد
+  referralUsageId String? // فقط برای type=REFERRAL_REWARD
+  paymentId       String? // فقط برای type=CHECKOUT_REDEMPTION — Payment همان خریدی که کیف صرفش شد
 
-  description     String
+  description String
 
-  createdAt       DateTime              @default(now())
+  createdAt DateTime @default(now())
 
   @@index([userId, createdAt])
 }
@@ -887,14 +893,195 @@ model Task {
 
   title       String
   notes       String?
-  dueDate     DateTime?
-  priority    Int       @default(0)
+  dueDate     DateTime? // مهلت انجام (deadline)
+  priority    Int       @default(1) // 0 کم، 1 متوسط، 2 زیاد (lib/timesheet/types.ts)
   completedAt DateTime?
+
+  // تایم‌شیت (lib/timesheet/*)
+  day            String? // روز برنامه‌ریزی‌شده YYYY-MM-DD به وقت کاربر
+  status         TsStatus      @default(TODO)
+  startMin       Int? // دقیقه‌ی شروع از نیمه‌شب (بازه‌ی زمانی)
+  endMin         Int?
+  estimateMin    Int?
+  categoryId     String?
+  category       TsCategory?   @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  projectId      String?
+  project        TsProject?    @relation(fields: [projectId], references: [id], onDelete: SetNull)
+  habitId        String?
+  habit          TsHabit?      @relation(fields: [habitId], references: [id], onDelete: SetNull)
+  isTemplate     Boolean       @default(false) // قالب تکرارشونده؛ نمونه‌ی هر روز با parentId ساخته می‌شه
+  recurrence     Json? // فقط روی قالب: TsRecurrence
+  parentId       String?
+  big3           Boolean       @default(false)
+  sortOrder      Int           @default(0)
+  missedReason   String?
+  carriedFromDay String?
+  timeEntries    TsTimeEntry[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
+  @@unique([parentId, day])
   @@index([userId, dueDate])
+  @@index([userId, day])
+  @@index([userId, isTemplate])
+}
+
+enum TsStatus {
+  TODO
+  DOING
+  DONE
+  MISSED
+}
+
+enum TsEntryKind {
+  WORK
+  FOCUS
+  BREAK
+}
+
+enum TsEntrySource {
+  TIMER
+  MANUAL
+  POMODORO
+}
+
+model TsCategory {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name      String
+  color     String // کلید رنگ از پالت ثابت lib/timesheet/types.ts
+  icon      String?
+  archived  Boolean  @default(false)
+  sortOrder Int      @default(0)
+  createdAt DateTime @default(now())
+
+  tasks   Task[]
+  habits  TsHabit[]
+  entries TsTimeEntry[]
+
+  @@index([userId])
+}
+
+model TsProject {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name      String
+  color     String
+  archived  Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  tasks   Task[]
+  entries TsTimeEntry[]
+
+  @@index([userId])
+}
+
+model TsHabit {
+  id            String      @id @default(cuid())
+  userId        String
+  user          User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name          String
+  goal          String? // هدف/چرایی
+  icon          String?
+  color         String
+  targetPerWeek Int         @default(7)
+  days          Int[] // روزهای هفته 0=شنبه .. 6=جمعه؛ خالی = هر روز
+  categoryId    String?
+  category      TsCategory? @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  archived      Boolean     @default(false)
+  sortOrder     Int         @default(0)
+  createdAt     DateTime    @default(now())
+
+  logs  TsHabitLog[]
+  tasks Task[]
+
+  @@index([userId])
+}
+
+model TsHabitLog {
+  id        String   @id @default(cuid())
+  habitId   String
+  habit     TsHabit  @relation(fields: [habitId], references: [id], onDelete: Cascade)
+  userId    String
+  day       String // YYYY-MM-DD
+  done      Boolean  @default(true)
+  createdAt DateTime @default(now())
+
+  @@unique([habitId, day])
+  @@index([userId, day])
+}
+
+model TsTimeEntry {
+  id         String        @id @default(cuid())
+  userId     String
+  user       User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  kind       TsEntryKind   @default(WORK)
+  source     TsEntrySource @default(TIMER)
+  startedAt  DateTime
+  endedAt    DateTime? // null = تایمر در حال اجرا (هر کاربر حداکثر یکی)
+  day        String // روز شروع YYYY-MM-DD به وقت کاربر
+  categoryId String?
+  category   TsCategory?   @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  projectId  String?
+  project    TsProject?    @relation(fields: [projectId], references: [id], onDelete: SetNull)
+  taskId     String?
+  task       Task?         @relation(fields: [taskId], references: [id], onDelete: SetNull)
+  note       String?
+  plannedMin Int? // فقط تمرکز (پومودورو)
+  completed  Boolean       @default(true) // تمرکز: تا آخر رفت یا قطع شد
+  productive Boolean       @default(true)
+  createdAt  DateTime      @default(now())
+  updatedAt  DateTime      @updatedAt
+
+  @@index([userId, day])
+  @@index([userId, endedAt])
+}
+
+model TsWorkDay {
+  id        String        @id @default(cuid())
+  userId    String
+  user      User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  day       String // YYYY-MM-DD
+  clockIn   DateTime?
+  clockOut  DateTime?
+  note      String?
+  manual    Boolean       @default(false)
+  createdAt DateTime      @default(now())
+  updatedAt DateTime      @updatedAt
+  breaks    TsWorkBreak[]
+
+  @@unique([userId, day])
+}
+
+model TsWorkBreak {
+  id        String    @id @default(cuid())
+  workDayId String
+  workDay   TsWorkDay @relation(fields: [workDayId], references: [id], onDelete: Cascade)
+  startedAt DateTime
+  endedAt   DateTime?
+
+  @@index([workDayId])
+}
+
+model TsDayReview {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  day       String
+  mood      Int? // 1..5
+  energy    Int?
+  focus     Int?
+  rating    Int?
+  positives String?
+  negatives String?
+  note      String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([userId, day])
 }
 
 // ============================================================================
@@ -1195,12 +1382,12 @@ model TradeAccount {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  entries      TradeEntry[]
-  notes        TradeNote[]
-  tags         TradeTag[]           @relation("TradeAccountTags")
-  mtLink       TradeMtLink?
-  cashflows    TradeCashflow[]
-  pendingShots TradeMtPendingShot[]
+  entries       TradeEntry[]
+  notes         TradeNote[]
+  tags          TradeTag[]           @relation("TradeAccountTags")
+  mtLink        TradeMtLink?
+  cashflows     TradeCashflow[]
+  pendingShots  TradeMtPendingShot[]
   propChallenge TradePropChallenge?
 
   @@index([userId, archived])
@@ -1935,7 +2122,7 @@ model AppSetting {
 // افزایش اتمی با upsert و پاک‌سازی ردیف‌های منقضی. هیچ متن جستجو یا پیامی اینجا نیست.
 model RateCounter {
   key       String
-  bucket    BigInt   // شروع پنجره (میلی‌ثانیه‌ی epoch)
+  bucket    BigInt // شروع پنجره (میلی‌ثانیه‌ی epoch)
   policy    String
   count     Int      @default(0)
   expiresAt DateTime
@@ -2920,17 +3107,17 @@ model TradeCashflow {
 // summary خلاصه‌ی سبک برای آرشیو/بنر است تا لیست کردن کل data (چند ده کیلوبایت
 // برای هر شماره) لازم نباشه.
 model WeeklyLetter {
-  id        String   @id @default(cuid())
+  id        String    @id @default(cuid())
   userId    String
-  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  weekStart DateTime @db.Date // شنبه‌ی هفته‌ای که این شماره درباره‌ی اونه
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  weekStart DateTime  @db.Date // شنبه‌ی هفته‌ای که این شماره درباره‌ی اونه
   issueNo   Int
-  status    String   @default("READY") // PENDING | READY
+  status    String    @default("READY") // PENDING | READY
   data      Json
   summary   Json?
   readAt    DateTime?
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
 
   @@unique([userId, weekStart])
   @@index([userId, createdAt])

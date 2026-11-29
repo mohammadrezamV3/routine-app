@@ -4,7 +4,7 @@ import { tr } from "@/lib/i18n";
 
 // قرارداد مشترک کلاینت و سرور برای خروجی گرفتن. هیچ import سروری این‌جا نیست.
 
-export const EXPORT_MODULES = ["routine", "sleep", "reflections", "exercise", "calorie", "trade"] as const;
+export const EXPORT_MODULES = ["routine", "timesheet", "sleep", "reflections", "exercise", "calorie", "trade"] as const;
 export type ExportModule = (typeof EXPORT_MODULES)[number];
 export type ExportTarget = ExportModule | "all";
 export type ExportFormat = "csv" | "json";
@@ -23,6 +23,7 @@ type Meta = {
 export const EXPORT_META: Record<ExportModule, Meta> = {
   routine: { moduleKey: null, feature: "routine", sections: ["routine"] },
   reflections: { moduleKey: null, feature: "routine", sections: ["routine"] },
+  timesheet: { moduleKey: null, feature: "timesheet", sections: ["routine"] },
   sleep: { moduleKey: null, feature: "sleep", sections: ["routine", "workout"] },
   exercise: { moduleKey: "EXERCISE", feature: "exercise", sections: ["workout"] },
   calorie: { moduleKey: "CALORIE", feature: "calorie", sections: ["workout"] },
@@ -33,6 +34,7 @@ export function exportModuleLabel(m: ExportTarget): string {
   switch (m) {
     case "routine": return tr("روتین روزانه", "Daily routine");
     case "reflections": return tr("مرور هفتگی", "Weekly reviews");
+    case "timesheet": return tr("تایم‌شیت", "Timesheet");
     case "sleep": return tr("خواب", "Sleep");
     case "exercise": return tr("تمرین", "Workouts");
     case "calorie": return tr("کالری و تغذیه", "Calories and nutrition");

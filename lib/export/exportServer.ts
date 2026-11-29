@@ -36,6 +36,10 @@ export async function buildTable(module: ExportModule, userId: string, q: Q): Pr
       ]);
       return routineTable(rows, occs);
     }
+    case "timesheet": {
+      const { timesheetCombinedTable } = await import("@/lib/timesheet/exportServer");
+      return timesheetCombinedTable(userId, { from: q.from ? q.from.toISOString().slice(0, 10) : null, to: q.to ? q.to.toISOString().slice(0, 10) : null });
+    }
     case "reflections":
       return reflectionsTable(await prisma.weeklyReflection.findMany({
         where: { userId, ...(date ? { weekStart: date } : {}) }, orderBy: { weekStart: "asc" }, take,

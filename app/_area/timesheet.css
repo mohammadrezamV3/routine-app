@@ -1,0 +1,98 @@
+/* تایم‌شیت: توکن‌های مشترک و اجزای پایه‌ی ts-* که همه‌ی صفحه‌های /timesheet استفاده می‌کنن.
+   اولین import لایه‌ی app/timesheet/layout.tsx. فقط ویژگی‌های منطقی؛ حرکت فقط transform/opacity. */
+
+/* رنگ دسته‌ها (TS_COLORS) در هر دو تم؛ تم تیره روشن‌تر، تم روشن عمیق‌تر برای کنتراست AA روی سطح */
+.ts-page{
+  --ts-c-violet:#A78BFA; --ts-c-blue:#60A5FA; --ts-c-cyan:#22D3EE; --ts-c-teal:#2DD4BF;
+  --ts-c-green:#4ADE80; --ts-c-lime:#A3E635; --ts-c-amber:#FBBF24; --ts-c-orange:#FB923C;
+  --ts-c-rose:#FB7185; --ts-c-pink:#F472B6; --ts-c-slate:#94A3B8;
+  --ts-now:#FF4D6D; --ts-now-soft:rgba(255,77,109,.35);
+  --ts-warn:#FBBF24; --ts-ink:var(--text, #EDEFF2);
+  --ts-line:rgba(255,255,255,.1); --ts-line-strong:rgba(255,255,255,.18); --ts-soft:rgba(255,255,255,.05);
+  --ts-radius:22px; --ts-gap:12px;
+}
+body[data-theme="light"] .ts-page{
+  --ts-c-violet:#6D4AE0; --ts-c-blue:#1D5FD1; --ts-c-cyan:#0A7F96; --ts-c-teal:#0B7F72;
+  --ts-c-green:#167A3D; --ts-c-lime:#4D7C0F; --ts-c-amber:#A16207; --ts-c-orange:#C2410C;
+  --ts-c-rose:#BE123C; --ts-c-pink:#BE185D; --ts-c-slate:#475569;
+  --ts-now:#E11D48; --ts-now-soft:rgba(225,29,72,.28); --ts-warn:#B45309;
+  --muted:#7A5A3C; --muted2:#85633F;
+  --ts-line:rgba(0,0,0,.09); --ts-line-strong:rgba(0,0,0,.16); --ts-soft:rgba(0,0,0,.04);
+}
+
+/* صفحه: موبایل یک ستون؛ دسکتاپ از ستون باریک سایت بیرون می‌زنه */
+.ts-page{ display:flex; flex-direction:column; gap:var(--ts-gap); padding-block-end:calc(var(--ts-dock-bottom, 16px) + 84px + env(safe-area-inset-bottom)); min-width:0; font-family:var(--font-latin), var(--font-vazir), sans-serif; }
+@media (min-width:1024px){
+  .ts-page{ --ts-w:min(1320px, calc(100vw - 64px)); width:var(--ts-w); margin-inline:calc((620px - var(--ts-w)) / 2); padding-block-end:32px; }
+}
+.ts-num{ font-family:var(--font-latin), var(--font-vazir), sans-serif; font-variant-numeric:tabular-nums; direction:ltr; unicode-bidi:isolate; }
+
+/* کارت شیشه‌ای مشترک */
+.ts-card{
+  position:relative; min-width:0;
+  background:var(--box-glass); backdrop-filter:var(--box-blur); -webkit-backdrop-filter:var(--box-blur);
+  border:1px solid var(--ts-line); border-radius:var(--ts-radius); padding:16px;
+}
+@media (max-width:639px){ .ts-card{ padding:14px; border-radius:20px; } }
+.ts-section-title{ display:flex; align-items:center; gap:8px; font-size:13px; font-weight:700; color:var(--muted); margin:0 0 10px; letter-spacing:.01em; }
+.ts-section-title > svg{ width:16px; height:16px; flex:none; color:var(--accent); }
+.ts-section-title .ts-count{ margin-inline-start:auto; font-weight:600; color:var(--muted2); font-size:12px; }
+
+/* چیپ: دسته/موعد/برچسب. رنگ از --c */
+.ts-chip{
+  --c:var(--muted);
+  display:inline-flex; align-items:center; gap:5px; height:24px; padding-inline:9px; border-radius:999px;
+  font-size:11.5px; font-weight:600; line-height:1; white-space:nowrap; max-width:100%;
+  color:var(--c); border:1px solid color-mix(in srgb, var(--c) 38%, transparent);
+  --ts-bg:color-mix(in srgb, var(--c) 10%, transparent); background:var(--ts-bg); padding-block:0;
+}
+.ts-chip > svg{ width:12px; height:12px; flex:none; }
+.ts-chip.is-plain{ --c:var(--muted); border-color:var(--ts-line); --ts-bg:transparent; }
+.ts-chip.is-warn{ --c:var(--ts-warn); }
+.ts-chip.is-bad{ --c:var(--ring-over, #FF3D6E); }
+button.ts-chip{ cursor:pointer; transition:transform .15s ease, border-color .15s ease; }
+button.ts-chip:active{ transform:scale(.95); }
+button.ts-chip.is-on{ border-color:var(--c); --ts-bg:color-mix(in srgb, var(--c) 22%, transparent); }
+.ts-dot{ width:8px; height:8px; border-radius:50%; background:var(--c, var(--muted2)); flex:none; display:inline-block; }
+
+/* رنگ دسته به‌صورت متغیر: style={{ "--c": tsColorVar(color) }} یا کلاس‌های زیر */
+.ts-c-violet{ --c:var(--ts-c-violet); } .ts-c-blue{ --c:var(--ts-c-blue); } .ts-c-cyan{ --c:var(--ts-c-cyan); }
+.ts-c-teal{ --c:var(--ts-c-teal); } .ts-c-green{ --c:var(--ts-c-green); } .ts-c-lime{ --c:var(--ts-c-lime); }
+.ts-c-amber{ --c:var(--ts-c-amber); } .ts-c-orange{ --c:var(--ts-c-orange); } .ts-c-rose{ --c:var(--ts-c-rose); }
+.ts-c-pink{ --c:var(--ts-c-pink); } .ts-c-slate{ --c:var(--ts-c-slate); }
+
+/* ناوبری فرعی تایم‌شیت */
+.ts-nav{ position:relative; display:flex; gap:4px; padding:4px; border-radius:999px; border:1px solid var(--ts-line); background:var(--box-glass); backdrop-filter:var(--box-blur); -webkit-backdrop-filter:var(--box-blur); overflow-x:auto; scrollbar-width:none; max-width:100%; align-self:flex-start; }
+.ts-nav::-webkit-scrollbar{ display:none; }
+.ts-nav a{ flex:none; display:inline-flex; align-items:center; gap:6px; height:36px; padding-inline:14px; border-radius:999px; font-size:13px; font-weight:600; color:var(--muted); white-space:nowrap; text-decoration:none; transition:color .2s ease, transform .15s ease; }
+.ts-nav a > svg{ width:15px; height:15px; }
+.ts-nav a:active{ transform:scale(.96); }
+.ts-nav a.is-active{ color:var(--accent); border:1px solid color-mix(in srgb, var(--accent) 45%, transparent); background:color-mix(in srgb, var(--accent) 12%, transparent); }
+@media (hover:hover){ .ts-nav a:not(.is-active):hover{ color:var(--text); } }
+@media (max-width:639px){ .ts-nav{ align-self:stretch; } .ts-nav a{ padding-inline:12px; } }
+
+/* پرده‌ی بارگذاری */
+.ts-skel{ border-radius:var(--ts-radius); border:1px solid var(--ts-line); height:120px; background:var(--ts-soft); }
+
+/* حرکت ورود */
+@keyframes tsRise{ from{ opacity:0; transform:translateY(10px); } to{ opacity:1; transform:none; } }
+.ts-rise{ animation:tsRise .5s cubic-bezier(.22,1,.36,1) backwards; animation-delay:calc(var(--i, 0) * 55ms); }
+@media (prefers-reduced-motion:reduce){ .ts-rise{ animation:none; } }
+html[data-perf-weak] .ts-rise{ animation:none; }
+
+/* نقطه‌ی تایمر روشن */
+@keyframes tsPulse{ 0%,100%{ opacity:1; transform:scale(1); } 50%{ opacity:.45; transform:scale(.8); } }
+.ts-live-dot{ width:8px; height:8px; border-radius:50%; background:var(--ts-now); animation:tsPulse 1.6s ease-in-out infinite; display:inline-block; }
+@media (prefers-reduced-motion:reduce){ .ts-live-dot{ animation:none; } }
+html[data-perf-weak] .ts-live-dot{ animation:none; }
+
+/* ریست شیشه‌ی سراسری دکمه‌ها برای کنترل‌های خودی (چیپ، تیک روز، خانه‌ی تقویم ...): بدون بک‌گراند/بلور/سایه‌ی خودکار؛
+   :not(#_) اسپسیفیسیتی رو از ریست button{} و :hover سراسری بالاتر می‌بره. رنگ پر فقط از --ts-bg میاد. */
+button:is(.ts-chip,.ts-daychip,.ts-hcell,.ts-big3-body,.ts-big3-empty,.ts-trow-title,.ts-group-toggle,.ts-srow-btn,.ts-hcard-id,.ts-catman-sw,.ts-icons button,.ts-colorsw button,.ts-hcard .ts-hcard-id):not(#_),
+button:is(.ts-chip,.ts-daychip,.ts-hcell,.ts-big3-body,.ts-big3-empty,.ts-trow-title,.ts-group-toggle,.ts-srow-btn,.ts-hcard-id,.ts-catman-sw,.ts-icons button,.ts-colorsw button):not(#_):hover{
+  background:var(--ts-bg, transparent); backdrop-filter:none; -webkit-backdrop-filter:none; box-shadow:none;
+}
+
+/* حلقه‌ی پیشرفت مشترک (کپی از قواعد بخش‌های دیگه چون این لایه اون‌ها رو لود نمی‌کنه) */
+.gring{ position:relative; display:inline-block; flex-shrink:0; }
+.gring-center{ position:absolute; inset:0; display:flex; align-items:center; justify-content:center; }
