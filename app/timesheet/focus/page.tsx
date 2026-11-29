@@ -1,13 +1,6 @@
-import type { Metadata } from "next";
-import { TsPomodoro } from "@/components/TsPomodoro";
-import { tr } from "@/lib/i18n";
+import { redirect } from "next/navigation";
 
-export const dynamic = "force-dynamic";
-
-export function generateMetadata(): Metadata {
-  return { title: tr("تمرکز", "Focus"), robots: { index: false, follow: false } };
-}
-
-export default function FocusPage() {
-  return <TsPomodoro />;
+// صفحه‌ی قدیمی؛ تایم‌شیت حالا سه زبانه دارد
+export default function Page() {
+  redirect("/timesheet");
 }

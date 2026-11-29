@@ -1,13 +1,6 @@
-import type { Metadata } from "next";
-import { TsReviewForm } from "@/components/TsReviewForm";
-import { tr } from "@/lib/i18n";
+import { redirect } from "next/navigation";
 
-export const dynamic = "force-dynamic";
-
-export function generateMetadata(): Metadata {
-  return { title: tr("مرور روز", "Day review"), robots: { index: false, follow: false } };
-}
-
-export default function ReviewPage() {
-  return <TsReviewForm />;
+// صفحه‌ی قدیمی؛ تایم‌شیت حالا سه زبانه دارد
+export default function Page() {
+  redirect("/timesheet");
 }

@@ -216,7 +216,7 @@ export function TsTaskSheet({ open, onClose, task, preset, day, today, categorie
         </div>
       )}
 
-      <TickOption checked={big3} onChange={setBig3}>{tr("جزو سه کار اصلی امروز", "One of today's Big 3")}</TickOption>
+      <TickOption checked={big3} onChange={setBig3}>{tr("مهم (ستاره‌دار)", "Important (starred)")}</TickOption>
       <div className="ts-field">
         <label htmlFor="tsf-notes">{tr("توضیح", "Notes")}</label>
         <textarea id="tsf-notes" className="wsearch-newform-name" rows={3} maxLength={2000} value={notes} onChange={(e) => setNotes(e.target.value)} />

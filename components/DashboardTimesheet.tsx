@@ -25,7 +25,7 @@ function RunningChip({ running }: { running: NonNullable<DashTimesheet["running"
     return () => clearInterval(t);
   }, []);
   return (
-    <Link href="/timesheet/time" prefetch={false} className="db-ts-run" aria-label={tr("تایمر در حال اجراست", "Timer running")}>
+    <Link href="/timesheet" prefetch={false} className="db-ts-run" aria-label={tr("تایمر در حال اجراست", "Timer running")}>
       <i className="db-ts-dot" aria-hidden />
       <span>{kindLabel(running.kind)}</span>
       <b className="db-num" dir="ltr">{now === null ? "00:00:00" : clock(now - Date.parse(running.startedAt))}</b>

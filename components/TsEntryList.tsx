@@ -1,30 +1,12 @@
 "use client";
 
 import { ChevronLeft } from "lucide-react";
-import { kindLabel } from "./TsStartSheet";
+import { kindLabel } from "@/lib/timesheet/timeUi";
 import { tr } from "@/lib/i18n";
-import { clockOf, colorVar, entryMin, fmtHM, stripSegments } from "@/lib/timesheet/timeUtil";
+import { clockOf, colorVar, entryMin, fmtHM } from "@/lib/timesheet/timeUtil";
 import type { TsCategory, TsTask, TsTimeEntry } from "@/lib/timesheet/types";
 
 type Meta = { categories: TsCategory[]; tasks: TsTask[] };
-
-/** نوار زمانی یک روز: هر سابقه یک قطعه به رنگ دسته (استراحت راه‌راه) */
-export function TsStrip({ entries, day, categories, now }: { entries: TsTimeEntry[]; day: string; categories: TsCategory[]; now: number }) {
-  const segs = stripSegments(entries, day, 0, 1440, now);
-  return (
-    <div className="tst-strip" role="img" aria-label={tr("نوار زمانی روز", "Day timeline")}>
-      <div className="tst-strip-track">
-        {segs.map((s) => {
-          const cat = categories.find((c) => c.id === s.categoryId);
-          return <span key={s.id} className={`tst-strip-seg${s.kind === "BREAK" ? " is-break" : ""}${s.running ? " is-run" : ""}`} style={{ insetInlineStart: `${s.left}%`, inlineSize: `${s.width}%`, "--c": colorVar(cat?.color) } as React.CSSProperties} />;
-        })}
-      </div>
-      <div className="tst-strip-ruler" aria-hidden dir="ltr">
-        {[0, 6, 12, 18, 24].map((h) => <span key={h} style={{ insetInlineStart: `${(h / 24) * 100}%` }}>{h}</span>)}
-      </div>
-    </div>
-  );
-}
 
 export function TsEntryRow({ e, meta, now, onOpen }: { e: TsTimeEntry; meta: Meta; now: number; onOpen: (e: TsTimeEntry) => void }) {
   const cat = meta.categories.find((c) => c.id === e.categoryId);

@@ -7,7 +7,7 @@ import { TickOption } from "./TickOption";
 import { TimeInput } from "./TimeInput";
 import { JalaliDatePicker } from "./JalaliDatePicker";
 import { Spinner } from "./Spinner";
-import { kindLabel } from "./TsStartSheet";
+import { kindLabel } from "@/lib/timesheet/timeUi";
 import { formatJalali } from "@/lib/jalali";
 import { tr } from "@/lib/i18n";
 import { clockOf, dayFromJalali, dayOfIso, isoFromDayClock, jalaliOf, parseClock, todayIso } from "@/lib/timesheet/timeUtil";

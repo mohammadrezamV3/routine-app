@@ -5,7 +5,7 @@ import { Plus, X } from "lucide-react";
 import { TsSheet } from "./TsSheet";
 import { TimeInput } from "./TimeInput";
 import { Spinner } from "./Spinner";
-import { dayLabel } from "./TsActivityTab";
+import { dayLabel } from "@/lib/timesheet/timeUi";
 import { tr } from "@/lib/i18n";
 import { tsApi } from "@/lib/timesheet/client";
 import { errMsg } from "@/lib/timesheet/timerStore";
