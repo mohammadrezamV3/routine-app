@@ -20,7 +20,7 @@
 .tsr-scale-head span{ color:var(--muted); } .tsr-scale-head b{ font-weight:600; }
 .tsr-steps{ display:grid; grid-template-columns:repeat(5, minmax(0,1fr)); gap:8px; }
 .tsr-step{ --s:#8a93a6; display:flex; align-items:center; justify-content:center; aspect-ratio:1 / 1; max-block-size:60px; border-radius:18px; border:1.5px solid var(--line); color:var(--muted); cursor:pointer; transition:transform .18s cubic-bezier(.22,1,.36,1), color .18s ease, border-color .18s ease; }
-.tsr-step svg{ inline-size:58%; block-size:58%; }
+.tsr-step svg{ inline-size:72%; block-size:72%; }
 .tsr-step[data-lv="1"]{ --s:#f0577a; } .tsr-step[data-lv="2"]{ --s:#f58a3d; } .tsr-step[data-lv="3"]{ --s:#f5b83d; } .tsr-step[data-lv="4"]{ --s:#a6d936; } .tsr-step[data-lv="5"]{ --s:#3ec97a; }
 .tsr-step:hover{ transform:translateY(-2px); }
 .tsr-step:active{ transform:scale(.93); }
