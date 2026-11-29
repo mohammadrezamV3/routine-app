@@ -283,7 +283,8 @@ textarea.wsearch-newform-name.trade-glass-field, textarea.wsearch-newform-name.c
 /* شفق بالای صفحه: ترکیب شعاعی ثابت + یک لایه‌ی خیلی کند فقط transform */
 .ch-halo{
   position:absolute; inset-inline:-16px; inset-block-start:-48px; block-size:460px; z-index:-1; pointer-events:none; overflow:hidden;
-  -webkit-mask-image:linear-gradient(transparent, #000 14%, #000 38%, transparent); mask-image:linear-gradient(transparent, #000 14%, #000 38%, transparent);
+  -webkit-mask-image:linear-gradient(transparent, #000 14%, #000 38%, transparent), linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent); -webkit-mask-composite:source-in;
+  mask-image:linear-gradient(transparent, #000 14%, #000 38%, transparent), linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent); mask-composite:intersect;
   background:
     radial-gradient(58% 62% at 18% 8%, rgba(var(--accent-rgb), .26), transparent 72%),
     radial-gradient(48% 56% at 86% 0%, rgba(var(--secondary-rgb, var(--accent-rgb)), .22), transparent 72%),
