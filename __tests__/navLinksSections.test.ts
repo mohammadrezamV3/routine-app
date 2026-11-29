@@ -41,7 +41,7 @@ describe("getVisibleLinks per section", () => {
   });
 
   it("header priority: routine order (dashboard, daily plan, sleep, roadmaps, mentors, analysis, more)", () => {
-    expect(topHrefs(getVisibleLinks(null, "routine"))).toEqual(["/dashboard", "/weekly", "/sleep", "/roadmaps", "/mentors", "/analysis/weekly", "more"]);
+    expect(topHrefs(getVisibleLinks(null, "routine"))).toEqual(["/dashboard", "/weekly", "/timesheet", "/sleep", "/roadmaps", "/mentors", "/analysis/weekly", "more"]);
   });
 
   it("routine menu lists no page twice", () => {
@@ -91,7 +91,7 @@ describe("getVisibleLinks per section", () => {
   });
 
   it("mentors is one plain item (no children) at its place in every section", () => {
-    for (const [section, index] of [["routine", 4], ["workout", 5]] as const) {
+    for (const [section, index] of [["routine", 5], ["workout", 5]] as const) {
       const items = rawVisible(ALL_ON, section);
       const i = items.findIndex((x) => !isGroup(x) && x.href === "/mentors");
       expect(i).toBe(index);
@@ -103,7 +103,7 @@ describe("getVisibleLinks per section", () => {
 
   it("apex keeps the original order", () => {
     const top = topHrefs(getVisibleLinks(null, null));
-    expect(top.slice(0, 5)).toEqual(["/dashboard", "/weekly", "/sleep", "/roadmaps", "/exercise"]);
+    expect(top.slice(0, 5)).toEqual(["/dashboard", "/weekly", "/timesheet", "/sleep", "/roadmaps"]);
   });
 
   it("only one group: More (articles + about)", () => {
