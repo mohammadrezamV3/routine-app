@@ -105,7 +105,7 @@ export const SECTION_META: Record<SectionKey, SectionMeta> = {
 // ورود، ادمین، منتورها، آنالیز، بلاگ، درباره، قوانین، اشتراک، استریک، API، ...).
 // مسیری که مال یک یا چند بخشه، روی زیردامنه‌ی بخش دیگه به زیردامنه‌ی صاحبش ریدایرکت می‌شه.
 const OWNED_PREFIXES: Record<SectionKey, string[]> = {
-  routine: ["/weekly", "/sleep", "/roadmaps", "/routine", "/habit-tracker", "/daily-planner", "/ai-planner", "/learning-roadmap", "/sleep-calculator", "/todo-list", "/study-planner", "/account/general/routine", "/streak"],
+  routine: ["/weekly", "/timesheet", "/sleep", "/roadmaps", "/routine", "/habit-tracker", "/daily-planner", "/ai-planner", "/learning-roadmap", "/sleep-calculator", "/todo-list", "/study-planner", "/account/general/routine", "/streak"],
   trade: ["/trade", "/trading-journal", "/economic-calendar", "/forex-sessions", "/lot-size-calculator", "/account/general/trade"],
   workout: ["/exercise", "/calorie", "/sleep", "/bodybuilding-program", "/calorie-counter", "/calorie-calculator", "/bmi-calculator", "/workout-tracker", "/account/general/exercise"],
 };
