@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { FolderKanban } from "lucide-react";
 import { Spinner } from "@/components/Spinner";
 import { TsSheet } from "@/components/TsSheet";
 import { ColorSwatches, errMsg } from "@/components/tsShared";
@@ -28,6 +29,7 @@ export function TsProjectSheet({ groupId, project, onClose, onSaved }: { groupId
     <TsSheet
       onClose={onClose}
       title={project ? tr("ویرایش پروژه", "Edit project") : tr("پروژه‌ی جدید", "New project")}
+      icon={<FolderKanban size={16} />}
       footer={
         <>
           <button type="button" className="btn btn-ghost" onClick={onClose}>{tr("انصراف", "Cancel")}</button>

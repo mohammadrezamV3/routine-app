@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { SmartLink as Link } from "@/components/SmartLink";
 import {
   ArrowLeft, BarChart3, CalendarClock, CalendarDays, Check, Dumbbell, Flame, GraduationCap, Route, Sparkles,
-  TrendingUp, UtensilsCrossed,
+  Timer, TrendingUp, UtensilsCrossed,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { SegmentedTabs } from "@/components/SegmentedTabs";
@@ -15,7 +15,7 @@ import { SECTION_SHOWCASE_KEYS, getSectionCopy } from "@/lib/sectionLanding";
 import { faNum } from "@/components/LandingHero";
 import { INERT } from "@/components/LandingMockups";
 import {
-  PreviewRoutine, PreviewStreak, PreviewAnalysis, PreviewNumo, PreviewFitness, PreviewCalorie,
+  PreviewRoutine, PreviewTimesheet, PreviewStreak, PreviewAnalysis, PreviewNumo, PreviewFitness, PreviewCalorie,
   PreviewTrade, PreviewMarket, PreviewRoadmap, PreviewMentor, type PreviewProps,
 } from "@/components/LandingPreviews";
 import "./landing-hero.css";
@@ -29,7 +29,7 @@ import "./landing-hero.css";
 // prefers-reduced-motion اصلا پخش خودکار نداره. هر پیش‌نمایش یک برش از
 // صفحه‌ی واقعی همون بخشه (LandingPreviews)، و هر ادعای متن با کد اپ چک شده.
 
-type ModKey = "routine" | "streak" | "analysis" | "numo" | "fitness" | "calorie" | "trade" | "market" | "roadmap" | "mentor";
+type ModKey = "routine" | "timesheet" | "streak" | "analysis" | "numo" | "fitness" | "calorie" | "trade" | "market" | "roadmap" | "mentor";
 
 type Mod = {
   key: ModKey;
@@ -53,6 +53,17 @@ const mods = (): Mod[] => [
       tr("تاریخچه — به روزهای گذشته برگرد و عملکردت را بررسی کن.", "History: go back to past days and review your performance."),
     ],
     cta: tr("ساخت روتین", "Build a routine"),
+  },
+  {
+    key: "timesheet", tab: tr("تایم‌شیت", "Timesheet"), icon: Timer, href: "/auth/signup",
+    title: tr("ببین وقتت واقعا کجا می‌رود.", "See where your time really goes."),
+    hook: tr("یک دکمه برای شروع، یک دکمه برای توقف. حساب و کتابش با ما.", "One tap to start, one to stop. We keep the books."),
+    bullets: [
+      tr("برنامه‌ی امروزت را باز کن و تایمرش را همان‌جا روشن کن.", "Open today's plan and start its timer right there."),
+      tr("با همکارها گروه بساز. هر کس ساعت خودش را می‌زند و جدول هفته را همه می‌بینند. کارهای شخصی‌ات پیش خودت می‌ماند.", "Make a group with your coworkers. Everyone logs their own hours, everyone sees the week, and your personal stuff stays yours."),
+      tr("آخر ماه گزارشت را با یک کلیک ببر توی اکسل یا گوگل شیت.", "At the end of the month, take your report to Excel or Google Sheets in one click."),
+    ],
+    cta: tr("اولین تایمرت را روشن کن", "Start your first timer"),
   },
   {
     key: "streak", tab: tr("استریک و دوستان", "Streaks and friends"), icon: Flame, href: "/habit-tracker",
@@ -159,6 +170,7 @@ const AUTOPLAY_MS = 7000;
 
 const PREVIEWS: Record<ModKey, (p: PreviewProps) => JSX.Element> = {
   routine: PreviewRoutine,
+  timesheet: PreviewTimesheet,
   streak: PreviewStreak,
   analysis: PreviewAnalysis,
   numo: PreviewNumo,

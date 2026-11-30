@@ -221,8 +221,9 @@ model User {
   achievementRewards     AchievementReward[]
   announcementDismissals AnnouncementDismissal[]
   tasks                  Task[]
-  tsGroupsOwned          TsGroup[]       @relation("TsGroupOwner")
+  tsGroupsOwned          TsGroup[]               @relation("TsGroupOwner")
   tsGroupMemberships     TsGroupMember[]
+  tsGroupMessages        TsGroupMessage[]
   tsProjects             TsProject[]
   tsEntries              TsEntry[]
   exercisePlans          ExercisePlan[]
@@ -930,19 +931,45 @@ model TsGroup {
   members  TsGroupMember[]
   projects TsProject[]
   entries  TsEntry[]
+  messages TsGroupMessage[]
 }
 
 model TsGroupMember {
-  id       String      @id @default(cuid())
-  groupId  String
-  group    TsGroup     @relation(fields: [groupId], references: [id], onDelete: Cascade)
-  userId   String
-  user     User        @relation(fields: [userId], references: [id], onDelete: Cascade)
-  role     TsGroupRole @default(MEMBER)
-  joinedAt DateTime    @default(now())
+  id         String      @id @default(cuid())
+  groupId    String
+  group      TsGroup     @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  userId     String
+  user       User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  role       TsGroupRole @default(MEMBER)
+  joinedAt   DateTime    @default(now())
+  /// آخرین باری که گفت‌وگوی تیم رو دیده (خوانده‌نشده‌ها از این به بعد)
+  lastReadAt DateTime?
 
   @@unique([groupId, userId])
   @@index([userId])
+}
+
+enum TsChatKind {
+  TEXT
+  VOICE
+}
+
+/// گفت‌وگوی تیم: صدا مستقیم در Postgres (برنامه هیچ فایلی روی دیسک نمی‌نویسه)
+model TsGroupMessage {
+  id          String     @id @default(cuid())
+  groupId     String
+  group       TsGroup    @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  userId      String
+  user        User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  kind        TsChatKind @default(TEXT)
+  text        String?
+  audio       Bytes?
+  audioMime   String?
+  durationSec Int?
+  deletedAt   DateTime?
+  createdAt   DateTime   @default(now())
+
+  @@index([groupId, createdAt])
 }
 
 model TsProject {

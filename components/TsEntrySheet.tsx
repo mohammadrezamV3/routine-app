@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { Clock, FolderKanban, PencilLine } from "lucide-react";
 import { JalaliDatePicker } from "@/components/JalaliDatePicker";
 import { Spinner } from "@/components/Spinner";
 import { TimeInput } from "@/components/TimeInput";
@@ -64,6 +65,7 @@ export function TsEntrySheet({ today, entry, onClose, onSaved }: { today: TsToda
       <TsSheet
         onClose={onClose}
         title={entry ? tr("ویرایش ثبت", "Edit entry") : tr("ثبت دستی زمان", "Add time manually")}
+        icon={entry ? <PencilLine size={16} /> : <Clock size={16} />}
         footer={
           <>
             {entry && (
@@ -106,13 +108,18 @@ export function TsEntrySheet({ today, entry, onClose, onSaved }: { today: TsToda
             </select>
           </div>
         )}
-        {projects.length > 0 && (
+        {projects.length > 0 ? (
           <div className="ts-field">
             <label htmlFor="tse-p">{tr("پروژه", "Project")}</label>
             <select id="tse-p" className="wsearch-newform-name" value={projectId} onChange={(e) => setProjectId(e.target.value)}>
               <option value="">{tr("بدون پروژه", "No project")}</option>
               {projects.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
             </select>
+          </div>
+        ) : (
+          <div className="ts-field">
+            <span className="ts-label">{tr("پروژه", "Project")}</span>
+            <p className="ts-sheet-hint"><FolderKanban size={15} aria-hidden="true" />{tr("هنوز پروژه‌ای برای این بخش نساختی", "No projects here yet")}</p>
           </div>
         )}
         <div className="ts-field">

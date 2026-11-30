@@ -1,13 +1,17 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { useCallback, useEffect, useState } from "react";
-import { Play, Plus, Square } from "lucide-react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { CalendarPlus, Clock, History, ListChecks, Play, Plus, Square } from "lucide-react";
+import "@/components/ts-today.css";
+import { TsBox, TsEmpty } from "@/components/TsBox";
 import { Spinner } from "@/components/Spinner";
 import { SmartLink } from "@/components/SmartLink";
 import { TsHead } from "@/components/TsHead";
+import { LiveSpent, LiveTotal } from "@/components/TsLive";
+import { TsTimeline } from "@/components/TsTimeline";
 import { TsTimerCard } from "@/components/TsTimerCard";
-import { TsGuestPrompt, clockHM, colorVar, errMsg, useTsAuth } from "@/components/tsShared";
+import { TsGuestPrompt, colorVar, errMsg, useTsAuth } from "@/components/tsShared";
 import { faNum, jMonthName, weekdayName } from "@/lib/jalali";
 import { tr } from "@/lib/i18n";
 import { ROUTINE_PLAN_KEY } from "@/lib/trial";
@@ -16,25 +20,16 @@ import { usePlanPricing } from "@/lib/usePlanPricing";
 import { useDashboardRoutine } from "@/lib/useDashboardRoutine";
 import { tsApi } from "@/lib/timesheet/client";
 import { jalaliOfDay } from "@/lib/timesheet/days";
-import { fmtHM } from "@/lib/timesheet/format";
+import { timeEndMinutes, timeStartMinutes } from "@/lib/schedule";
 import { TS_COLORS, type TsColor, type TsEntry, type TsProject, type TsToday as TodayData } from "@/lib/timesheet/types";
 
 const TsEntrySheet = dynamic(() => import("@/components/TsEntrySheet").then((m) => m.TsEntrySheet), { ssr: false });
 
+const LEAVE_MS = 260;
 const PALETTE: TsColor[] = TS_COLORS.filter((c) => c !== "gray" && c !== "red");
 
-/** "08:00 - 09:30" → { start: "08:00", planned: 90 } */
-function parseSlot(time: string): { start: string | null; planned: number | null } {
-  const m = /(\d{1,2}):(\d{2})\s*[-–]\s*(\d{1,2}):(\d{2})/.exec(time || "");
-  if (m) {
-    const a = Number(m[1]) * 60 + Number(m[2]);
-    let b = Number(m[3]) * 60 + Number(m[4]);
-    if (b <= a) b += 24 * 60;
-    return { start: `${m[1].padStart(2, "0")}:${m[2]}`, planned: b - a };
-  }
-  const one = /(\d{1,2}):(\d{2})/.exec(time || "");
-  return { start: one ? `${one[1].padStart(2, "0")}:${one[2]}` : null, planned: null };
-}
+const slotMinutes = (time: string) => ({ start: timeStartMinutes(time), end: timeEndMinutes(time) });
+const hm = (min: number) => `${String(Math.floor(min / 60) % 24).padStart(2, "0")}:${String(min % 60).padStart(2, "0")}`;
 
 export function dayTitle(day: string): string {
   const [, jm, jd] = jalaliOfDay(day);
@@ -44,7 +39,7 @@ export function dayTitle(day: string): string {
 
 export function TsToday() {
   const auth = useTsAuth();
-  if (auth === "loading") return <><TsHead /><div className="ts-skel" /></>;
+  if (auth === "loading") return <><TsHead /><div className="ts-skel ts-skel-hero" /></>;
   if (auth === "guest") return <><TsHead /><TsGuestPrompt back="/timesheet" /></>;
   return <Today />;
 }
@@ -53,25 +48,76 @@ function Lock() {
   const { pricing, ready } = usePlanPricing();
   const offer = entryOffer(pricing, ROUTINE_PLAN_KEY);
   return (
-    <section className="ts-card ts-lock">
-      <p>{tr("ثبت زمان با پلن «روتین من» فعال می‌شه. گزارش‌های قبلیت سر جاشونه.", "Time tracking comes with the My Routine plan. Your past reports are still here.")}</p>
+    <section className="ts-card ts-lock m-rise">
+      <p>{tr("ثبت زمان با پلن «روتین من» فعال می‌شه.", "Time tracking needs the My Routine plan.")}</p>
       <SmartLink href={`/subscription/checkout?plan=${ROUTINE_PLAN_KEY}&duration=${offer.duration}`} prefetch={false} className="btn btn-primary">
-        {ready ? tr(`خرید «روتین من» — ${offer.label}`, `Get My Routine — ${offer.label}`) : tr("خرید «روتین من»", "Get My Routine")}
+        {ready ? tr(`خرید «روتین من» (${offer.label})`, `Get My Routine (${offer.label})`) : tr("خرید «روتین من»", "Get My Routine")}
       </SmartLink>
     </section>
   );
 }
 
+// نمایش دکمه‌ی شناور: پایین‌کشیدن مخفی، بالاکشیدن (حدود 8px) یا بالای صفحه نمایش می‌ده
+function useFabVisible(): boolean {
+  const [visible, setVisible] = useState(true);
+  useEffect(() => {
+    let last = window.scrollY, tick = false, vis = true;
+    const set = (v: boolean) => { if (v !== vis) { vis = v; setVisible(v); } };
+    const run = () => {
+      tick = false;
+      const y = window.scrollY;
+      const max = document.documentElement.scrollHeight - window.innerHeight;
+      if (y < 24 || max <= 8) set(true);
+      else if (y - last > 8) set(false);
+      else if (last - y > 8) set(true);
+      if (Math.abs(y - last) > 8) last = y;
+    };
+    const on = () => { if (!tick) { tick = true; requestAnimationFrame(run); } };
+    window.addEventListener("scroll", on, { passive: true });
+    window.addEventListener("resize", on, { passive: true });
+    return () => { window.removeEventListener("scroll", on); window.removeEventListener("resize", on); };
+  }, []);
+  return visible;
+}
+
 function Today() {
+  const fabVisible = useFabVisible();
   const [data, setData] = useState<TodayData | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [sheet, setSheet] = useState<{ entry: TsEntry | null } | null>(null);
   const routine = useDashboardRoutine("full");
   const [rBusy, setRBusy] = useState<string | null>(null);
   const [rErr, setRErr] = useState<string | null>(null);
+  // ثبت‌هایی که از فهرست رفتن: چند لحظه با انیمیشن جمع‌شدن نگه داشته می‌شن و بعد برداشته می‌شن
+  const [leaving, setLeaving] = useState<{ e: TsEntry; at: number }[]>([]);
+  const prevRef = useRef<TodayData | null>(null);
+  const prowsRef = useRef<HTMLDivElement>(null);
+  const runKey = data?.running?.routineKey ?? null;
+  const scrolledFor = useRef<string | null>(null);
+  useEffect(() => {
+    const box = prowsRef.current;
+    if (!box || !runKey || scrolledFor.current === runKey) return;
+    const row = box.querySelector<HTMLElement>("[data-run]");
+    if (!row) return;
+    scrolledFor.current = runKey;
+    box.scrollTop = Math.max(0, row.offsetTop - box.offsetTop - 8);
+  }, [runKey, data]);
 
   const load = useCallback(() => {
-    tsApi.today().then((d) => { setData(d); setError(null); }).catch((e) => setError(errMsg(e)));
+    tsApi.today().then((d) => {
+      const prev = prevRef.current;
+      if (prev && prev.day === d.day) {
+        const ids = new Set(d.entries.map((x) => x.id));
+        const gone = prev.entries.filter((x) => x.endedAt).map((e, at) => ({ e, at })).filter((g) => !ids.has(g.e.id));
+        if (gone.length && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+          setLeaving((l) => [...l, ...gone]);
+          window.setTimeout(() => setLeaving((l) => l.filter((x) => !gone.includes(x))), LEAVE_MS);
+        }
+      }
+      prevRef.current = d;
+      setData(d);
+      setError(null);
+    }).catch((e) => setError(errMsg(e)));
   }, []);
   useEffect(() => {
     load();
@@ -96,120 +142,105 @@ function Today() {
     return (
       <>
         <TsHead />
-        {error ? <p className="ts-error" role="alert">{error}</p> : <div className="ts-skel" />}
+        {error ? <p className="ts-error" role="alert">{error}</p> : <div className="ts-skel ts-skel-hero" />}
       </>
     );
   }
 
   const done = data.entries.filter((e) => e.endedAt);
-  const runTask = data.running?.routineKey ? routine.tasks.find((t) => t.id === data.running?.routineKey) : null;
-  const plannedMin = runTask ? parseSlot(runTask.time).planned : null;
+  const listed: { e: TsEntry; out: boolean }[] = [...done].sort((a, b) => Date.parse(b.startedAt) - Date.parse(a.startedAt)).map((e) => ({ e, out: false }));
+  for (const g of [...leaving].sort((a, b) => a.at - b.at)) listed.splice(Math.min(g.at, listed.length), 0, { e: g.e, out: true });
   const entryColor = (e: TsEntry) => (e.projectColor ? colorVar(e.projectColor) : e.groupId ? colorVar(data.groups.find((g) => g.id === e.groupId)?.color) : "var(--accent)");
-  const DAY_MIN = 480;
-  const rest = Math.max(0, DAY_MIN - data.totalMinutes);
   const tasks = routine.tasks;
-  const meta = (e: TsEntry) => {
-    const parts = [e.routineTitle ? tr("از روتین", "Routine") : e.groupName ?? tr("شخصی", "Personal")];
-    if (e.projectName) parts.push(e.projectName);
-    return `${parts.join(" · ")} · ${clockHM(e.startedAt)} ${tr("تا", "to")} ${e.endedAt ? clockHM(e.endedAt) : ""}`;
-  };
-
   return (
     <>
       <TsHead sub={dayTitle(data.day)} />
       {!data.canWrite && <Lock />}
-      <div className="ts-today-grid">
-        <div className="ts-col">
-          <TsTimerCard today={data} plannedMin={plannedMin} onChanged={load} onProjectAdded={addProject} />
-        </div>
-        <div className="ts-col">
-          <section className="ts-sec">
-            <div className="ts-sec-head">
-              <h2>{tr("از روتین امروز", "From today's routine")}</h2>
-              <SmartLink href="/weekly" className="ts-link">{tr("برنامه روزانه", "Daily plan")}</SmartLink>
-            </div>
-            {!routine.ready ? (
-              <div className="ts-skel" style={{ height: 64 }} />
-            ) : tasks.length === 0 ? (
-              <p className="ts-empty">
-                {tr("برنامه‌ای برای امروز نداری. ", "No programs today. ")}
-                <SmartLink href="/weekly" className="ts-link">{tr("ساخت برنامه", "Add a program")}</SmartLink>
-              </p>
-            ) : (
-              <div className="ts-rows">
-                {tasks.map((t, i) => {
-                  const isRun = data.running?.routineKey === t.id;
-                  const spent = data.byRoutine[t.id] ?? 0;
-                  const slot = parseSlot(t.time);
-                  const pct = slot.planned ? Math.min(100, Math.round((spent / slot.planned) * 100)) : spent > 0 ? 100 : 0;
-                  return (
-                    <div key={t.id} className="ts-rrow ts-card" data-done={t.done || undefined} style={{ ["--c" as string]: colorVar(PALETTE[i % PALETTE.length]) }}>
-                      {slot.start && <span className="ts-timebadge ts-num">{slot.start}</span>}
-                      <div className="ts-rmain">
-                        <div className="ts-rmain-top">
-                          <span className="ts-row-title">{t.name}</span>
-                          <span className="ts-num">{slot.planned ? `${fmtHM(spent)} / ${fmtHM(slot.planned)}` : fmtHM(spent)}</span>
-                        </div>
-                        <div className="ts-rbarline"><i style={{ inlineSize: `${pct}%` }} /></div>
+      <TsTimerCard today={data} onChanged={load} onProjectAdded={addProject} />
+      <div className="th-boxes">
+        <TsBox
+          className="th-box"
+          icon={<ListChecks />}
+          title={tr("از روتین امروز", "From today's routine")}
+          action={<SmartLink href="/weekly" className="btn btn-ghost btn-sm">{tr("برنامه روزانه", "Daily plan")}</SmartLink>}
+        >
+          {!routine.ready ? (
+            <div className="ts-skel ts-skel-rows" aria-hidden />
+          ) : tasks.length === 0 ? (
+            <TsEmpty
+              icon={<CalendarPlus />}
+              text={tr("برنامه‌ای برای امروز نداری.", "No programs for today.")}
+              action={<SmartLink href="/weekly" className="btn btn-tonal btn-sm">{tr("ساخت برنامه", "Add a program")}</SmartLink>}
+            />
+          ) : (
+            <div className={`th-prows${tasks.length > 5 ? " is-more" : ""}`} ref={prowsRef}>
+              {tasks.map((t, i) => {
+                const isRun = data.running?.routineKey === t.id;
+                const slot = slotMinutes(t.time);
+                const planned = slot.start != null && slot.end != null ? (slot.end > slot.start ? slot.end - slot.start : slot.end + 1440 - slot.start) : null;
+                const window = slot.start == null ? "" : slot.end == null ? hm(slot.start) : `${hm(slot.start)} - ${hm(slot.end)}`;
+                return (
+                  <div key={t.id} className="th-prow" data-run={isRun || undefined} data-done={t.done || undefined} style={{ ["--c" as string]: colorVar(PALETTE[i % PALETTE.length]) }}>
+                    <i className="th-pcolor" aria-hidden />
+                    <div className="th-pmain">
+                      <div className="th-ptop">
+                        <span className="th-ptitle">{t.name}</span>
+                        {isRun && <i className="th-livedot" aria-hidden />}
                       </div>
-                      {isRun ? (
-                        <button type="button" className="btn btn-danger btn-icon" aria-label={tr("توقف تایمر", "Stop timer")} disabled={rBusy !== null || !data.canWrite} onClick={stopRun}>
-                          {rBusy === "stop" ? <Spinner size={16} label={null} /> : <Square size={14} fill="currentColor" aria-hidden />}
-                        </button>
-                      ) : (
-                        <button type="button" className="btn btn-outline btn-icon ts-play" aria-label={tr(`شروع تایمر برای ${t.name}`, `Start timer for ${t.name}`)} disabled={rBusy !== null || !data.canWrite} onClick={() => startRoutine(t.id, t.name)}>
-                          {rBusy === t.id ? <Spinner size={16} label={null} /> : <Play size={14} fill="currentColor" aria-hidden />}
-                        </button>
-                      )}
+                      <div className="th-pmeta">
+                        <span className="th-pwin ts-num">{window}</span>
+                        <LiveSpent spent={data.byRoutine[t.id] ?? 0} planned={planned} run={isRun ? data.running : null} />
+                      </div>
                     </div>
-                  );
-                })}
-              </div>
-            )}
-            {rErr && <p className="ts-error" role="alert">{rErr}</p>}
-          </section>
-
-          <section className="ts-sec">
-            <div className="ts-sec-head">
-              <h2>{tr("ثبت‌های امروز", "Today's entries")}</h2>
-              <div className="ts-sec-end">
-                <b className="ts-num ts-gradtext">{fmtHM(data.totalMinutes)}</b>
-                {data.canWrite && (
-                  <button type="button" className="btn btn-tonal btn-sm ts-add-desk" onClick={() => setSheet({ entry: null })}>
-                    <Plus size={14} aria-hidden />{tr("ثبت دستی", "Add manually")}
-                  </button>
-                )}
-              </div>
+                    {isRun ? (
+                      <button type="button" className="btn btn-danger btn-icon th-round" aria-label={tr("توقف تایمر", "Stop timer")} disabled={rBusy !== null || !data.canWrite} onClick={stopRun}>
+                        {rBusy === "stop" ? <Spinner size={16} label={null} /> : <Square size={14} fill="currentColor" aria-hidden />}
+                      </button>
+                    ) : (
+                      <button type="button" className="btn btn-outline btn-icon th-round th-play" aria-label={tr(`شروع تایمر برای ${t.name}`, `Start timer for ${t.name}`)} disabled={rBusy !== null || !data.canWrite} onClick={() => startRoutine(t.id, t.name)}>
+                        {rBusy === t.id ? <Spinner size={16} label={null} /> : <Play size={14} fill="currentColor" aria-hidden />}
+                      </button>
+                    )}
+                  </div>
+                );
+              })}
             </div>
-            {done.length > 0 && (
-              <div className="ts-split" aria-hidden>
-                {done.map((e) => <i key={e.id} style={{ flex: Math.max(1, e.minutes), ["--c" as string]: entryColor(e) }} />)}
-                {rest > 0 && <i className="is-rest" style={{ flex: rest }} />}
-              </div>
-            )}
-            {done.length === 0 ? (
-              <p className="ts-empty">{tr("هنوز چیزی ثبت نشده.", "Nothing tracked yet.")}</p>
-            ) : (
-              <ul className="ts-entries">
-                {done.map((e) => (
-                  <li key={e.id}>
-                    <button type="button" className="ts-entry" onClick={() => setSheet({ entry: e })}>
-                      <i className="ts-glow" style={{ ["--c" as string]: entryColor(e) }} aria-hidden />
-                      <span className="ts-grow">
-                        <span className="ts-row-title">{e.title}</span>
-                        <span className="ts-row-sub">{meta(e)}</span>
-                      </span>
-                      <span className="ts-num ts-row-dur">{fmtHM(e.minutes)}</span>
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </section>
-        </div>
+          )}
+          {rErr && <p className="ts-error" role="alert">{rErr}</p>}
+        </TsBox>
+
+        <TsBox
+          className="th-box"
+          icon={<History />}
+          title={tr("ثبت‌های امروز", "Today's entries")}
+          action={
+            <>
+              <LiveTotal today={data} />
+              {data.canWrite && (
+                <button type="button" className="btn btn-tonal btn-sm ts-add-desk" onClick={() => setSheet({ entry: null })}>
+                  <Plus size={14} aria-hidden />{tr("ثبت دستی", "Add manually")}
+                </button>
+              )}
+            </>
+          }
+        >
+          {listed.length === 0 && !data.running ? (
+            <TsEmpty
+              icon={<Clock />}
+              text={tr("امروز هنوز چیزی ثبت نشده.", "Nothing tracked today.")}
+              action={data.canWrite ? (
+                <button type="button" className="btn btn-tonal btn-sm" onClick={() => setSheet({ entry: null })}>
+                  <Plus size={14} aria-hidden />{tr("ثبت دستی", "Add manually")}
+                </button>
+              ) : undefined}
+            />
+          ) : (
+            <TsTimeline listed={listed} running={data.running} colorOf={entryColor} onOpen={(e) => setSheet({ entry: e })} />
+          )}
+        </TsBox>
       </div>
       {data.canWrite && (
-        <button type="button" className="btn btn-icon ts-fab" aria-label={tr("ثبت دستی زمان", "Add time manually")} onClick={() => setSheet({ entry: null })}>
+        <button type="button" className="btn btn-icon ts-fab" data-hidden={!fabVisible || undefined} tabIndex={fabVisible ? undefined : -1} aria-label={tr("ثبت دستی زمان", "Add time manually")} onClick={() => setSheet({ entry: null })}>
           <Plus size={22} aria-hidden />
         </button>
       )}

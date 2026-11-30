@@ -37,8 +37,10 @@ export function roleLabel(r: "OWNER" | "ADMIN" | "MEMBER"): string {
 
 /** کاربر مهمان: صفحه‌های تایم‌شیت فقط برای کاربر واردشده‌ن */
 export function useTsAuth(): "loading" | "guest" | "user" {
-  const { status } = useSession();
-  return status === "loading" ? "loading" : status === "authenticated" ? "user" : "guest";
+  const { status, data } = useSession();
+  // نشست ابطال‌شده/کهنه آبجکت داره ولی id نداره: سرور 401 می‌ده، پس مهمان حسابش می‌کنیم
+  const hasId = !!(data?.user as { id?: string } | undefined)?.id;
+  return status === "loading" ? "loading" : status === "authenticated" && hasId ? "user" : "guest";
 }
 
 export function TsGuestPrompt({ back }: { back: string }) {

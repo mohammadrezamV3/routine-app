@@ -7,6 +7,7 @@ import { featureBlocked, requireFeature } from "@/lib/featureFlagsServer";
 import { tr } from "@/lib/i18n";
 import { readJsonBody } from "@/lib/validate";
 import { dayInTz, diffDays, isValidDay, safeTimezone, todayInTz, weekRange } from "./days";
+import { unreadCounts } from "./chatUnread";
 import { colorOf, entryMinutes, toTsEntry, type TsRow } from "./report";
 import {
   TS_REPORT_MAX_DAYS,
@@ -166,21 +167,22 @@ export async function resolveEntryRefs(userId: string, input: { groupId?: string
 
 // ---------------------------------------------------------------- گروه‌ها
 const AVATAR_MAX = 20_000;
-const safeAvatar = (u: string | null) => (u && u.length <= AVATAR_MAX ? u : null);
+export const safeAvatar = (u: string | null) => (u && u.length <= AVATAR_MAX ? u : null);
 
 export async function loadGroupSummaries(userId: string, ctx: Pick<TsCtx, "tz" | "now" | "today">, onlyId?: string): Promise<TsGroupSummary[]> {
   const mem = await prisma.tsGroupMember.findMany({
     where: { userId, group: { archived: false }, ...(onlyId ? { groupId: onlyId } : {}) },
-    select: { role: true, group: { select: { id: true, name: true, color: true } } },
+    select: { role: true, joinedAt: true, lastReadAt: true, group: { select: { id: true, name: true, color: true } } },
     orderBy: { joinedAt: "asc" },
   });
   if (!mem.length) return [];
   const ids = mem.map((m) => m.group.id);
   const wk = weekRange(ctx.today);
-  const [counts, weekRows, live] = await Promise.all([
+  const [counts, weekRows, live, unread] = await Promise.all([
     prisma.tsGroupMember.groupBy({ by: ["groupId"], where: { groupId: { in: ids } }, _count: { _all: true } }),
     prisma.tsEntry.findMany({ where: { groupId: { in: ids }, day: { gte: wk.from, lte: wk.to } }, select: { groupId: true, startedAt: true, endedAt: true }, take: 100_000 }),
     prisma.tsEntry.findMany({ where: { groupId: { in: ids }, endedAt: null }, select: { groupId: true, userId: true } }),
+    unreadCounts(userId, mem.map((m) => ({ groupId: m.group.id, lastReadAt: m.lastReadAt, joinedAt: m.joinedAt }))),
   ]);
   const cnt = new Map(counts.map((c) => [c.groupId, c._count._all]));
   const week = new Map<string, number>();
@@ -190,6 +192,7 @@ export async function loadGroupSummaries(userId: string, ctx: Pick<TsCtx, "tz" |
   return mem.map((m) => ({
     id: m.group.id, name: m.group.name, color: colorOf(m.group.color) ?? "gray", role: m.role as TsRole,
     memberCount: cnt.get(m.group.id) ?? 1, weekMinutes: week.get(m.group.id) ?? 0, liveCount: liveBy.get(m.group.id)?.size ?? 0,
+    unreadCount: unread.get(m.group.id) ?? 0,
   }));
 }
 

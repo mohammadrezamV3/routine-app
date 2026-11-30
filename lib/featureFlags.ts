@@ -52,7 +52,7 @@ export const FEATURE_META: Record<FeatureKey, FeatureMeta> = {
   about: { label: "درباره ما", hint: "صفحه‌ی /about و لینکش در منو", default: "on", group: "general" },
 
   routine: { label: "روتین روزانه و هفتگی", hint: "صفحه‌ی /weekly، تیک برنامه‌ها و بخش روتین داشبورد", default: "on", group: "routine" },
-  timesheet: { label: "تایم‌شیت", hint: "صفحه‌های /timesheet: ثبت زمان، تایم‌شیت گروهی، گزارش و خروجی", default: "on", group: "routine" },
+  timesheet: { label: "تایم‌شیت", hint: "صفحه‌های /timesheet: ثبت زمان، تایم‌شیت گروهی با گفت‌وگو و پیام صوتی، گزارش و خروجی", default: "on", group: "routine" },
   sleep: { label: "خواب", hint: "صفحه‌ی /sleep و ثبت خواب", default: "on", group: "routine" },
   streak: { label: "استریک و دستاوردها", hint: "صفحه‌ی /streak و اچیومنت‌ها", default: "on", group: "routine" },
   shareCards: { label: "اشتراک فعالیت امروز", hint: "دکمه‌ی اشتراک کارت فعالیت در هیروی داشبورد", default: "on", group: "routine" },
@@ -99,7 +99,7 @@ const FEATURE_EN: Record<FeatureKey, { label: string; hint: string }> = {
   blog: { label: "Blog", hint: "The /blog pages and every article" },
   about: { label: "About us", hint: "The /about page and its menu link" },
   routine: { label: "Daily and weekly routine", hint: "The /weekly page, plan ticks and the dashboard routine section" },
-  timesheet: { label: "Timesheet", hint: "The /timesheet pages: time tracking, groups, reports and export" },
+  timesheet: { label: "Timesheet", hint: "The /timesheet pages: time tracking, groups with chat and voice messages, reports and export" },
   sleep: { label: "Sleep", hint: "The /sleep page and sleep logging" },
   streak: { label: "Streak and achievements", hint: "The /streak page and achievements" },
   shareCards: { label: "Share today's activity", hint: "The activity card share button in the dashboard hero" },

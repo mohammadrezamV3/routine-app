@@ -1,0 +1,35 @@
+/* حلقه‌ی تکی تایم‌شیت (TsRing): هم‌خانواده‌ی .db-orbit داشبورد. فقط منطقی؛ حرکت فقط transform/opacity. */
+.tsr{ display:flex; flex-direction:column; align-items:center; gap:12px; min-inline-size:0; }
+.tsr-orbit{ position:relative; flex:none; }
+.tsr-orbit svg{ display:block; overflow:visible; }
+.tsr-arcs{ filter:var(--tsr-filter); }
+html[data-perf="low"] .tsr-arcs{ filter:none; }
+body[data-theme="light"] .tsr-arcs{ filter:none; }
+.tsr-center{ position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; }
+
+/* وسط حلقه‌ها: درصد هدف (عدد درشت) و برچسب کوچیک؛ اندازه با --tsr-k هم‌نسبت با داشبورد */
+.tsr-pct{ direction:ltr; unicode-bidi:isolate; white-space:nowrap; font-family:var(--font-latin), var(--font-vazir), sans-serif; font-variant-numeric:tabular-nums; font-weight:900; letter-spacing:-.02em; line-height:1.05; font-size:calc(26px * var(--tsr-k, 1)); color:var(--text); }
+.tsr-pct u{ text-decoration:none; font-size:.62em; font-weight:700; color:var(--muted2); }
+.tsr-cap{ font-size:calc(10.5px * var(--tsr-k, 1)); color:var(--muted); font-weight:700; line-height:1.3; margin-block-start:1px; }
+.tsr-cap.is-met{ color:var(--ring-1a); }
+
+/* وسط قابل‌زدن (ویرایش هدف / هدف بذار): بدون قاب و بک‌گراند، هم‌اندازه‌ی دایره‌ی داخلی */
+.tsr-center .btn.btn-ghost.tsr-centerbtn:not(#_), .tsr-center .btn.btn-ghost.tsr-centerbtn:not(#_):hover, .tsr-center .btn.btn-ghost.tsr-centerbtn:not(#_):active{
+  display:flex; flex-direction:column; align-items:center; justify-content:center; gap:0;
+  min-block-size:0; min-inline-size:0; block-size:auto; padding:4px 6px; margin:0; border:0; border-radius:14px; background:transparent; box-shadow:none;
+  backdrop-filter:none; -webkit-backdrop-filter:none; transform:none; color:inherit; font:inherit; font-weight:inherit;
+}
+.tsr-center .btn.btn-ghost.tsr-centerbtn:not(#_):focus-visible{ outline:2px solid var(--accent); outline-offset:2px; }
+.tsr-center .btn.btn-ghost.tsr-centerbtn:disabled{ cursor:default; opacity:1; }
+.tsr-set:not(#_){ min-block-size:30px; padding-inline:8px; font-size:calc(11.5px * var(--tsr-k, 1)); font-weight:700; color:var(--accent); white-space:nowrap; }
+
+/* یک خط زیر حلقه */
+.tsr-line{ margin:0; font-family:var(--font-latin), var(--font-vazir), sans-serif; font-variant-numeric:tabular-nums; font-size:13px; font-weight:600; color:var(--muted); text-align:center; white-space:nowrap; }
+.tsr-line u{ text-decoration:none; color:var(--muted2); }
+
+/* رسیدن به هدف: یک بار جهیدن حلقه (فقط transform) */
+.tsr.is-pop .tsr-orbit{ animation:tsr-pop .7s var(--m-ease-spring, cubic-bezier(.34,1.56,.64,1)); }
+@keyframes tsr-pop{ 40%{ transform:scale(1.07); } }
+@media (prefers-reduced-motion:reduce){ .tsr.is-pop .tsr-orbit{ animation:none; } }
+html[data-perf-weak] .tsr.is-pop .tsr-orbit{ animation:none; }
+.tsr-check{ color:var(--ring-1a); }

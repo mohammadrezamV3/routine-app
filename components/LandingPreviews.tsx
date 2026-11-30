@@ -8,6 +8,8 @@ import {
 } from "lucide-react";
 import AIMessage from "@/components/smoothui/components/ai-message";
 import SiriOrb from "@/components/smoothui/components/siri-orb";
+import { GradientRing } from "@/components/GradientRing";
+import { AgentAvatar } from "@/components/AgentAvatar";
 import { SegmentedTabs } from "@/components/SegmentedTabs";
 import { CalorieMacrosCard } from "@/components/CalorieMacrosCard";
 import "@/components/weekly-analysis.css";
@@ -69,6 +71,55 @@ export function PreviewRoutine() {
           <span>{tr("نوبت «امگا 3» ساعت 21:00 — 15 دقیقه‌ی دیگه.", "Omega 3 dose at 21:00, in 15 minutes.")}</span>
         </div>
       </div>
+    </Pv>
+  );
+}
+
+/* ─── تایم‌شیت: تایمر روشن، هدف امروز، دو ثبت و ردیف گروه (ثابت، بدون انیمیشن) ─── */
+export function PreviewTimesheet() {
+  const entries = [
+    { name: tr("طراحی صفحه‌ی ورود", "Login page design"), tag: tr("کار", "Work"), dur: "1:40" },
+    { name: tr("مطالعه‌ی کتاب", "Reading a book"), tag: tr("یادگیری", "Learning"), dur: "0:45" },
+  ];
+  const team = [tr("نیما", "Nima"), tr("مریم", "Maryam"), tr("آرش", "Arash")];
+  return (
+    <Pv className="lsc-pv-ts">
+      <MockCard>
+        <div className="lsc-ts-timer">
+          <GradientRing value={0.72} size={92} stroke={7}>
+            <Timer size={20} aria-hidden="true" />
+          </GradientRing>
+          <div className="lsc-ts-timer-txt">
+            <span className="lsc-ts-now"><i className="lsc-ts-dot" aria-hidden="true" />{tr("در حال ثبت", "Tracking")}</span>
+            <b className="lsc-ts-clock" dir="ltr">01:24:36</b>
+            <span className="lsc-ts-goal">{tr("هدف امروز: 5 از 7 ساعت", "Today's goal: 5 of 7 hours")}</span>
+          </div>
+        </div>
+      </MockCard>
+      <MockCard>
+        <div className="lsc-ts-head">
+          <span>{tr("ثبت‌های امروز", "Today's entries")}</span>
+          <span className="lsc-ts-muted" dir="ltr">2:25</span>
+        </div>
+        <div className="lsc-ts-rows">
+          {entries.map((e) => (
+            <div key={e.name} className="lsc-ts-row">
+              <span className="lsc-ts-row-txt"><b>{e.name}</b><span className="lsc-ts-muted">{e.tag}</span></span>
+              <span className="lsc-ts-dur" dir="ltr">{e.dur}</span>
+            </div>
+          ))}
+        </div>
+      </MockCard>
+      <MockCard>
+        <div className="lsc-ts-head">
+          <span>{tr("تیم من", "My team")}</span>
+          <span className="lsc-ts-muted">{tr("2 نفر الان کار می‌کنند", "2 working now")}</span>
+        </div>
+        <div className="lsc-ts-team">
+          {team.map((n) => <AgentAvatar key={n} seed={n} size={30} animated={false} className="shrink-0" />)}
+          <span className="lsc-ts-muted lsc-ts-team-sum">{tr("هفته: 96 ساعت", "Week: 96 hours")}</span>
+        </div>
+      </MockCard>
     </Pv>
   );
 }

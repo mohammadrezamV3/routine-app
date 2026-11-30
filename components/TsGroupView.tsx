@@ -3,9 +3,12 @@
 import dynamic from "next/dynamic";
 import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { ChevronRight, MoreVertical, Plus } from "lucide-react";
+import { Check, ChevronRight, Copy, FolderKanban, FolderPlus, KeyRound, MessagesSquare, LogOut, MoreVertical, Plus, RefreshCw, Radio, Settings, Share2, Trash2, Trophy, UserRound } from "lucide-react";
 import { SmartLink } from "@/components/SmartLink";
+import { TsRing } from "@/components/TsRings";
+import { TsBox, TsEmpty } from "@/components/TsBox";
 import { TsHead } from "@/components/TsHead";
+import "@/components/ts-groups.css";
 import { TsGuestPrompt, colorVar, errMsg, initialOf, relTime, roleLabel, useTsAuth } from "@/components/tsShared";
 import { faNum } from "@/lib/jalali";
 import { tr } from "@/lib/i18n";
@@ -14,6 +17,17 @@ import { fmtHM } from "@/lib/timesheet/format";
 import { TS_COLORS, type TsColor, type TsGroupDetail, type TsGroupMember, type TsProject } from "@/lib/timesheet/types";
 
 const MEMBER_COLORS: TsColor[] = TS_COLORS.filter((c) => c !== "gray");
+
+function BigTime({ min }: { min: number }) {
+  const t = Math.max(0, Math.round(min || 0));
+  const h = Math.floor(t / 60), m = t % 60;
+  return (
+    <b className="tgh-num ts-num" aria-label={fmtHM(t)}>
+      {h > 0 && <><span>{h}</span><u>h</u></>}
+      <span>{h > 0 ? String(m).padStart(2, "0") : m}</span><u>m</u>
+    </b>
+  );
+}
 
 const TsProjectSheet = dynamic(() => import("@/components/TsProjectSheet").then((m) => m.TsProjectSheet), { ssr: false });
 
@@ -30,13 +44,15 @@ function View({ id }: { id: string }) {
   const [error, setError] = useState<string | null>(null);
   const [actErr, setActErr] = useState<string | null>(null);
   const [menu, setMenu] = useState<string | null>(null);
-  const [copied, setCopied] = useState(false);
+  const [copied, setCopied] = useState<"code" | "link" | null>(null);
+  const [canShare, setCanShare] = useState(false);
   const [projSheet, setProjSheet] = useState<{ project: TsProject | null } | null>(null);
   const [leaveConfirm, setLeaveConfirm] = useState(false);
   const [busy, setBusy] = useState(false);
 
   const load = useCallback(() => { tsApi.group(id).then((r) => { setG(r.group); setError(null); }).catch((e) => setError(errMsg(e))); }, [id]);
   useEffect(() => { load(); }, [load]);
+  useEffect(() => { setCanShare(typeof navigator !== "undefined" && typeof navigator.share === "function"); }, []);
 
   async function act(fn: () => Promise<unknown>, after?: () => void) {
     setBusy(true); setActErr(null);
@@ -47,42 +63,75 @@ function View({ id }: { id: string }) {
   if (error) return <><TsHead /><p className="ts-error" role="alert">{error}</p><SmartLink href="/timesheet/groups" className="btn btn-ghost">{tr("گروه‌های من", "My groups")}</SmartLink></>;
   if (!g) return <><TsHead /><div className="ts-skel" /></>;
 
+  const unread = g.unreadCount ?? 0;
+  const unreadTxt = unread > 99 ? "99+" : String(unread);
   const isOwner = g.role === "OWNER";
   const top = Math.max(1, ...g.members.map((m) => m.weekMinutes));
   const live = g.members.filter((m) => m.running).length;
   const projects = g.projects.filter((p) => !p.archived);
   const members = [...g.members].sort((a, b) => b.weekMinutes - a.weekMinutes);
+  const n = Math.max(1, g.members.length);
+  const activeN = g.members.filter((m) => m.weekMinutes > 0).length;
 
-  async function copyLink() {
-    if (!g?.inviteCode) return;
-    try { await navigator.clipboard.writeText(`${window.location.origin}/timesheet/join/${g.inviteCode}`); setCopied(true); window.setTimeout(() => setCopied(false), 1800); } catch { /* clipboard unavailable */ }
+  const inviteCode = g.inviteCode ?? "";
+  const groupName = g.name;
+  const inviteUrl = () => `${window.location.origin}/timesheet/join/${inviteCode}`;
+  async function copyText(text: string, what: "code" | "link") {
+    try { await navigator.clipboard.writeText(text); setCopied(what); window.setTimeout(() => setCopied(null), 1500); } catch { /* clipboard unavailable */ }
+  }
+  async function shareLink() {
+    try { await navigator.share({ title: groupName, url: inviteUrl() }); } catch { /* cancelled */ }
   }
   const canTouch = (m: TsGroupMember) => g.canManage && !m.isMe && m.role !== "OWNER" && (isOwner || m.role === "MEMBER");
 
   return (
     <>
       <TsHead />
-      <div className="ts-gv-head">
-        <SmartLink href="/timesheet/groups" className="btn btn-ghost btn-icon ts-back" aria-label={tr("برگشت به گروه‌ها", "Back to groups")}><ChevronRight size={18} className="dir-flip" aria-hidden /></SmartLink>
-        <span className="ts-avatar is-tile" style={{ ["--c" as string]: colorVar(g.color) }} aria-hidden>{initialOf(g.name)}</span>
-        <div className="ts-gv-title">
-          <h2 className="ts-h2">{g.name}</h2>
-          <div className="ts-row-sub">{tr(`${faNum(g.memberCount)} عضو`, `${g.memberCount} members`)} <span className="ts-rolepill">{roleLabel(g.role)}</span></div>
+      <section className={`ts-card tgh-hero m-rise${g.members.length > 1 ? "" : " is-solo"}`}>
+        <div className="tgh-main">
+          <div className="tgh-id">
+            <SmartLink href="/timesheet/groups" className="btn btn-ghost btn-icon ts-back tgh-back" aria-label={tr("برگشت به گروه‌ها", "Back to groups")}><ChevronRight size={18} className="dir-flip" aria-hidden /></SmartLink>
+            <span className="ts-avatar is-tile tgh-tile" style={{ ["--c" as string]: colorVar(g.color) }} aria-hidden>{initialOf(g.name)}</span>
+            <div className="tgh-title">
+              <h2 className="ts-h2">{g.name}</h2>
+              <div className="tgh-meta">{tr(`${faNum(g.memberCount)} عضو`, `${g.memberCount} members`)}<span className="ts-rolepill">{roleLabel(g.role)}</span></div>
+            </div>
+          </div>
+          <div className="tgh-total">
+            <span className="tgh-cap">{tr("این هفته", "This week")}{live > 0 && <span className="tgh-livepill"><i className="ts-live-dot" aria-hidden />{tr(`${faNum(live)} نفر مشغول`, `${live} working`)}</span>}</span>
+            <BigTime min={g.weekMinutes} />
+          </div>
+          <div className="tgh-stack" aria-label={tr("اعضا", "Members")}>
+            {members.slice(0, 6).map((m, idx) => (
+              <span key={m.userId} className="ts-avatar is-round tgh-av" title={m.name} style={{ ["--c" as string]: colorVar(MEMBER_COLORS[idx % MEMBER_COLORS.length]) }}>
+                {initialOf(m.name)}
+                {m.running && <i className="ts-onl" />}
+              </span>
+            ))}
+            {members.length > 6 && <span className="tgh-more ts-num">+{members.length - 6}</span>}
+          </div>
+          <div className="tgh-actions">
+            <SmartLink href={`/timesheet/reports?scope=group&group=${g.id}`} className="btn btn-primary ts-grad">{tr("گزارش گروه", "Group report")}</SmartLink>
+            <SmartLink href={`/timesheet/groups/${g.id}/chat`} className="btn btn-tonal ts-gv-chatbtn"><MessagesSquare size={16} aria-hidden />{tr("گفت‌وگوی تیم", "Team chat")}{unread > 0 && <span className="tg-unread ts-num">{unreadTxt}</span>}</SmartLink>
+          </div>
         </div>
-        <SmartLink href={`/timesheet/reports?scope=group&group=${g.id}`} className="btn btn-primary ts-grad ts-gv-report">{tr("گزارش گروه", "Group report")}</SmartLink>
-      </div>
-
-      <section className="ts-stats3">
-        <div className="ts-card ts-stat"><b className="ts-num">{fmtHM(g.weekMinutes)}</b><span>{tr("این هفته", "This week")}</span></div>
-        <div className="ts-card ts-stat is-live"><b className="ts-num">{faNum(live)}{live > 0 && <span className="ts-pulse" aria-hidden><i /><i /></span>}</b><span>{tr("الان مشغول", "Active now")}</span></div>
-        <div className="ts-card ts-stat"><b className="ts-num">{faNum(projects.length)}</b><span>{tr("پروژه", "Projects")}</span></div>
+        {g.members.length > 1 && (
+          <div className="tgh-side">
+            <TsRing
+              value={activeN / n}
+              size={184}
+              center={<b className="tsr-pct">{faNum(activeN)}/{faNum(n)}</b>}
+              caption={tr("فعال این هفته", "Active this week")}
+              ariaLabel={tr("اعضای فعال این هفته", "Members active this week")}
+            />
+          </div>
+        )}
       </section>
 
       <div className="ts-gv-grid">
-        <div className="ts-col">
-          <section className="ts-sec">
-            <div className="ts-sec-head"><h2>{tr("جدول این هفته", "Weekly leaderboard")}</h2></div>
-            <div className="ts-rows">
+        <div className="ts-col m-stagger">
+          <TsBox className="tg-board" icon={<Trophy />} title={tr("جدول این هفته", "Weekly leaderboard")}>
+            <div className="ts-rows m-stagger">
               {members.map((m, idx) => (
                 <div key={m.userId} className="ts-memberwrap">
                   <div className={`ts-lb ts-card${idx === 0 && m.weekMinutes > 0 ? " is-top" : ""}`}>
@@ -96,9 +145,9 @@ function View({ id }: { id: string }) {
                         <span className="ts-row-title">{m.name}{m.isMe ? ` (${tr("تو", "you")})` : ""}</span>
                         <b className="ts-num">{fmtHM(m.weekMinutes)}</b>
                       </div>
-                      <div className="ts-bar is-grad" aria-hidden><i style={{ inlineSize: `${Math.round((m.weekMinutes / top) * 100)}%` }} /></div>
+                      <div className="ts-bar is-grad" aria-hidden><i style={{ ["--p" as string]: m.weekMinutes / top }} /></div>
                       <div className={`ts-lb-now${m.running ? " is-live" : ""}`}>
-                        {m.running ? `${tr("الان", "Now")}: ${m.running.title}` : `${tr("آخرین ثبت", "Last entry")}: ${relTime(m.lastEntryAt)}`}
+                        {m.running ? `${tr("الان", "Now")}: ${m.running.title}` : m.lastEntryAt ? `${tr("آخرین ثبت", "Last entry")}: ${relTime(m.lastEntryAt)}` : relTime(null)}
                       </div>
                     </div>
                     {canTouch(m) && (
@@ -120,28 +169,18 @@ function View({ id }: { id: string }) {
                 </div>
               ))}
             </div>
-          </section>
-        </div>
+            {members.length === 1 && <p className="tg-solo"><UserRound size={16} aria-hidden />{tr("فعلا فقط خودتی. کد دعوت رو بفرست.", "It's just you for now. Send the invite code.")}</p>}
+          </TsBox>
 
-        <div className="ts-col">
-          {g.canManage && g.inviteCode && (
-            <section className="ts-card ts-invite">
-              <span className="ts-label">{tr("کد دعوت گروه", "Group invite code")}</span>
-              <div className="ts-invite-code">
-                <span className="ts-code ts-num" dir="ltr">{g.inviteCode}</span>
-                <button type="button" className="btn btn-ghost btn-sm" disabled={busy} onClick={() => act(() => tsApi.updateGroup(g.id, { regenerateCode: true }))}>{tr("کد جدید", "New code")}</button>
-              </div>
-              <button type="button" className="btn btn-sm ts-solid ts-wide" onClick={copyLink}>{copied ? tr("کپی شد", "Copied") : tr("کپی لینک دعوت", "Copy invite link")}</button>
-            </section>
-          )}
-
-          <section className="ts-sec">
-            <div className="ts-sec-head">
-              <h2>{tr("پروژه‌ها", "Projects")}</h2>
-              {g.canManage && <button type="button" className="btn btn-ghost btn-sm" onClick={() => setProjSheet({ project: null })}><Plus size={14} aria-hidden />{tr("پروژه", "Project")}</button>}
-            </div>
-            {projects.length === 0 ? <p className="ts-empty">{tr("هنوز پروژه‌ای نیست.", "No projects yet.")}</p> : (
-              <ul className="ts-plist">
+          <TsBox className="tg-projects" icon={<FolderKanban />} title={tr("پروژه‌ها", "Projects")} action={g.canManage && projects.length > 0 ? <button type="button" className="btn btn-outline btn-sm" onClick={() => setProjSheet({ project: null })}><Plus size={14} aria-hidden />{tr("پروژه", "Project")}</button> : undefined}>
+            {projects.length === 0 ? (
+              <TsEmpty
+                icon={<FolderPlus />}
+                text={tr("هنوز پروژه‌ای نیست.", "No projects yet.")}
+                action={g.canManage ? <button type="button" className="btn btn-primary btn-sm" onClick={() => setProjSheet({ project: null })}><Plus size={14} aria-hidden />{tr("افزودن پروژه", "Add project")}</button> : undefined}
+              />
+            ) : (
+              <ul className="ts-plist m-stagger">
                 {projects.map((p) => (
                   <li key={p.id}>
                     <i className="ts-dot" style={{ ["--c" as string]: colorVar(p.color) }} aria-hidden />
@@ -156,28 +195,62 @@ function View({ id }: { id: string }) {
                 ))}
               </ul>
             )}
-          </section>
+          </TsBox>
+        </div>
 
-          <section className="ts-sec ts-leave">
+        <div className="ts-col m-stagger">
+          {g.canManage && g.inviteCode && (
+            <TsBox className="ts-invite tg-invite" icon={<KeyRound />} title={tr("کد دعوت", "Invite code")}
+              action={<button type="button" className="btn btn-ghost btn-icon btn-sm" disabled={busy} aria-label={tr("کد جدید", "New code")} title={tr("کد جدید", "New code")} onClick={() => act(() => tsApi.updateGroup(g.id, { regenerateCode: true }))}><RefreshCw size={16} aria-hidden /></button>}>
+              <div className="ts-invite-field">
+                <span className="ts-code ts-num" dir="ltr">{g.inviteCode}</span>
+              </div>
+              <div className="ts-invite-actions">
+                <button type="button" className="btn btn-primary btn-sm ts-grow" onClick={() => copyText(inviteUrl(), "link")}>
+                  {copied === "link" ? <Check size={16} aria-hidden /> : <Copy size={16} aria-hidden />}{copied === "link" ? tr("کپی شد", "Copied") : tr("کپی لینک دعوت", "Copy invite link")}
+                </button>
+                {canShare && (
+                  <button type="button" className="btn btn-outline btn-icon btn-sm" aria-label={tr("اشتراک‌گذاری لینک", "Share link")} title={tr("اشتراک‌گذاری لینک", "Share link")} onClick={shareLink}>
+                    <Share2 size={16} aria-hidden />
+                  </button>
+                )}
+              </div>
+            </TsBox>
+          )}
+
+          {live > 0 && (
+            <TsBox className="tg-live" icon={<Radio />} title={tr("الان مشغول", "Active now")}>
+              <ul className="tg-livelist">
+                {members.filter((m) => m.running).map((m) => (
+                  <li key={m.userId}>
+                    <i className="ts-live-dot" aria-hidden />
+                    <span className="ts-grow"><span className="ts-row-title">{m.name}{m.isMe ? ` (${tr("تو", "you")})` : ""}</span><span className="ts-row-sub">{m.running?.title}</span></span>
+                  </li>
+                ))}
+              </ul>
+            </TsBox>
+          )}
+
+          <TsBox className="tg-settings" icon={<Settings />} title={tr("تنظیمات گروه", "Group settings")}>
             {leaveConfirm ? (
               <>
-                <p className="ts-hint">{isOwner ? tr("با حذف گروه، گروه و ثبت‌های اعضا در گروه از بین می‌ره. مطمئنی؟", "Deleting removes the group and its shared entries. Are you sure?") : tr("مطمئنی می‌خوای از گروه بری؟", "Are you sure you want to leave?")}</p>
+                <p className="ts-hint">{isOwner ? tr("گروه و ثبت‌هاش پاک می‌شه. مطمئنی؟", "The group and its entries will be deleted. Sure?") : tr("مطمئنی می‌خوای بری؟", "Sure you want to leave?")}</p>
                 <div className="ts-actions">
                   <button type="button" className="btn btn-ghost" onClick={() => setLeaveConfirm(false)}>{tr("انصراف", "Cancel")}</button>
                   <button type="button" className="btn btn-danger" disabled={busy} onClick={() => act(() => tsApi.leaveOrDeleteGroup(g.id), () => router.replace("/timesheet/groups"))}>{isOwner ? tr("بله، حذف گروه", "Yes, delete group") : tr("بله، ترک گروه", "Yes, leave")}</button>
                 </div>
               </>
             ) : (
-              <button type="button" className="btn btn-danger" onClick={() => setLeaveConfirm(true)}>{isOwner ? tr("حذف گروه", "Delete group") : tr("ترک گروه", "Leave group")}</button>
+              <div className="tg-danger">
+                <p className="ts-hint">{isOwner ? tr("با حذف گروه، ثبت‌های اعضا هم پاک می‌شه.", "Deleting the group deletes its entries too.") : tr("ثبت‌های قبلی‌ات تو گروه می‌مونه.", "Your past entries stay in the group.")}</p>
+                <button type="button" className="btn btn-danger" onClick={() => setLeaveConfirm(true)}>{isOwner ? <Trash2 size={16} aria-hidden /> : <LogOut size={16} aria-hidden />}{isOwner ? tr("حذف گروه", "Delete group") : tr("ترک گروه", "Leave group")}</button>
+              </div>
             )}
-          </section>
+          </TsBox>
           {actErr && <p className="ts-error" role="alert">{actErr}</p>}
         </div>
       </div>
 
-      <div className="ts-actions ts-gv-foot">
-        <SmartLink href={`/timesheet/reports?scope=group&group=${g.id}`} className="btn btn-primary btn-lg ts-grad">{tr("گزارش گروه", "Group report")}</SmartLink>
-      </div>
       {projSheet && <TsProjectSheet groupId={g.id} project={projSheet.project} onClose={() => setProjSheet(null)} onSaved={() => { setProjSheet(null); load(); }} />}
     </>
   );
