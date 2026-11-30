@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { ChevronLeft, ChevronRight, FileText, Sheet, Table2 } from "lucide-react";
+import { ChevronLeft, ChevronRight, FileText, Sheet, Table2, Target } from "lucide-react";
 import { JalaliDatePicker } from "@/components/JalaliDatePicker";
 import { SegmentedTabs } from "@/components/SegmentedTabs";
 import { TsHead } from "@/components/TsHead";
@@ -184,7 +184,9 @@ function HM({ min }: { min: number }) {
 }
 
 function Body({ r, groupColor, nav }: { r: TsReport; groupColor: TsColor; nav: React.ReactNode }) {
-  const max = Math.max(1, ...r.days.map((d) => d.minutes));
+  const goal = r.scope === "me" ? r.goalMinutes : null;
+  const max = Math.max(1, goal ?? 0, ...r.days.map((d) => d.minutes));
+  const elapsedDays = r.days.filter((d) => d.day <= isoLocal(new Date())).length;
   const best = r.days.reduce((b, d) => (d.minutes > b.minutes ? d : b), { day: "", minutes: 0 }).day;
   const bestMin = Math.max(0, ...r.days.map((d) => d.minutes));
   const activeDays = r.days.filter((d) => d.minutes > 0).length;
@@ -217,17 +219,25 @@ function Body({ r, groupColor, nav }: { r: TsReport; groupColor: TsColor; nav: R
           <div className="ts-hero-end">
             {pill}
             <span>{tr("میانگین", "avg")} <span className="ts-num">{fmtHM(r.avgPerDayMinutes)}</span></span>
+            {goal ? <span className="ts-goal-stat"><Target size={12} aria-hidden />{tr("روز هدف", "Goal days")} <b className="ts-num">{r.goalDaysMet}/{elapsedDays}</b></span> : null}
           </div>
         </div>
         <div className="ts-chart" role="img" aria-label={tr("نمودار زمان هر روز", "Time per day chart")}>
           <div className="ts-bars" data-long={long || undefined}>
+            {goal ? (
+              <div className="ts-goalplane" aria-hidden>
+                <div className="ts-goalline" style={{ insetBlockEnd: `${Math.min(100, (goal / max) * 100)}%` }}><span className="ts-num">{fmtHM(goal)}</span></div>
+              </div>
+            ) : null}
             {r.days.map((d) => {
               const [, , jd] = jalaliOfDay(d.day);
               const lbl = long ? faNum(jd) : weekdayShort(new Date(`${d.day}T00:00:00Z`).getUTCDay());
               return (
-                <div key={d.day} className={`ts-barcol${d.day === best && d.minutes > 0 ? " is-best" : ""}`} title={`${faNum(jd)} · ${fmtHM(d.minutes)}`}>
+                <div key={d.day} className={`ts-barcol${d.day === best && d.minutes > 0 ? " is-best" : ""}${goal && d.minutes >= goal ? " is-met" : ""}`} title={`${faNum(jd)} · ${fmtHM(d.minutes)}`}>
                   {!long && <em className="ts-num">{d.minutes > 0 ? fmtHM(d.minutes) : ""}</em>}
-                  <i className={d.minutes === 0 ? "is-empty" : ""} style={{ blockSize: `${Math.max(d.minutes ? 4 : 2, Math.round((d.minutes / max) * 100))}%` }} aria-label={`${faNum(jd)}: ${fmtHM(d.minutes)}`} />
+                  <div className="ts-track">
+                    <i className={d.minutes === 0 ? "is-empty" : ""} style={{ blockSize: `${Math.max(d.minutes ? 4 : 2, Math.round((d.minutes / max) * 100))}%` }} aria-label={`${faNum(jd)}: ${fmtHM(d.minutes)}`} />
+                  </div>
                   <span>{lbl}</span>
                 </div>
               );
@@ -236,10 +246,11 @@ function Body({ r, groupColor, nav }: { r: TsReport; groupColor: TsColor; nav: R
         </div>
       </section>
 
-      <section className="ts-kpis">
+      <section className="ts-kpis" data-goal={goal ? "1" : undefined}>
         <div className="ts-card ts-kpi"><b className="ts-num">{faNum(activeDays)}<small>/{faNum(r.days.length)}</small></b><span>{tr("روز فعال", "Active days")}</span></div>
         <div className="ts-card ts-kpi"><b className="ts-num"><HM min={bestMin} /></b><span>{tr("بهترین روز", "Best day")}</span></div>
         <div className="ts-card ts-kpi"><b className="ts-num">{faNum(r.byProject.length)}</b><span>{tr("پروژه‌ی فعال", "Active projects")}</span></div>
+        {goal ? <div className="ts-card ts-kpi is-goal"><b className="ts-num">{faNum(r.goalDaysMet)}<small>/{faNum(elapsedDays)}</small></b><span>{tr("روزهای رسیدن به هدف", "Days goal met")}</span></div> : null}
       </section>
 
       {r.scope === "group" ? (

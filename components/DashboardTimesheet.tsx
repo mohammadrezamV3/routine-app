@@ -3,6 +3,7 @@
 // کارت «تایم‌شیت» داشبورد بخش روتین: زمان امروز و هفته + تایمر در حال اجرا. داده از همان GET /api/dashboard (data.timesheet).
 import { SmartLink as Link } from "@/components/SmartLink";
 import type { DashTimesheet } from "@/lib/dashboardTypes";
+import { GradientRing } from "@/components/GradientRing";
 import { tr } from "@/lib/i18n";
 import { fmtClock, fmtHM } from "@/lib/timesheet/format";
 import { BentoCard, CardHead, Skel } from "./DashboardKit";
@@ -16,6 +17,20 @@ function RunningChip({ running }: { running: NonNullable<DashTimesheet["running"
       <span className="db-ts-run-t">{running.title}{running.groupName ? ` · ${running.groupName}` : ""}</span>
       <b className="db-num" dir="ltr">{fmtClock(elapsedSec(running.startedAt, now))}</b>
     </Link>
+  );
+}
+
+function GoalRow({ todayMin, goalMin }: { todayMin: number; goalMin: number }) {
+  const pct = Math.min(1, todayMin / goalMin);
+  const met = todayMin >= goalMin;
+  return (
+    <div className={`db-ts-goal${met ? " is-met" : ""}`}>
+      <GradientRing value={pct} size={34} stroke={5} grad={["var(--accent)", "var(--secondary, var(--accent))"]} />
+      <div className="db-ts-goal-t">
+        <b>{met ? tr("به هدف امروز رسیدی", "Goal reached") : tr("هدف روزانه", "Daily goal")}</b>
+        <span className="db-num">{fmtHM(todayMin)} / {fmtHM(goalMin)}</span>
+      </div>
+    </div>
   );
 }
 
@@ -38,6 +53,7 @@ export function DashboardTimesheet({ ts, loading }: { ts: DashTimesheet | null; 
               <span className="db-ts-cap">{tr("این هفته", "This week")}</span>
             </div>
           </div>
+          {ts.goalMin ? <GoalRow todayMin={ts.todayMin} goalMin={ts.goalMin} /> : null}
         </>
       )}
     </BentoCard>

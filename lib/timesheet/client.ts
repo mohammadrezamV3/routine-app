@@ -3,7 +3,7 @@
 // فچ تایپ‌دار روت‌های تایم‌شیت (قرارداد: lib/timesheet/types.ts). خطای سرور با پیام خودش پرتاب می‌شه.
 import { tr } from "@/lib/i18n";
 import type {
-  TsEntry, TsEntryCreateBody, TsEntryPatchBody, TsExportFormat, TsGoogleTarget, TsGroupBody, TsGroupDetail,
+  TsEntry, TsEntryCreateBody, TsEntryPatchBody, TsExportFormat, TsGoalBody, TsGoogleTarget, TsGroupBody, TsGroupDetail,
   TsGroupSummary, TsProject, TsProjectBody, TsReport, TsReportScope, TsTimerStartBody, TsToday,
 } from "./types";
 
@@ -64,6 +64,7 @@ export const tsApi = {
   leaveOrDeleteGroup: async (id: string): Promise<void> => { await call("DELETE", `/groups/${enc(id)}`); },
   setMemberRole: async (groupId: string, userId: string, role: "ADMIN" | "MEMBER"): Promise<void> => { await call("PATCH", `/groups/${enc(groupId)}/members/${enc(userId)}`, { role }); },
   removeMember: async (groupId: string, userId: string): Promise<void> => { await call("DELETE", `/groups/${enc(groupId)}/members/${enc(userId)}`); },
+  setGoal: (minutes: number | null) => call<{ goalMinutes: number | null }>("PUT", "/goal", { minutes } satisfies TsGoalBody),
   report: (x: RangeQ) => call<TsReport>("GET", `/report${q(rq(x))}`),
   exportUrl: (x: RangeQ & { format: TsExportFormat }) => `/api/timesheet/export${q({ ...rq(x), format: x.format })}`,
   googleUrl: (x: RangeQ & { target: TsGoogleTarget }) => `/api/timesheet/google/start${q({ ...rq(x), target: x.target })}`,

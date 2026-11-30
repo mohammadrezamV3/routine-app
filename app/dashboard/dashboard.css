@@ -1141,3 +1141,9 @@ html[data-perf="low"] .db-mkt-status.is-open .db-live-dot,
 html[data-perf="low"] .db-countdown.is-soon,
 html[data-perf="low"] .db-ribbon-sun-core{ animation-timing-function:steps(8); }
 html[data-perf="low"] .dbi.dbi-live *, html[data-perf="low"] .dbi.dbi-live{ animation-timing-function:steps(12); }
+/* هدف روزانه در کارت تایم‌شیت */
+.db-ts-goal{ display:flex; align-items:center; gap:10px; min-inline-size:0; }
+.db-ts-goal-t{ display:flex; flex-direction:column; gap:1px; min-inline-size:0; }
+.db-ts-goal-t b{ font-size:12px; font-weight:700; color:var(--muted); }
+.db-ts-goal-t span{ font-size:13px; font-weight:800; font-variant-numeric:tabular-nums; }
+.db-ts-goal.is-met .db-ts-goal-t b{ color:var(--accent); }

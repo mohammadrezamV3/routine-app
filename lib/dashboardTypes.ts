@@ -131,6 +131,8 @@ export type DashMentors = {
 export type DashTimesheet = {
   todayMin: number;
   weekMin: number;
+  /** هدف روزانه (دقیقه)؛ اختیاری چون کش آفلاین قدیمی ندارد */
+  goalMin?: number | null;
   /** تایمر در حال اجرا (هر روزی)؛ startedAt ISO */
   running: { title: string; startedAt: string; groupName: string | null } | null;
 };

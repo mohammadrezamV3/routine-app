@@ -64,6 +64,12 @@ export function buildExportDoc(rep: TsReport, rows: TsRow[], tz: string, now: Da
     tr(`مجموع: ${hoursDecimal(rep.totalMinutes)} ساعت (${rep.entryCount} ثبت)`, `Total: ${hoursDecimal(rep.totalMinutes)} hours (${rep.entryCount} entries)`),
     tr(`میانگین روزانه: ${hoursDecimal(rep.avgPerDayMinutes)} ساعت`, `Daily average: ${hoursDecimal(rep.avgPerDayMinutes)} hours`),
   ];
+  if (rep.scope === "me" && rep.goalMinutes) {
+    summary.push(
+      tr(`هدف روزانه: ${hoursDecimal(rep.goalMinutes)} ساعت`, `Daily goal: ${hoursDecimal(rep.goalMinutes)} hours`),
+      tr(`روزهای رسیدن به هدف: ${rep.goalDaysMet}`, `Days goal met: ${rep.goalDaysMet}`),
+    );
+  }
   return { title, summary, tables: [...summaryTables(rep), entriesTable(rows, rep.scope, tz, now)] };
 }
 

@@ -3,6 +3,7 @@ import type { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { previousRange } from "./days";
 import { googleConfigured } from "./google";
+import { getDailyGoal } from "./goal";
 import { buildReport, entryMinutes, type TsRow } from "./report";
 import { ENTRY_INCLUDE, entryRowToTsRow, notFound, requireMember, type TsCtx } from "./server";
 import type { TsReport, TsReportScope } from "./types";
@@ -28,12 +29,13 @@ export async function loadReport(ctx: TsCtx, q: ReportQuery): Promise<{ ok: true
     prisma.tsEntry.findMany({ where: { ...where, day: { gte: q.from, lte: q.to } }, include: ENTRY_INCLUDE, orderBy: { startedAt: "desc" }, take: REPORT_ROW_CAP }),
     prisma.tsEntry.findMany({ where: { ...where, day: { gte: prev.from, lte: prev.to } }, select: { startedAt: true, endedAt: true }, take: REPORT_ROW_CAP }),
   ]);
+  const goalMinutes = q.scope === "me" ? await getDailyGoal(ctx.userId) : null;
   const tsRows = rows.map(entryRowToTsRow);
   const report = buildReport({
     scope: q.scope, groupId: q.scope === "group" ? q.groupId : null, groupName, from: q.from, to: q.to,
     today: ctx.today, now: ctx.now, rows: tsRows,
     prevTotalMinutes: prevRows.reduce((s, r) => s + entryMinutes(r.startedAt, r.endedAt, ctx.now), 0),
-    googleExport: googleConfigured(),
+    googleExport: googleConfigured(), goalMinutes,
   });
   return { ok: true, report, rows: tsRows };
 }

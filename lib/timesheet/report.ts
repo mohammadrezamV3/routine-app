@@ -63,6 +63,8 @@ export type BuildReportInput = {
   rows: TsRow[];
   prevTotalMinutes: number;
   googleExport?: boolean;
+  /** هدف روزانه‌ی کاربر (فقط scope=me)؛ null/undefined = ندارد */
+  goalMinutes?: number | null;
 };
 
 type Acc = { name: string; color: TsColor | null; minutes: number };
@@ -106,6 +108,8 @@ export function buildReport(inp: BuildReportInput): TsReport {
   const avg = elapsed > 0 ? Math.round(total / elapsed) : 0;
   const prev = Math.max(0, inp.prevTotalMinutes);
   const withUser = inp.scope === "group";
+  const goal = inp.scope === "me" && inp.goalMinutes && inp.goalMinutes > 0 ? inp.goalMinutes : null;
+  const goalDaysMet = goal ? dayList.filter((d) => d <= inp.today && (perDay.get(d) ?? 0) >= goal).length : 0;
   const latest = [...rows].sort((a, b) => b.startedAt.getTime() - a.startedAt.getTime()).slice(0, REPORT_ENTRY_CAP);
 
   return {
@@ -119,6 +123,8 @@ export function buildReport(inp: BuildReportInput): TsReport {
     byGroup: inp.scope === "me" ? toBuckets(group) : [],
     byMember: inp.scope === "group" ? [...member.values()].sort((a, b) => b.minutes - a.minutes || a.name.localeCompare(b.name)) : [],
     entries: latest.map((r) => toTsEntry(r, now, withUser)),
+    goalMinutes: goal,
+    goalDaysMet,
     googleExport: !!inp.googleExport,
   };
 }
