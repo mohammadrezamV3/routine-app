@@ -56,14 +56,14 @@ const mods = (): Mod[] => [
   },
   {
     key: "timesheet", tab: tr("تایم‌شیت", "Timesheet"), icon: Timer, href: "/auth/signup",
-    title: tr("بدان زمانت کجا می‌رود.", "Know where your time goes."),
-    hook: tr("با یک تایمر یا ثبت دستی، ساعت‌های کارت را ثبت کن و گزارش‌اش را ببین.", "Log your working hours with a timer or by hand and see the report."),
+    title: tr("ببین وقتت واقعا کجا می‌رود.", "See where your time really goes."),
+    hook: tr("یک دکمه برای شروع، یک دکمه برای توقف. حساب و کتابش با ما.", "One tap to start, one to stop. We keep the books."),
     bullets: [
-      tr("تایمر را از برنامه‌ی امروز روتینت روشن کن یا زمان را دستی ثبت کن؛ هدف روزانه‌ی شخصی هم داری.", "Start the timer from today's routine plans or enter time by hand; you also get a personal daily goal."),
-      tr("گروه بساز و با کد یا لینک دعوت کن؛ اعضا ساعت‌های گروه، جدول هفته و کسانی که الان کار می‌کنند را می‌بینند. ثبت‌های شخصی‌ات خصوصی می‌ماند.", "Create a group and invite people with a code or link; members see the group's hours, the weekly leaderboard and who is working now. Your personal entries stay private."),
-      tr("گزارش هفتگی، ماهانه یا بازه‌ی دلخواه را با دوره‌ی قبل مقایسه کن و به اکسل، گوگل داکس یا گوگل شیت بفرست.", "Compare weekly, monthly or custom reports with the previous period and export to Excel, Google Docs or Google Sheets."),
+      tr("برنامه‌ی امروزت را باز کن و تایمرش را همان‌جا روشن کن.", "Open today's plan and start its timer right there."),
+      tr("با همکارها گروه بساز. هر کس ساعت خودش را می‌زند و جدول هفته را همه می‌بینند. کارهای شخصی‌ات پیش خودت می‌ماند.", "Make a group with your coworkers. Everyone logs their own hours, everyone sees the week, and your personal stuff stays yours."),
+      tr("آخر ماه گزارشت را با یک کلیک ببر توی اکسل یا گوگل شیت.", "At the end of the month, take your report to Excel or Google Sheets in one click."),
     ],
-    cta: tr("شروع ثبت زمان", "Start tracking time"),
+    cta: tr("اولین تایمرت را روشن کن", "Start your first timer"),
   },
   {
     key: "streak", tab: tr("استریک و دوستان", "Streaks and friends"), icon: Flame, href: "/habit-tracker",
