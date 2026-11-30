@@ -473,3 +473,7 @@ html[dir="rtl"] .ts-table td.ts-num.is-end{ text-align:left; }
 @media (min-width:1024px){
   .ts-kpis[data-goal]{ grid-template-columns:repeat(4, minmax(0,1fr)); }
 }
+
+/* هدف روزانه داخل حلقه: بدون قاب سراسری button و هیچ‌وقت بیرون از دایره‌ی داخلی */
+.ts-timer .ts-goal-cap.ts-goal-cap.ts-goal-cap{ border:0; box-shadow:none; background:transparent; backdrop-filter:none; -webkit-backdrop-filter:none; padding:2px 4px; max-inline-size:86%; white-space:nowrap; }
+.ts-timer .ts-goal-cap.is-met svg.lucide-pencil{ display:none; }

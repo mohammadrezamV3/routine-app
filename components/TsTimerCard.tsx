@@ -67,7 +67,10 @@ export function TsTimerCard({ today, plannedMin, onChanged, onProjectAdded }: { 
   const goalMet = !!goal && totalSec >= goal * 60;
   const useGoalRing = !!goal && !(run && plannedMin);
   const progress = useGoalRing && goal ? Math.min(1, totalSec / (goal * 60)) : plannedMin && run ? Math.min(1, sec / (plannedMin * 60)) : (sec % 3600) / 3600;
-  const goalCaption = goal ? (goalMet ? tr("به هدف امروز رسیدی", "Goal reached") : tr(`${fmtHM(Math.floor(totalSec / 60))} از ${fmtHM(goal)}`, `${fmtHM(Math.floor(totalSec / 60))} of ${fmtHM(goal)}`)) : "";
+  const doneHM = fmtHM(Math.floor(totalSec / 60));
+  const goalHM = goal ? fmtHM(goal) : "";
+  const goalText = goalMet ? tr("به هدفت رسیدی", "Goal reached") : tr(`${doneHM} از ${goalHM}`, `${doneHM} of ${goalHM}`);
+  const goalNode = goalMet ? goalText : <><bdi>{doneHM}</bdi> {tr("از", "of")} <bdi>{goalHM}</bdi></>;
   const sub = !run && !useGoalRing ? "" : useGoalRing ? "" : plannedMin ? tr(`${Math.round(progress * 100)}% از هدف ${fmtHM(plannedMin)}`, `${Math.round(progress * 100)}% of ${fmtHM(plannedMin)} goal`) : tr("هر دور 60 دقیقه", "60 min per lap");
   const groupColor = run?.groupId ? today.groups.find((g) => g.id === run.groupId)?.color ?? null : null;
 
@@ -83,9 +86,9 @@ export function TsTimerCard({ today, plannedMin, onChanged, onProjectAdded }: { 
             {hh}:{mm}<span className="ts-sec-dim">:{ss}</span>
           </span>
           {useGoalRing ? (
-            <button type="button" className={`ts-goal-cap${goalMet ? " is-met" : ""}`} disabled={!today.canWrite} onClick={() => setGoalOpen(true)} aria-label={`${goalCaption}. ${tr("ویرایش هدف روزانه", "Edit daily goal")}`}>
+            <button type="button" className={`ts-goal-cap${goalMet ? " is-met" : ""}`} disabled={!today.canWrite} onClick={() => setGoalOpen(true)} aria-label={`${goalText}. ${tr("ویرایش هدف روزانه", "Edit daily goal")}`}>
               {goalMet ? <Check size={12} aria-hidden /> : null}
-              <span className="ts-num">{goalCaption}</span>
+              <span className="ts-num">{goalNode}</span>
               <Pencil size={11} aria-hidden />
             </button>
           ) : <span className="ts-ring-sub">{sub}</span>}
