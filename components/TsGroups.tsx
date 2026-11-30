@@ -3,7 +3,7 @@
 import dynamic from "next/dynamic";
 import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { ChevronLeft, KeyRound, Plus, Users, UsersRound } from "lucide-react";
+import { ChevronLeft, KeyRound, MessagesSquare, Plus, Users, UsersRound } from "lucide-react";
 import { SmartLink } from "@/components/SmartLink";
 import { TsBox, TsEmpty } from "@/components/TsBox";
 import { TsHead } from "@/components/TsHead";
@@ -60,19 +60,25 @@ function List() {
           ) : (
             <div className="tg-list m-stagger">
               {groups.map((g) => (
-                <SmartLink key={g.id} href={`/timesheet/groups/${g.id}`} className="tg-row">
-                  <span className="ts-avatar" style={{ ["--c" as string]: colorVar(g.color) }} aria-hidden>{initialOf(g.name)}</span>
-                  <span className="ts-grow">
-                    <span className="ts-row-title">{g.name}</span>
-                    <span className="ts-row-sub">{tr(`${faNum(g.memberCount)} عضو`, `${g.memberCount} members`)} · {roleLabel(g.role)}</span>
-                  </span>
-                  {g.liveCount > 0 && <span className="ts-livecount"><i className="ts-live-dot" aria-hidden />{faNum(g.liveCount)}</span>}
-                  <span className="tg-week">
-                    <b className="ts-num">{fmtHM(g.weekMinutes)}</b>
-                    <small>{tr("این هفته", "This week")}</small>
-                  </span>
+                <div key={g.id} className="tg-row">
+                  <SmartLink href={`/timesheet/groups/${g.id}`} className="tg-row-main">
+                    <span className="ts-avatar" style={{ ["--c" as string]: colorVar(g.color) }} aria-hidden>{initialOf(g.name)}</span>
+                    <span className="ts-grow">
+                      <span className="ts-row-title">{g.name}</span>
+                      <span className="ts-row-sub">{tr(`${faNum(g.memberCount)} عضو`, `${g.memberCount} members`)} · {roleLabel(g.role)}</span>
+                    </span>
+                    {g.liveCount > 0 && <span className="ts-livecount"><i className="ts-live-dot" aria-hidden />{faNum(g.liveCount)}</span>}
+                    <span className="tg-week">
+                      <b className="ts-num">{fmtHM(g.weekMinutes)}</b>
+                      <small>{tr("این هفته", "This week")}</small>
+                    </span>
+                  </SmartLink>
+                  <SmartLink href={`/timesheet/groups/${g.id}/chat`} className="btn btn-ghost btn-icon tg-chat" aria-label={tr("گفت‌وگوی تیم", "Team chat")} title={tr("گفت‌وگوی تیم", "Team chat")}>
+                    <MessagesSquare size={18} aria-hidden />
+                    {(g.unreadCount ?? 0) > 0 && <span className="tg-unread ts-num">{(g.unreadCount ?? 0) > 99 ? "99+" : g.unreadCount}</span>}
+                  </SmartLink>
                   <ChevronLeft size={16} className="dir-flip tg-chev" aria-hidden />
-                </SmartLink>
+                </div>
               ))}
             </div>
           )}

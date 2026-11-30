@@ -64,3 +64,15 @@
 .tj-note{ display:block; text-wrap:balance; }
 .tj-note svg{ display:inline-block; vertical-align:-3px; margin-inline-end:var(--ts-s2); }
 .tj-err{ justify-content:center; }
+
+/* ردیف گروه: لینک اصلی + دکمه‌ی گفت‌وگو */
+.tg-row{ padding:0; }
+.tg-row-main{ flex:1 1 0; min-inline-size:0; display:flex; align-items:center; gap:var(--ts-s3); min-block-size:64px; padding-block:var(--ts-s3); padding-inline:var(--ts-s4) 0; color:inherit; text-decoration:none; }
+.tg-chat{ position:relative; flex:none; min-inline-size:44px; min-block-size:44px; }
+.tg-chev{ margin-inline-end:var(--ts-s3); }
+.tg-unread{ display:inline-grid; place-items:center; min-inline-size:18px; block-size:18px; padding-inline:5px; border-radius:99px; font-size:11px; font-weight:800; line-height:1; color:#07090A; background:var(--accent); }
+.tg-chat .tg-unread{ position:absolute; inset-block-start:2px; inset-inline-end:2px; }
+.btn.ts-gv-chatbtn{ gap:var(--ts-s2); }
+.ts-page .ts-box.tg-chatrow{ display:flex; flex-direction:row; align-items:center; gap:var(--ts-s3); min-block-size:56px; color:inherit; text-decoration:none; }
+@media (min-width:1024px){ .ts-page .ts-box.tg-chatrow{ display:none; } }
+@media (max-width:639px){ .tg-row .tg-chev{ display:none; } .tg-row .ts-row-sub{ font-size:11.5px; } }

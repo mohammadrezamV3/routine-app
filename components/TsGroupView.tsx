@@ -3,7 +3,7 @@
 import dynamic from "next/dynamic";
 import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Check, ChevronRight, Copy, FolderKanban, FolderPlus, KeyRound, LogOut, MoreVertical, Plus, RefreshCw, Radio, Settings, Share2, Trash2, Trophy, UserRound } from "lucide-react";
+import { Check, ChevronLeft, ChevronRight, Copy, FolderKanban, FolderPlus, KeyRound, MessagesSquare, LogOut, MoreVertical, Plus, RefreshCw, Radio, Settings, Share2, Trash2, Trophy, UserRound } from "lucide-react";
 import { SmartLink } from "@/components/SmartLink";
 import { TsBox, TsEmpty } from "@/components/TsBox";
 import { TsHead } from "@/components/TsHead";
@@ -51,6 +51,8 @@ function View({ id }: { id: string }) {
   if (error) return <><TsHead /><p className="ts-error" role="alert">{error}</p><SmartLink href="/timesheet/groups" className="btn btn-ghost">{tr("گروه‌های من", "My groups")}</SmartLink></>;
   if (!g) return <><TsHead /><div className="ts-skel" /></>;
 
+  const unread = g.unreadCount ?? 0;
+  const unreadTxt = unread > 99 ? "99+" : String(unread);
   const isOwner = g.role === "OWNER";
   const top = Math.max(1, ...g.members.map((m) => m.weekMinutes));
   const live = g.members.filter((m) => m.running).length;
@@ -78,8 +80,16 @@ function View({ id }: { id: string }) {
           <h2 className="ts-h2">{g.name}</h2>
           <div className="ts-row-sub">{tr(`${faNum(g.memberCount)} عضو`, `${g.memberCount} members`)} <span className="ts-rolepill">{roleLabel(g.role)}</span></div>
         </div>
+        <SmartLink href={`/timesheet/groups/${g.id}/chat`} className="btn btn-tonal ts-gv-report ts-gv-chatbtn"><MessagesSquare size={16} aria-hidden />{tr("گفت‌وگوی تیم", "Team chat")}{unread > 0 && <span className="tg-unread ts-num">{unreadTxt}</span>}</SmartLink>
         <SmartLink href={`/timesheet/reports?scope=group&group=${g.id}`} className="btn btn-primary ts-grad ts-gv-report">{tr("گزارش گروه", "Group report")}</SmartLink>
       </div>
+
+      <SmartLink href={`/timesheet/groups/${g.id}/chat`} className="ts-card ts-box tg-chatrow m-rise">
+        <span className="ts-box-ico" aria-hidden="true"><MessagesSquare /></span>
+        <span className="ts-grow ts-row-title">{tr("گفت‌وگوی تیم", "Team chat")}</span>
+        {unread > 0 && <span className="tg-unread ts-num">{unreadTxt}</span>}
+        <ChevronLeft size={16} className="dir-flip tg-chev" aria-hidden />
+      </SmartLink>
 
       <section className="ts-stats3 m-stagger">
         <div className="ts-card ts-stat"><b className="ts-num">{fmtHM(g.weekMinutes)}</b><span>{tr("این هفته", "This week")}</span></div>
