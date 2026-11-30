@@ -136,7 +136,7 @@ export async function requireManager(groupId: string, userId: string): Promise<{
 export async function myGroups(userId: string): Promise<(TsGroupLite & { role: TsGroupRole })[]> {
   const rows = await prisma.tsGroupMember.findMany({
     where: { userId, group: { archived: false } },
-    select: { role: true, joinedAt: true, lastReadAt: true, group: { select: { id: true, name: true, color: true } } },
+    select: { role: true, group: { select: { id: true, name: true, color: true } } },
     orderBy: { joinedAt: "asc" },
   });
   return rows.map((r) => ({ id: r.group.id, name: r.group.name, color: colorOf(r.group.color) ?? "gray", role: r.role }));
