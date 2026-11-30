@@ -61,3 +61,35 @@
 
 /* سمت دوم: بالا تراز و چسبان فقط وقتی جا هست */
 .ts-page .ts-aside{ align-self:start; }
+
+/* ───────── هیرو هم‌زبان صفحه‌ی امروز: عدد درشت + حلقه‌های هم‌مرکز ───────── */
+.ts-hero .ts-rhero{ display:flex; flex-direction:column; align-items:stretch; gap:var(--ts-s4); }
+.ts-rhero .ts-hero-total{ display:flex; flex-direction:column; align-items:flex-start; gap:var(--ts-s2); min-inline-size:0; }
+.ts-rhero .ts-hero-total small{ font-size:13px; font-weight:600; color:var(--muted); margin:0; }
+.ts-rhero .ts-bigtotal{ font-size:clamp(52px, 15vw, 64px); font-weight:800; letter-spacing:-.03em; line-height:1; }
+.ts-rhero .ts-hero-end{ font-size:13px; color:var(--muted); }
+.ts-rhero .tsr{ justify-content:center; }
+@media (min-width:1024px){
+  .ts-hero .ts-rhero{ flex-direction:row; align-items:center; justify-content:space-between; gap:var(--ts-s6); }
+  .ts-rhero .ts-bigtotal{ font-size:clamp(64px, 6vw, 84px); }
+  .ts-rhero .tsr{ gap:24px; flex:none; }
+  .ts-rhero .tsr-lab{ font-size:13px; }
+  .ts-rhero .tsr-val{ font-size:16px; }
+}
+
+/* نمودار روزها با رنگ‌های حلقه (--ring-*): میله‌ی کم‌رنگ، روز هدف/بهترین روز پر و درخشان؛ زیرش مسیر کم‌رنگ */
+.ts-hero .ts-barcol > .ts-track{ background:rgba(var(--accent-rgb), .07); border-radius:10px; max-inline-size:30px; margin-inline:auto; overflow:hidden; }
+.ts-hero .ts-barcol > .ts-track > i{
+  inline-size:100%; max-inline-size:none; border-radius:10px; box-shadow:none;
+  background:linear-gradient(0deg, color-mix(in srgb, var(--ring-1a) 45%, transparent), color-mix(in srgb, var(--ring-1b) 60%, transparent));
+}
+.ts-hero .ts-barcol.is-met > .ts-track > i,
+.ts-hero .ts-bars:not([data-goal]) .ts-barcol.is-best > .ts-track > i{
+  background:linear-gradient(0deg, var(--ring-1a), var(--ring-1b)); box-shadow:0 0 12px color-mix(in srgb, var(--ring-1a) 35%, transparent);
+}
+.ts-hero .ts-barcol.is-best > .ts-track > i{ background:linear-gradient(0deg, var(--ring-1a), var(--ring-1b)); box-shadow:0 0 12px color-mix(in srgb, var(--ring-1a) 35%, transparent); }
+.ts-hero .ts-barcol.is-best > em{ color:var(--ring-1a); }
+.ts-hero .ts-barcol.is-best > span{ color:var(--text); font-weight:700; }
+.ts-hero .ts-barcol > .ts-track > i.is-empty{ opacity:0; }
+.ts-hero .ts-goalline::before{ border-block-start-color:color-mix(in srgb, var(--ring-1a) 75%, transparent); }
+.ts-hero .ts-goalline > span{ color:var(--ring-1a); }

@@ -152,11 +152,15 @@ function Today() {
   for (const g of [...leaving].sort((a, b) => a.at - b.at)) listed.splice(Math.min(g.at, listed.length), 0, { e: g.e, out: true });
   const entryColor = (e: TsEntry) => (e.projectColor ? colorVar(e.projectColor) : e.groupId ? colorVar(data.groups.find((g) => g.id === e.groupId)?.color) : "var(--accent)");
   const tasks = routine.tasks;
+  const plan = tasks.flatMap((t) => {
+    const slot = slotMinutes(t.time);
+    return slot.start != null && slot.end != null ? [{ id: t.id, planned: slot.end > slot.start ? slot.end - slot.start : slot.end + 1440 - slot.start }] : [];
+  });
   return (
     <>
       <TsHead sub={dayTitle(data.day)} />
       {!data.canWrite && <Lock />}
-      <TsTimerCard today={data} onChanged={load} onProjectAdded={addProject} />
+      <TsTimerCard today={data} plan={plan} onChanged={load} onProjectAdded={addProject} />
       <div className="th-boxes">
         <TsBox
           className="th-box"

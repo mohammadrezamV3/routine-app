@@ -39,6 +39,11 @@ export function weekdayIndex(day: string): number {
   return (isoToUtcDate(day).getUTCDay() + 1) % 7;
 }
 
+/** تعداد روزهای گذشته‌ی هفته تا همین روز (شنبه = 1 .. جمعه = 7) */
+export function weekDaysElapsed(day: string): number {
+  return weekdayIndex(day) + 1;
+}
+
 /** فاصله‌ی روزها (b - a) */
 export function diffDays(a: string, b: string): number {
   return Math.round((isoToUtcDate(b).getTime() - isoToUtcDate(a).getTime()) / DAY_MS);

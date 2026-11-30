@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { addDays, dayInTz, daysBetween, monthRange, previousRange, shiftRange, weekRange } from "@/lib/timesheet/days";
+import { addDays, dayInTz, daysBetween, monthRange, previousRange, shiftRange, weekDaysElapsed, weekRange } from "@/lib/timesheet/days";
 
 describe("days", () => {
   it("هفته شنبه تا جمعه است", () => {
@@ -7,6 +7,11 @@ describe("days", () => {
     expect(weekRange("2026-11-30")).toEqual({ from: "2026-11-28", to: "2026-12-04" });
     expect(weekRange("2026-11-28")).toEqual({ from: "2026-11-28", to: "2026-12-04" });
     expect(weekRange("2026-12-04")).toEqual({ from: "2026-11-28", to: "2026-12-04" });
+  });
+  it("روزهای گذشته‌ی هفته از شنبه", () => {
+    expect(weekDaysElapsed("2026-11-28")).toBe(1);
+    expect(weekDaysElapsed("2026-11-30")).toBe(3);
+    expect(weekDaysElapsed("2026-12-04")).toBe(7);
   });
   it("ماه جلالی", () => {
     // 1405-09-01 = 2026-11-22 ؛ آذر 30 روز

@@ -4,19 +4,7 @@
 .ts-page .ts-box .ts-lb.ts-card:not(.is-top){ background:transparent; backdrop-filter:none; -webkit-backdrop-filter:none; }
 .ts-page .ts-box .ts-lb.ts-card{ min-block-size:64px; }
 
-/* فهرست گروه‌ها */
-.tg-list{ display:grid; grid-template-columns:minmax(0,1fr); gap:var(--ts-s2); }
-@media (min-width:1024px){ .tg-list{ grid-template-columns:repeat(2, minmax(0,1fr)); gap:var(--ts-s3); } }
-.tg-row{
-  display:flex; align-items:center; gap:var(--ts-s3); min-block-size:64px; padding:var(--ts-s3) var(--ts-s4);
-  border:1px solid var(--ts-line); border-radius:var(--ts-radius-sm); color:inherit; text-decoration:none; min-inline-size:0;
-}
-.tg-row:active{ opacity:.75; }
-.tg-week{ display:flex; flex-direction:column; align-items:flex-end; gap:2px; flex:none; min-inline-size:56px; }
-.tg-week b{ font-size:14px; font-weight:700; }
-.tg-week small{ font-size:11px; color:var(--muted2); }
-.tg-chev{ flex:none; color:var(--muted2); }
-@media (hover:hover) and (pointer:fine){ .tg-row:hover{ border-color:var(--ts-line-strong); } }
+/* فهرست گروه‌ها: ردیف‌های کارتی؛ جزئیات در بلاک «سبک هیرو» پایین */
 .tg-box .ts-box-action{ flex-wrap:wrap; justify-content:flex-end; }
 @media (max-width:480px){
   .tg-box .ts-box-head{ flex-wrap:wrap; }
@@ -25,7 +13,6 @@
 }
 
 /* صفحه‌ی گروه: دو ستون هم‌تراز و پر */
-.ts-gv-grid > .ts-col{ align-self:stretch; }
 .tg-board .ts-rows{ gap:var(--ts-s2); }
 .tg-solo{ display:flex; align-items:center; gap:var(--ts-s2); margin:0; padding:var(--ts-s3); font-size:12.5px; line-height:1.7; color:var(--muted2); border:1px dashed var(--ts-line-strong); border-radius:var(--ts-radius-sm); }
 .tg-solo svg{ flex:none; color:var(--accent); }
@@ -55,31 +42,117 @@
 .tj-err{ display:flex; align-items:center; gap:var(--ts-s2); }
 .tj-body > .btn-ghost{ min-block-size:44px; }
 
-/* دو ستون هم‌قد: آخرین باکس هر ستون باقی ارتفاع رو پر می‌کنه */
-.ts-gv-grid > .ts-col > .ts-box:last-of-type{ flex:1 1 auto; }
-.tg-settings .ts-box-body{ flex:1 1 auto; justify-content:center; }
-.tg-projects .ts-box-body, .tg-live .ts-box-body{ flex:1 1 auto; justify-content:flex-start; }
-.tg-projects .ts-box-body:has(> .ts-empty2), .tg-live .ts-box-body:has(> .ts-empty2){ justify-content:center; }
 .ts-empty2 > .btn{ margin-block-start:var(--ts-s2); }
 .ts-gv-grid .ts-empty2-text, .tg-box .ts-empty2-text{ max-inline-size:44ch; }
 .tj-note{ display:block; text-wrap:balance; }
 .tj-note svg{ display:inline-block; vertical-align:-3px; margin-inline-end:var(--ts-s2); }
 .tj-err{ justify-content:center; }
 
-/* ردیف گروه: لینک اصلی + دکمه‌ی گفت‌وگو */
-.tg-row{ padding:0; }
-.tg-row-main{ flex:1 1 0; min-inline-size:0; display:flex; align-items:center; gap:var(--ts-s3); min-block-size:64px; padding-block:var(--ts-s3); padding-inline:var(--ts-s4) 0; color:inherit; text-decoration:none; }
-.tg-chat{ position:relative; flex:none; min-inline-size:44px; min-block-size:44px; }
-.tg-chev{ margin-inline-end:var(--ts-s3); }
+.tg-chev{ flex:none; color:var(--muted2); }
 .tg-unread{ display:inline-grid; place-items:center; min-inline-size:18px; block-size:18px; padding-inline:5px; border-radius:99px; font-size:11px; font-weight:800; line-height:1; color:#07090A; background:var(--accent); }
 .tg-chat .tg-unread{ position:absolute; inset-block-start:2px; inset-inline-end:2px; }
-.btn.ts-gv-chatbtn{ gap:var(--ts-s2); }
-.ts-page .ts-box.tg-chatrow{ display:flex; flex-direction:row; align-items:center; gap:var(--ts-s3); min-block-size:56px; color:inherit; text-decoration:none; }
-@media (min-width:1024px){ .ts-page .ts-box.tg-chatrow{ display:none; } }
-@media (max-width:639px){ .tg-row .tg-chev{ display:none; } .tg-row .ts-row-sub{ font-size:11.5px; } }
 
 /* اسم بلند: یک خط با سه‌نقطه (ردیف گروه) */
-.tg-row .ts-row-title{ display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-.tg-row-main .ts-grow{ min-inline-size:0; }
 .ts-gv-title .ts-h2, .ts-grouptile .ts-h2{ display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; line-clamp:2; overflow:hidden; }
 .ts-grouptile .ts-h2{ min-inline-size:0; }
+
+
+/* ═══ سبک هیرو (هم‌زبان صفحه‌ی امروز): ارقام بزرگ، گردی بزرگ‌تر از باکس‌ها، دو ستون روی دسکتاپ ═══ */
+.ts-page .ts-card.tgh-hero{
+  --ts-card-pad:18px;
+  border-radius:calc(var(--ts-radius) + 6px);
+  display:grid; grid-template-columns:minmax(0,1fr); row-gap:20px;
+}
+.tgh-main{ display:flex; flex-direction:column; gap:16px; min-inline-size:0; }
+.tgh-id{ display:flex; align-items:center; gap:var(--ts-s3); min-inline-size:0; }
+.tgh-back{ flex:none; }
+.ts-avatar.is-tile.tgh-tile{ inline-size:56px; block-size:56px; border-radius:19px; font-size:24px; box-shadow:0 10px 26px color-mix(in srgb, var(--c) 34%, transparent); }
+.tgh-title{ min-inline-size:0; flex:1 1 0; display:flex; flex-direction:column; gap:var(--ts-s1); }
+.tgh-title .ts-h2{ font-size:22px; font-weight:800; line-height:1.25; display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; line-clamp:2; overflow:hidden; overflow-wrap:anywhere; }
+.tgh-meta{ display:flex; align-items:center; flex-wrap:wrap; gap:var(--ts-s2); font-size:12.5px; color:var(--muted2); }
+.tgh-total{ display:flex; flex-direction:column; gap:var(--ts-s1); }
+.tgh-cap{ display:flex; align-items:center; flex-wrap:wrap; gap:var(--ts-s2); font-size:13px; font-weight:600; color:var(--muted); }
+.tgh-livepill{
+  display:inline-flex; align-items:center; gap:var(--ts-s2); min-block-size:26px; padding-inline:12px; border-radius:999px;
+  font-size:12px; font-weight:700; color:var(--accent); border:1px solid color-mix(in srgb, var(--accent) 38%, transparent);
+}
+.tgh-num{
+  display:flex; align-items:baseline; gap:.08em; margin:0; direction:ltr; justify-content:flex-start;
+  font-weight:800; letter-spacing:-.03em; line-height:1; color:var(--text); font-size:clamp(56px, 15vw, 72px);
+}
+html[dir="rtl"] .tgh-num{ justify-content:flex-end; }
+.tgh-num u{ text-decoration:none; font-size:.4em; font-weight:700; letter-spacing:0; color:var(--muted2); margin-inline-end:.3em; }
+.tgh-num u:last-child{ margin-inline-end:0; }
+.tgh-stack{ display:flex; align-items:center; padding-inline-start:10px; }
+.ts-avatar.is-round.tgh-av{ inline-size:38px; block-size:38px; margin-inline-start:-10px; border:2px solid var(--bg, #0E1011); font-size:14px; }
+.tgh-more{ margin-inline-start:var(--ts-s2); font-size:12.5px; font-weight:700; color:var(--muted2); }
+.tgh-actions{ display:flex; flex-wrap:wrap; gap:var(--ts-s3); }
+.tgh-actions > .btn{ flex:1 1 0; min-inline-size:max-content; min-block-size:48px; }
+.tgh-actions .btn.ts-gv-chatbtn{ display:inline-flex; gap:var(--ts-s2); }
+
+.tgh-side{ display:flex; flex-direction:column; align-items:center; justify-content:center; gap:var(--ts-s5); min-inline-size:0; }
+.tgh-side .tsr{ flex-direction:column; gap:var(--ts-s5); }
+.tgh-side .tsr-legend{ flex-direction:column; inline-size:100%; max-inline-size:280px; gap:var(--ts-s3); }
+.tgh-side .tsr-legend li{ flex-direction:row; align-items:center; justify-content:space-between; gap:var(--ts-s3); }
+.tgh-side .tsr-val{ padding-inline-start:0; }
+
+@media (min-width:640px){ .tgh-title .ts-h2{ font-size:26px; } }
+@media (min-width:1024px){
+  .ts-page .ts-card.tgh-hero{ --ts-card-pad:28px; grid-template-columns:minmax(0,1.1fr) minmax(0,1fr); column-gap:40px; align-items:center; }
+  .tgh-main{ gap:20px; }
+  .tgh-num{ font-size:clamp(72px, 7.4vw, 104px); }
+  .tgh-actions > .btn{ flex:0 0 auto; min-inline-size:170px; }
+  .tgh-side .tsr{ flex-direction:row; gap:var(--ts-s6); }
+  .tgh-side .tsr-legend{ inline-size:auto; flex:1 1 0; max-inline-size:240px; }
+  .tgh-side .tsr-legend li{ flex-direction:column; align-items:flex-start; gap:1px; }
+  .tgh-side .tsr-val{ padding-inline-start:14px; }
+}
+
+/* جدول هفته: نوار نازک با گرادیان حلقه‌ها */
+.tg-board .ts-bar.is-grad{ block-size:4px; }
+.tg-board .ts-bar.is-grad > i{ background:linear-gradient(90deg, var(--ring-1a), var(--ring-1b)); }
+.tg-board .ts-lb.is-top .ts-bar.is-grad > i{ background:linear-gradient(90deg, var(--ring-3a), var(--ring-3b)); }
+.tg-board .ts-lb{ border-radius:var(--ts-radius-sm); }
+.tg-box .ts-box-head, .ts-gv-grid .ts-box-head{ min-block-size:34px; }
+.ts-gv-grid .ts-card{ --ts-card-pad:var(--ts-s4); }
+@media (min-width:1024px){ .ts-gv-grid .ts-card{ --ts-card-pad:var(--ts-s5); } }
+
+/* فهرست گروه‌ها: ردیف کارتی با حلقه‌ی کوچک */
+.tg-list{ display:grid; grid-template-columns:minmax(0,1fr); gap:var(--ts-s3); }
+@media (min-width:1024px){ .tg-list{ grid-template-columns:repeat(2, minmax(0,1fr)); } }
+.tg-row{
+  display:flex; align-items:stretch; border:1px solid var(--ts-line); border-radius:var(--ts-radius-sm); min-inline-size:0; overflow:hidden;
+}
+@media (hover:hover) and (pointer:fine){ .tg-row:hover{ border-color:var(--ts-line-strong); } }
+.tg-row-main{
+  flex:1 1 0; min-inline-size:0; color:inherit; text-decoration:none; padding:var(--ts-s4);
+  display:grid; align-items:center; column-gap:var(--ts-s3); row-gap:var(--ts-s3);
+  grid-template-columns:48px minmax(0,1fr) auto;
+  grid-template-areas:"av main ring" "av stats ring";
+}
+.tg-row-main:active{ opacity:.78; }
+.tg-row .ts-avatar.is-tile{ grid-area:av; align-self:center; inline-size:48px; block-size:48px; border-radius:16px; font-size:20px; box-shadow:0 8px 20px color-mix(in srgb, var(--c) 30%, transparent); }
+.tg-main{ grid-area:main; min-inline-size:0; display:flex; flex-direction:column; gap:2px; }
+.tg-main .ts-row-title{ margin:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.tg-main .ts-row-sub{ margin:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.tg-ring{ grid-area:ring; position:relative; display:inline-grid; align-self:center; }
+.tg-ring .gring-center{ font-size:11px; font-weight:800; }
+.tg-stats{ grid-area:stats; display:flex; align-items:baseline; flex-wrap:wrap; gap:var(--ts-s1) var(--ts-s3); min-inline-size:0; }
+.tg-week{ display:flex; align-items:baseline; gap:var(--ts-s2); }
+.tg-week b{ font-size:20px; font-weight:800; letter-spacing:-.02em; line-height:1; }
+.tg-week small{ font-size:11.5px; color:var(--muted2); }
+.tg-stats .ts-livecount{ gap:var(--ts-s2); font-weight:700; color:var(--accent); }
+.tg-chat{ position:relative; flex:none; align-self:center; margin-inline-end:var(--ts-s2); min-inline-size:44px; min-block-size:44px; }
+/* صفحه‌ی دعوت: هیرو */
+.ts-page .ts-card.tj-box{ --ts-card-pad:24px; border-radius:calc(var(--ts-radius) + 6px); max-inline-size:520px; }
+@media (min-width:1024px){ .ts-page .ts-card.tj-box{ --ts-card-pad:36px; } }
+.tj-ico{ inline-size:72px; block-size:72px; border-radius:24px; color:#fff; border:0; background:linear-gradient(135deg, var(--accent), var(--secondary, var(--accent))); box-shadow:0 16px 40px rgba(var(--accent-rgb), .32); }
+.tj-ico svg{ inline-size:30px; block-size:30px; }
+.tj-code{ border:0; padding:0; font-size:clamp(40px, 11vw, 56px); font-weight:800; letter-spacing:.14em; padding-inline-start:.14em; line-height:1.1; color:var(--text); }
+.tj-title{ font-size:20px; }
+html[data-perf-weak] .tgh-livepill .ts-live-dot{ animation:none; }
+
+/* موبایل: اسم تا دو خط، عدد هفته یک‌خطی */
+.tg-main .ts-row-title{ white-space:normal; display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; line-clamp:2; overflow-wrap:anywhere; }
+.tg-week{ white-space:nowrap; }
+@media (max-width:479px){ .tg-row-main{ padding:var(--ts-s3); column-gap:var(--ts-s2); } .tg-chat{ margin-inline-end:0; } .tg-week b{ font-size:18px; } }

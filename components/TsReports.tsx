@@ -2,11 +2,13 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { Activity, BarChart3, ChevronLeft, ChevronRight, Coffee, Download, FileText, PieChart, Sheet, Table2, Target, Users } from "lucide-react";
+import { Activity, BarChart3, ChevronLeft, ChevronRight, Coffee, Download, FileText, PieChart, Sheet, Table2, Users } from "lucide-react";
 import { JalaliDatePicker } from "@/components/JalaliDatePicker";
 import { SegmentedTabs } from "@/components/SegmentedTabs";
 import { TsBox, TsEmpty } from "@/components/TsBox";
 import { TsHead } from "@/components/TsHead";
+import { SOFT_WEEK_MIN } from "@/components/TsLive";
+import { TsRings, type TsRingSpec } from "@/components/TsRings";
 import { TsGuestPrompt, colorVar, errMsg, initialOf, useTsAuth } from "@/components/tsShared";
 import { faNum, isoLocal, jMonthName, jalaliToIso, weekdayShort } from "@/lib/jalali";
 import { tr } from "@/lib/i18n";
@@ -130,7 +132,7 @@ function Reports() {
       {tooLong && <p className="ts-error" role="alert">{tr("بازه نمی‌تونه بیشتر از 366 روز باشه", "The range can't be longer than 366 days")}</p>}
       {error && <p className="ts-error" role="alert">{error}</p>}
       {!report && !error && <div className="ts-skel" />}
-      {report && <Body r={report} groupColor={groups.find((g) => g.id === groupId)?.color ?? "blue"} nav={nav} />}
+      {report && <Body r={report} groupColor={groups.find((g) => g.id === groupId)?.color ?? "blue"} nav={nav} members={detail ? { total: detail.members.length, live: detail.members.filter((m) => m.running).length } : groupId ? { total: groups.find((g) => g.id === groupId)?.memberCount ?? 0, live: groups.find((g) => g.id === groupId)?.liveCount ?? 0 } : null} />}
     </div>
   );
 
@@ -186,11 +188,19 @@ function HM({ min }: { min: number }) {
   return <span className="ts-hm">{h > 0 && <><span>{h}</span><u>h</u></>}<span>{m}</span><u>m</u></span>;
 }
 
-function Body({ r, groupColor, nav }: { r: TsReport; groupColor: TsColor; nav: React.ReactNode }) {
+function Body({ r, groupColor, nav, members }: { r: TsReport; groupColor: TsColor; nav: React.ReactNode; members: { total: number; live: number } | null }) {
   const [splitKey, setSplitKey] = useState("project");
+  const [ringSize, setRingSize] = useState(152);
+  useEffect(() => {
+    const mq = window.matchMedia("(min-width:1024px)");
+    const apply = () => setRingSize(mq.matches ? 176 : 152);
+    apply();
+    mq.addEventListener("change", apply);
+    return () => mq.removeEventListener("change", apply);
+  }, []);
   const goal = r.scope === "me" ? r.goalMinutes : null;
   const max = Math.max(1, goal ?? 0, ...r.days.map((d) => d.minutes));
-  const elapsedDays = r.days.filter((d) => d.day <= isoLocal(new Date())).length;
+  const elapsedDays = Math.max(1, r.days.filter((d) => d.day <= isoLocal(new Date())).length);
   const best = r.days.reduce((b, d) => (d.minutes > b.minutes ? d : b), { day: "", minutes: 0 }).day;
   const bestMin = Math.max(0, ...r.days.map((d) => d.minutes));
   const activeDays = r.days.filter((d) => d.minutes > 0).length;
@@ -208,6 +218,43 @@ function Body({ r, groupColor, nav }: { r: TsReport; groupColor: TsColor; nav: R
   const empty = r.totalMinutes <= 0 && rows.length === 0;
   const pill = change === null ? null : <span className={`ts-pill ts-num ${up ? "is-up" : "is-down"}`}>{up ? "▲" : "▼"} {Math.abs(Math.round(change))}%</span>;
 
+  const rings: TsRingSpec[] = [];
+  if (r.scope === "me") {
+    // این بازه: با هدف نسبت به هدف روزانه ضرب‌در روزهای گذشته؛ بدون هدف مقیاس نرم 40 ساعت در هفته
+    const target = goal ? goal * elapsedDays : Math.round((SOFT_WEEK_MIN * elapsedDays) / 7);
+    rings.push({
+      key: "total", label: tr("این بازه", "This range"), value: r.totalMinutes / Math.max(1, target),
+      display: <>{fmtHM(r.totalMinutes)} <u>/ {fmtHM(target)}</u></>,
+      title: goal ? undefined : tr("بدون هدف، نسبت به 40 ساعت در هفته", "No goal, measured against 40 hours a week"),
+    });
+    if (goal) rings.push({ key: "days", label: tr("روزهای هدف", "Goal days"), value: r.goalDaysMet / elapsedDays, display: <>{r.goalDaysMet} <u>/ {elapsedDays}</u></> });
+    if (r.prevTotalMinutes > 0) {
+      const pct = Math.round(((r.totalMinutes - r.prevTotalMinutes) / r.prevTotalMinutes) * 100);
+      rings.push({ key: "prev", label: tr("نسبت به قبل", "Vs previous"), value: r.totalMinutes / r.prevTotalMinutes, display: <>{pct >= 0 ? "+" : "-"}{Math.abs(pct)}%</>, title: `${fmtHM(r.totalMinutes)} / ${fmtHM(r.prevTotalMinutes)}` });
+    }
+  } else {
+    rings.push({
+      key: "total", label: tr("این بازه", "This range"), value: r.prevTotalMinutes > 0 ? r.totalMinutes / r.prevTotalMinutes : r.totalMinutes > 0 ? 1 : 0,
+      display: fmtHM(r.totalMinutes), title: r.prevTotalMinutes > 0 ? `${tr("بازه‌ی قبل", "Previous")}: ${fmtHM(r.prevTotalMinutes)}` : undefined,
+    });
+    if (members && members.total > 0) {
+      const act = r.byMember.filter((m) => m.minutes > 0).length;
+      rings.push({ key: "active", label: tr("اعضای فعال", "Active members"), value: act / members.total, display: <>{act} <u>/ {members.total}</u></> });
+      rings.push({ key: "live", label: tr("الان مشغول", "Working now"), value: members.live / members.total, display: <>{members.live} <u>/ {members.total}</u></> });
+    }
+  }
+  // وسط: برای من درصد حلقه‌ی اول؛ برای گروه نسبت اعضای فعال
+  const pctOuter = Math.round((rings[0]?.value ?? 0) * 100);
+  const activeRing = rings.find((x) => x.key === "active");
+  const center = r.scope === "group" ? (
+    activeRing ? <><span className="tsr-pct">{activeRing.display}</span><span className="tsr-cap">{activeRing.label}</span></> : null
+  ) : rings.length ? (
+    <>
+      <span className="tsr-pct">{Math.min(999, pctOuter)}%</span>
+      <span className="tsr-cap">{rings[0].label}</span>
+    </>
+  ) : null;
+
   return (
     <>
       <section className={`ts-card ts-hero${empty ? " is-empty" : ""}`}>
@@ -222,19 +269,19 @@ function Body({ r, groupColor, nav }: { r: TsReport; groupColor: TsColor; nav: R
           <TsEmpty icon={<BarChart3 />} text={tr("این بازه چیزی ثبت نشده.", "Nothing tracked in this range.")} />
         ) : (
           <>
-            <div className="ts-hero-total m-rise-soft" style={{ ["--i" as string]: 2 }}>
-              <div>
+            <div className="ts-rhero m-rise-soft" style={{ ["--i" as string]: 2 }}>
+              <div className="ts-hero-total">
                 <small>{tr("جمع این بازه", "Total this range")}</small>
                 <div className="ts-bigtotal ts-num"><HM min={r.totalMinutes} /></div>
+                <div className="ts-hero-end">
+                  {pill}
+                  <span>{tr("میانگین", "avg")} <span className="ts-num">{fmtHM(r.avgPerDayMinutes)}</span></span>
+                </div>
               </div>
-              <div className="ts-hero-end">
-                {pill}
-                <span>{tr("میانگین", "avg")} <span className="ts-num">{fmtHM(r.avgPerDayMinutes)}</span></span>
-                {goal ? <span className="ts-goal-stat"><Target size={12} aria-hidden />{tr("روز هدف", "Goal days")} <b className="ts-num">{r.goalDaysMet}/{elapsedDays}</b></span> : null}
-              </div>
+              {rings.length > 0 && <TsRings rings={rings} size={ringSize} center={center} ariaLabel={tr("حلقه‌های این بازه", "Range rings")} />}
             </div>
             <div className="ts-chart" role="img" aria-label={tr("نمودار زمان هر روز", "Time per day chart")}>
-              <div className="ts-bars" data-long={long || undefined}>
+              <div className="ts-bars" data-long={long || undefined} data-goal={goal ? "1" : undefined}>
                 {goal ? (
                   <div className="ts-goalplane" aria-hidden>
                     <div className="ts-goalline" style={{ insetBlockEnd: `${Math.min(100, (goal / max) * 100)}%` }}><span className="ts-num">{fmtHM(goal)}</span></div>

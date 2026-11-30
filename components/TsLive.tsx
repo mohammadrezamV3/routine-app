@@ -2,15 +2,14 @@
 
 // اجزای زنده‌ی صفحه‌ی امروز: هرکدوم فقط خودش رو رندر می‌کنه (ساعت هر ثانیه، بقیه هر 15 ثانیه)
 // تا خود صفحه هیچ‌وقت با تیک ساعت دوباره رندر نشه. تب مخفی = تایمر خاموش (useTickDate).
-import { Check } from "lucide-react";
-import { GradientRing } from "@/components/GradientRing";
+import { useEffect, useRef, useState } from "react";
+import { TsRings, type TsRingSpec } from "@/components/TsRings";
 import { useTickDate } from "@/lib/useTick";
 import { tr } from "@/lib/i18n";
+import { weekDaysElapsed, weekRange } from "@/lib/timesheet/days";
 import { fmtHM } from "@/lib/timesheet/format";
 import type { TsEntry, TsToday } from "@/lib/timesheet/types";
 
-const RING_STEPS = 240;
-const RING: [string, string] = ["var(--accent)", "var(--secondary, var(--accent))"];
 
 /** زمان حال؛ تا اولین تیک (و وقتی غیرفعاله) Date.now() همون لحظه‌ی رندر */
 export function useLiveNow(stepMs: number, active = true): number {
@@ -41,65 +40,85 @@ export function LiveClock({ run }: { run: TsEntry | null }) {
   );
 }
 
-const TICKS = 60;
-const PAD = 16;
+/** برنامه‌ی ساعت‌دار امروز روتین: مدت برنامه‌ریزی‌شده (دقیقه) */
+export type TsPlanItem = { id: string; planned: number };
 
-/** حاشیه‌ی تیک‌دار ثابت پشت حلقه: تیک‌های گذشته به رنگ اکسنت، بقیه کم‌رنگ */
-function TickHalo({ size, raw }: { size: number; raw: number }) {
-  const c = size / 2, r1 = c - 1, r2 = c - 7;
-  const on = Math.round(raw * TICKS);
-  const ticks = [];
-  for (let i = 0; i < TICKS; i++) {
-    const a = (i / TICKS) * 2 * Math.PI, sn = Math.sin(a), cs = Math.cos(a);
-    const major = i % 5 === 0;
-    const rin = major ? r2 - 2 : r2;
-    ticks.push(<line key={i} x1={c + r1 * sn} y1={c - r1 * cs} x2={c + rin * sn} y2={c - rin * cs} className={i < on ? "th-tk is-on" : "th-tk"} />);
-  }
-  return <svg className="th-halo" viewBox={`0 0 ${size} ${size}`} width={size} height={size} aria-hidden>{ticks}</svg>;
+/** مقیاس نرم هفته وقتی هدف روزانه نیست */
+export const SOFT_WEEK_MIN = 40 * 60;
+
+/** ثانیه‌ی هفته: جمع سرور (با تایمر روشن تا لحظه‌ی پاسخ) با جایگزینی ثانیه‌ی زنده‌ی تایمر */
+export function weekSecToday(today: TsToday, now: number): number {
+  const run = today.running;
+  const inWeek = !!run && run.day >= weekRange(today.day).from;
+  return Math.max(0, (today.weekMinutes ?? today.totalMinutes) * 60 - (inWeek && run ? run.minutes * 60 : 0)) + (inWeek ? secOf(run, now) : 0);
 }
 
-/** حلقه‌ی هدف روزانه (بدون هدف: دور یک‌ساعته‌ی تایمر روی موبایل) */
-export function LiveRing({ today, size, stroke }: { today: TsToday; size: number; stroke: number }) {
+/** ثانیه‌ی صرف‌شده روی برنامه‌های ساعت‌دار (هر برنامه حداکثر تا مدت خودش، تا یکی بقیه رو نپوشونه) */
+export function planSecToday(today: TsToday, plan: TsPlanItem[], now: number): number {
+  const run = today.running;
+  return plan.reduce((sum, p) => {
+    const isRun = !!run && run.day === today.day && run.routineKey === p.id;
+    const spent = Math.max(0, (today.byRoutine[p.id] ?? 0) * 60 - (isRun && run ? run.minutes * 60 : 0)) + (isRun ? secOf(run, now) : 0);
+    return sum + Math.min(spent, p.planned * 60);
+  }, 0);
+}
+
+/** سه حلقه‌ی هم‌مرکز هیرو: امروز، برنامه‌ها، هفته + فهرست رنگی. هر 15 ثانیه (فقط با تایمر روشن) */
+export function LiveRings({ today, plan, size, onGoal }: { today: TsToday; plan: TsPlanItem[]; size: number; onGoal: () => void }) {
   const run = today.running;
   const now = useLiveNow(15000, !!run);
   const goal = today.goalMinutes;
-  const raw = goal ? Math.min(1, totalSecToday(today, now) / (goal * 60)) : run ? (secOf(run, now) % 3600) / 3600 : 0;
-  const progress = Math.round(raw * RING_STEPS) / RING_STEPS;
-  const met = !!goal && raw >= 1;
-  const inner = size - PAD * 2;
-  return (
-    <span className="th-ring" style={{ inlineSize: size, blockSize: size }} aria-hidden>
-      <TickHalo size={size} raw={raw} />
-      <span className="th-disc" style={{ inset: PAD + stroke / 2 + 2 }} />
-      <span className="th-ringin" style={{ inset: PAD }}>
-        <GradientRing value={progress} size={inner} stroke={stroke} grad={RING}>
-          {goal ? (
-            <span className="th-pctbox">
-              {met ? <Check className="th-pop" size={44} strokeWidth={3} /> : <span className="th-pct ts-num">{Math.round(raw * 100)}%</span>}
-              <span className="th-pct-l">{met ? tr("هدف امروز کامل شد", "Goal complete") : tr("از هدف امروز", "of today's goal")}</span>
-            </span>
-          ) : null}
-        </GradientRing>
-      </span>
-    </span>
-  );
-}
+  const todaySec = totalSecToday(today, now);
+  const rawToday = goal ? todaySec / (goal * 60) : 0;
+  const met = !!goal && rawToday >= 1;
 
-/** «2h 10m از 4h» زیر حلقه؛ زدنش پنجره‌ی هدف رو باز می‌کنه */
-export function GoalCaption({ today, onEdit }: { today: TsToday; onEdit: () => void }) {
-  const run = today.running;
-  const now = useLiveNow(15000, !!run);
-  const goal = today.goalMinutes;
-  if (!goal) return null;
-  const done = fmtHM(Math.floor(totalSecToday(today, now) / 60));
-  const met = totalSecToday(today, now) >= goal * 60;
-  const text = met ? tr("به هدفت رسیدی", "Goal reached") : tr(`${done} از ${fmtHM(goal)}`, `${done} of ${fmtHM(goal)}`);
-  return (
-    <button type="button" className={`btn btn-ghost btn-sm th-cap${met ? " is-met" : ""}`} disabled={!today.canWrite} onClick={onEdit} aria-label={`${text}. ${tr("ویرایش هدف روزانه", "Edit daily goal")}`}>
-      {met ? <Check size={14} aria-hidden /> : null}
-      <span className="ts-num"><bdi>{done}</bdi> {tr("از", "of")} <bdi>{fmtHM(goal)}</bdi></span>
+  const planTotal = plan.reduce((s, p) => s + p.planned, 0);
+  const planSec = planSecToday(today, plan, now);
+  const weekSec = weekSecToday(today, now);
+  const weekTarget = goal ? goal * weekDaysElapsed(today.day) : SOFT_WEEK_MIN;
+
+  // یک بار جهیدن وقتی همین الان به هدف رسید (نه وقتی صفحه با هدف کامل باز می‌شه)
+  const prevMet = useRef(met);
+  const [pop, setPop] = useState(false);
+  useEffect(() => {
+    if (met && !prevMet.current) {
+      setPop(true);
+      const t = window.setTimeout(() => setPop(false), 900);
+      prevMet.current = met;
+      return () => window.clearTimeout(t);
+    }
+    prevMet.current = met;
+  }, [met]);
+
+  const min = (sec: number) => Math.floor(sec / 60);
+  const rings: TsRingSpec[] = [
+    {
+      key: "today", label: tr("امروز", "Today"), value: rawToday,
+      display: goal ? <>{fmtHM(min(todaySec))} <u>/ {fmtHM(goal)}</u></> : fmtHM(min(todaySec)),
+    },
+    {
+      key: "plan", label: tr("برنامه‌ها", "Programs"), value: planTotal ? planSec / (planTotal * 60) : 0,
+      display: planTotal ? <>{fmtHM(min(planSec))} <u>/ {fmtHM(planTotal)}</u></> : <u>-</u>,
+      title: planTotal ? undefined : tr("امروز برنامه‌ی ساعت‌دار نداری", "No timed programs today"),
+    },
+    {
+      key: "week", label: tr("هفته", "Week"), value: weekSec / (weekTarget * 60),
+      display: <>{fmtHM(min(weekSec))} <u>/ {fmtHM(weekTarget)}</u></>,
+      title: goal ? tr("هدف روزانه ضرب‌در روزهای گذشته‌ی هفته", "Daily goal times days elapsed this week") : tr("بدون هدف، نسبت به 40 ساعت در هفته", "No goal, measured against 40 hours a week"),
+    },
+  ];
+
+  const pct = Math.min(999, Math.round(rawToday * 100));
+  const center = goal ? (
+    <button type="button" className="btn btn-ghost tsr-centerbtn" disabled={!today.canWrite} onClick={onGoal} aria-label={tr(`${pct}% از هدف امروز. ویرایش هدف`, `${pct}% of today's goal. Edit goal`)}>
+      <span className="tsr-pct">{pct}%</span>
+      <span className={`tsr-cap${met ? " is-met" : ""}`}>{met ? tr("هدف کامل شد", "Goal reached") : tr("از هدف امروز", "of today's goal")}</span>
     </button>
-  );
+  ) : today.canWrite ? (
+    <button type="button" className="btn btn-ghost btn-sm tsr-set" onClick={onGoal}>{tr("هدف بذار", "Set goal")}</button>
+  ) : null;
+
+  return <TsRings rings={rings} size={size} center={center} pop={pop} ariaLabel={tr("حلقه‌های امروز، برنامه‌ها و هفته", "Today, programs and week rings")} />;
 }
 
 /** مدت زنده‌ی یک ثبت در حال اجرا (دقیقه‌ای) */

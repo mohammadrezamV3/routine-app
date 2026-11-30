@@ -2,10 +2,10 @@
 
 import dynamic from "next/dynamic";
 import { useEffect, useMemo, useState } from "react";
-import { Play, Plus, Square, Target } from "lucide-react";
+import { Play, Plus, Square } from "lucide-react";
 import { SegmentedTabs } from "@/components/SegmentedTabs";
 import { Spinner } from "@/components/Spinner";
-import { GoalCaption, LiveClock, LiveRing } from "@/components/TsLive";
+import { LiveClock, LiveRings, type TsPlanItem } from "@/components/TsLive";
 import { colorVar, errMsg } from "@/components/tsShared";
 import { tr } from "@/lib/i18n";
 import { tsApi } from "@/lib/timesheet/client";
@@ -15,7 +15,7 @@ const TsGoalSheet = dynamic(() => import("@/components/TsGoalSheet").then((m) =>
 const TsProjectSheet = dynamic(() => import("@/components/TsProjectSheet").then((m) => m.TsProjectSheet), { ssr: false });
 
 // هیرو: وضعیت، ساعت بزرگ زنده، حلقه‌ی هدف، عنوان/انتخاب‌ها، شروع/توقف
-export function TsTimerCard({ today, onChanged, onProjectAdded }: { today: TsToday; onChanged: () => void; onProjectAdded: (p: TsProject) => void }) {
+export function TsTimerCard({ today, plan, onChanged, onProjectAdded }: { today: TsToday; plan: TsPlanItem[]; onChanged: () => void; onProjectAdded: (p: TsProject) => void }) {
   const run = today.running;
   const [title, setTitle] = useState("");
   const [groupId, setGroupId] = useState("");
@@ -24,11 +24,11 @@ export function TsTimerCard({ today, onChanged, onProjectAdded }: { today: TsTod
   const [err, setErr] = useState<string | null>(null);
   const [newProject, setNewProject] = useState(false);
   const [goalOpen, setGoalOpen] = useState(false);
-  // اندازه‌ی حلقه: موبایل بزرگ (ساعت داخلشه)، دسکتاپ کوچیک‌تر کنار ساعت
-  const [ring, setRing] = useState({ size: 248, stroke: 15 });
+  // اندازه‌ی حلقه‌ها: موبایل کنار فهرست زیر ساعت، دسکتاپ درشت‌تر
+  const [ringSize, setRingSize] = useState(152);
   useEffect(() => {
     const mq = window.matchMedia("(min-width:1024px)");
-    const apply = () => setRing(mq.matches ? { size: 208, stroke: 15 } : { size: 248, stroke: 15 });
+    const apply = () => setRingSize(mq.matches ? 188 : 152);
     apply();
     mq.addEventListener("change", apply);
     return () => mq.removeEventListener("change", apply);
@@ -60,7 +60,7 @@ export function TsTimerCard({ today, onChanged, onProjectAdded }: { today: TsTod
     : tr("آماده‌ی ثبت", "Ready to track");
 
   return (
-    <section className={`ts-card ts-hero th-hero${run ? " is-running" : " is-idle"}`} data-nogoal={goal ? undefined : true}>
+    <section className={`ts-card ts-hero th-hero${run ? " is-running" : " is-idle"}`}>
       <div className="th-top">
         <div className="th-main">
           <div className="th-status">{status}</div>
@@ -108,16 +108,7 @@ export function TsTimerCard({ today, onChanged, onProjectAdded }: { today: TsTod
         </div>
 
         <div className="th-side">
-          <LiveRing today={today} size={ring.size} stroke={ring.stroke} />
-          {goal ? (
-            <div className="th-capwrap"><GoalCaption today={today} onEdit={() => setGoalOpen(true)} /></div>
-          ) : today.canWrite ? (
-            <div className="th-capwrap">
-              <button type="button" className="btn btn-ghost btn-sm th-goalset" onClick={() => setGoalOpen(true)}>
-                <Target size={14} aria-hidden />{tr("هدف روزانه بذار", "Set daily goal")}
-              </button>
-            </div>
-          ) : null}
+          <LiveRings today={today} plan={plan} size={ringSize} onGoal={() => setGoalOpen(true)} />
         </div>
       </div>
 
