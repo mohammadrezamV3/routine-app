@@ -28,7 +28,7 @@ export function TsTimerCard({ today, onChanged, onProjectAdded, tape }: { today:
   const [ring, setRing] = useState({ size: 224, stroke: 12 });
   useEffect(() => {
     const mq = window.matchMedia("(min-width:1024px)");
-    const apply = () => setRing(mq.matches ? { size: 152, stroke: 11 } : { size: 224, stroke: 12 });
+    const apply = () => setRing(mq.matches ? { size: 184, stroke: 12 } : { size: 224, stroke: 12 });
     apply();
     mq.addEventListener("change", apply);
     return () => mq.removeEventListener("change", apply);
@@ -80,14 +80,14 @@ export function TsTimerCard({ today, onChanged, onProjectAdded, tape }: { today:
         <div className="th-body">
           <p className="th-title">{run.title}</p>
           <div className="th-actions">
+            <button type="button" className={`btn btn-danger btn-lg th-act${busy ? " is-loading" : ""}`} disabled={busy || !today.canWrite} onClick={stop}>
+              {busy ? <Spinner size={18} label={null} /> : <Square size={16} fill="currentColor" aria-hidden />}{tr("توقف و ذخیره", "Stop and save")}
+            </button>
             <div className="th-chips">
               {run.groupName && <span className="ts-chip" style={{ ["--c" as string]: colorVar(groupColor) }}><i aria-hidden />{run.groupName}</span>}
               {run.projectName && <span className="ts-chip" style={{ ["--c" as string]: colorVar(run.projectColor) }}><i aria-hidden />{run.projectName}</span>}
               {run.routineTitle && <span className="ts-chip is-plain">{tr("از روتین", "Routine")}: {run.routineTitle}</span>}
             </div>
-            <button type="button" className={`btn btn-danger btn-lg th-act${busy ? " is-loading" : ""}`} disabled={busy || !today.canWrite} onClick={stop}>
-              {busy ? <Spinner size={18} label={null} /> : <Square size={16} fill="currentColor" aria-hidden />}{tr("توقف و ذخیره", "Stop and save")}
-            </button>
           </div>
         </div>
       ) : (

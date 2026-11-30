@@ -50,7 +50,9 @@ export function LiveRing({ today, size, stroke }: { today: TsToday; size: number
   const progress = Math.round(raw * RING_STEPS) / RING_STEPS;
   return (
     <span className="th-ring" aria-hidden>
-      <GradientRing value={progress} size={size} stroke={stroke} grad={RING} />
+      <GradientRing value={progress} size={size} stroke={stroke} grad={RING}>
+        {goal ? <span className="th-pct ts-num">{Math.round(raw * 100)}%</span> : null}
+      </GradientRing>
     </span>
   );
 }

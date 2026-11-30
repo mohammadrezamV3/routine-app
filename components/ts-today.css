@@ -28,6 +28,7 @@
 .th-clock.is-idle{ color:var(--muted2); }
 .th-ss{ font-size:.46em; font-weight:700; color:var(--muted2); letter-spacing:0; }
 .th-capwrap{ grid-area:cap; min-block-size:36px; display:flex; align-items:center; }
+.th-pct{ display:none; font-size:26px; font-weight:800; letter-spacing:-.02em; color:var(--text); }
 .th-cap.is-met{ color:var(--accent); }
 .th-body{ grid-area:body; inline-size:100%; display:flex; flex-direction:column; gap:12px; min-inline-size:0; }
 .th-err{ grid-area:err; margin:0; }
@@ -44,7 +45,7 @@
 .th-form .th-input{ inline-size:100%; margin:0; min-block-size:48px; font-size:16px; }
 .th-pick{ display:flex; flex-wrap:wrap; align-items:center; gap:8px; }
 .th-pick .auth-tabs{ flex:none; }
-.th-pick .th-proj{ flex:1 1 140px; min-inline-size:0; margin:0; inline-size:auto; }
+.th-pick > select{ flex:1 1 160px; min-inline-size:0; margin:0; inline-size:auto; }
 
 /* دسکتاپ: ستون ابتدا = وضعیت/ساعت/بدنه، ستون انتها = حلقه و هدف */
 @media (min-width:1024px){
@@ -58,11 +59,13 @@
   .th-ring{ place-self:center end; }
   .th-hero[data-nogoal] .th-ring{ display:none; }
   .th-clock{ grid-area:clock; place-self:start; font-size:clamp(64px, 7.2vw, 104px); }
-  .th-capwrap{ justify-content:center; align-self:start; }
+  .th-capwrap{ justify-content:center; align-self:center; }
+  .th-pct{ display:block; }
   .th-hero[data-nogoal] .th-capwrap{ grid-area:ring; align-self:center; justify-self:end; }
   .th-chips{ justify-content:flex-start; }
-  .th-actions{ flex-direction:row; align-items:center; justify-content:space-between; gap:20px; }
+  .th-actions{ flex-direction:row; align-items:center; justify-content:flex-start; gap:16px; }
   .th-act{ inline-size:auto; flex:none; min-inline-size:200px; }
+  .th-pct{ font-size:34px; }
   .th-form{ grid-template-columns:minmax(0,1fr) auto; align-items:center; }
   .th-form .th-pick{ grid-column:1 / -1; }
   .th-form .th-start{ grid-column:2; grid-row:1; }

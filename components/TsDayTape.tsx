@@ -91,11 +91,11 @@ export function TsDayTape({
           <span><i className="th-lg-done" />{tr("ثبت‌شده", "Tracked")}</span>
         </span>
       </div>
-      <div className="th-axis ts-num" aria-hidden>
+      <div className="th-axis" aria-hidden>
         {tape.ticks.map((t) => {
           const h = t.min / 60;
           return (
-            <span key={t.min} className={`th-lab${h % 6 === 0 ? " is-6" : ""}${h % 2 === 0 ? " is-2" : ""}`} data-edge={t.left <= 0.5 ? "start" : t.left >= 99.5 ? "end" : undefined} style={{ ["--l" as string]: `${t.left}%` }}>{labelH(t.min)}</span>
+            <span key={t.min} className={`th-lab${h % 6 === 0 ? " is-6" : ""}${h % 2 === 0 ? " is-2" : ""}`} data-edge={t.left <= 0.5 ? "start" : t.left >= 99.5 ? "end" : undefined} style={{ ["--l" as string]: `${t.left}%` }}><span className="ts-num">{labelH(t.min)}</span></span>
           );
         })}
       </div>
