@@ -1,18 +1,18 @@
 /* پوسته‌ی پنجره‌های تایم‌شیت (TsSheet) */
 .ts-ov{ z-index:70; }
 .modal-panel.ts-sheet{
-  z-index:71; width:min(520px, calc(100vw - 24px)); max-width:none; padding:0; display:flex; flex-direction:column;
-  max-height:min(86dvh, 760px); overflow:hidden;
+  z-index:71; width:min(420px, calc(100vw - 24px)); max-width:none; padding:0; display:flex; flex-direction:column;
+  max-height:min(86dvh, 640px); overflow:hidden; block-size:fit-content;
 }
-.ts-sheet-head{ display:flex; align-items:center; justify-content:space-between; gap:10px; padding:16px 18px 6px; }
-.ts-sheet-title{ font-size:16px; font-weight:800; }
-.ts-sheet-body{ padding:8px 18px 14px; overflow-y:auto; overscroll-behavior:contain; display:flex; flex-direction:column; gap:14px; scrollbar-width:none; flex:1; min-height:0; }
+.ts-sheet-head{ display:flex; align-items:center; justify-content:space-between; gap:10px; padding:14px 16px 4px; }
+.ts-sheet-title{ font-size:15px; font-weight:800; }
+.ts-sheet-body{ padding:8px 16px 14px; overflow-y:auto; overscroll-behavior:contain; display:flex; flex-direction:column; gap:12px; scrollbar-width:none; flex:1; min-height:0; }
 .ts-sheet-body::-webkit-scrollbar{ display:none; }
-.ts-sheet-foot{ display:flex; gap:8px; align-items:center; padding:12px 18px calc(14px + env(safe-area-inset-bottom)); border-top:1px solid var(--ts-line, rgba(255,255,255,.1)); }
+.ts-sheet-foot{ display:flex; gap:8px; align-items:center; padding:10px 16px calc(12px + env(safe-area-inset-bottom)); border-top:1px solid var(--ts-line, rgba(255,255,255,.1)); }
 .ts-sheet-foot .ts-spacer{ flex:1; }
 @media (max-width:639px){
   .modal-panel.ts-sheet{
-    inset:auto 0 0 0; margin:0; width:100%; border-radius:26px 26px 0 0; max-height:92dvh;
+    inset:auto 0 0 0; margin:0; width:100%; block-size:auto; border-radius:26px 26px 0 0; max-height:92dvh;
     animation:tsSheetUp .36s cubic-bezier(.22,1,.36,1) both;
   }
 }

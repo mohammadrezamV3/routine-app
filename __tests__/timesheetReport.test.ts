@@ -51,4 +51,21 @@ describe("report", () => {
     const r = buildReport({ ...base, scope: "me", rows: [], from: "2026-12-05", to: "2026-12-11" });
     expect(r.avgPerDayMinutes).toBe(0);
   });
+  it("daily goal days met", () => {
+    const rows = [
+      row({ day: "2026-11-28", start: "2026-11-28T08:00:00Z", end: "2026-11-28T10:00:00Z" }),
+      row({ day: "2026-11-29", start: "2026-11-29T08:00:00Z", end: "2026-11-29T08:30:00Z" }),
+      row({ day: "2026-11-30", start: "2026-11-30T08:00:00Z", end: "2026-11-30T09:00:00Z" }),
+      row({ day: "2026-12-02", start: "2026-12-02T08:00:00Z", end: "2026-12-02T12:00:00Z" }),
+    ];
+    const r = buildReport({ ...base, scope: "me", rows, goalMinutes: 60 });
+    expect(r.goalMinutes).toBe(60);
+    expect(r.goalDaysMet).toBe(2);
+    const none = buildReport({ ...base, scope: "me", rows });
+    expect(none.goalMinutes).toBeNull();
+    expect(none.goalDaysMet).toBe(0);
+    const grp = buildReport({ ...base, scope: "group", groupId: "g", groupName: "G", rows, goalMinutes: 60 });
+    expect(grp.goalMinutes).toBeNull();
+    expect(grp.goalDaysMet).toBe(0);
+  });
 });
