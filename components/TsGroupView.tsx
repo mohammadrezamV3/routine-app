@@ -173,10 +173,6 @@ function View({ id }: { id: string }) {
               action={<button type="button" className="btn btn-ghost btn-icon btn-sm" disabled={busy} aria-label={tr("کد جدید", "New code")} title={tr("کد جدید", "New code")} onClick={() => act(() => tsApi.updateGroup(g.id, { regenerateCode: true }))}><RefreshCw size={16} aria-hidden /></button>}>
               <div className="ts-invite-field">
                 <span className="ts-code ts-num" dir="ltr">{g.inviteCode}</span>
-                {copied === "code" && <span className="ts-invite-ok" role="status">{tr("کپی شد", "Copied")}</span>}
-                <button type="button" className="btn btn-ghost btn-icon btn-sm" aria-label={tr("کپی کد", "Copy code")} title={tr("کپی کد", "Copy code")} onClick={() => copyText(inviteCode, "code")}>
-                  {copied === "code" ? <Check size={16} aria-hidden /> : <Copy size={16} aria-hidden />}
-                </button>
               </div>
               <div className="ts-invite-actions">
                 <button type="button" className="btn btn-primary btn-sm ts-grow" onClick={() => copyText(inviteUrl(), "link")}>
