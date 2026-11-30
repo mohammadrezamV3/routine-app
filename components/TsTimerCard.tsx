@@ -1,7 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Play, Plus, Square } from "lucide-react";
 import { GradientRing } from "@/components/GradientRing";
 import { SegmentedTabs } from "@/components/SegmentedTabs";
@@ -24,6 +24,15 @@ export function TsTimerCard({ today, plannedMin, onChanged, onProjectAdded }: { 
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const [newProject, setNewProject] = useState(false);
+  // حلقه روی دسکتاپ کوچیک‌تره
+  const [ringSize, setRingSize] = useState(196);
+  useEffect(() => {
+    const mq = window.matchMedia("(min-width:1024px)");
+    const apply = () => setRingSize(mq.matches ? 164 : 196);
+    apply();
+    mq.addEventListener("change", apply);
+    return () => mq.removeEventListener("change", apply);
+  }, []);
 
   const projects = useMemo(() => today.projects.filter((p) => (p.groupId ?? "") === groupId), [today.projects, groupId]);
   const groupOpts = [{ value: "", label: tr("شخصی", "Personal") }, ...today.groups.map((g) => ({ value: g.id, label: g.name }))];
@@ -55,7 +64,7 @@ export function TsTimerCard({ today, plannedMin, onChanged, onProjectAdded }: { 
 
   const ring = (
     <div className="ts-ringwrap">
-      <GradientRing value={progress} size={196} stroke={12} grad={RING}>
+      <GradientRing value={progress} size={ringSize} stroke={ringSize < 180 ? 10 : 12} grad={RING}>
         <span className="ts-ring-in">
           <span className="ts-ring-tag">
             {run ? <span className="ts-pulse" aria-hidden><i /><i /></span> : null}
@@ -79,7 +88,7 @@ export function TsTimerCard({ today, plannedMin, onChanged, onProjectAdded }: { 
         {run.projectName && <span className="ts-chip" style={{ ["--c" as string]: colorVar(run.projectColor) }}><i aria-hidden />{run.projectName}</span>}
         {run.routineTitle && <span className="ts-chip is-plain">{tr("از روتین", "Routine")}: {run.routineTitle}</span>}
       </div>
-      <button type="button" className={`btn btn-danger btn-lg ts-wide ts-stop${busy ? " is-loading" : ""}`} disabled={busy || !today.canWrite} onClick={stop}>
+      <button type="button" className={`btn btn-danger ts-wide ts-stop${busy ? " is-loading" : ""}`} disabled={busy || !today.canWrite} onClick={stop}>
         {busy ? <Spinner size={18} label={null} /> : <Square size={16} fill="currentColor" aria-hidden />}{tr("توقف و ذخیره", "Stop and save")}
       </button>
     </>
@@ -95,7 +104,7 @@ export function TsTimerCard({ today, plannedMin, onChanged, onProjectAdded }: { 
         <div className="ts-field">
           <span className="ts-label">{tr("برای", "For")}</span>
           {groupOpts.length <= 3 ? (
-            <SegmentedTabs<string> ariaLabel={tr("گروه", "Group")} active={groupId} onChange={(v) => { setGroupId(v); setProjectId(""); }} options={groupOpts} />
+            <SegmentedTabs<string> className="ts-seg-sm" ariaLabel={tr("گروه", "Group")} active={groupId} onChange={(v) => { setGroupId(v); setProjectId(""); }} options={groupOpts} />
           ) : (
             <select aria-label={tr("گروه", "Group")} className="wsearch-newform-name" value={groupId} onChange={(e) => { setGroupId(e.target.value); setProjectId(""); }}>
               {groupOpts.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
@@ -112,14 +121,14 @@ export function TsTimerCard({ today, plannedMin, onChanged, onProjectAdded }: { 
           <Plus size={14} aria-hidden />{tr("پروژه", "Project")}
         </button>
       </div>
-      <button type="button" className={`btn btn-primary btn-lg ts-wide${busy ? " is-loading" : ""}`} disabled={busy || !today.canWrite} onClick={start}>
+      <button type="button" className={`btn btn-primary ts-wide${busy ? " is-loading" : ""}`} disabled={busy || !today.canWrite} onClick={start}>
         {busy ? <Spinner size={18} label={null} /> : <Play size={16} fill="currentColor" aria-hidden />}{tr("شروع", "Start")}
       </button>
     </>
   );
 
   return (
-    <section className={`ts-card ts-hero ts-timer${run ? " is-running" : ""}`}>
+    <section className={`ts-card ts-hero ts-timer${run ? " is-running" : " is-idle"}`}>
       {running}
       {err && <p className="ts-error" role="alert">{err}</p>}
       {newProject && (

@@ -172,7 +172,14 @@ function Today() {
           <section className="ts-sec">
             <div className="ts-sec-head">
               <h2>{tr("ثبت‌های امروز", "Today's entries")}</h2>
-              <b className="ts-num ts-gradtext">{fmtHM(data.totalMinutes)}</b>
+              <div className="ts-sec-end">
+                <b className="ts-num ts-gradtext">{fmtHM(data.totalMinutes)}</b>
+                {data.canWrite && (
+                  <button type="button" className="btn btn-tonal btn-sm ts-add-desk" onClick={() => setSheet({ entry: null })}>
+                    <Plus size={14} aria-hidden />{tr("ثبت دستی", "Add manually")}
+                  </button>
+                )}
+              </div>
             </div>
             {done.length > 0 && (
               <div className="ts-split" aria-hidden>

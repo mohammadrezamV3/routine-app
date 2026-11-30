@@ -102,9 +102,9 @@ function Reports() {
     </div>
   ) : (
     <div className="ts-range">
-      <button type="button" className="btn btn-ghost btn-icon" aria-label={kind === "week" ? tr("هفته‌ی قبل", "Previous week") : tr("ماه قبل", "Previous month")} onClick={() => shift(-1)}><ChevronRight size={18} className="dir-flip" aria-hidden /></button>
+      <button type="button" className="btn btn-ghost btn-icon btn-sm" aria-label={kind === "week" ? tr("هفته‌ی قبل", "Previous week") : tr("ماه قبل", "Previous month")} onClick={() => shift(-1)}><ChevronRight size={18} className="dir-flip" aria-hidden /></button>
       <span>{rangeLabel(from, to)}</span>
-      <button type="button" className="btn btn-ghost btn-icon" aria-label={kind === "week" ? tr("هفته‌ی بعد", "Next week") : tr("ماه بعد", "Next month")} onClick={() => shift(1)}><ChevronLeft size={18} className="dir-flip" aria-hidden /></button>
+      <button type="button" className="btn btn-ghost btn-icon btn-sm" aria-label={kind === "week" ? tr("هفته‌ی بعد", "Next week") : tr("ماه بعد", "Next month")} onClick={() => shift(1)}><ChevronLeft size={18} className="dir-flip" aria-hidden /></button>
     </div>
   );
 
@@ -112,6 +112,7 @@ function Reports() {
     <div className="ts-col">
       <div className="ts-rbar">
         <SegmentedTabs<TsRangeKind>
+          className="ts-seg-sm ts-rtabs"
           ariaLabel={tr("بازه", "Range")}
           active={kind}
           onChange={setKind}
@@ -133,15 +134,14 @@ function Reports() {
   const aside = (
     <aside className="ts-col ts-aside">
       <section className="ts-card ts-export">
-        <div className="ts-export-head"><h2 className="ts-h2">{tr("خروجی همین گزارش", "Export this report")}</h2><small>{rangeLabel(from, to)}</small></div>
+        <div className="ts-export-head"><h2 className="ts-h2">{tr("خروجی همین گزارش", "Export this report")}</h2></div>
         {exportErr && <p className="ts-error" role="alert">{tr("ساخت خروجی گوگل نشد. دوباره امتحان کن.", "Google export failed. Try again.")}</p>}
         <div className="ts-export-btns">
           <a className="ts-xtile is-main" href={tsApi.exportUrl({ ...q, format: "xlsx" })}><i aria-hidden><Sheet size={16} /></i>{tr("اکسل", "Excel")}</a>
           <a className="ts-xtile is-docs" href={tsApi.googleUrl({ ...q, target: "doc" })}><i aria-hidden><FileText size={16} /></i>{tr("گوگل داکس", "Google Docs")}</a>
           <a className="ts-xtile is-sheets" href={tsApi.googleUrl({ ...q, target: "sheet" })}><i aria-hidden><Table2 size={16} /></i>{tr("گوگل شیت", "Google Sheets")}</a>
         </div>
-        {report && !report.googleExport && <p className="ts-hint">{tr("فایل دانلود می‌شه؛ اون رو توی گوگل داکس/شیت باز کن.", "A file downloads; open it in Google Docs/Sheets.")}</p>}
-        <p className="ts-hint">{tr("همین بازه و همین گزارش خروجی می‌گیره: ثبت‌ها، جمع هر روز، هر پروژه و هر عضو.", "Exports this range: entries, daily totals, projects and members.")}</p>
+        <p className="ts-hint">{report && !report.googleExport ? tr("فایل دانلود می‌شه؛ توی گوگل داکس/شیت بازش کن.", "A file downloads; open it in Google Docs/Sheets.") : tr("ثبت‌ها، جمع روزها، پروژه‌ها و اعضا.", "Entries, daily totals, projects and members.")}</p>
       </section>
       {detail && detail.members.some((m) => m.running) && (
         <section className="ts-card">
@@ -180,12 +180,14 @@ function HM({ min }: { min: number }) {
   const t = Math.max(0, Math.round(min || 0));
   const h = Math.floor(t / 60);
   const m = t % 60;
-  return <>{h > 0 && <>{h}<u>h</u> </>}{m}<u>m</u></>;
+  return <span className="ts-hm">{h > 0 && <><span>{h}</span><u>h</u></>}<span>{m}</span><u>m</u></span>;
 }
 
 function Body({ r, groupColor, nav }: { r: TsReport; groupColor: TsColor; nav: React.ReactNode }) {
   const max = Math.max(1, ...r.days.map((d) => d.minutes));
   const best = r.days.reduce((b, d) => (d.minutes > b.minutes ? d : b), { day: "", minutes: 0 }).day;
+  const bestMin = Math.max(0, ...r.days.map((d) => d.minutes));
+  const activeDays = r.days.filter((d) => d.minutes > 0).length;
   const long = r.days.length > 14;
   const change = r.changePct;
   const up = change !== null && change >= 0;
@@ -235,13 +237,9 @@ function Body({ r, groupColor, nav }: { r: TsReport; groupColor: TsColor; nav: R
       </section>
 
       <section className="ts-kpis">
-        <div className="ts-card ts-kpi"><b className="ts-num"><HM min={r.totalMinutes} /></b><span>{tr("جمع زمان", "Total")}</span></div>
-        <div className="ts-card ts-kpi"><b className="ts-num"><HM min={r.avgPerDayMinutes} /></b><span>{tr("میانگین روز", "Daily avg")}</span></div>
+        <div className="ts-card ts-kpi"><b className="ts-num">{faNum(activeDays)}<small>/{faNum(r.days.length)}</small></b><span>{tr("روز فعال", "Active days")}</span></div>
+        <div className="ts-card ts-kpi"><b className="ts-num"><HM min={bestMin} /></b><span>{tr("بهترین روز", "Best day")}</span></div>
         <div className="ts-card ts-kpi"><b className="ts-num">{faNum(r.byProject.length)}</b><span>{tr("پروژه‌ی فعال", "Active projects")}</span></div>
-        <div className="ts-card ts-kpi is-change">
-          <b className="ts-num" style={change === null ? undefined : { color: up ? "var(--pnl-win)" : "var(--pnl-loss)" }}>{change === null ? "—" : `${up ? "+" : "-"}${Math.abs(Math.round(change))}%`}</b>
-          <span>{tr("نسبت به قبل", "vs previous")}</span>
-        </div>
       </section>
 
       {r.scope === "group" ? (

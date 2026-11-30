@@ -65,8 +65,11 @@ function View({ id }: { id: string }) {
       <div className="ts-gv-head">
         <SmartLink href="/timesheet/groups" className="btn btn-ghost btn-icon ts-back" aria-label={tr("برگشت به گروه‌ها", "Back to groups")}><ChevronRight size={18} className="dir-flip" aria-hidden /></SmartLink>
         <span className="ts-avatar is-tile" style={{ ["--c" as string]: colorVar(g.color) }} aria-hidden>{initialOf(g.name)}</span>
-        <h2 className="ts-h2">{g.name}</h2>
-        <div className="ts-row-sub">{tr(`${faNum(g.memberCount)} عضو`, `${g.memberCount} members`)} <span className="ts-rolepill">{roleLabel(g.role)}</span></div>
+        <div className="ts-gv-title">
+          <h2 className="ts-h2">{g.name}</h2>
+          <div className="ts-row-sub">{tr(`${faNum(g.memberCount)} عضو`, `${g.memberCount} members`)} <span className="ts-rolepill">{roleLabel(g.role)}</span></div>
+        </div>
+        <SmartLink href={`/timesheet/reports?scope=group&group=${g.id}`} className="btn btn-primary ts-grad ts-gv-report">{tr("گزارش گروه", "Group report")}</SmartLink>
       </div>
 
       <section className="ts-stats3">
@@ -123,14 +126,12 @@ function View({ id }: { id: string }) {
         <div className="ts-col">
           {g.canManage && g.inviteCode && (
             <section className="ts-card ts-invite">
-              <div className="ts-grow">
-                <span className="ts-label">{tr("کد دعوت گروه", "Group invite code")}</span>
-                <div className="ts-code ts-num" dir="ltr">{g.inviteCode}</div>
-              </div>
-              <div className="ts-invite-btns">
-                <button type="button" className="btn ts-solid" onClick={copyLink}>{copied ? tr("کپی شد", "Copied") : tr("کپی لینک", "Copy link")}</button>
+              <span className="ts-label">{tr("کد دعوت گروه", "Group invite code")}</span>
+              <div className="ts-invite-code">
+                <span className="ts-code ts-num" dir="ltr">{g.inviteCode}</span>
                 <button type="button" className="btn btn-ghost btn-sm" disabled={busy} onClick={() => act(() => tsApi.updateGroup(g.id, { regenerateCode: true }))}>{tr("کد جدید", "New code")}</button>
               </div>
+              <button type="button" className="btn btn-sm ts-solid ts-wide" onClick={copyLink}>{copied ? tr("کپی شد", "Copied") : tr("کپی لینک دعوت", "Copy invite link")}</button>
             </section>
           )}
 
