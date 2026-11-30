@@ -106,6 +106,8 @@ export type TsToday = {
   canWrite: boolean;
   /** هدف روزانه‌ی خود کاربر (دقیقه)؛ null = هدفی نذاشته. پیشرفت = totalMinutes / goalMinutes */
   goalMinutes: number | null;
+  /** جمع دقیقه‌ی هفته‌ی جاری (شنبه تا امروز، تایمر روشن تا لحظه‌ی پاسخ) — حلقه‌ی «این هفته» */
+  weekMinutes?: number;
 };
 
 export type TsReportScope = "me" | "group";
