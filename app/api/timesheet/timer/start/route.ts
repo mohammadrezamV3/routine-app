@@ -1,9 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { withGuard } from "@/lib/requestGuard";
-import { dayOfInstant } from "@/lib/timesheet/days";
-import { parseEntryInput } from "@/lib/timesheet/input";
-import { badRefs, badRequest, ENTRY_SELECT, entryToTs, jsonBody, lockUser, ownsRefs, writeCtx } from "@/lib/timesheet/server";
+import { withIdempotency } from "@/lib/idempotency";
+import { dayInTz } from "@/lib/timesheet/days";
+import { parseTimerStart } from "@/lib/timesheet/input";
+import { badRequest, ENTRY_INCLUDE, entryToTs, jsonBody, lockUser, resolveEntryRefs, writeCtx } from "@/lib/timesheet/server";
+import { TS_ENTRY_MAX_MIN } from "@/lib/timesheet/types";
 
 export const dynamic = "force-dynamic";
 
@@ -12,26 +14,30 @@ async function handlePOST(req: NextRequest) {
   const g = await writeCtx();
   if (!g.ok) return g.response;
   const { userId, now, tz } = g.ctx;
-  const b = await jsonBody(req);
-  if (!b.ok) return b.response;
-  const p = parseEntryInput(b.body, "start", now);
-  if (!p.ok) return badRequest(p.error);
-  const d = p.data;
-  if (!(await ownsRefs(userId, d))) return badRefs();
-  const row = await prisma.$transaction(async (tx) => {
-    await lockUser(tx, userId, "timer");
-    await tx.tsTimeEntry.updateMany({ where: { userId, endedAt: null }, data: { endedAt: now } });
-    return tx.tsTimeEntry.create({
-      data: {
-        userId, kind: d.kind as "WORK", source: d.source ?? (d.kind === "FOCUS" && d.plannedMin ? "POMODORO" : "TIMER"),
-        startedAt: now, endedAt: null, day: dayOfInstant(tz, now),
-        categoryId: d.categoryId ?? null, projectId: d.projectId ?? null, taskId: d.taskId ?? null,
-        note: d.note ?? null, plannedMin: d.kind === "FOCUS" ? d.plannedMin ?? null : null,
-        completed: true, productive: d.productive ?? d.kind !== "BREAK",
-      },
-      select: ENTRY_SELECT,
+  return withIdempotency(req, userId, "ts-timer-start", async () => {
+    const b = await jsonBody(req);
+    if (!b.ok) return b.response;
+    const p = parseTimerStart(b.body);
+    if (!p.ok) return badRequest(p.error);
+    const d = p.data;
+    const refs = await resolveEntryRefs(userId, d);
+    if (!refs.ok) return refs.response;
+    const row = await prisma.$transaction(async (tx) => {
+      await lockUser(tx, userId, "timer");
+      const open = await tx.tsEntry.findMany({ where: { userId, endedAt: null }, select: { id: true, startedAt: true } });
+      for (const o of open) {
+        const cap = new Date(o.startedAt.getTime() + TS_ENTRY_MAX_MIN * 60_000);
+        await tx.tsEntry.updateMany({ where: { id: o.id, userId }, data: { endedAt: cap < now ? cap : now } });
+      }
+      return tx.tsEntry.create({
+        data: {
+          userId, groupId: refs.groupId, projectId: refs.projectId, title: d.title, routineKey: d.routineKey ?? null,
+          routineTitle: d.routineKey ? d.routineTitle ?? null : null, source: "TIMER", startedAt: now, endedAt: null, day: dayInTz(now, tz),
+        },
+        include: ENTRY_INCLUDE,
+      });
     });
+    return NextResponse.json({ running: entryToTs(row, now) }, { status: 201 });
   });
-  return NextResponse.json(entryToTs(row), { status: 201 });
 }
 export const POST = withGuard({ policy: "write", scope: "ts-timer" }, handlePOST);

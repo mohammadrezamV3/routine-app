@@ -1,112 +1,135 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { TsSheet } from "./TsSheet";
-import { SegmentedTabs } from "./SegmentedTabs";
-import { TickOption } from "./TickOption";
-import { TimeInput } from "./TimeInput";
-import { JalaliDatePicker } from "./JalaliDatePicker";
-import { Spinner } from "./Spinner";
-import { kindLabel } from "@/lib/timesheet/timeUi";
-import { formatJalali } from "@/lib/jalali";
+import { useMemo, useState } from "react";
+import { JalaliDatePicker } from "@/components/JalaliDatePicker";
+import { Spinner } from "@/components/Spinner";
+import { TimeInput } from "@/components/TimeInput";
+import { TsSheet } from "@/components/TsSheet";
+import { clockHM, errMsg } from "@/components/tsShared";
+import { faNum, formatJalali, jalaliToIso } from "@/lib/jalali";
 import { tr } from "@/lib/i18n";
-import { clockOf, dayFromJalali, dayOfIso, isoFromDayClock, jalaliOf, parseClock, todayIso } from "@/lib/timesheet/timeUtil";
-import { notifyTimerChanged, errMsg } from "@/lib/timesheet/timerStore";
 import { tsApi } from "@/lib/timesheet/client";
-import type { TsCategory, TsEntryKind, TsProject, TsTask, TsTimeEntry } from "@/lib/timesheet/types";
+import { jalaliOfDay } from "@/lib/timesheet/days";
+import { TS_NOTE_MAX, TS_TITLE_MAX, type TsEntry, type TsToday } from "@/lib/timesheet/types";
 
-// ثبت دستی/ویرایش یک سابقه‌ی زمان. `entry` = null یعنی سابقه‌ی تازه.
-export function TsEntrySheet({ entry, day, initialKind, categories, projects, tasks, onClose, onSaved }: {
-  entry: TsTimeEntry | null; day: string; initialKind?: TsEntryKind; categories: TsCategory[]; projects: TsProject[]; tasks: TsTask[]; onClose: () => void; onSaved: () => void;
-}) {
-  const running = !!entry && !entry.endedAt;
-  const [kind, setKind] = useState<TsEntryKind>(entry?.kind ?? initialKind ?? "WORK");
-  const [d, setD] = useState(entry ? dayOfIso(entry.startedAt) : day);
-  const [from, setFrom] = useState(entry ? clockOf(entry.startedAt) : "09:00");
-  const [to, setTo] = useState(entry ? (entry.endedAt ? clockOf(entry.endedAt) : "") : "10:00");
-  const [categoryId, setCategoryId] = useState(entry?.categoryId ?? "");
-  const [projectId, setProjectId] = useState(entry?.projectId ?? "");
-  const [taskId, setTaskId] = useState(entry?.taskId ?? "");
+const TIME_RE = /^([01]?\d|2[0-3]):([0-5]\d)$/;
+
+// ثبت دستی یا ویرایش یک ثبت زمان (حذف فقط در ویرایش)
+export function TsEntrySheet({ today, entry, onClose, onSaved }: { today: TsToday; entry: TsEntry | null; onClose: () => void; onSaved: () => void }) {
+  const [title, setTitle] = useState(entry?.title ?? "");
+  const [day, setDay] = useState(entry?.day ?? today.day);
+  const [start, setStart] = useState(entry ? clockHM(entry.startedAt) : "");
+  const [end, setEnd] = useState(entry?.endedAt ? clockHM(entry.endedAt) : "");
+  const [groupId, setGroupId] = useState<string>(entry?.groupId ?? "");
+  const [projectId, setProjectId] = useState<string>(entry?.projectId ?? "");
   const [note, setNote] = useState(entry?.note ?? "");
-  const [productive, setProductive] = useState(entry?.productive ?? initialKind !== "BREAK");
-  const [pick, setPick] = useState(false);
+  const [pickDate, setPickDate] = useState(false);
   const [busy, setBusy] = useState(false);
   const [confirmDel, setConfirmDel] = useState(false);
   const [err, setErr] = useState<string | null>(null);
 
-  useEffect(() => { if (kind === "BREAK") setProductive(false); }, [kind]);
+  const projects = useMemo(() => today.projects.filter((p) => (p.groupId ?? "") === groupId), [today.projects, groupId]);
 
-  const save = async () => {
+  async function save() {
     setErr(null);
-    const a = parseClock(from);
-    const b = to ? parseClock(to) : null;
-    if (a == null) return setErr(tr("ساعت شروع درست نیست", "Start time is invalid"));
-    if (!running && b == null) return setErr(tr("ساعت پایان درست نیست", "End time is invalid"));
-    const startedAt = isoFromDayClock(d, from)!;
-    const endedAt = running && !to ? null : isoFromDayClock(d, to, b! <= a ? 1 : 0)!;
-    if (endedAt && Date.parse(endedAt) - Date.parse(startedAt) > 24 * 3600000) return setErr(tr("مدت نباید از یک روز بیشتر باشه", "Duration cannot exceed a day"));
+    if (!title.trim()) { setErr(tr("یه عنوان بنویس", "Enter a title")); return; }
+    if (!TIME_RE.test(start) || !TIME_RE.test(end)) { setErr(tr("ساعت شروع و پایان رو کامل بنویس (مثل 09:30)", "Enter start and end time (e.g. 09:30)")); return; }
+    const s = new Date(`${day}T${start.padStart(5, "0")}:00`);
+    const e = new Date(`${day}T${end.padStart(5, "0")}:00`);
+    if (e.getTime() <= s.getTime()) { setErr(tr("پایان باید بعد از شروع باشه", "End must be after start")); return; }
+    const body = {
+      title: title.trim(), note: note.trim() || null,
+      groupId: groupId || null, projectId: projectId || null,
+      startedAt: s.toISOString(), endedAt: e.toISOString(),
+    };
     setBusy(true);
     try {
-      const body = { kind, startedAt, endedAt, categoryId: categoryId || null, projectId: kind === "WORK" ? projectId || null : null, taskId: kind === "BREAK" ? null : taskId || null, note: note.trim() || null, productive };
-      if (entry) await tsApi.updateEntry(entry.id, body);
-      else await tsApi.createEntry({ ...body, plannedMin: null, completed: true });
-      notifyTimerChanged();
+      if (entry) await tsApi.updateEntry(entry.id, body); else await tsApi.createEntry(body);
       onSaved();
-    } catch (e) { setErr(errMsg(e, tr("ذخیره نشد", "Could not save"))); }
-    setBusy(false);
-  };
-  const del = async () => {
+    } catch (x) { setErr(errMsg(x)); setBusy(false); }
+  }
+
+  async function del() {
     if (!entry) return;
     if (!confirmDel) { setConfirmDel(true); return; }
-    setBusy(true);
-    try { await tsApi.deleteEntry(entry.id); notifyTimerChanged(); onSaved(); } catch (e) { setErr(errMsg(e, tr("حذف نشد", "Could not delete"))); }
-    setBusy(false);
-  };
+    setBusy(true); setErr(null);
+    try { await tsApi.deleteEntry(entry.id); onSaved(); } catch (x) { setErr(errMsg(x)); setBusy(false); }
+  }
+
+  const j = jalaliOfDay(day);
+  const dayLabel = faNum(formatJalali([j[0], j[1], j[2]]));
 
   return (
-    <TsSheet open onClose={onClose} title={entry ? tr("ویرایش سابقه", "Edit entry") : tr("ثبت دستی زمان", "Add time manually")}
-      footer={<>
-        {entry && <button type="button" className="btn btn-danger tst-foot-start" onClick={del} disabled={busy}>{confirmDel ? tr("مطمئنی؟ حذف", "Sure? Delete") : tr("حذف", "Delete")}</button>}
-        <button type="button" className="btn btn-ghost" onClick={onClose}>{tr("انصراف", "Cancel")}</button>
-        <button type="button" className={`btn btn-primary${busy ? " is-loading" : ""}`} onClick={save} disabled={busy}>{busy && <Spinner size={14} />}{tr("ذخیره", "Save")}</button>
-      </>}>
-      <SegmentedTabs ariaLabel={tr("نوع", "Kind")} active={kind} onChange={setKind} options={(["WORK", "FOCUS", "BREAK"] as TsEntryKind[]).map((k) => ({ value: k, label: kindLabel(k) }))} />
-      <div className="tst-field"><span>{tr("روز", "Day")}</span>
-        <button type="button" className="jdate-btn tst-datebtn" onClick={() => setPick(true)}><span dir="ltr">{formatJalali(jalaliOf(d))}</span></button>
-      </div>
-      <div className="tst-row2">
-        <label className="tst-field"><span>{tr("از", "From")}</span><TimeInput value={from} onChange={setFrom} /></label>
-        <label className="tst-field"><span>{tr("تا", "To")}</span><TimeInput value={to} onChange={setTo} placeholder={running ? tr("در حال اجرا", "Running") : undefined} /></label>
-      </div>
-      <label className="tst-field"><span>{tr("دسته", "Category")}</span>
-        <select className="wsearch-newform-name" value={categoryId} onChange={(e) => setCategoryId(e.target.value)}>
-          <option value="">{tr("بدون دسته", "No category")}</option>
-          {categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
-        </select>
-      </label>
-      {kind === "WORK" && (
-        <label className="tst-field"><span>{tr("پروژه", "Project")}</span>
-          <select className="wsearch-newform-name" value={projectId} onChange={(e) => setProjectId(e.target.value)}>
-            <option value="">{tr("بدون پروژه", "No project")}</option>
-            {projects.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
-          </select>
-        </label>
+    <>
+      <TsSheet
+        onClose={onClose}
+        title={entry ? tr("ویرایش ثبت", "Edit entry") : tr("ثبت دستی زمان", "Add time manually")}
+        footer={
+          <>
+            {entry && (
+              <button type="button" className="btn btn-danger" disabled={busy} onClick={del}>
+                {confirmDel ? tr("مطمئنی؟ حذف", "Sure? Delete") : tr("حذف", "Delete")}
+              </button>
+            )}
+            <span className="ts-spacer" />
+            <button type="button" className="btn btn-ghost" onClick={onClose}>{tr("انصراف", "Cancel")}</button>
+            <button type="button" className={`btn btn-primary${busy ? " is-loading" : ""}`} disabled={busy} onClick={save}>
+              {busy ? <Spinner size={16} label={null} /> : null}{tr("ذخیره", "Save")}
+            </button>
+          </>
+        }
+      >
+        <div className="ts-field">
+          <label htmlFor="tse-title">{tr("روی چی کار کردی؟", "What did you work on?")}</label>
+          <input id="tse-title" className="wsearch-newform-name" value={title} maxLength={TS_TITLE_MAX} onChange={(e) => setTitle(e.target.value)} />
+        </div>
+        <div className="ts-field-row">
+          <div className="ts-field">
+            <label>{tr("تاریخ", "Date")}</label>
+            <button type="button" className="jdate-btn" onClick={() => setPickDate(true)}>{dayLabel}</button>
+          </div>
+          <div className="ts-field">
+            <label htmlFor="tse-s">{tr("شروع", "Start")}</label>
+            <span id="tse-s"><TimeInput value={start} onChange={setStart} /></span>
+          </div>
+          <div className="ts-field">
+            <label htmlFor="tse-e">{tr("پایان", "End")}</label>
+            <span id="tse-e"><TimeInput value={end} onChange={setEnd} /></span>
+          </div>
+        </div>
+        {today.groups.length > 0 && (
+          <div className="ts-field">
+            <label htmlFor="tse-g">{tr("گروه", "Group")}</label>
+            <select id="tse-g" className="wsearch-newform-name" value={groupId} onChange={(e) => { setGroupId(e.target.value); setProjectId(""); }}>
+              <option value="">{tr("شخصی", "Personal")}</option>
+              {today.groups.map((g) => <option key={g.id} value={g.id}>{g.name}</option>)}
+            </select>
+          </div>
+        )}
+        {projects.length > 0 && (
+          <div className="ts-field">
+            <label htmlFor="tse-p">{tr("پروژه", "Project")}</label>
+            <select id="tse-p" className="wsearch-newform-name" value={projectId} onChange={(e) => setProjectId(e.target.value)}>
+              <option value="">{tr("بدون پروژه", "No project")}</option>
+              {projects.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
+            </select>
+          </div>
+        )}
+        <div className="ts-field">
+          <label htmlFor="tse-n">{tr("یادداشت", "Note")}</label>
+          <textarea id="tse-n" className="wsearch-newform-name" rows={2} maxLength={TS_NOTE_MAX} value={note} onChange={(e) => setNote(e.target.value)} />
+        </div>
+        {err && <p className="ts-error" role="alert">{err}</p>}
+      </TsSheet>
+      {pickDate && (
+        <JalaliDatePicker
+          title={tr("تاریخ", "Date")}
+          initial={[j[0], j[1], j[2]]}
+          disableFuture
+          onClose={() => setPickDate(false)}
+          onPick={(d) => { const iso = jalaliToIso(d[0], d[1], d[2]); if (iso) setDay(iso); setPickDate(false); }}
+        />
       )}
-      {kind !== "BREAK" && (
-        <label className="tst-field"><span>{tr("تسک", "Task")}</span>
-          <select className="wsearch-newform-name" value={taskId} onChange={(e) => setTaskId(e.target.value)}>
-            <option value="">{tr("بدون تسک", "No task")}</option>
-            {entry?.taskId && !tasks.some((t) => t.id === entry.taskId) && <option value={entry.taskId}>{tr("تسک وصل‌شده", "Linked task")}</option>}
-            {tasks.map((t) => <option key={t.id} value={t.id}>{t.title}</option>)}
-          </select>
-        </label>
-      )}
-      <label className="tst-field"><span>{tr("یادداشت", "Note")}</span>
-        <input className="wsearch-newform-name" value={note} maxLength={200} onChange={(e) => setNote(e.target.value)} />
-      </label>
-      {kind !== "BREAK" && <TickOption checked={productive} onChange={setProductive}>{tr("مفید بود", "Productive")}</TickOption>}
-      {err && <div className="field-error-msg" role="alert" style={{ display: "block" }}>{err}</div>}
-      {pick && <JalaliDatePicker initial={jalaliOf(d)} disableFuture={d <= todayIso()} onClose={() => setPick(false)} onPick={(j) => { setD(dayFromJalali(j)); setPick(false); }} />}
-    </TsSheet>
+    </>
   );
 }
