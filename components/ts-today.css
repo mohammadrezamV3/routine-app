@@ -14,6 +14,7 @@
   grid-template-columns:minmax(0,1fr);
   grid-template-areas:"status" "ring" "cap" "body" "err" "tape";
 }
+.th-top, .th-main, .th-side{ display:contents; }
 .th-status{
   grid-area:status; display:inline-flex; align-items:center; gap:8px; min-block-size:30px; padding-inline:14px;
   border-radius:999px; font-size:13px; font-weight:600; color:var(--muted); border:1px solid var(--ts-line);
@@ -36,7 +37,7 @@
 
 /* در حال ثبت */
 .th-title{ margin:0; font-size:20px; font-weight:700; line-height:1.4; overflow-wrap:anywhere; }
-.th-actions{ display:flex; flex-direction:column; align-items:stretch; gap:14px; }
+.th-body > .th-chips{ order:0; }
 .th-chips{ display:flex; flex-wrap:wrap; gap:8px; justify-content:center; min-inline-size:0; }
 .th-act{ inline-size:100%; }
 
@@ -46,29 +47,35 @@
 .th-pick{ display:flex; flex-wrap:wrap; align-items:center; gap:8px; }
 .th-pick .auth-tabs{ flex:none; }
 .th-pick > select{ flex:1 1 160px; min-inline-size:0; margin:0; inline-size:auto; }
+.th-ring > svg{ display:block; }
 
-/* دسکتاپ: ستون ابتدا = وضعیت/ساعت/بدنه، ستون انتها = حلقه و هدف */
+/* دسکتاپ: ستون ابتدا = وضعیت/ساعت/عنوان/چیپ‌ها/دکمه، ستون بعدش حلقه‌ی هدف با کپشن زیرش؛ دو ستون نزدیک هم */
 @media (min-width:1024px){
   .ts-page .ts-card.th-hero{
     --ts-card-pad:32px;
-    justify-items:stretch; text-align:start; column-gap:48px; row-gap:16px;
-    grid-template-columns:minmax(0,1fr) auto;
-    grid-template-areas:"status ring" "clock ring" "body cap" "err err" "tape tape";
+    justify-items:stretch; text-align:start; row-gap:16px;
+    grid-template-columns:minmax(0,1fr);
+    grid-template-areas:"top" "err" "tape";
   }
-  .th-status{ justify-self:start; }
-  .th-ring{ place-self:center end; }
-  .th-hero[data-nogoal] .th-ring{ display:none; }
-  .th-clock{ grid-area:clock; place-self:start; font-size:clamp(64px, 7.2vw, 104px); }
-  .th-capwrap{ justify-content:center; align-self:center; }
-  .th-pct{ display:block; }
-  .th-hero[data-nogoal] .th-capwrap{ grid-area:ring; align-self:center; justify-self:end; }
+  .th-top{
+    grid-area:top; display:grid; grid-template-columns:fit-content(520px) auto; justify-content:start; align-items:center; column-gap:40px;
+  }
+  .th-main{ display:flex; flex-direction:column; align-items:flex-start; gap:14px; min-inline-size:0; }
+  .th-side{ display:flex; flex-direction:column; align-items:center; justify-content:center; gap:12px; }
+  .th-status{ justify-self:auto; }
+  .th-ring{ place-self:auto; }
+  .th-clock{ place-self:auto; font-size:clamp(64px, 7.2vw, 104px); }
+  .th-body{ inline-size:auto; max-inline-size:100%; gap:14px; align-items:flex-start; }
+  .th-capwrap{ min-block-size:0; justify-content:center; text-align:center; }
+  .th-pct{ display:block; font-size:34px; }
+  /* بدون هدف: حلقه‌ی خالی خط‌چین و دکمه‌ی هدف زیرش */
+  .th-hero[data-nogoal] .th-ring{ inline-size:184px; block-size:184px; border:2px dashed var(--ts-line-strong); border-radius:50%; }
+  .th-hero[data-nogoal] .th-ring > *{ display:none; }
   .th-chips{ justify-content:flex-start; }
-  .th-actions{ flex-direction:row; align-items:center; justify-content:flex-start; gap:16px; }
   .th-act{ inline-size:auto; flex:none; min-inline-size:200px; }
-  .th-pct{ font-size:34px; }
-  .th-form{ grid-template-columns:minmax(0,1fr) auto; align-items:center; }
-  .th-form .th-pick{ grid-column:1 / -1; }
-  .th-form .th-start{ grid-column:2; grid-row:1; }
+  .th-form{ inline-size:520px; display:flex; flex-direction:column; align-items:stretch; }
+  .th-form .th-pick{ order:2; }
+  .th-form .th-start{ order:3; align-self:flex-start; }
   .th-tapewrap{ padding-block-start:20px; margin-block-start:8px; }
 }
 @media (max-width:1023px){
@@ -78,7 +85,7 @@
 /* اشتعال شروع تایمر و محو‌شدن ساعت (m-swap) فقط از سیستم حرکت؛ این‌جا چیزی لازم نیست */
 
 /* ───────── نوار روز ───────── */
-.th-tape{ display:flex; flex-direction:column; gap:6px; inline-size:100%; text-align:start; }
+.th-tape{ display:flex; flex-direction:column; gap:8px; inline-size:100%; text-align:start; }
 .th-tape-head{ display:flex; align-items:center; justify-content:space-between; gap:12px; font-size:12.5px; color:var(--muted); min-block-size:22px; }
 .th-tape-title{ font-size:15px; font-weight:700; color:var(--text); }
 .th-legend{ display:inline-flex; align-items:center; gap:14px; }
@@ -87,7 +94,7 @@
 .th-lg-plan{ border:1.5px dashed var(--muted2); }
 .th-lg-done{ background:linear-gradient(90deg, var(--accent), var(--secondary, var(--accent))); }
 
-.th-axis{ position:relative; block-size:16px; }
+.th-axis{ position:relative; block-size:16px; margin-block-end:-2px; }
 .th-lab{
   position:absolute; inset-inline-start:var(--l); inset-block-start:0; font-size:11px; line-height:16px; color:var(--muted2); display:none;
   transform:translateX(calc(50% * var(--m-dir)));
@@ -98,10 +105,12 @@
 @media (min-width:640px){ .th-lab.is-2{ display:block; } }
 
 .th-track{
-  position:relative; block-size:22px; border-radius:9px; contain:layout style;
+  --tb:22px; --tl:1;
+  position:relative; block-size:max(var(--tb), calc(var(--tl) * 11px + 4px)); border-radius:9px; contain:layout style;
   background:color-mix(in srgb, var(--muted2) 13%, transparent);
 }
-@media (min-width:640px){ .th-track{ block-size:28px; border-radius:10px; } }
+@media (min-width:640px){ .th-track{ --tb:28px; border-radius:10px; } }
+@media (min-width:1024px){ .th-track{ --tb:36px; border-radius:12px; } }
 .th-layers{ position:absolute; inset:0; }
 .th-grid{ position:absolute; inset-block:0; inset-inline-start:var(--l); inline-size:1px; background:var(--ts-line); pointer-events:none; }
 
@@ -186,9 +195,9 @@ html[dir="ltr"] .th-ignite{ transform-origin:0 50%; }
 .th-ptitle{ font-size:14px; font-weight:600; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 .th-livedot{ inline-size:8px; block-size:8px; border-radius:50%; background:var(--accent); flex:none; animation:th-dot 1.6s ease-in-out infinite; }
 @keyframes th-dot{ 0%,100%{ opacity:1; transform:scale(1); } 50%{ opacity:.4; transform:scale(.75); } }
-.th-pmeta{ display:grid; grid-template-columns:auto minmax(0,1fr); grid-template-areas:"win spent" "bar bar"; align-items:center; column-gap:12px; row-gap:6px; font-size:12px; color:var(--muted); }
+.th-pmeta{ display:grid; grid-template-columns:auto auto minmax(0,1fr); grid-template-areas:"win spent ." "bar bar bar"; align-items:center; column-gap:14px; row-gap:6px; font-size:12px; color:var(--muted); }
 .th-pwin{ grid-area:win; }
-.th-pspent{ grid-area:spent; justify-self:end; font-weight:700; color:var(--text); }
+.th-pspent{ grid-area:spent; justify-self:start; font-weight:700; color:var(--text); }
 .th-pbar2{ grid-area:bar; block-size:4px; border-radius:4px; background:color-mix(in srgb, var(--muted2) 22%, transparent); overflow:hidden; }
 .th-pbar2 > i{ display:block; block-size:100%; border-radius:4px; background:var(--c); transform:scaleX(var(--p, 0)); transform-origin:100% 50%; transition:transform var(--m-dur-5) var(--m-ease-out); animation:ts-fill var(--m-dur-5) var(--m-ease-out) backwards; }
 html[dir="ltr"] .th-pbar2 > i{ transform-origin:0 50%; }
@@ -204,6 +213,10 @@ button.th-tl-btn:not(#_), button.th-tl-btn:not(#_):hover, button.th-tl-btn:not(#
 }
 button.th-tl-btn:not(#_):hover{ color:inherit; }
 button.th-tl-btn:not(#_):focus-visible{ outline:2px solid var(--accent); outline-offset:-2px; }
+@media (min-width:640px){
+  .th-tl-btn{ grid-template-columns:44px 14px minmax(0,max-content) auto minmax(0,1fr); }
+}
+.th-tl-more{ margin-block-start:var(--ts-s2); margin-inline:auto; display:flex; }
 .th-tl-time{ display:flex; flex-direction:column; justify-content:center; gap:2px; padding-block:10px; font-size:12px; color:var(--muted); line-height:1.3; }
 .th-tl-time b{ color:var(--text); font-weight:700; }
 .th-tl-now{ color:var(--accent); font-weight:600; }

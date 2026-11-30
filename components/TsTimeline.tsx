@@ -1,11 +1,14 @@
 "use client";
 
 // خط زمانی ثبت‌های امروز: ستون زمان، ریل با گره‌ی رنگی، عنوان با بستر و مدت.
+import { useState } from "react";
 import { clockHM, colorVar } from "@/components/tsShared";
 import { LiveDur } from "@/components/TsLive";
 import { tr } from "@/lib/i18n";
 import { fmtHM } from "@/lib/timesheet/format";
 import type { TsEntry } from "@/lib/timesheet/types";
+
+const TL_LIMIT = 8;
 
 function Context({ e }: { e: TsEntry }) {
   return (
@@ -24,7 +27,10 @@ export function TsTimeline({
   colorOf: (e: TsEntry) => string;
   onOpen: (e: TsEntry) => void;
 }) {
+  const [all, setAll] = useState(false);
+  const shown = all || listed.length <= TL_LIMIT ? listed : listed.slice(0, TL_LIMIT);
   return (
+    <>
     <ol className="ts-entries th-tl">
       {running && (
         <li key={running.id} className="th-tl-item is-live">
@@ -41,7 +47,7 @@ export function TsTimeline({
           </div>
         </li>
       )}
-      {listed.map(({ e, out }) => (
+      {shown.map(({ e, out }) => (
         <li key={e.id} className={`th-tl-item${out ? " ts-leaving" : ""}`} aria-hidden={out || undefined}>
           <div className="ts-entry-clip">
             <button type="button" className="th-tl-btn" tabIndex={out ? -1 : undefined} onClick={() => onOpen(e)} style={{ ["--c" as string]: colorOf(e) }}>
@@ -57,5 +63,11 @@ export function TsTimeline({
         </li>
       ))}
     </ol>
+    {listed.length > TL_LIMIT && (
+      <button type="button" className="btn btn-ghost btn-sm th-tl-more" aria-expanded={all} onClick={() => setAll((v) => !v)}>
+        {all ? tr("کمتر", "Show less") : <>{tr("همه‌ی ثبت‌ها", "All entries")} (<bdi className="ts-num">{listed.length}</bdi>)</>}
+      </button>
+    )}
+    </>
   );
 }

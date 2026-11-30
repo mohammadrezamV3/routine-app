@@ -99,7 +99,7 @@ export function TsDayTape({
           );
         })}
       </div>
-      <div className="th-track">
+      <div className="th-track" style={{ ["--tl" as string]: Math.max(1, ...tape.entries.map((x) => x.lanes)) }}>
         <div className="th-layers m-bar">
           {tape.ticks.filter((t) => (t.min / 60) % 2 === 0 && t.left > 0.5 && t.left < 99.5).map((t) => <i key={t.min} className="th-grid" style={{ ["--l" as string]: `${t.left}%` }} aria-hidden />)}
           {tape.programs.map((p) => {

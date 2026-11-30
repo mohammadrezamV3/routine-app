@@ -61,63 +61,65 @@ export function TsTimerCard({ today, onChanged, onProjectAdded, tape }: { today:
 
   return (
     <section className={`ts-card ts-hero th-hero${run ? " is-running" : " is-idle"}`} data-nogoal={goal ? undefined : true}>
-      <div className="th-status">{status}</div>
-
-      <LiveRing today={today} size={ring.size} stroke={ring.stroke} />
-      <LiveClock run={run} />
-
-      {goal ? (
-        <div className="th-capwrap"><GoalCaption today={today} onEdit={() => setGoalOpen(true)} /></div>
-      ) : today.canWrite ? (
-        <div className="th-capwrap">
-          <button type="button" className="btn btn-ghost btn-sm th-goalset" onClick={() => setGoalOpen(true)}>
-            <Target size={14} aria-hidden />{tr("هدف روزانه بذار", "Set daily goal")}
-          </button>
-        </div>
-      ) : null}
-
-      {run ? (
-        <div className="th-body">
-          <p className="th-title">{run.title}</p>
-          <div className="th-actions">
-            <button type="button" className={`btn btn-danger btn-lg th-act${busy ? " is-loading" : ""}`} disabled={busy || !today.canWrite} onClick={stop}>
-              {busy ? <Spinner size={18} label={null} /> : <Square size={16} fill="currentColor" aria-hidden />}{tr("توقف و ذخیره", "Stop and save")}
-            </button>
-            <div className="th-chips">
-              {run.groupName && <span className="ts-chip" style={{ ["--c" as string]: colorVar(groupColor) }}><i aria-hidden />{run.groupName}</span>}
-              {run.projectName && <span className="ts-chip" style={{ ["--c" as string]: colorVar(run.projectColor) }}><i aria-hidden />{run.projectName}</span>}
-              {run.routineTitle && <span className="ts-chip is-plain">{tr("از روتین", "Routine")}: {run.routineTitle}</span>}
+      <div className="th-top">
+        <div className="th-main">
+          <div className="th-status">{status}</div>
+          <LiveClock run={run} />
+          {run ? (
+            <div className="th-body">
+              <p className="th-title">{run.title}</p>
+              <div className="th-chips">
+                {run.groupName && <span className="ts-chip" style={{ ["--c" as string]: colorVar(groupColor) }}><i aria-hidden />{run.groupName}</span>}
+                {run.projectName && <span className="ts-chip" style={{ ["--c" as string]: colorVar(run.projectColor) }}><i aria-hidden />{run.projectName}</span>}
+                {run.routineTitle && <span className="ts-chip is-plain">{tr("از روتین", "Routine")}: {run.routineTitle}</span>}
+              </div>
+              <button type="button" className={`btn btn-danger btn-lg th-act${busy ? " is-loading" : ""}`} disabled={busy || !today.canWrite} onClick={stop}>
+                {busy ? <Spinner size={18} label={null} /> : <Square size={16} fill="currentColor" aria-hidden />}{tr("توقف و ذخیره", "Stop and save")}
+              </button>
             </div>
-          </div>
+          ) : (
+            <div className="th-body th-form">
+              <input
+                id="tst-title" className="wsearch-newform-name th-input" value={title} maxLength={TS_TITLE_MAX} disabled={!today.canWrite}
+                placeholder={tr("روی چی کار می‌کنی؟", "What are you working on?")} aria-label={tr("روی چی کار می‌کنی؟", "What are you working on?")}
+                onChange={(e) => setTitle(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") start(); }}
+              />
+              <button type="button" className={`btn btn-primary btn-lg th-act th-start${busy ? " is-loading" : ""}`} disabled={busy || !today.canWrite} onClick={start}>
+                {busy ? <Spinner size={18} label={null} /> : <Play size={16} fill="currentColor" aria-hidden />}{tr("شروع", "Start")}
+              </button>
+              <div className="th-pick">
+                {today.groups.length > 0 && (groupOpts.length <= 3 ? (
+                  <SegmentedTabs<string> className="ts-seg-sm" ariaLabel={tr("گروه", "Group")} active={groupId} onChange={(v) => { setGroupId(v); setProjectId(""); }} options={groupOpts} />
+                ) : (
+                  <select aria-label={tr("گروه", "Group")} className="wsearch-newform-name" value={groupId} onChange={(e) => { setGroupId(e.target.value); setProjectId(""); }}>
+                    {groupOpts.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+                  </select>
+                ))}
+                <select aria-label={tr("پروژه", "Project")} className="wsearch-newform-name th-proj" value={projectId} onChange={(e) => setProjectId(e.target.value)}>
+                  <option value="">{tr("بدون پروژه", "No project")}</option>
+                  {projects.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
+                </select>
+                <button type="button" className="btn btn-ghost btn-sm" disabled={!today.canWrite} onClick={() => setNewProject(true)}>
+                  <Plus size={14} aria-hidden />{tr("پروژه", "Project")}
+                </button>
+              </div>
+            </div>
+          )}
         </div>
-      ) : (
-        <div className="th-body th-form">
-          <input
-            id="tst-title" className="wsearch-newform-name th-input" value={title} maxLength={TS_TITLE_MAX} disabled={!today.canWrite}
-            placeholder={tr("روی چی کار می‌کنی؟", "What are you working on?")} aria-label={tr("روی چی کار می‌کنی؟", "What are you working on?")}
-            onChange={(e) => setTitle(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") start(); }}
-          />
-          <button type="button" className={`btn btn-primary btn-lg th-act th-start${busy ? " is-loading" : ""}`} disabled={busy || !today.canWrite} onClick={start}>
-            {busy ? <Spinner size={18} label={null} /> : <Play size={16} fill="currentColor" aria-hidden />}{tr("شروع", "Start")}
-          </button>
-          <div className="th-pick">
-            {today.groups.length > 0 && (groupOpts.length <= 3 ? (
-              <SegmentedTabs<string> className="ts-seg-sm" ariaLabel={tr("گروه", "Group")} active={groupId} onChange={(v) => { setGroupId(v); setProjectId(""); }} options={groupOpts} />
-            ) : (
-              <select aria-label={tr("گروه", "Group")} className="wsearch-newform-name" value={groupId} onChange={(e) => { setGroupId(e.target.value); setProjectId(""); }}>
-                {groupOpts.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
-              </select>
-            ))}
-            <select aria-label={tr("پروژه", "Project")} className="wsearch-newform-name th-proj" value={projectId} onChange={(e) => setProjectId(e.target.value)}>
-              <option value="">{tr("بدون پروژه", "No project")}</option>
-              {projects.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
-            </select>
-            <button type="button" className="btn btn-ghost btn-sm" disabled={!today.canWrite} onClick={() => setNewProject(true)}>
-              <Plus size={14} aria-hidden />{tr("پروژه", "Project")}
-            </button>
-          </div>
+
+        <div className="th-side">
+          <LiveRing today={today} size={ring.size} stroke={ring.stroke} />
+          {goal ? (
+            <div className="th-capwrap"><GoalCaption today={today} onEdit={() => setGoalOpen(true)} /></div>
+          ) : today.canWrite ? (
+            <div className="th-capwrap">
+              <button type="button" className="btn btn-ghost btn-sm th-goalset" onClick={() => setGoalOpen(true)}>
+                <Target size={14} aria-hidden />{tr("هدف روزانه بذار", "Set daily goal")}
+              </button>
+            </div>
+          ) : null}
         </div>
-      )}
+      </div>
 
       {err && <p className="ts-error th-err" role="alert">{err}</p>}
       <div className="th-tapewrap">{tape}</div>
