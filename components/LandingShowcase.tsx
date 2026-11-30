@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { SmartLink as Link } from "@/components/SmartLink";
 import {
   ArrowLeft, BarChart3, CalendarClock, CalendarDays, Check, Dumbbell, Flame, GraduationCap, Route, Sparkles,
-  TrendingUp, UtensilsCrossed,
+  Timer, TrendingUp, UtensilsCrossed,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { SegmentedTabs } from "@/components/SegmentedTabs";
@@ -15,7 +15,7 @@ import { SECTION_SHOWCASE_KEYS, getSectionCopy } from "@/lib/sectionLanding";
 import { faNum } from "@/components/LandingHero";
 import { INERT } from "@/components/LandingMockups";
 import {
-  PreviewRoutine, PreviewStreak, PreviewAnalysis, PreviewNumo, PreviewFitness, PreviewCalorie,
+  PreviewRoutine, PreviewTimesheet, PreviewStreak, PreviewAnalysis, PreviewNumo, PreviewFitness, PreviewCalorie,
   PreviewTrade, PreviewMarket, PreviewRoadmap, PreviewMentor, type PreviewProps,
 } from "@/components/LandingPreviews";
 import "./landing-hero.css";
@@ -29,7 +29,7 @@ import "./landing-hero.css";
 // prefers-reduced-motion اصلا پخش خودکار نداره. هر پیش‌نمایش یک برش از
 // صفحه‌ی واقعی همون بخشه (LandingPreviews)، و هر ادعای متن با کد اپ چک شده.
 
-type ModKey = "routine" | "streak" | "analysis" | "numo" | "fitness" | "calorie" | "trade" | "market" | "roadmap" | "mentor";
+type ModKey = "routine" | "timesheet" | "streak" | "analysis" | "numo" | "fitness" | "calorie" | "trade" | "market" | "roadmap" | "mentor";
 
 type Mod = {
   key: ModKey;
@@ -53,6 +53,17 @@ const mods = (): Mod[] => [
       tr("تاریخچه — به روزهای گذشته برگرد و عملکردت را بررسی کن.", "History: go back to past days and review your performance."),
     ],
     cta: tr("ساخت روتین", "Build a routine"),
+  },
+  {
+    key: "timesheet", tab: tr("تایم‌شیت", "Timesheet"), icon: Timer, href: "/auth/signup",
+    title: tr("بدان زمانت کجا می‌رود.", "Know where your time goes."),
+    hook: tr("با یک تایمر یا ثبت دستی، ساعت‌های کارت را ثبت کن و گزارش‌اش را ببین.", "Log your working hours with a timer or by hand and see the report."),
+    bullets: [
+      tr("تایمر را از برنامه‌ی امروز روتینت روشن کن یا زمان را دستی ثبت کن؛ هدف روزانه‌ی شخصی هم داری.", "Start the timer from today's routine plans or enter time by hand; you also get a personal daily goal."),
+      tr("گروه بساز و با کد یا لینک دعوت کن؛ اعضا ساعت‌های گروه، جدول هفته و کسانی که الان کار می‌کنند را می‌بینند. ثبت‌های شخصی‌ات خصوصی می‌ماند.", "Create a group and invite people with a code or link; members see the group's hours, the weekly leaderboard and who is working now. Your personal entries stay private."),
+      tr("گزارش هفتگی، ماهانه یا بازه‌ی دلخواه را با دوره‌ی قبل مقایسه کن و به اکسل، گوگل داکس یا گوگل شیت بفرست.", "Compare weekly, monthly or custom reports with the previous period and export to Excel, Google Docs or Google Sheets."),
+    ],
+    cta: tr("شروع ثبت زمان", "Start tracking time"),
   },
   {
     key: "streak", tab: tr("استریک و دوستان", "Streaks and friends"), icon: Flame, href: "/habit-tracker",
@@ -159,6 +170,7 @@ const AUTOPLAY_MS = 7000;
 
 const PREVIEWS: Record<ModKey, (p: PreviewProps) => JSX.Element> = {
   routine: PreviewRoutine,
+  timesheet: PreviewTimesheet,
   streak: PreviewStreak,
   analysis: PreviewAnalysis,
   numo: PreviewNumo,

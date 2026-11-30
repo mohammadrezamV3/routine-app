@@ -8,7 +8,7 @@ import {
   ShieldCheck, TrendingUp, Headset, Lightbulb, Smartphone, BarChart3, Zap,
   Users, Sparkles, RefreshCw, UserPlus, LayoutGrid, CalendarCheck,
   CalendarDays, Dumbbell, Apple, CandlestickChart, CalendarClock, Clock, Route, GraduationCap, Megaphone, SunMoon, Target,
-  Moon, Calculator, Share2,
+  Moon, Calculator, Share2, Timer,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { AgentAvatar } from "@/components/AgentAvatar";
