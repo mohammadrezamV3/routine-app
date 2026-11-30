@@ -65,6 +65,8 @@ export type TsGroupSummary = TsGroupLite & {
   weekMinutes: number;
   /** تعداد اعضایی که الان تایمرشون روی همین گروه روشنه */
   liveCount: number;
+  /** پیام‌های خوانده‌نشده‌ی گفت‌وگوی تیم برای من (اختیاری برای کش آفلاین قدیمی) */
+  unreadCount?: number;
 };
 
 export type TsGroupMember = {
@@ -170,3 +172,42 @@ export type TsGroupBody = { name: string; color: TsColor };
 
 /** PUT /api/timesheet/goal — minutes: null = حذف هدف */
 export type TsGoalBody = { minutes: number | null };
+
+// ─── گفت‌وگوی تیم (پیام متنی + پیام صوتی) ─────────────────────────────
+// فقط اعضای همون گروه می‌بینن؛ خواندن آزاد برای عضو، فرستادن با ماژول TASKS.
+// صدا در Postgres (نه دیسک)؛ سقف زمان/حجم از useVoiceRecorder (60 ثانیه، 1MB).
+
+export const TS_CHAT_TEXT_MAX = 1000;
+export const TS_CHAT_PAGE = 50;
+/** صدای پیام‌های قدیمی‌تر از این پاک می‌شه (خود پیام با برچسب «صدا منقضی شد» می‌مونه) */
+export const TS_CHAT_VOICE_KEEP_DAYS = 90;
+
+export type TsChatKind = "TEXT" | "VOICE";
+
+export type TsChatMessage = {
+  id: string;
+  kind: TsChatKind;
+  userId: string;
+  userName: string;
+  avatar: string | null;
+  isMe: boolean;
+  /** TEXT: متن؛ VOICE: null */
+  text: string | null;
+  /** VOICE: آدرس پخش (GET، فقط عضو) یا null اگه صدا منقضی/حذف شده */
+  audioUrl: string | null;
+  durationSec: number | null;
+  createdAt: string;
+  /** حذف‌شده: متن و صدا null و این true */
+  deleted: boolean;
+  /** فرستنده یا مدیر گروه می‌تونه حذف کنه */
+  canDelete: boolean;
+};
+
+/** GET /api/timesheet/groups/[id]/messages?after=<id>|before=<id> — جدیدترین آخر */
+export type TsChatPage = {
+  messages: TsChatMessage[];
+  /** پیام‌های قدیمی‌تر از اولین پیام این صفحه هست */
+  hasMore: boolean;
+  /** فرستادن مجازه (ماژول TASKS) */
+  canPost: boolean;
+};
