@@ -1,0 +1,56 @@
+/* صفحه‌های گروه تایم‌شیت: باکس‌ها، ردیف‌ها و صفحه‌ی دعوت. فقط ویژگی‌های منطقی. */
+
+/* ردیف‌های داخل باکس: بدون شیشه‌ی دوم (بلور تو در تو نه)، فقط خط */
+.ts-page .ts-box .ts-lb.ts-card:not(.is-top){ background:transparent; backdrop-filter:none; -webkit-backdrop-filter:none; }
+.ts-page .ts-box .ts-lb.ts-card{ min-block-size:64px; }
+
+/* فهرست گروه‌ها */
+.tg-list{ display:grid; grid-template-columns:minmax(0,1fr); gap:var(--ts-s2); }
+@media (min-width:1024px){ .tg-list{ grid-template-columns:repeat(2, minmax(0,1fr)); gap:var(--ts-s3); } }
+.tg-row{
+  display:flex; align-items:center; gap:var(--ts-s3); min-block-size:64px; padding:var(--ts-s3) var(--ts-s4);
+  border:1px solid var(--ts-line); border-radius:var(--ts-radius-sm); color:inherit; text-decoration:none; min-inline-size:0;
+}
+.tg-row:active{ opacity:.75; }
+.tg-week{ display:flex; flex-direction:column; align-items:flex-end; gap:2px; flex:none; min-inline-size:56px; }
+.tg-week b{ font-size:14px; font-weight:700; }
+.tg-week small{ font-size:11px; color:var(--muted2); }
+.tg-chev{ flex:none; color:var(--muted2); }
+@media (hover:hover) and (pointer:fine){ .tg-row:hover{ border-color:var(--ts-line-strong); } }
+.tg-box .ts-box-action{ flex-wrap:wrap; justify-content:flex-end; }
+@media (max-width:480px){
+  .tg-box .ts-box-head{ flex-wrap:wrap; }
+  .tg-box .ts-box-action{ inline-size:100%; }
+  .tg-box .ts-box-action > .btn{ flex:1 1 0; }
+}
+
+/* صفحه‌ی گروه: دو ستون هم‌تراز و پر */
+.ts-gv-grid > .ts-col{ align-self:stretch; }
+.tg-board .ts-rows{ gap:var(--ts-s2); }
+.tg-solo{ display:flex; align-items:center; gap:var(--ts-s2); margin:0; padding:var(--ts-s3); font-size:12.5px; line-height:1.7; color:var(--muted2); border:1px dashed var(--ts-line-strong); border-radius:var(--ts-radius-sm); }
+.tg-solo svg{ flex:none; color:var(--accent); }
+.tg-projects .ts-plist li{ min-block-size:48px; padding-inline:var(--ts-s3); border:1px solid var(--ts-line); border-radius:var(--ts-radius-sm); }
+.tg-projects .ts-plist li .btn{ min-block-size:44px; }
+.tg-projects .ts-plist li > .btn:last-child, .tg-projects .ts-plist li > .btn + .btn:last-child{ margin-inline:0; }
+.tg-invite .ts-box-head{ min-block-size:34px; }
+.tg-invite .ts-box-head > .ts-box-action .btn-icon{ margin-inline-end:calc(var(--ts-s2) * -1); }
+.tg-invite .ts-box-ico{ border-color:color-mix(in srgb, var(--accent) 40%, transparent); }
+.tg-livelist{ list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:var(--ts-s2); }
+.tg-livelist li{ display:flex; align-items:center; gap:var(--ts-s3); min-block-size:48px; padding:var(--ts-s2) var(--ts-s3); border:1px solid var(--ts-line); border-radius:var(--ts-radius-sm); }
+.tg-danger{ display:flex; flex-direction:column; align-items:flex-start; gap:var(--ts-s3); }
+.tg-settings .ts-actions > .btn{ flex:1 1 0; }
+.tg-settings .btn-danger{ min-block-size:44px; }
+.ts-gv-grid .ts-box-body > .ts-empty2{ padding-block:var(--ts-s4); }
+
+/* صفحه‌ی دعوت */
+.tj-box{ inline-size:100%; max-inline-size:480px; margin-inline:auto; }
+.tj-body{ display:flex; flex-direction:column; align-items:center; gap:var(--ts-s3); text-align:center; padding-block:var(--ts-s3); }
+.tj-ico{ display:grid; place-items:center; inline-size:64px; block-size:64px; border-radius:22px; color:var(--accent); border:1px solid color-mix(in srgb, var(--accent) 40%, transparent); }
+.tj-ico svg{ inline-size:28px; block-size:28px; }
+.tj-title{ margin:0; font-size:18px; font-weight:800; }
+.tj-code{ margin:0; padding:var(--ts-s2) var(--ts-s4); font-size:24px; font-weight:800; letter-spacing:.22em; border:1px dashed var(--ts-line-strong); border-radius:var(--ts-radius-sm); user-select:all; }
+.tj-note{ display:flex; align-items:center; justify-content:center; gap:var(--ts-s2); margin:0; max-inline-size:36ch; font-size:13px; line-height:1.7; color:var(--muted); }
+.tj-note svg{ flex:none; color:var(--accent); }
+.tj-cta{ inline-size:100%; max-inline-size:280px; min-block-size:48px; }
+.tj-err{ display:flex; align-items:center; gap:var(--ts-s2); }
+.tj-body > .btn-ghost{ min-block-size:44px; }

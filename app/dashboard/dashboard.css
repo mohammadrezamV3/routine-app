@@ -1149,3 +1149,8 @@ html[data-perf="low"] .dbi.dbi-live *, html[data-perf="low"] .dbi.dbi-live{ anim
 .db-ts-goal-t b{ font-size:12px; font-weight:700; color:var(--muted); }
 .db-ts-goal-t span{ font-size:13px; font-weight:800; font-variant-numeric:tabular-nums; }
 .db-ts-goal.is-met .db-ts-goal-t b{ color:var(--accent); }
+/* حالت خالی کارت تایم‌شیت: آیکون در دایره‌ی خط‌چین (هم‌سبک TsEmpty) + یک جمله + دکمه‌ی کوچک */
+.db-ts-empty{ display:flex; flex-direction:column; align-items:center; gap:10px; padding:4px 0 2px; text-align:center; }
+.db-ts-empty-ico{ display:grid; place-items:center; inline-size:40px; block-size:40px; border-radius:50%; color:var(--accent); border:1px dashed color-mix(in srgb, var(--accent) 40%, transparent); }
+.db-ts-empty-text{ margin:0; font-size:12.5px; line-height:1.5; font-weight:600; color:var(--muted); }
+.db-ts-empty-btn{ text-decoration:none; }

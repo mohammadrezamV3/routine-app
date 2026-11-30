@@ -2,7 +2,9 @@
 
 import dynamic from "next/dynamic";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Play, Plus, Square } from "lucide-react";
+import { CalendarPlus, Clock, History, ListChecks, Play, Plus, Square } from "lucide-react";
+import "@/components/ts-today.css";
+import { TsBox, TsEmpty } from "@/components/TsBox";
 import { Spinner } from "@/components/Spinner";
 import { SmartLink } from "@/components/SmartLink";
 import { TsHead } from "@/components/TsHead";
@@ -45,7 +47,7 @@ export function dayTitle(day: string): string {
 
 export function TsToday() {
   const auth = useTsAuth();
-  if (auth === "loading") return <><TsHead /><div className="ts-skel" /></>;
+  if (auth === "loading") return <><TsHead /><div className="ts-skel ts-skel-hero" /></>;
   if (auth === "guest") return <><TsHead /><TsGuestPrompt back="/timesheet" /></>;
   return <Today />;
 }
@@ -113,7 +115,7 @@ function Today() {
     return (
       <>
         <TsHead />
-        {error ? <p className="ts-error" role="alert">{error}</p> : <div className="ts-skel" />}
+        {error ? <p className="ts-error" role="alert">{error}</p> : <div className="ts-skel ts-skel-hero" />}
       </>
     );
   }
@@ -142,18 +144,20 @@ function Today() {
           <TsTimerCard today={data} plannedMin={plannedMin} onChanged={load} onProjectAdded={addProject} />
         </div>
         <div className="ts-col m-stagger">
-          <section className="ts-sec">
-            <div className="ts-sec-head">
-              <h2>{tr("از روتین امروز", "From today's routine")}</h2>
-              <SmartLink href="/weekly" className="ts-link">{tr("برنامه روزانه", "Daily plan")}</SmartLink>
-            </div>
+          <TsBox
+            className="ts-tbox"
+            icon={<ListChecks />}
+            title={tr("از روتین امروز", "From today's routine")}
+            action={<SmartLink href="/weekly" className="btn btn-ghost btn-sm">{tr("برنامه روزانه", "Daily plan")}</SmartLink>}
+          >
             {!routine.ready ? (
-              <div className="ts-skel" style={{ height: 64 }} />
+              <div className="ts-skel ts-skel-rows" aria-hidden />
             ) : tasks.length === 0 ? (
-              <p className="ts-empty">
-                {tr("برنامه‌ای برای امروز نداری. ", "No programs today. ")}
-                <SmartLink href="/weekly" className="ts-link">{tr("ساخت برنامه", "Add a program")}</SmartLink>
-              </p>
+              <TsEmpty
+                icon={<CalendarPlus />}
+                text={tr("برنامه‌ای برای امروز نداری.", "No programs for today.")}
+                action={<SmartLink href="/weekly" className="btn btn-tonal btn-sm">{tr("ساخت برنامه", "Add a program")}</SmartLink>}
+              />
             ) : (
               <div className="ts-rows m-stagger">
                 {tasks.map((t, i) => {
@@ -162,7 +166,7 @@ function Today() {
                   const slot = parseSlot(t.time);
                   const pct = slot.planned ? Math.min(100, Math.round((spent / slot.planned) * 100)) : spent > 0 ? 100 : 0;
                   return (
-                    <div key={t.id} className="ts-rrow ts-card" data-done={t.done || undefined} style={{ ["--c" as string]: colorVar(PALETTE[i % PALETTE.length]) }}>
+                    <div key={t.id} className="ts-rrow" data-done={t.done || undefined} style={{ ["--c" as string]: colorVar(PALETTE[i % PALETTE.length]) }}>
                       {slot.start && <span className="ts-timebadge ts-num">{slot.start}</span>}
                       <div className="ts-rmain">
                         <div className="ts-rmain-top">
@@ -186,20 +190,23 @@ function Today() {
               </div>
             )}
             {rErr && <p className="ts-error" role="alert">{rErr}</p>}
-          </section>
+          </TsBox>
 
-          <section className="ts-sec">
-            <div className="ts-sec-head">
-              <h2>{tr("ثبت‌های امروز", "Today's entries")}</h2>
-              <div className="ts-sec-end">
-                <b className="ts-num ts-gradtext">{fmtHM(data.totalMinutes)}</b>
+          <TsBox
+            className="ts-tbox"
+            icon={<History />}
+            title={tr("ثبت‌های امروز", "Today's entries")}
+            action={
+              <>
+                <b className="ts-num ts-gradtext ts-box-total">{fmtHM(data.totalMinutes)}</b>
                 {data.canWrite && (
                   <button type="button" className="btn btn-tonal btn-sm ts-add-desk" onClick={() => setSheet({ entry: null })}>
                     <Plus size={14} aria-hidden />{tr("ثبت دستی", "Add manually")}
                   </button>
                 )}
-              </div>
-            </div>
+              </>
+            }
+          >
             {done.length > 0 && (
               <div className="ts-split m-bar" aria-hidden>
                 {done.map((e) => <i key={e.id} style={{ flex: Math.max(1, e.minutes), ["--c" as string]: entryColor(e) }} />)}
@@ -207,7 +214,15 @@ function Today() {
               </div>
             )}
             {listed.length === 0 ? (
-              <p className="ts-empty m-fade-in">{tr("هنوز چیزی ثبت نشده.", "Nothing tracked yet.")}</p>
+              <TsEmpty
+                icon={<Clock />}
+                text={tr("هنوز زمانی ثبت نکردی؛ تایمر رو روشن کن یا دستی ثبت کن.", "Nothing tracked yet. Start the timer or add time manually.")}
+                action={data.canWrite ? (
+                  <button type="button" className="btn btn-tonal btn-sm" onClick={() => setSheet({ entry: null })}>
+                    <Plus size={14} aria-hidden />{tr("ثبت دستی", "Add manually")}
+                  </button>
+                ) : undefined}
+              />
             ) : (
               <ul className="ts-entries m-stagger">
                 {listed.map(({ e, out }) => (
@@ -226,7 +241,7 @@ function Today() {
                 ))}
               </ul>
             )}
-          </section>
+          </TsBox>
         </div>
       </div>
       {data.canWrite && (

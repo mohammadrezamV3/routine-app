@@ -3,9 +3,11 @@
 import dynamic from "next/dynamic";
 import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Check, ChevronRight, Copy, KeyRound, MoreVertical, Plus, RefreshCw, Share2 } from "lucide-react";
+import { Check, ChevronRight, Copy, FolderKanban, FolderPlus, KeyRound, LogOut, MoreVertical, Plus, RefreshCw, Radio, Settings, Share2, Trash2, Trophy, UserRound } from "lucide-react";
 import { SmartLink } from "@/components/SmartLink";
+import { TsBox, TsEmpty } from "@/components/TsBox";
 import { TsHead } from "@/components/TsHead";
+import "@/components/ts-groups.css";
 import { TsGuestPrompt, colorVar, errMsg, initialOf, relTime, roleLabel, useTsAuth } from "@/components/tsShared";
 import { faNum } from "@/lib/jalali";
 import { tr } from "@/lib/i18n";
@@ -87,8 +89,7 @@ function View({ id }: { id: string }) {
 
       <div className="ts-gv-grid">
         <div className="ts-col m-stagger">
-          <section className="ts-sec">
-            <div className="ts-sec-head"><h2>{tr("جدول این هفته", "Weekly leaderboard")}</h2></div>
+          <TsBox className="tg-board" icon={<Trophy />} title={tr("جدول این هفته", "Weekly leaderboard")}>
             <div className="ts-rows m-stagger">
               {members.map((m, idx) => (
                 <div key={m.userId} className="ts-memberwrap">
@@ -127,18 +128,39 @@ function View({ id }: { id: string }) {
                 </div>
               ))}
             </div>
-          </section>
+            {members.length === 1 && <p className="tg-solo"><UserRound size={16} aria-hidden />{tr("هنوز تنها عضوی. کد دعوت رو برای بقیه بفرست تا جدول پر بشه.", "You are the only member so far. Share the invite code to fill the board.")}</p>}
+          </TsBox>
+
+          <TsBox className="tg-projects" icon={<FolderKanban />} title={tr("پروژه‌ها", "Projects")} action={g.canManage && projects.length > 0 ? <button type="button" className="btn btn-outline btn-sm" onClick={() => setProjSheet({ project: null })}><Plus size={14} aria-hidden />{tr("پروژه", "Project")}</button> : undefined}>
+            {projects.length === 0 ? (
+              <TsEmpty
+                icon={<FolderPlus />}
+                text={g.canManage ? tr("هنوز پروژه‌ای نیست. با پروژه ثبت‌ها رو دسته‌بندی کن.", "No projects yet. Use projects to organize entries.") : tr("هنوز پروژه‌ای نیست.", "No projects yet.")}
+                action={g.canManage ? <button type="button" className="btn btn-primary btn-sm" onClick={() => setProjSheet({ project: null })}><Plus size={14} aria-hidden />{tr("افزودن پروژه", "Add project")}</button> : undefined}
+              />
+            ) : (
+              <ul className="ts-plist m-stagger">
+                {projects.map((p) => (
+                  <li key={p.id}>
+                    <i className="ts-dot" style={{ ["--c" as string]: colorVar(p.color) }} aria-hidden />
+                    <span className="ts-grow">{p.name}</span>
+                    {g.canManage && (
+                      <>
+                        <button type="button" className="btn btn-ghost btn-sm" onClick={() => setProjSheet({ project: p })}>{tr("تغییر نام", "Rename")}</button>
+                        <button type="button" className="btn btn-ghost btn-sm" disabled={busy} onClick={() => act(() => tsApi.updateProject(p.id, { archived: true }))}>{tr("بایگانی", "Archive")}</button>
+                      </>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </TsBox>
         </div>
 
         <div className="ts-col m-stagger">
           {g.canManage && g.inviteCode && (
-            <section className="ts-card ts-invite">
-              <div className="ts-invite-head">
-                <span className="ts-invite-label"><KeyRound size={16} aria-hidden />{tr("کد دعوت", "Invite code")}</span>
-                <button type="button" className="btn btn-ghost btn-icon btn-sm" disabled={busy} aria-label={tr("کد جدید", "New code")} title={tr("کد جدید", "New code")} onClick={() => act(() => tsApi.updateGroup(g.id, { regenerateCode: true }))}>
-                  <RefreshCw size={16} aria-hidden />
-                </button>
-              </div>
+            <TsBox className="ts-invite tg-invite" icon={<KeyRound />} title={tr("کد دعوت", "Invite code")}
+              action={<button type="button" className="btn btn-ghost btn-icon btn-sm" disabled={busy} aria-label={tr("کد جدید", "New code")} title={tr("کد جدید", "New code")} onClick={() => act(() => tsApi.updateGroup(g.id, { regenerateCode: true }))}><RefreshCw size={16} aria-hidden /></button>}>
               <div className="ts-invite-field">
                 <span className="ts-code ts-num" dir="ltr">{g.inviteCode}</span>
                 {copied === "code" && <span className="ts-invite-ok" role="status">{tr("کپی شد", "Copied")}</span>}
@@ -156,33 +178,25 @@ function View({ id }: { id: string }) {
                   </button>
                 )}
               </div>
-            </section>
+            </TsBox>
           )}
 
-          <section className="ts-sec">
-            <div className="ts-sec-head">
-              <h2>{tr("پروژه‌ها", "Projects")}</h2>
-              {g.canManage && <button type="button" className="btn btn-ghost btn-sm" onClick={() => setProjSheet({ project: null })}><Plus size={14} aria-hidden />{tr("پروژه", "Project")}</button>}
-            </div>
-            {projects.length === 0 ? <p className="ts-empty">{tr("هنوز پروژه‌ای نیست.", "No projects yet.")}</p> : (
-              <ul className="ts-plist m-stagger">
-                {projects.map((p) => (
-                  <li key={p.id}>
-                    <i className="ts-dot" style={{ ["--c" as string]: colorVar(p.color) }} aria-hidden />
-                    <span className="ts-grow">{p.name}</span>
-                    {g.canManage && (
-                      <>
-                        <button type="button" className="btn btn-ghost btn-sm" onClick={() => setProjSheet({ project: p })}>{tr("تغییر نام", "Rename")}</button>
-                        <button type="button" className="btn btn-ghost btn-sm" disabled={busy} onClick={() => act(() => tsApi.updateProject(p.id, { archived: true }))}>{tr("بایگانی", "Archive")}</button>
-                      </>
-                    )}
+          <TsBox className="tg-live" icon={<Radio />} title={tr("الان مشغول", "Active now")}>
+            {live === 0 ? (
+              <TsEmpty icon={<Radio />} text={tr("الان کسی تایمر روشن نداره.", "Nobody has a running timer right now.")} />
+            ) : (
+              <ul className="tg-livelist">
+                {members.filter((m) => m.running).map((m) => (
+                  <li key={m.userId}>
+                    <i className="ts-live-dot" aria-hidden />
+                    <span className="ts-grow"><span className="ts-row-title">{m.name}{m.isMe ? ` (${tr("تو", "you")})` : ""}</span><span className="ts-row-sub">{m.running?.title}</span></span>
                   </li>
                 ))}
               </ul>
             )}
-          </section>
+          </TsBox>
 
-          <section className="ts-sec ts-leave">
+          <TsBox className="tg-settings" icon={<Settings />} title={tr("تنظیمات گروه", "Group settings")}>
             {leaveConfirm ? (
               <>
                 <p className="ts-hint">{isOwner ? tr("با حذف گروه، گروه و ثبت‌های اعضا در گروه از بین می‌ره. مطمئنی؟", "Deleting removes the group and its shared entries. Are you sure?") : tr("مطمئنی می‌خوای از گروه بری؟", "Are you sure you want to leave?")}</p>
@@ -192,9 +206,12 @@ function View({ id }: { id: string }) {
                 </div>
               </>
             ) : (
-              <button type="button" className="btn btn-danger" onClick={() => setLeaveConfirm(true)}>{isOwner ? tr("حذف گروه", "Delete group") : tr("ترک گروه", "Leave group")}</button>
+              <div className="tg-danger">
+                <p className="ts-hint">{isOwner ? tr("حذف گروه همه‌ی ثبت‌های اعضا در این گروه رو از بین می‌بره.", "Deleting the group removes all members' entries in it.") : tr("با ترک گروه، ثبت‌های قبلی‌ات در گروه می‌مونه.", "Your past entries stay in the group if you leave.")}</p>
+                <button type="button" className="btn btn-danger" onClick={() => setLeaveConfirm(true)}>{isOwner ? <Trash2 size={16} aria-hidden /> : <LogOut size={16} aria-hidden />}{isOwner ? tr("حذف گروه", "Delete group") : tr("ترک گروه", "Leave group")}</button>
+              </div>
             )}
-          </section>
+          </TsBox>
           {actErr && <p className="ts-error" role="alert">{actErr}</p>}
         </div>
       </div>

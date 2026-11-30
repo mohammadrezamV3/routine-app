@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { KeyRound, Users } from "lucide-react";
 import { Spinner } from "@/components/Spinner";
 import { TsSheet } from "@/components/TsSheet";
 import { ColorSwatches, errMsg } from "@/components/tsShared";
@@ -22,6 +23,7 @@ export function TsGroupCreateSheet({ onClose, onCreated }: { onClose: () => void
     <TsSheet
       onClose={onClose}
       title={tr("ساخت گروه", "Create group")}
+      icon={<Users size={16} />}
       footer={
         <>
           <button type="button" className="btn btn-ghost" onClick={onClose}>{tr("انصراف", "Cancel")}</button>
@@ -59,6 +61,7 @@ export function TsGroupJoinSheet({ onClose, onJoined }: { onClose: () => void; o
     <TsSheet
       onClose={onClose}
       title={tr("پیوستن با کد", "Join with code")}
+      icon={<KeyRound size={16} />}
       footer={
         <>
           <button type="button" className="btn btn-ghost" onClick={onClose}>{tr("انصراف", "Cancel")}</button>

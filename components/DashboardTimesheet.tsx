@@ -1,6 +1,7 @@
 "use client";
 
 // کارت «تایم‌شیت» داشبورد بخش روتین: زمان امروز و هفته + تایمر در حال اجرا. داده از همان GET /api/dashboard (data.timesheet).
+import { Timer } from "lucide-react";
 import { SmartLink as Link } from "@/components/SmartLink";
 import type { DashTimesheet } from "@/lib/dashboardTypes";
 import { GradientRing } from "@/components/GradientRing";
@@ -43,6 +44,13 @@ export function DashboardTimesheet({ ts, loading }: { ts: DashTimesheet | null; 
       ) : (
         <>
           {ts.running && <RunningChip running={ts.running} />}
+          {!ts.running && ts.todayMin === 0 ? (
+            <div className="db-ts-empty">
+              <span className="db-ts-empty-ico" aria-hidden="true"><Timer size={20} /></span>
+              <p className="db-ts-empty-text">{tr("امروز هنوز زمانی ثبت نشده", "No time logged today")}</p>
+              <Link href="/timesheet" prefetch={false} className="btn btn-tonal btn-sm db-ts-empty-btn">{tr("شروع", "Start")}</Link>
+            </div>
+          ) : (
           <div className="db-ts-stats db-ts-stats2">
             <div className="db-ts-stat">
               <b className="db-ts-val">{fmtHM(ts.todayMin)}</b>
@@ -53,7 +61,8 @@ export function DashboardTimesheet({ ts, loading }: { ts: DashTimesheet | null; 
               <span className="db-ts-cap">{tr("این هفته", "This week")}</span>
             </div>
           </div>
-          {ts.goalMin ? <GoalRow todayMin={ts.todayMin} goalMin={ts.goalMin} /> : null}
+          )}
+          {!!ts.goalMin && (ts.running || ts.todayMin > 0) ? <GoalRow todayMin={ts.todayMin} goalMin={ts.goalMin} /> : null}
         </>
       )}
     </BentoCard>

@@ -5,11 +5,21 @@
   max-height:min(86dvh, 640px); overflow:hidden; block-size:fit-content;
 }
 .ts-sheet-head{ display:flex; align-items:center; justify-content:space-between; gap:var(--ts-s3); padding:var(--ts-s4) var(--ts-s4) var(--ts-s2); }
-.ts-sheet-title{ font-size:15px; font-weight:800; }
+.ts-sheet-title{ display:flex; align-items:center; gap:10px; min-inline-size:0; font-size:15px; font-weight:800; }
+.ts-sheet-title > span:last-child{ min-inline-size:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+/* آیکون سرتیتر پنجره: همان کاشی 30px ts-box-ico (کپی ظاهر، بدون وابستگی به timesheet.css) */
+.ts-sheet-ico{ display:inline-grid; place-items:center; inline-size:30px; block-size:30px; flex:none; border-radius:10px; color:var(--accent); border:1px solid color-mix(in srgb, var(--accent) 30%, transparent); }
+.ts-sheet-ico svg{ inline-size:16px; block-size:16px; }
+/* فیلدها: برچسب بالای فیلد با فاصله‌ی 6px، بین فیلدها 16px (gap بدنه‌ی پنجره) */
+.ts-sheet .ts-field{ gap:6px; }
+.ts-sheet-hint{ display:flex; align-items:center; gap:8px; margin:0; padding:10px 12px; border:1px dashed color-mix(in srgb, var(--accent) 35%, transparent); border-radius:12px; font-size:12.5px; line-height:1.5; color:var(--muted); }
+.ts-sheet-hint svg{ flex:none; color:var(--accent); }
 .ts-sheet-body{ padding:var(--ts-s2) var(--ts-s4) var(--ts-s4); overflow-y:auto; overscroll-behavior:contain; display:flex; flex-direction:column; gap:var(--ts-s4); scrollbar-width:none; flex:1; min-height:0; }
 .ts-sheet-body::-webkit-scrollbar{ display:none; }
 .ts-sheet-foot{ display:flex; gap:var(--ts-s3); align-items:center; padding:var(--ts-s3) var(--ts-s4) calc(var(--ts-s3) + env(safe-area-inset-bottom)); border-top:1px solid var(--ts-line, rgba(255,255,255,.1)); }
 .ts-sheet-foot .ts-spacer{ flex:1; }
+/* دکمه‌های پاورقی هم‌ارتفاع و وسط‌چین؛ انصراف بی‌زمینه سمت شروع، اصلی سمت پایان */
+.ts-sheet-foot > .btn{ align-self:center; min-block-size:40px; }
 @media (max-width:639px){
   .modal-panel.ts-sheet{ inset:auto 0 0 0; margin:0; width:100%; block-size:auto; border-radius:26px 26px 0 0; max-height:92dvh; }
   /* برگه‌ی پایینی: از پایین بالا میاد (translate) + محو پرده؛ خروج با خروج‌دهنده‌ی مشترک (lib/popupExit.ts) */

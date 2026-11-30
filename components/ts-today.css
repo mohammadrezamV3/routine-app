@@ -1,0 +1,38 @@
+/* صفحه‌ی امروز تایمشیت: باکس‌ها و حالت‌های خالی (کنار app/_area/timesheet.css) */
+
+/* اسکلت‌ها هم‌اندازه‌ی باکس واقعی */
+.ts-page .ts-skel-hero{ block-size:380px; }
+.ts-page .ts-skel-rows{ block-size:72px; border-radius:var(--ts-radius-sm); }
+
+/* ردیف روتین داخل باکس: بی‌بک‌گراند، فقط خط دور (کارت تو در تو نمی‌شه) */
+.ts-tbox .ts-rows{ gap:var(--ts-s2); }
+.ts-tbox .ts-rrow{
+  padding:var(--ts-s2) var(--ts-s3); min-block-size:56px;
+  border:1px solid var(--ts-line); border-radius:var(--ts-radius-sm);
+}
+.ts-tbox .ts-rrow .btn-icon{ flex:none; min-inline-size:44px; min-block-size:44px; }
+.ts-tbox .ts-timebadge{ inline-size:46px; }
+
+/* ثبت‌ها: ردیف هم‌ارتفاع، عدد ثابت‌عرض و هم‌تراز */
+.ts-tbox .ts-entry{ min-block-size:56px; padding-block:var(--ts-s2); }
+.ts-tbox .ts-entry .ts-row-dur{ flex:none; min-inline-size:56px; text-align:end; font-weight:700; font-variant-numeric:tabular-nums; }
+.ts-tbox .ts-row-title{ display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.ts-tbox .ts-grow{ min-inline-size:0; }
+.ts-tbox .ts-entries{ margin-block-start:var(--ts-s1); }
+.ts-tbox .ts-split{ margin-block-end:var(--ts-s1); }
+
+/* جمع کنار عنوان: هم‌تراز وسط */
+.ts-box-total{ font-size:16px; line-height:1; }
+
+/* حالت خالی کمی جمع‌وجورتر داخل این باکس‌ها */
+.ts-tbox .ts-empty2{ padding-block:var(--ts-s4); }
+
+/* دسکتاپ: دو ستون هم‌تراز از بالا، باکس‌ها هم‌عرض ستون؛ تایمر با اسکرول می‌مونه */
+@media (min-width:1024px){
+  .ts-today-grid{ align-items:start; }
+  .ts-today-grid > .ts-col:first-child{ position:sticky; inset-block-start:calc(var(--ts-gap) + 64px); }
+  .ts-today-grid .ts-timer{ padding-block:var(--ts-s6); }
+}
+@media (max-width:1023px){
+  .ts-page .ts-skel-hero{ block-size:340px; }
+}

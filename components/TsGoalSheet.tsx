@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { Target } from "lucide-react";
 import { NumberInput } from "@/components/NumberInput";
 import { SegmentedTabs } from "@/components/SegmentedTabs";
 import { Spinner } from "@/components/Spinner";
@@ -41,11 +42,12 @@ export function TsGoalSheet({ current, onClose, onSaved }: { current: number | n
     <TsSheet
       onClose={onClose}
       title={tr("هدف روزانه", "Daily goal")}
+      icon={<Target size={16} />}
       footer={
         <>
           <button type="button" className="btn btn-ghost" onClick={onClose}>{tr("انصراف", "Cancel")}</button>
           {current !== null && (
-            <button type="button" className={`btn btn-danger btn-sm ts-goal-remove${busy === "remove" ? " is-loading" : ""}`} disabled={busy !== null} onClick={() => run("remove")}>
+            <button type="button" className={`btn btn-danger ts-goal-remove${busy === "remove" ? " is-loading" : ""}`} disabled={busy !== null} onClick={() => run("remove")}>
               {busy === "remove" ? <Spinner size={16} label={null} /> : null}{tr("حذف هدف", "Remove goal")}
             </button>
           )}

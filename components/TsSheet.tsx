@@ -9,12 +9,12 @@ import { useSheetFocus } from "@/lib/useSheetFocus";
 import { isEn, tr } from "@/lib/i18n";
 
 // پوسته‌ی مشترک پنجره‌های تایم‌شیت: موبایل برگه‌ی پایینی، دسکتاپ پنجره‌ی وسط.
-export function TsSheet({ onClose, title, children, footer }: { onClose: () => void; title: string; children: React.ReactNode; footer?: React.ReactNode }) {
+export function TsSheet({ onClose, title, icon, children, footer }: { onClose: () => void; title: string; icon?: React.ReactNode; children: React.ReactNode; footer?: React.ReactNode }) {
   if (typeof document === "undefined") return null;
-  return createPortal(<Body onClose={onClose} title={title} footer={footer}>{children}</Body>, document.body);
+  return createPortal(<Body onClose={onClose} title={title} icon={icon} footer={footer}>{children}</Body>, document.body);
 }
 
-function Body({ onClose, title, children, footer }: Parameters<typeof TsSheet>[0]) {
+function Body({ onClose, title, icon, children, footer }: Parameters<typeof TsSheet>[0]) {
   useLockBodyScroll();
   const ref = useRef<HTMLDivElement>(null);
   useSheetFocus(ref);
@@ -28,7 +28,10 @@ function Body({ onClose, title, children, footer }: Parameters<typeof TsSheet>[0
       <div className="modal-overlay open ts-ov" onClick={onClose} />
       <div ref={ref} tabIndex={-1} className="modal-panel modal-panel-notransform open ts-sheet" role="dialog" aria-modal="true" aria-label={title} dir={isEn() ? "ltr" : "rtl"}>
         <div className="ts-sheet-head">
-          <div className="ts-sheet-title">{title}</div>
+          <div className="ts-sheet-title">
+            {icon && <span className="ts-sheet-ico" aria-hidden="true">{icon}</span>}
+            <span>{title}</span>
+          </div>
           <button type="button" className="btn btn-ghost btn-icon btn-sm" onClick={onClose} aria-label={tr("بستن", "Close")}><X size={18} /></button>
         </div>
         <div className="ts-sheet-body">{children}</div>
