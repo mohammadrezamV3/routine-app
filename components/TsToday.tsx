@@ -157,7 +157,7 @@ function Today() {
       <TsHead sub={dayTitle(data.day)} />
       {!data.canWrite && <Lock />}
       <TsTimerCard today={data} onChanged={load} onProjectAdded={addProject} tape={tape} />
-      <div className="th-grid">
+      <div className="th-boxes">
         <TsBox
           className="th-box"
           icon={<ListChecks />}
