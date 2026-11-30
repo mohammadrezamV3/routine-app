@@ -1,237 +1,179 @@
-// اعتبارسنجی ورودی‌های API تایم‌شیت (خالص). هیچ مقدار نامعتبری بی‌صدا نادیده گرفته نمی‌شه؛ نتیجه یا داده‌ی تمیز یا پیام خطاست.
-import { checkNumber, checkOptionalNumber, NUMBER_LIMITS } from "@/lib/numberLimits";
+// اعتبارسنجی بدنه‌ی درخواست‌های تایم‌شیت (خالص). خطاها با tr و پیام قابل نمایش به کاربر.
 import { tr } from "@/lib/i18n";
-import { isValidDay } from "./days";
-import { parseRecurrence } from "./recurrence";
-import { TS_COLORS, type TsColor, type TsEntryKind, type TsEntrySource, type TsPriority, type TsRecurrence, type TsStatus } from "./types";
-
-export const TEXT_CAPS = { title: 200, notes: 4000, name: 60, goal: 300, note: 500, reason: 200, review: 1000, icon: 40, id: 64 } as const;
-export const MAX_BREAKS = 30;
+import {
+  TS_COLORS, TS_ENTRY_MAX_MIN, TS_NAME_MAX, TS_NOTE_MAX, TS_TITLE_MAX,
+  type TsColor, type TsEntryCreateBody, type TsEntryPatchBody, type TsGroupBody, type TsProjectBody, type TsTimerStartBody,
+} from "./types";
 
 export type Parsed<T> = { ok: true; data: T } | { ok: false; error: string };
-const fail = <T>(error: string): Parsed<T> => ({ ok: false, error });
-const isObj = (v: unknown): v is Record<string, unknown> => !!v && typeof v === "object" && !Array.isArray(v);
-const has = (o: Record<string, unknown>, k: string) => Object.prototype.hasOwnProperty.call(o, k);
+const fail = (error: string): { ok: false; error: string } => ({ ok: false, error });
 
-const badText = () => tr("متن نامعتبر یا خیلی بلنده", "Invalid or too long text");
-const badId = () => tr("شناسه نامعتبر است", "Invalid id");
-const badDay = () => tr("تاریخ نامعتبر است (قالب درست: YYYY-MM-DD)", "Invalid date (format: YYYY-MM-DD)");
+const FUTURE_SLACK_MS = 5 * 60_000;
+const ID_RE = /^[A-Za-z0-9_-]{1,64}$/;
+const obj = (v: unknown): Record<string, unknown> | null => (v && typeof v === "object" && !Array.isArray(v) ? (v as Record<string, unknown>) : null);
 
-/** متن اختیاری: رشته‌ی خالی = null، بیشتر از سقف = خطا */
-export function textField(v: unknown, cap: number, opts: { required?: boolean } = {}): Parsed<string | null> {
-  if (v === null || v === undefined) return opts.required ? fail(badText()) : { ok: true, data: null };
-  if (typeof v !== "string") return fail(badText());
-  const t = v.replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/g, "").trim();
-  if (t.length > cap) return fail(badText());
-  if (!t) return opts.required ? fail(badText()) : { ok: true, data: null };
-  return { ok: true, data: t };
+export function isColor(v: unknown): v is TsColor {
+  return typeof v === "string" && (TS_COLORS as readonly string[]).includes(v);
 }
 
-export function idField(v: unknown): Parsed<string | null> {
-  if (v === null || v === undefined || v === "") return { ok: true, data: null };
-  if (typeof v !== "string" || v.length > TEXT_CAPS.id || !/^[A-Za-z0-9_-]+$/.test(v)) return fail(badId());
-  return { ok: true, data: v };
+/** متن تک‌خطی: trim، حذف کاراکترهای کنترلی */
+function cleanText(v: unknown, max: number): string | null {
+  if (typeof v !== "string") return null;
+  // eslint-disable-next-line no-control-regex
+  return v.replace(/[\u0000-\u001f\u007f]+/g, " ").trim().slice(0, max * 4).trim();
 }
 
-export function dayField(v: unknown): Parsed<string | null> {
-  if (v === null || v === undefined || v === "") return { ok: true, data: null };
-  return isValidDay(v) ? { ok: true, data: v } : fail(badDay());
-}
-
-export function isoInstant(v: unknown): Date | null {
-  if (typeof v !== "string" || v.length > 40) return null;
+export function parseIsoDate(v: unknown): Date | null {
+  if (typeof v !== "string" || v.length < 10 || v.length > 40) return null;
+  if (!/^\d{4}-\d{2}-\d{2}T/.test(v)) return null;
   const d = new Date(v);
   return Number.isNaN(d.getTime()) ? null : d;
 }
 
-export function colorOf(v: unknown): TsColor | null {
-  return typeof v === "string" && (TS_COLORS as readonly string[]).includes(v) ? (v as TsColor) : null;
+function optId(v: unknown): string | null | undefined | "bad" {
+  if (v === undefined) return undefined;
+  if (v === null || v === "") return null;
+  return typeof v === "string" && ID_RE.test(v) ? v : "bad";
 }
 
-// ---------------------------------------------------------------- تسک
-export type TaskData = {
-  title?: string; notes?: string | null; priority?: TsPriority; status?: TsStatus;
-  day?: string | null; startMin?: number | null; endMin?: number | null; estimateMin?: number | null;
-  deadline?: Date | null; categoryId?: string | null; projectId?: string | null; habitId?: string | null;
-  recurrence?: TsRecurrence | null; big3?: boolean; sortOrder?: number; missedReason?: string | null; carriedFromDay?: string | null;
+function optText(v: unknown, max: number): string | null | undefined | "bad" {
+  if (v === undefined) return undefined;
+  if (v === null) return null;
+  if (typeof v !== "string") return "bad";
+  const t = v.replace(/\r\n/g, "\n").replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/g, "").trim();
+  if (t.length > max) return "bad";
+  return t === "" ? null : t;
+}
+
+type Common = {
+  title?: string; groupId?: string | null; projectId?: string | null; routineKey?: string | null; routineTitle?: string | null; note?: string | null;
 };
-const STATUSES: TsStatus[] = ["TODO", "DOING", "DONE", "MISSED"];
 
-export function parseTaskInput(body: unknown, mode: "create" | "patch"): Parsed<TaskData> {
-  if (!isObj(body)) return fail(tr("درخواست نامعتبر است", "Invalid request"));
-  const d: TaskData = {};
-  if (has(body, "title") || mode === "create") {
-    const t = textField(body.title, TEXT_CAPS.title, { required: true });
-    if (!t.ok) return fail(tr("عنوان لازم است (حداکثر 200 حرف)", "A title is required (max 200 characters)"));
-    d.title = t.data as string;
+function parseCommon(b: Record<string, unknown>, requireTitle: boolean): Parsed<Common> {
+  const out: Common = {};
+  if (b.title !== undefined || requireTitle) {
+    const t = cleanText(b.title, TS_TITLE_MAX);
+    if (t === null) return fail(tr("عنوان لازم است", "A title is required"));
+    if (t.length === 0) return fail(tr("عنوان لازم است", "A title is required"));
+    if (t.length > TS_TITLE_MAX) return fail(tr(`عنوان حداکثر ${TS_TITLE_MAX} نویسه`, `Title is limited to ${TS_TITLE_MAX} characters`));
+    out.title = t;
   }
-  if (has(body, "notes")) { const t = textField(body.notes, TEXT_CAPS.notes); if (!t.ok) return t; d.notes = t.data; }
-  if (has(body, "missedReason")) { const t = textField(body.missedReason, TEXT_CAPS.reason); if (!t.ok) return t; d.missedReason = t.data; }
-  if (has(body, "priority")) {
-    if (body.priority !== 0 && body.priority !== 1 && body.priority !== 2) return fail(tr("اولویت نامعتبر است", "Invalid priority"));
-    d.priority = body.priority;
+  for (const k of ["groupId", "projectId", "routineKey"] as const) {
+    const v = optId(b[k]);
+    if (v === "bad") return fail(tr("شناسه‌ی نامعتبر", "Invalid id"));
+    if (v !== undefined) out[k] = v;
   }
-  if (has(body, "status")) {
-    if (typeof body.status !== "string" || !STATUSES.includes(body.status as TsStatus)) return fail(tr("وضعیت نامعتبر است", "Invalid status"));
-    d.status = body.status as TsStatus;
-  }
-  for (const k of ["day", "carriedFromDay"] as const) {
-    if (has(body, k)) { const t = dayField(body[k]); if (!t.ok) return t; d[k] = t.data; }
-  }
-  for (const k of ["categoryId", "projectId", "habitId"] as const) {
-    if (has(body, k)) { const t = idField(body[k]); if (!t.ok) return t; d[k] = t.data; }
-  }
-  for (const k of ["startMin", "endMin"] as const) {
-    if (has(body, k)) { const c = checkOptionalNumber(body[k], NUMBER_LIMITS.tsMinuteOfDay); if (!c.ok) return c; d[k] = c.value; }
-  }
-  if (d.startMin != null && d.endMin != null && d.endMin <= d.startMin) return fail(tr("پایان باید بعد از شروع باشه", "The end must be after the start"));
-  if (d.startMin == null && d.endMin != null) return fail(tr("برای پایان، شروع هم لازمه", "An end time needs a start time"));
-  if (has(body, "estimateMin")) { const c = checkOptionalNumber(body.estimateMin, NUMBER_LIMITS.tsEstimateMin); if (!c.ok) return c; d.estimateMin = c.value; }
-  if (has(body, "deadline")) {
-    if (body.deadline === null || body.deadline === "") d.deadline = null;
-    else { const t = isoInstant(body.deadline); if (!t) return fail(tr("مهلت نامعتبر است", "Invalid deadline")); d.deadline = t; }
-  }
-  if (has(body, "recurrence")) {
-    if (body.recurrence === null) d.recurrence = null;
-    else { const r = parseRecurrence(body.recurrence); if (!r) return fail(tr("قانون تکرار نامعتبر است", "Invalid repeat rule")); d.recurrence = r; }
-  }
-  if (has(body, "big3")) { if (typeof body.big3 !== "boolean") return fail(tr("درخواست نامعتبر است", "Invalid request")); d.big3 = body.big3; }
-  if (has(body, "sortOrder")) {
-    if (typeof body.sortOrder !== "number" || !Number.isInteger(body.sortOrder) || Math.abs(body.sortOrder) > 1_000_000) return fail(tr("ترتیب نامعتبر است", "Invalid order"));
-    d.sortOrder = body.sortOrder;
-  }
-  return { ok: true, data: d };
+  const rt = optText(b.routineTitle, TS_TITLE_MAX);
+  if (rt === "bad") return fail(tr("عنوان برنامه‌ی روتین نامعتبر است", "Invalid routine title"));
+  if (rt !== undefined) out.routineTitle = rt;
+  const note = optText(b.note, TS_NOTE_MAX);
+  if (note === "bad") return fail(tr(`یادداشت حداکثر ${TS_NOTE_MAX} نویسه`, `Note is limited to ${TS_NOTE_MAX} characters`));
+  if (note !== undefined) out.note = note;
+  return { ok: true, data: out };
 }
 
-// ---------------------------------------------------------------- دسته/پروژه/عادت
-export function parseNamed(body: unknown, mode: "create" | "patch", withIcon: boolean): Parsed<{ name?: string; color?: TsColor; icon?: string | null; archived?: boolean; sortOrder?: number }> {
-  if (!isObj(body)) return fail(tr("درخواست نامعتبر است", "Invalid request"));
-  const d: { name?: string; color?: TsColor; icon?: string | null; archived?: boolean; sortOrder?: number } = {};
-  if (has(body, "name") || mode === "create") {
-    const t = textField(body.name, TEXT_CAPS.name, { required: true });
-    if (!t.ok) return fail(tr("اسم لازم است (حداکثر 60 حرف)", "A name is required (max 60 characters)"));
-    d.name = t.data as string;
-  }
-  if (has(body, "color") || mode === "create") {
-    const c = colorOf(body.color);
-    if (!c) return fail(tr("رنگ نامعتبر است", "Invalid color"));
-    d.color = c;
-  }
-  if (withIcon && has(body, "icon")) { const t = textField(body.icon, TEXT_CAPS.icon); if (!t.ok) return t; d.icon = t.data; }
-  if (has(body, "archived")) { if (typeof body.archived !== "boolean") return fail(tr("درخواست نامعتبر است", "Invalid request")); d.archived = body.archived; }
-  if (has(body, "sortOrder")) {
-    if (typeof body.sortOrder !== "number" || !Number.isInteger(body.sortOrder) || Math.abs(body.sortOrder) > 1_000_000) return fail(tr("ترتیب نامعتبر است", "Invalid order"));
-    d.sortOrder = body.sortOrder;
-  }
-  return { ok: true, data: d };
+export function parseTimerStart(body: unknown): Parsed<TsTimerStartBody & { note?: string | null }> {
+  const b = obj(body);
+  if (!b) return fail(tr("بدنه‌ی درخواست نامعتبر است", "Invalid request body"));
+  const c = parseCommon(b, true);
+  if (!c.ok) return c;
+  return { ok: true, data: { ...(c.data as Common & { title: string }) } };
 }
 
-export type HabitData = { name?: string; goal?: string | null; icon?: string | null; color?: TsColor; targetPerWeek?: number; days?: number[]; categoryId?: string | null; archived?: boolean; sortOrder?: number };
-export function parseHabitInput(body: unknown, mode: "create" | "patch"): Parsed<HabitData> {
-  const base = parseNamed(body, mode, true);
-  if (!base.ok) return base;
-  const b = body as Record<string, unknown>;
-  const d: HabitData = { ...base.data };
-  if (has(b, "goal")) { const t = textField(b.goal, TEXT_CAPS.goal); if (!t.ok) return t; d.goal = t.data; }
-  if (has(b, "targetPerWeek")) { const c = checkNumber(b.targetPerWeek, NUMBER_LIMITS.tsTargetPerWeek); if (!c.ok) return c; d.targetPerWeek = c.value; }
-  if (has(b, "days")) {
-    if (!Array.isArray(b.days) || b.days.length > 7 || b.days.some((x) => !Number.isInteger(x) || x < 0 || x > 6)) return fail(tr("روزهای عادت نامعتبره", "Invalid habit days"));
-    d.days = Array.from(new Set(b.days as number[])).sort((x, y) => x - y);
-  }
-  if (has(b, "categoryId")) { const t = idField(b.categoryId); if (!t.ok) return t; d.categoryId = t.data; }
-  return { ok: true, data: d };
+/** بررسی بازه‌ی یک ثبت: پایان بعد از شروع، سقف مدت، نه در آینده */
+export function checkSpan(startedAt: Date, endedAt: Date, now: Date): string | null {
+  if (endedAt.getTime() <= startedAt.getTime()) return tr("پایان باید بعد از شروع باشد", "End must be after start");
+  if ((endedAt.getTime() - startedAt.getTime()) / 60_000 > TS_ENTRY_MAX_MIN) return tr("یک ثبت بیشتر از 24 ساعت نمی‌شود", "An entry cannot exceed 24 hours");
+  if (endedAt.getTime() > now.getTime() + FUTURE_SLACK_MS || startedAt.getTime() > now.getTime() + FUTURE_SLACK_MS) return tr("زمان نمی‌تواند در آینده باشد", "Time cannot be in the future");
+  return null;
 }
 
-// ---------------------------------------------------------------- سابقه‌ی زمان
-export type EntryData = {
-  kind?: TsEntryKind; source?: TsEntrySource; startedAt?: Date; endedAt?: Date | null;
-  categoryId?: string | null; projectId?: string | null; taskId?: string | null; note?: string | null;
-  plannedMin?: number | null; completed?: boolean; productive?: boolean;
-};
-const KINDS: TsEntryKind[] = ["WORK", "FOCUS", "BREAK"];
-const SOURCES: TsEntrySource[] = ["TIMER", "MANUAL", "POMODORO"];
-export const MAX_ENTRY_MS = 24 * 3_600_000;
+export type EntryCreateParsed = Omit<TsEntryCreateBody, "startedAt" | "endedAt"> & { startedAt: Date; endedAt: Date };
 
-export function parseEntryInput(body: unknown, mode: "start" | "manual" | "patch", now: Date): Parsed<EntryData> {
-  if (!isObj(body)) return fail(tr("درخواست نامعتبر است", "Invalid request"));
-  const d: EntryData = {};
-  if (has(body, "kind") || mode !== "patch") {
-    if (typeof body.kind !== "string" || !KINDS.includes(body.kind as TsEntryKind)) return fail(tr("نوع نامعتبر است", "Invalid type"));
-    d.kind = body.kind as TsEntryKind;
-  }
-  if (has(body, "source")) {
-    if (typeof body.source !== "string" || !SOURCES.includes(body.source as TsEntrySource)) return fail(tr("منبع نامعتبر است", "Invalid source"));
-    d.source = body.source as TsEntrySource;
-  }
-  for (const k of ["categoryId", "projectId", "taskId"] as const) {
-    if (has(body, k)) { const t = idField(body[k]); if (!t.ok) return t; d[k] = t.data; }
-  }
-  if (has(body, "note")) { const t = textField(body.note, TEXT_CAPS.note); if (!t.ok) return t; d.note = t.data; }
-  if (has(body, "plannedMin")) { const c = checkOptionalNumber(body.plannedMin, NUMBER_LIMITS.tsPlannedMin); if (!c.ok) return c; d.plannedMin = c.value; }
-  for (const k of ["completed", "productive"] as const) {
-    if (has(body, k)) { if (typeof body[k] !== "boolean") return fail(tr("درخواست نامعتبر است", "Invalid request")); d[k] = body[k] as boolean; }
-  }
-  if (mode === "manual" || mode === "patch") {
-    if (has(body, "startedAt") || mode === "manual") {
-      const s = isoInstant(body.startedAt);
-      if (!s) return fail(tr("زمان شروع نامعتبر است", "Invalid start time"));
-      d.startedAt = s;
-    }
-    if (has(body, "endedAt") || mode === "manual") {
-      if (body.endedAt === null && mode === "patch") d.endedAt = null;
-      else {
-        const e = isoInstant(body.endedAt);
-        if (!e) return fail(tr("زمان پایان نامعتبر است", "Invalid end time"));
-        d.endedAt = e;
-      }
-    }
-    const s = d.startedAt, e = d.endedAt;
-    if (s && e) {
-      if (e.getTime() <= s.getTime()) return fail(tr("پایان باید بعد از شروع باشه", "The end must be after the start"));
-      if (e.getTime() - s.getTime() > MAX_ENTRY_MS) return fail(tr("هر سابقه حداکثر 24 ساعته", "An entry can be 24 hours at most"));
-    }
-    if (s && s.getTime() > now.getTime() + 5 * 60_000) return fail(tr("زمان شروع در آینده است", "The start is in the future"));
-    if (e && e.getTime() > now.getTime() + 5 * 60_000) return fail(tr("زمان پایان در آینده است", "The end is in the future"));
-  }
-  return { ok: true, data: d };
+export function parseEntryCreate(body: unknown, now: Date): Parsed<EntryCreateParsed> {
+  const b = obj(body);
+  if (!b) return fail(tr("بدنه‌ی درخواست نامعتبر است", "Invalid request body"));
+  const c = parseCommon(b, true);
+  if (!c.ok) return c;
+  const s = parseIsoDate(b.startedAt), e = parseIsoDate(b.endedAt);
+  if (!s || !e) return fail(tr("زمان شروع و پایان لازم است", "Start and end times are required"));
+  const span = checkSpan(s, e, now);
+  if (span) return fail(span);
+  return { ok: true, data: { ...(c.data as Common & { title: string }), startedAt: s, endedAt: e } };
 }
 
-// ---------------------------------------------------------------- مرور روز
-export type ReviewData = { mood: number | null; energy: number | null; focus: number | null; rating: number | null; positives: string | null; negatives: string | null; note: string | null };
-export function parseReviewInput(body: unknown): Parsed<ReviewData> {
-  if (!isObj(body)) return fail(tr("درخواست نامعتبر است", "Invalid request"));
-  const out: ReviewData = { mood: null, energy: null, focus: null, rating: null, positives: null, negatives: null, note: null };
-  for (const k of ["mood", "energy", "focus", "rating"] as const) {
-    const c = checkOptionalNumber(body[k], NUMBER_LIMITS.tsScale);
-    if (!c.ok) return c;
-    out[k] = c.value;
+export type EntryPatchParsed = Omit<TsEntryPatchBody, "startedAt" | "endedAt"> & { startedAt?: Date; endedAt?: Date };
+
+/** بدنه‌ی PATCH: فقط فیلدهای ارسالی؛ بازه‌ی نهایی بعد از ادغام با ردیف فعلی در روت چک می‌شه (checkSpan) */
+export function parseEntryPatch(body: unknown): Parsed<EntryPatchParsed> {
+  const b = obj(body);
+  if (!b) return fail(tr("بدنه‌ی درخواست نامعتبر است", "Invalid request body"));
+  const c = parseCommon(b, false);
+  if (!c.ok) return c;
+  const out: EntryPatchParsed = { ...c.data };
+  if (b.startedAt !== undefined) {
+    const s = parseIsoDate(b.startedAt);
+    if (!s) return fail(tr("زمان شروع نامعتبر است", "Invalid start time"));
+    out.startedAt = s;
   }
-  for (const k of ["positives", "negatives", "note"] as const) {
-    const t = textField(body[k], TEXT_CAPS.review);
-    if (!t.ok) return t;
-    out[k] = t.data;
+  if (b.endedAt !== undefined) {
+    const e = parseIsoDate(b.endedAt);
+    if (!e) return fail(tr("زمان پایان نامعتبر است", "Invalid end time"));
+    out.endedAt = e;
+  }
+  if (Object.keys(out).length === 0) return fail(tr("چیزی برای تغییر نیست", "Nothing to change"));
+  return { ok: true, data: out };
+}
+
+function parseNameColor(b: Record<string, unknown>, partial: boolean): Parsed<{ name?: string; color?: TsColor }> {
+  const out: { name?: string; color?: TsColor } = {};
+  if (b.name !== undefined || !partial) {
+    const n = cleanText(b.name, TS_NAME_MAX);
+    if (!n) return fail(tr("نام لازم است", "A name is required"));
+    if (n.length > TS_NAME_MAX) return fail(tr(`نام حداکثر ${TS_NAME_MAX} نویسه`, `Name is limited to ${TS_NAME_MAX} characters`));
+    out.name = n;
+  }
+  if (b.color !== undefined || !partial) {
+    if (!isColor(b.color)) return fail(tr("رنگ نامعتبر است", "Invalid color"));
+    out.color = b.color;
   }
   return { ok: true, data: out };
 }
 
-// ---------------------------------------------------------------- ساعت کاری دستی
-export type WorkManualData = { clockIn: Date | null; clockOut: Date | null; note: string | null; breaks: { startedAt: Date; endedAt: Date | null }[] };
-export function parseWorkManual(body: unknown): Parsed<WorkManualData> {
-  if (!isObj(body)) return fail(tr("درخواست نامعتبر است", "Invalid request"));
-  const parseTime = (v: unknown): Date | null | undefined => (v === null || v === undefined || v === "" ? null : isoInstant(v) ?? undefined);
-  const ci = parseTime(body.clockIn), co = parseTime(body.clockOut);
-  if (ci === undefined || co === undefined) return fail(tr("ساعت نامعتبر است", "Invalid time"));
-  const note = textField(body.note, TEXT_CAPS.note);
-  if (!note.ok) return note;
-  const raw = body.breaks === undefined ? [] : body.breaks;
-  if (!Array.isArray(raw) || raw.length > MAX_BREAKS) return fail(tr("استراحت‌ها نامعتبره", "Invalid breaks"));
-  const breaks: { startedAt: Date; endedAt: Date | null }[] = [];
-  for (const b of raw) {
-    if (!isObj(b)) return fail(tr("استراحت‌ها نامعتبره", "Invalid breaks"));
-    const s = isoInstant(b.startedAt);
-    const e = parseTime(b.endedAt);
-    if (!s || e === undefined) return fail(tr("استراحت‌ها نامعتبره", "Invalid breaks"));
-    breaks.push({ startedAt: s, endedAt: e });
+export function parseProjectBody(body: unknown, partial = false): Parsed<Partial<TsProjectBody> & { archived?: boolean }> {
+  const b = obj(body);
+  if (!b) return fail(tr("بدنه‌ی درخواست نامعتبر است", "Invalid request body"));
+  const nc = parseNameColor(b, partial);
+  if (!nc.ok) return nc;
+  const out: Partial<TsProjectBody> & { archived?: boolean } = { ...nc.data };
+  const g = optId(b.groupId);
+  if (g === "bad") return fail(tr("شناسه‌ی نامعتبر", "Invalid id"));
+  if (g !== undefined) out.groupId = g;
+  if (b.archived !== undefined) {
+    if (typeof b.archived !== "boolean") return fail(tr("مقدار نامعتبر", "Invalid value"));
+    out.archived = b.archived;
   }
-  return { ok: true, data: { clockIn: ci, clockOut: co, note: note.data, breaks } };
+  if (partial && Object.keys(out).length === 0) return fail(tr("چیزی برای تغییر نیست", "Nothing to change"));
+  return { ok: true, data: out };
+}
+
+export function parseGroupBody(body: unknown, partial = false): Parsed<Partial<TsGroupBody> & { regenerateCode?: boolean }> {
+  const b = obj(body);
+  if (!b) return fail(tr("بدنه‌ی درخواست نامعتبر است", "Invalid request body"));
+  const nc = parseNameColor(b, partial);
+  if (!nc.ok) return nc;
+  const out: Partial<TsGroupBody> & { regenerateCode?: boolean } = { ...nc.data };
+  if (b.regenerateCode !== undefined) {
+    if (typeof b.regenerateCode !== "boolean") return fail(tr("مقدار نامعتبر", "Invalid value"));
+    out.regenerateCode = b.regenerateCode;
+  }
+  if (partial && Object.keys(out).length === 0) return fail(tr("چیزی برای تغییر نیست", "Nothing to change"));
+  return { ok: true, data: out };
+}
+
+export function parseRole(body: unknown): Parsed<"ADMIN" | "MEMBER"> {
+  const b = obj(body);
+  const r = b?.role;
+  if (r !== "ADMIN" && r !== "MEMBER") return fail(tr("نقش نامعتبر است", "Invalid role"));
+  return { ok: true, data: r };
 }

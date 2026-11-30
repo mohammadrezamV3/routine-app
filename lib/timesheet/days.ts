@@ -1,11 +1,13 @@
-// منطق خالص روز/هفته/ماه تایم‌شیت. روزها رشته‌ی YYYY-MM-DD به وقت کاربرن (هیچ getter محلی Date استفاده نمی‌شه)،
-// هفته شنبه تا جمعه و ماه، ماه جلالی. شاخص روز هفته: 0=شنبه .. 6=جمعه (قرارداد TsRecurrence/TsHabit.days).
+// منطق خالص روز/هفته/ماه تایم‌شیت (قابل استفاده در کلاینت). روزها رشته‌ی YYYY-MM-DD به وقت کاربرن؛
+// هفته شنبه تا جمعه و ماه، ماه جلالی. هیچ getter محلی Date استفاده نمی‌شه.
 import { toJalali } from "@/lib/jalali";
-import { addDaysIso, isoToUtcDate, localIso, localMinuteOfDay, safeTimezone, utcIso } from "@/lib/weeklyAnalysis/week";
-import type { TsRange } from "./types";
+import { addDaysIso, isoToUtcDate, localIso, safeTimezone } from "@/lib/weeklyAnalysis/week";
+import type { TsRangeKind } from "./types";
 
 const DAY_MS = 86_400_000;
-export { addDaysIso, safeTimezone };
+export { safeTimezone };
+
+export type DayRange = { from: string; to: string };
 
 /** رشته‌ی روز واقعی تقویمی؟ (2026-02-31 رد می‌شه) */
 export function isValidDay(v: unknown): v is string {
@@ -18,19 +20,18 @@ export function isValidDay(v: unknown): v is string {
   return t.getUTCFullYear() === y && t.getUTCMonth() === mo - 1 && t.getUTCDate() === d;
 }
 
-/** امروز به وقت کاربر */
+export function addDays(day: string, n: number): string {
+  return addDaysIso(day, n);
+}
+
+/** روز یک لحظه به وقت timezone */
+export function dayInTz(date: Date, tz: string | null | undefined): string {
+  return localIso(safeTimezone(tz), date);
+}
+
+/** امروز به وقت timezone */
 export function todayInTz(tz: string | null | undefined, now: Date = new Date()): string {
-  return localIso(safeTimezone(tz), now);
-}
-
-/** روز یک لحظه به وقت کاربر */
-export function dayOfInstant(tz: string | null | undefined, d: Date): string {
-  return localIso(safeTimezone(tz), d);
-}
-
-/** دقیقه از نیمه‌شب محلی (0..1439) */
-export function minuteOfInstant(tz: string | null | undefined, d: Date): number {
-  return localMinuteOfDay(safeTimezone(tz), d);
+  return dayInTz(now, tz);
 }
 
 /** شاخص روز هفته: 0=شنبه .. 6=جمعه */
@@ -49,10 +50,10 @@ export function daysBetween(from: string, to: string, cap = 400): string[] {
   return Array.from({ length: n }, (_, i) => addDaysIso(from, i));
 }
 
-export function weekRangeOf(anchor: string): { from: string; to: string; days: string[] } {
-  const from = addDaysIso(anchor, -weekdayIndex(anchor));
-  const days = Array.from({ length: 7 }, (_, i) => addDaysIso(from, i));
-  return { from, to: days[6], days };
+/** هفته‌ی شنبه تا جمعه‌ای که day توشه */
+export function weekRange(day: string): DayRange {
+  const from = addDaysIso(day, -weekdayIndex(day));
+  return { from, to: addDaysIso(from, 6) };
 }
 
 export function jalaliOfDay(day: string): [number, number, number] {
@@ -60,59 +61,34 @@ export function jalaliOfDay(day: string): [number, number, number] {
   return toJalali(d.getUTCFullYear(), d.getUTCMonth() + 1, d.getUTCDate());
 }
 
-export function jalaliDayOfMonth(day: string): number {
-  return jalaliOfDay(day)[2];
-}
-
-export function monthRangeOf(anchor: string): { from: string; to: string; days: string[] } {
-  const [, jm, jd] = jalaliOfDay(anchor);
-  const from = addDaysIso(anchor, -(jd - 1));
-  const days: string[] = [];
-  let cur = from;
-  for (let i = 0; i < 32; i++) {
-    if (jalaliOfDay(cur)[1] !== jm) break;
-    days.push(cur);
-    cur = addDaysIso(cur, 1);
+/** ماه جلالی که day توشه */
+export function monthRange(day: string): DayRange {
+  const [, jm, jd] = jalaliOfDay(day);
+  const from = addDaysIso(day, -(jd - 1));
+  let to = from;
+  for (let i = 1; i < 32; i++) {
+    const next = addDaysIso(from, i);
+    if (jalaliOfDay(next)[1] !== jm) break;
+    to = next;
   }
-  return { from, to: days[days.length - 1], days };
+  return { from, to };
 }
 
-export function rangeOf(range: TsRange, anchor: string): { from: string; to: string; days: string[] } {
-  if (range === "day") return { from: anchor, to: anchor, days: [anchor] };
-  return range === "week" ? weekRangeOf(anchor) : monthRangeOf(anchor);
+/** جابه‌جایی بازه: هفته/ماه به هفته/ماه قبل یا بعد، سفارشی به همون طول */
+export function shiftRange(kind: TsRangeKind, from: string, to: string, dir: -1 | 1): DayRange {
+  if (kind === "week") return weekRange(addDaysIso(from, dir * 7));
+  if (kind === "month") return monthRange(dir < 0 ? addDaysIso(from, -1) : addDaysIso(to, 1));
+  const len = diffDays(from, to) + 1;
+  return { from: addDaysIso(from, dir * len), to: addDaysIso(to, dir * len) };
 }
 
-/** دوره‌ی قبل هم‌اندازه: روز قبل، هفته‌ی قبل، ماه جلالی قبل */
-export function previousRangeOf(range: TsRange, anchor: string): { from: string; to: string; days: string[] } {
-  const r = rangeOf(range, anchor);
-  return rangeOf(range, addDaysIso(r.from, -1));
-}
-
-export function isRange(v: unknown): v is TsRange {
-  return v === "day" || v === "week" || v === "month";
+/** بازه‌ی هم‌طول درست قبل از [from..to] */
+export function previousRange(from: string, to: string): DayRange {
+  const len = diffDays(from, to) + 1;
+  return { from: addDaysIso(from, -len), to: addDaysIso(from, -1) };
 }
 
 /** UTC آغاز و پایان (انحصاری) یک بازه‌ی روز، با حاشیه‌ی یک روز برای اختلاف timezone */
 export function instantWindow(from: string, to: string): { gte: Date; lt: Date } {
   return { gte: isoToUtcDate(addDaysIso(from, -1)), lt: isoToUtcDate(addDaysIso(to, 2)) };
-}
-
-export function isoOf(d: Date): string {
-  return utcIso(d);
-}
-
-/** تاریخ جلالی → روز میلادی (خالص و مستقل از timezone). null = تاریخ جلالی وجود نداره */
-export function jalaliToDay(jy: number, jm: number, jd: number): string | null {
-  if (!Number.isInteger(jy) || !Number.isInteger(jm) || !Number.isInteger(jd)) return null;
-  if (jm < 1 || jm > 12 || jd < 1 || jd > 31) return null;
-  let off = 0;
-  for (let i = 1; i < jm; i++) off += i <= 6 ? 31 : 30;
-  off += jd - 1;
-  const base = `${jy + 621}-03-21`;
-  for (const delta of [0, -1, 1, -2, 2]) {
-    const day = addDaysIso(base, off + delta);
-    const j = jalaliOfDay(day);
-    if (j[0] === jy && j[1] === jm && j[2] === jd) return day;
-  }
-  return null;
 }

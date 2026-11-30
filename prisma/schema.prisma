@@ -221,12 +221,10 @@ model User {
   achievementRewards     AchievementReward[]
   announcementDismissals AnnouncementDismissal[]
   tasks                  Task[]
-  tsCategories           TsCategory[]
+  tsGroupsOwned          TsGroup[]       @relation("TsGroupOwner")
+  tsGroupMemberships     TsGroupMember[]
   tsProjects             TsProject[]
-  tsHabits               TsHabit[]
-  tsTimeEntries          TsTimeEntry[]
-  tsWorkDays             TsWorkDay[]
-  tsDayReviews           TsDayReview[]
+  tsEntries              TsEntry[]
   exercisePlans          ExercisePlan[]
   exerciseLogs           ExerciseLog[]
   foodLogs               FoodLogEntry[]
@@ -894,194 +892,98 @@ model Task {
   title       String
   notes       String?
   dueDate     DateTime? // مهلت انجام (deadline)
-  priority    Int       @default(1) // 0 کم، 1 متوسط، 2 زیاد (lib/timesheet/types.ts)
+  priority    Int       @default(1) // 0 کم، 1 متوسط، 2 زیاد
   completedAt DateTime?
-
-  // تایم‌شیت (lib/timesheet/*)
-  day            String? // روز برنامه‌ریزی‌شده YYYY-MM-DD به وقت کاربر
-  status         TsStatus      @default(TODO)
-  startMin       Int? // دقیقه‌ی شروع از نیمه‌شب (بازه‌ی زمانی)
-  endMin         Int?
-  estimateMin    Int?
-  categoryId     String?
-  category       TsCategory?   @relation(fields: [categoryId], references: [id], onDelete: SetNull)
-  projectId      String?
-  project        TsProject?    @relation(fields: [projectId], references: [id], onDelete: SetNull)
-  habitId        String?
-  habit          TsHabit?      @relation(fields: [habitId], references: [id], onDelete: SetNull)
-  isTemplate     Boolean       @default(false) // قالب تکرارشونده؛ نمونه‌ی هر روز با parentId ساخته می‌شه
-  recurrence     Json? // فقط روی قالب: TsRecurrence
-  parentId       String?
-  big3           Boolean       @default(false)
-  sortOrder      Int           @default(0)
-  missedReason   String?
-  carriedFromDay String?
-  timeEntries    TsTimeEntry[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  @@unique([parentId, day])
   @@index([userId, dueDate])
-  @@index([userId, day])
-  @@index([userId, isTemplate])
 }
 
-enum TsStatus {
-  TODO
-  DOING
-  DONE
-  MISSED
-}
+// ============================================================================
+// MODULE: TIMESHEET (ثبت زمان شخصی + تایم‌شیت گروهی؛ lib/timesheet/*)
+// ============================================================================
 
-enum TsEntryKind {
-  WORK
-  FOCUS
-  BREAK
+enum TsGroupRole {
+  OWNER
+  ADMIN
+  MEMBER
 }
 
 enum TsEntrySource {
   TIMER
   MANUAL
-  POMODORO
 }
 
-model TsCategory {
-  id        String   @id @default(cuid())
-  userId    String
-  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  name      String
-  color     String // کلید رنگ از پالت ثابت lib/timesheet/types.ts
-  icon      String?
-  archived  Boolean  @default(false)
-  sortOrder Int      @default(0)
-  createdAt DateTime @default(now())
+model TsGroup {
+  id         String   @id @default(cuid())
+  name       String
+  color      String // کلید رنگ از پالت ثابت lib/timesheet/types.ts
+  ownerId    String
+  owner      User     @relation("TsGroupOwner", fields: [ownerId], references: [id], onDelete: Cascade)
+  inviteCode String   @unique
+  archived   Boolean  @default(false)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
 
-  tasks   Task[]
-  habits  TsHabit[]
-  entries TsTimeEntry[]
+  members  TsGroupMember[]
+  projects TsProject[]
+  entries  TsEntry[]
+}
 
+model TsGroupMember {
+  id       String      @id @default(cuid())
+  groupId  String
+  group    TsGroup     @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  userId   String
+  user     User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  role     TsGroupRole @default(MEMBER)
+  joinedAt DateTime    @default(now())
+
+  @@unique([groupId, userId])
   @@index([userId])
 }
 
 model TsProject {
   id        String   @id @default(cuid())
-  userId    String
-  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId    String? // صاحب پروژه‌ی شخصی
+  user      User?    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  groupId   String? // پروژه‌ی گروهی
+  group     TsGroup? @relation(fields: [groupId], references: [id], onDelete: Cascade)
   name      String
   color     String
   archived  Boolean  @default(false)
   createdAt DateTime @default(now())
 
-  tasks   Task[]
-  entries TsTimeEntry[]
+  entries TsEntry[]
 
   @@index([userId])
+  @@index([groupId])
 }
 
-model TsHabit {
-  id            String      @id @default(cuid())
-  userId        String
-  user          User        @relation(fields: [userId], references: [id], onDelete: Cascade)
-  name          String
-  goal          String? // هدف/چرایی
-  icon          String?
-  color         String
-  targetPerWeek Int         @default(7)
-  days          Int[] // روزهای هفته 0=شنبه .. 6=جمعه؛ خالی = هر روز
-  categoryId    String?
-  category      TsCategory? @relation(fields: [categoryId], references: [id], onDelete: SetNull)
-  archived      Boolean     @default(false)
-  sortOrder     Int         @default(0)
-  createdAt     DateTime    @default(now())
-
-  logs  TsHabitLog[]
-  tasks Task[]
-
-  @@index([userId])
-}
-
-model TsHabitLog {
-  id        String   @id @default(cuid())
-  habitId   String
-  habit     TsHabit  @relation(fields: [habitId], references: [id], onDelete: Cascade)
-  userId    String
-  day       String // YYYY-MM-DD
-  done      Boolean  @default(true)
-  createdAt DateTime @default(now())
-
-  @@unique([habitId, day])
-  @@index([userId, day])
-}
-
-model TsTimeEntry {
-  id         String        @id @default(cuid())
-  userId     String
-  user       User          @relation(fields: [userId], references: [id], onDelete: Cascade)
-  kind       TsEntryKind   @default(WORK)
-  source     TsEntrySource @default(TIMER)
-  startedAt  DateTime
-  endedAt    DateTime? // null = تایمر در حال اجرا (هر کاربر حداکثر یکی)
-  day        String // روز شروع YYYY-MM-DD به وقت کاربر
-  categoryId String?
-  category   TsCategory?   @relation(fields: [categoryId], references: [id], onDelete: SetNull)
-  projectId  String?
-  project    TsProject?    @relation(fields: [projectId], references: [id], onDelete: SetNull)
-  taskId     String?
-  task       Task?         @relation(fields: [taskId], references: [id], onDelete: SetNull)
-  note       String?
-  plannedMin Int? // فقط تمرکز (پومودورو)
-  completed  Boolean       @default(true) // تمرکز: تا آخر رفت یا قطع شد
-  productive Boolean       @default(true)
-  createdAt  DateTime      @default(now())
-  updatedAt  DateTime      @updatedAt
+model TsEntry {
+  id           String        @id @default(cuid())
+  userId       String
+  user         User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  groupId      String?
+  group        TsGroup?      @relation(fields: [groupId], references: [id], onDelete: SetNull)
+  projectId    String?
+  project      TsProject?    @relation(fields: [projectId], references: [id], onDelete: SetNull)
+  title        String
+  note         String?
+  routineKey   String? // CustomOccurrence.id برنامه‌ی روتین (فقط ذخیره می‌شه)
+  routineTitle String? // اسم برنامه در لحظه‌ی ثبت
+  source       TsEntrySource @default(TIMER)
+  startedAt    DateTime
+  endedAt      DateTime? // null = تایمر در حال اجرا (هر کاربر حداکثر یکی)
+  day          String // روز شروع YYYY-MM-DD به وقت کاربر
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
 
   @@index([userId, day])
   @@index([userId, endedAt])
-}
-
-model TsWorkDay {
-  id        String        @id @default(cuid())
-  userId    String
-  user      User          @relation(fields: [userId], references: [id], onDelete: Cascade)
-  day       String // YYYY-MM-DD
-  clockIn   DateTime?
-  clockOut  DateTime?
-  note      String?
-  manual    Boolean       @default(false)
-  createdAt DateTime      @default(now())
-  updatedAt DateTime      @updatedAt
-  breaks    TsWorkBreak[]
-
-  @@unique([userId, day])
-}
-
-model TsWorkBreak {
-  id        String    @id @default(cuid())
-  workDayId String
-  workDay   TsWorkDay @relation(fields: [workDayId], references: [id], onDelete: Cascade)
-  startedAt DateTime
-  endedAt   DateTime?
-
-  @@index([workDayId])
-}
-
-model TsDayReview {
-  id        String   @id @default(cuid())
-  userId    String
-  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  day       String
-  mood      Int? // 1..5
-  energy    Int?
-  focus     Int?
-  rating    Int?
-  positives String?
-  negatives String?
-  note      String?
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-
-  @@unique([userId, day])
+  @@index([groupId, day])
 }
 
 // ============================================================================

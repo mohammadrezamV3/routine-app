@@ -5,14 +5,14 @@ import { usePathname, useRouter } from "next/navigation";
 import { SegmentedTabs } from "@/components/SegmentedTabs";
 import { tr } from "@/lib/i18n";
 
-type Tab = "today" | "work" | "reports";
-const HREF: Record<Tab, string> = { today: "/timesheet", work: "/timesheet/work", reports: "/timesheet/reports" };
+type Tab = "today" | "groups" | "reports";
+const HREF: Record<Tab, string> = { today: "/timesheet", groups: "/timesheet/groups", reports: "/timesheet/reports" };
 
-// ناوبری تایم‌شیت: دقیقا سه زبانه (امروز، کار، گزارش)
+// ناوبری تایم‌شیت: سه زبانه (امروز، گروه‌ها، گزارش)
 export function TimesheetNav() {
   const path = usePathname() || "";
   const router = useRouter();
-  const active: Tab = path.startsWith("/timesheet/work") ? "work" : path.startsWith("/timesheet/reports") ? "reports" : "today";
+  const active: Tab = path.startsWith("/timesheet/groups") || path.startsWith("/timesheet/join") ? "groups" : path.startsWith("/timesheet/reports") ? "reports" : "today";
   useEffect(() => {
     const id = window.setTimeout(() => { (Object.keys(HREF) as Tab[]).forEach((k) => { if (k !== active) router.prefetch(HREF[k]); }); }, 800);
     return () => window.clearTimeout(id);
@@ -25,7 +25,7 @@ export function TimesheetNav() {
       onChange={(t) => router.push(HREF[t])}
       options={[
         { value: "today", label: tr("امروز", "Today") },
-        { value: "work", label: tr("کار", "Work") },
+        { value: "groups", label: tr("گروه‌ها", "Groups") },
         { value: "reports", label: tr("گزارش", "Report") },
       ]}
     />

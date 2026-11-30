@@ -1,141 +1,301 @@
 "use client";
 
-import "./ts-report.css";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { ChevronLeft, ChevronRight } from "lucide-react";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { ChevronLeft, ChevronRight, FileText, Sheet, Table2 } from "lucide-react";
+import { JalaliDatePicker } from "@/components/JalaliDatePicker";
 import { SegmentedTabs } from "@/components/SegmentedTabs";
 import { TsHead } from "@/components/TsHead";
-import { TsNomoCard } from "@/components/TsNomoCard";
-import { jMonthName, isoLocal, toJalali } from "@/lib/jalali";
+import { TsGuestPrompt, colorVar, errMsg, initialOf, useTsAuth } from "@/components/tsShared";
+import { faNum, isoLocal, jMonthName, jalaliToIso, weekdayShort } from "@/lib/jalali";
 import { tr } from "@/lib/i18n";
-import { TsApiError, tsApi } from "@/lib/timesheet/client";
-import { dayTickLabel, deltaOf, shiftAnchor, weekdayShort } from "@/lib/timesheet/chartGeom";
-import { fmtDur, fmtHours } from "@/lib/timesheet/format";
-import { tsColorVar } from "@/lib/timesheet/ui";
-import type { TsRange, TsReport } from "@/lib/timesheet/types";
+import { tsApi } from "@/lib/timesheet/client";
+import { addDays, daysBetween, isValidDay, jalaliOfDay, monthRange, shiftRange, weekRange } from "@/lib/timesheet/days";
+import { fmtHM } from "@/lib/timesheet/format";
+import { TS_COLORS, TS_REPORT_MAX_DAYS, type TsBucket, type TsColor, type TsGroupDetail, type TsGroupSummary, type TsRangeKind, type TsReport } from "@/lib/timesheet/types";
 
-type Rng = "week" | "month";
-
-const jfmt = (iso: string, withYear = false) => {
-  const [y, m, d] = iso.split("-").map(Number);
-  const j = toJalali(y, m, d);
-  return `${j[2]} ${jMonthName(j[1] - 1)}${withYear ? ` ${j[0]}` : ""}`;
-};
-function rangeLabel(r: { range: TsRange; from: string; to: string; days: string[] }) {
-  if (r.range === "month") { const mid = r.days[Math.floor(r.days.length / 2)] ?? r.from; const [y, m, d] = mid.split("-").map(Number); const j = toJalali(y, m, d); return `${jMonthName(j[1] - 1)} ${j[0]}`; }
-  return `${jfmt(r.from)} - ${jfmt(r.to, true)}`;
-}
-
-function Delta({ cur, prev, hours }: { cur: number; prev: number | null | undefined; hours?: boolean }) {
-  const d = deltaOf(cur, prev);
-  if (!d) return <span className="ts-delta is-none">-</span>;
-  const diff = hours ? Math.round((d.diff / 60) * 10) / 10 : Math.round(d.diff);
-  if (d.dir === "flat" || diff === 0) return <span className="ts-delta is-none">0</span>;
-  return <span className={`ts-delta ts-num ${diff > 0 ? "is-up" : "is-down"}`}>{diff > 0 ? "+" : ""}{diff}{hours ? "" : "%"}</span>;
-}
+const KINDS: TsRangeKind[] = ["week", "month", "custom"];
+const CYCLE: TsColor[] = TS_COLORS.filter((c) => c !== "gray");
+const cycleColor = (i: number) => CYCLE[i % CYCLE.length];
 
 export function TsReports() {
-  const [range, setRange] = useState<Rng>("week");
-  const [anchor, setAnchor] = useState(() => isoLocal(new Date()));
+  const auth = useTsAuth();
+  if (auth === "loading") return <><TsHead /><div className="ts-skel" /></>;
+  if (auth === "guest") return <><TsHead /><TsGuestPrompt back="/timesheet/reports" /></>;
+  return <Reports />;
+}
+
+function rangeLabel(from: string, to: string): string {
+  const a = jalaliOfDay(from);
+  const b = jalaliOfDay(to);
+  const left = a[1] === b[1] ? faNum(a[2]) : `${faNum(a[2])} ${jMonthName(a[1] - 1)}`;
+  return `${left} ${tr("تا", "to")} ${faNum(b[2])} ${jMonthName(b[1] - 1)}`;
+}
+
+function Reports() {
+  const router = useRouter();
+  const path = usePathname();
+  const sp = useSearchParams();
+  const todayIso = useMemo(() => isoLocal(new Date()), []);
+
+  const kindQ = sp.get("kind") as TsRangeKind | null;
+  const kind: TsRangeKind = kindQ && KINDS.includes(kindQ) ? kindQ : sp.get("from") ? "custom" : "week";
+  const fromQ = sp.get("from");
+  const toQ = sp.get("to");
+  const base = weekRange(todayIso);
+  const from = isValidDay(fromQ) ? fromQ : base.from;
+  const to = isValidDay(toQ) && toQ >= from ? toQ : isValidDay(fromQ) ? addDays(from, 6) : base.to;
+  const groupId = sp.get("scope") === "group" ? sp.get("group") : null;
+  const scope = groupId ? "group" : "me";
+
   const [report, setReport] = useState<TsReport | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const seq = useRef(0);
+  const [groups, setGroups] = useState<TsGroupSummary[]>([]);
+  const [detail, setDetail] = useState<TsGroupDetail | null>(null);
+  const [exportErr, setExportErr] = useState(sp.get("export_error") === "1");
+  const [picker, setPicker] = useState<"from" | "to" | null>(null);
 
-  const load = useCallback(() => {
-    const id = ++seq.current;
-    const ac = new AbortController();
-    setError(null);
-    tsApi.report(range, anchor, ac.signal)
-      .then((r) => { if (id === seq.current) setReport(r); })
-      .catch((e) => {
-        if ((e as Error)?.name === "AbortError" || id !== seq.current) return;
-        setError(e instanceof TsApiError ? e.message : tr("خطایی پیش اومد", "Something went wrong"));
-      });
-    return () => ac.abort();
-  }, [range, anchor]);
-  useEffect(() => load(), [load]);
+  const push = useCallback((next: { kind?: TsRangeKind; from?: string; to?: string; group?: string | null }) => {
+    const q = new URLSearchParams();
+    const k = next.kind ?? kind;
+    const g = next.group === undefined ? groupId : next.group;
+    if (g) { q.set("scope", "group"); q.set("group", g); }
+    q.set("kind", k);
+    q.set("from", next.from ?? from);
+    q.set("to", next.to ?? to);
+    router.replace(`${path}?${q.toString()}`, { scroll: false });
+  }, [kind, from, to, groupId, router, path]);
 
-  const fresh = report && report.range === range;
-  const sub = fresh ? rangeLabel(report) : "";
-  const prevLabel = range === "week" ? tr("نسبت به هفته‌ی قبل", "vs last week") : tr("نسبت به ماه قبل", "vs last month");
+  useEffect(() => { tsApi.groups().then((r) => setGroups(r.groups)).catch(() => {}); }, []);
+  useEffect(() => { if (exportErr) router.replace(path, { scroll: false }); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, []);
 
-  // نمودار کارهای انجام‌شده: هفته = هر روز یک میله، ماه = هر هفته یک میله
-  const bars = useMemo(() => {
-    if (!fresh) return [];
-    const by = report.tasks.byDay;
-    if (range === "week") return by.map((d) => ({ key: d.day, label: weekdayShort(d.day), v: d.done }));
-    const out: { key: string; label: string; v: number }[] = [];
-    for (let i = 0; i < by.length; i += 7) { const chunk = by.slice(i, i + 7); out.push({ key: chunk[0].day, label: dayTickLabel(chunk[0].day), v: chunk.reduce((s, x) => s + x.done, 0) }); }
-    return out;
-  }, [fresh, report, range]);
-  const maxBar = Math.max(1, ...bars.map((b) => b.v));
+  useEffect(() => {
+    let off = false;
+    setReport(null); setError(null);
+    tsApi.report({ scope, groupId, from, to }).then((r) => { if (!off) setReport(r); }).catch((e) => { if (!off) setError(errMsg(e)); });
+    return () => { off = true; };
+  }, [scope, groupId, from, to]);
+  useEffect(() => {
+    setDetail(null);
+    if (!groupId) return;
+    let off = false;
+    tsApi.group(groupId).then((r) => { if (!off) setDetail(r.group); }).catch(() => {});
+    return () => { off = true; };
+  }, [groupId]);
 
-  const cats = useMemo(() => {
-    if (!fresh) return [] as { key: string; name: string; min: number; color: string }[];
-    const list = report.time.byCategory.filter((c) => c.min > 0);
-    const top = list.slice(0, 5).map((c) => ({ key: c.id ?? "none", name: c.name || tr("بدون دسته", "No category"), min: c.min, color: tsColorVar(c.color) }));
-    const rest = list.slice(5).reduce((s, c) => s + c.min, 0);
-    if (rest > 0) top.push({ key: "rest", name: tr("سایر", "Other"), min: rest, color: tsColorVar("slate") });
-    return top;
-  }, [fresh, report]);
-  const catTotal = cats.reduce((s, c) => s + c.min, 0);
+  const q = { scope: scope as "me" | "group", groupId, from, to };
+  const setKind = (k: TsRangeKind) => {
+    if (k === "week") { const r = weekRange(from); push({ kind: k, ...r }); }
+    else if (k === "month") { const r = monthRange(from); push({ kind: k, ...r }); }
+    else push({ kind: k });
+  };
+  const shift = (dir: -1 | 1) => { const r = shiftRange(kind, from, to, dir); push(r); };
+  const tooLong = daysBetween(from, to, TS_REPORT_MAX_DAYS + 5).length > TS_REPORT_MAX_DAYS;
 
-  return (
-    <div className="ts-report">
-      <TsHead sub={sub} />
+  const jf = jalaliOfDay(from);
+  const jt = jalaliOfDay(to);
+
+  const nav = kind === "custom" ? (
+    <div className="ts-field-row">
+      <div className="ts-field"><label>{tr("از", "From")}</label><button type="button" className="jdate-btn" onClick={() => setPicker("from")}>{faNum(`${jf[0]}/${jf[1]}/${jf[2]}`)}</button></div>
+      <div className="ts-field"><label>{tr("تا", "To")}</label><button type="button" className="jdate-btn" onClick={() => setPicker("to")}>{faNum(`${jt[0]}/${jt[1]}/${jt[2]}`)}</button></div>
+    </div>
+  ) : (
+    <div className="ts-range">
+      <button type="button" className="btn btn-ghost btn-icon" aria-label={kind === "week" ? tr("هفته‌ی قبل", "Previous week") : tr("ماه قبل", "Previous month")} onClick={() => shift(-1)}><ChevronRight size={18} className="dir-flip" aria-hidden /></button>
+      <span>{rangeLabel(from, to)}</span>
+      <button type="button" className="btn btn-ghost btn-icon" aria-label={kind === "week" ? tr("هفته‌ی بعد", "Next week") : tr("ماه بعد", "Next month")} onClick={() => shift(1)}><ChevronLeft size={18} className="dir-flip" aria-hidden /></button>
+    </div>
+  );
+
+  const main = (
+    <div className="ts-col">
       <div className="ts-rbar">
-        <SegmentedTabs<Rng> ariaLabel={tr("بازه", "Range")} className="ts-rtabs" active={range} onChange={(r) => { setRange(r); setReport(null); }}
-          options={[{ value: "week", label: tr("هفته", "Week") }, { value: "month", label: tr("ماه", "Month") }]} />
-        <div className="ts-rnav">
-          <button type="button" className="btn btn-ghost btn-icon btn-sm" aria-label={tr("قبلی", "Previous")} onClick={() => setAnchor(shiftAnchor(range, anchor, -1))}><ChevronRight size={18} className="dir-flip" /></button>
-          <button type="button" className="btn btn-ghost btn-icon btn-sm" aria-label={tr("بعدی", "Next")} onClick={() => setAnchor(shiftAnchor(range, anchor, 1))}><ChevronLeft size={18} className="dir-flip" /></button>
-        </div>
-        <span className="ts-hint ts-rcmp">{prevLabel}</span>
+        <SegmentedTabs<TsRangeKind>
+          ariaLabel={tr("بازه", "Range")}
+          active={kind}
+          onChange={setKind}
+          options={[{ value: "week", label: tr("هفته", "Week") }, { value: "month", label: tr("ماه", "Month") }, { value: "custom", label: tr("بازه", "Custom") }]}
+        />
+        <select aria-label={tr("گزارش برای", "Report for")} className="wsearch-newform-name ts-scope" value={groupId ?? ""} onChange={(e) => push({ group: e.target.value || null })}>
+          <option value="">{tr("فقط من", "Only me")}</option>
+          {groups.map((g) => <option key={g.id} value={g.id}>{g.name}</option>)}
+        </select>
       </div>
 
-      {error && <div className="ts-card"><div className="ts-error" role="alert">{error}</div><button type="button" className="btn btn-outline btn-sm" style={{ marginTop: 10 }} onClick={() => load()}>{tr("تلاش دوباره", "Retry")}</button></div>}
-      {!fresh && !error && <><div className="ts-skel" style={{ height: 96 }} /><div className="ts-skel" style={{ height: 200 }} /><div className="ts-skel" style={{ height: 200 }} /></>}
-
-      {fresh && (
-        <div className="ts-rgrid">
-          <div className="ts-kpis">
-            <div className="ts-kpi"><span>{tr("کار انجام شده", "Tasks done")}</span><b className="ts-num">{report.tasks.completionRate}%</b><Delta cur={report.tasks.completionRate} prev={report.previous?.completionRate} /></div>
-            <div className="ts-kpi"><span>{tr("ساعت تمرکز", "Focus hours")}</span><b className="ts-num">{fmtHours(report.focus.totalMin)}</b><Delta cur={report.focus.totalMin} prev={report.previous?.focusMin} hours /></div>
-            <div className="ts-kpi"><span>{tr("ساعت کار", "Work hours")}</span><b className="ts-num">{fmtHours(report.work.netMin)}</b><Delta cur={report.work.netMin} prev={report.previous?.netWorkMin} hours /></div>
-          </div>
-
-          <section className="ts-card">
-            <h2 className="ts-h2">{tr("کارهای انجام‌شده", "Tasks completed")}</h2>
-            <div className="ts-dbars" style={{ ["--n" as string]: bars.length }}>
-              {bars.map((b) => (
-                <div key={b.key} className="ts-dbar">
-                  <span className="ts-num ts-dbar-v">{b.v}</span>
-                  <div className="ts-dbar-track"><i style={{ blockSize: `${Math.max(b.v > 0 ? 6 : 3, (b.v / maxBar) * 100)}%` }} className={b.v === 0 ? "is-zero" : ""} /></div>
-                  <span className="ts-num ts-dbar-l">{b.label}</span>
-                </div>
-              ))}
-            </div>
-          </section>
-
-          <section className="ts-card">
-            <h2 className="ts-h2">{tr("زمانت کجا رفت", "Where your time went")}</h2>
-            {cats.length === 0 ? <div className="ts-hint">{tr("هنوز زمانی ثبت نشده.", "No time logged yet.")}</div> : (
-              <>
-                <div className="ts-stack" role="img" aria-label={tr("سهم هر دسته از زمان", "Share of time per category")}>
-                  {cats.map((c) => <i key={c.key} style={{ flexGrow: c.min, background: c.color }} />)}
-                </div>
-                <ul className="ts-catlist">
-                  {cats.map((c) => (
-                    <li key={c.key}><span><i className="ts-dot" style={{ ["--c" as string]: c.color }} />{c.name}</span><span className="ts-catpct ts-num">{catTotal ? Math.round((c.min / catTotal) * 100) : 0}%</span><b className="ts-num">{fmtDur(c.min)}</b></li>
-                  ))}
-                </ul>
-              </>
-            )}
-          </section>
-
-          <TsNomoCard range={range} anchor={anchor} />
-        </div>
-      )}
+      {tooLong && <p className="ts-error" role="alert">{tr("بازه حداکثر 366 روز می‌تونه باشه", "The range can be at most 366 days")}</p>}
+      {error && <p className="ts-error" role="alert">{error}</p>}
+      {!report && !error && <div className="ts-skel" />}
+      {report && <Body r={report} groupColor={groups.find((g) => g.id === groupId)?.color ?? "blue"} nav={nav} />}
     </div>
+  );
+
+  const aside = (
+    <aside className="ts-col ts-aside">
+      <section className="ts-card ts-export">
+        <div className="ts-export-head"><h2 className="ts-h2">{tr("خروجی همین گزارش", "Export this report")}</h2><small>{rangeLabel(from, to)}</small></div>
+        {exportErr && <p className="ts-error" role="alert">{tr("ساخت خروجی گوگل نشد. دوباره امتحان کن.", "Google export failed. Try again.")}</p>}
+        <div className="ts-export-btns">
+          <a className="ts-xtile is-main" href={tsApi.exportUrl({ ...q, format: "xlsx" })}><i aria-hidden><Sheet size={16} /></i>{tr("اکسل", "Excel")}</a>
+          <a className="ts-xtile is-docs" href={tsApi.googleUrl({ ...q, target: "doc" })}><i aria-hidden><FileText size={16} /></i>{tr("گوگل داکس", "Google Docs")}</a>
+          <a className="ts-xtile is-sheets" href={tsApi.googleUrl({ ...q, target: "sheet" })}><i aria-hidden><Table2 size={16} /></i>{tr("گوگل شیت", "Google Sheets")}</a>
+        </div>
+        {report && !report.googleExport && <p className="ts-hint">{tr("فایل دانلود می‌شه؛ اون رو توی گوگل داکس/شیت باز کن.", "A file downloads; open it in Google Docs/Sheets.")}</p>}
+        <p className="ts-hint">{tr("همین بازه و همین گزارش خروجی می‌گیره: ثبت‌ها، جمع هر روز، هر پروژه و هر عضو.", "Exports this range: entries, daily totals, projects and members.")}</p>
+      </section>
+      {detail && detail.members.some((m) => m.running) && (
+        <section className="ts-card">
+          <h2 className="ts-h2">{tr("الان مشغول", "Active now")}</h2>
+          <ul className="ts-plist">
+            {detail.members.filter((m) => m.running).map((m, i) => <li key={m.userId} className="ts-memcell"><span className="ts-memav" style={{ ["--c" as string]: colorVar(cycleColor(i)) }} aria-hidden>{initialOf(m.name)}</span><span className="ts-grow">{m.name} · {m.running?.title}</span></li>)}
+          </ul>
+        </section>
+      )}
+    </aside>
+  );
+
+  return (
+    <>
+      <TsHead sub={rangeLabel(from, to)} />
+      <div className="ts-rgrid">{main}{aside}</div>
+      {picker && (
+        <JalaliDatePicker
+          title={picker === "from" ? tr("از تاریخ", "From date") : tr("تا تاریخ", "To date")}
+          initial={picker === "from" ? jf : jt}
+          onClose={() => setPicker(null)}
+          onPick={(d) => {
+            const iso = jalaliToIso(d[0], d[1], d[2]);
+            setPicker(null);
+            if (!iso) return;
+            if (picker === "from") push({ kind: "custom", from: iso, to: iso > to ? iso : to });
+            else push({ kind: "custom", from: iso < from ? iso : from, to: iso });
+          }}
+        />
+      )}
+    </>
+  );
+}
+
+function HM({ min }: { min: number }) {
+  const t = Math.max(0, Math.round(min || 0));
+  const h = Math.floor(t / 60);
+  const m = t % 60;
+  return <>{h > 0 && <>{h}<u>h</u> </>}{m}<u>m</u></>;
+}
+
+function Body({ r, groupColor, nav }: { r: TsReport; groupColor: TsColor; nav: React.ReactNode }) {
+  const max = Math.max(1, ...r.days.map((d) => d.minutes));
+  const best = r.days.reduce((b, d) => (d.minutes > b.minutes ? d : b), { day: "", minutes: 0 }).day;
+  const long = r.days.length > 14;
+  const change = r.changePct;
+  const up = change !== null && change >= 0;
+  const rows = [
+    ...r.byProject.map((b) => ({ key: `p${b.key}`, name: b.name, kind: tr("پروژه", "Project"), min: b.minutes, color: b.color })),
+    ...r.byRoutine.map((b) => ({ key: `r${b.key}`, name: b.name, kind: tr("روتین", "Routine"), min: b.minutes, color: b.color })),
+    ...r.byGroup.map((b) => ({ key: `g${b.key}`, name: b.name, kind: b.key === "personal" ? tr("شخصی", "Personal") : tr("گروه", "Group"), min: b.minutes, color: b.color })),
+  ].sort((a, b) => b.min - a.min).slice(0, 8).map((x, i) => ({ ...x, c: colorVar(x.color ?? cycleColor(i)) }));
+  const cols = [...r.byProject].sort((a, b) => b.minutes - a.minutes).slice(0, 4);
+  const pill = change === null ? null : <span className={`ts-pill ts-num ${up ? "is-up" : "is-down"}`}>{up ? "▲" : "▼"} {Math.abs(Math.round(change))}%</span>;
+
+  return (
+    <>
+      <section className="ts-card ts-hero">
+        {r.scope === "group" && (
+          <div className="ts-grouptile">
+            <span className="ts-avatar is-tile" style={{ ["--c" as string]: colorVar(groupColor) }} aria-hidden>{initialOf(r.groupName || "?")}</span>
+            <div><h2 className="ts-h2">{r.groupName}</h2><div className="ts-row-sub">{rangeLabel(r.from, r.to)}</div></div>
+          </div>
+        )}
+        {nav}
+        <div className="ts-hero-total">
+          <div>
+            <small>{tr("جمع این بازه", "Total this range")}</small>
+            <div className="ts-bigtotal ts-num"><HM min={r.totalMinutes} /></div>
+          </div>
+          <div className="ts-hero-end">
+            {pill}
+            <span>{tr("میانگین", "avg")} <span className="ts-num">{fmtHM(r.avgPerDayMinutes)}</span></span>
+          </div>
+        </div>
+        <div className="ts-chart" role="img" aria-label={tr("نمودار زمان هر روز", "Time per day chart")}>
+          <div className="ts-bars" data-long={long || undefined}>
+            {r.days.map((d) => {
+              const [, , jd] = jalaliOfDay(d.day);
+              const lbl = long ? faNum(jd) : weekdayShort(new Date(`${d.day}T00:00:00Z`).getUTCDay());
+              return (
+                <div key={d.day} className={`ts-barcol${d.day === best && d.minutes > 0 ? " is-best" : ""}`} title={`${faNum(jd)} · ${fmtHM(d.minutes)}`}>
+                  {!long && <em className="ts-num">{d.minutes > 0 ? fmtHM(d.minutes) : ""}</em>}
+                  <i className={d.minutes === 0 ? "is-empty" : ""} style={{ blockSize: `${Math.max(d.minutes ? 4 : 2, Math.round((d.minutes / max) * 100))}%` }} aria-label={`${faNum(jd)}: ${fmtHM(d.minutes)}`} />
+                  <span>{lbl}</span>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      </section>
+
+      <section className="ts-kpis">
+        <div className="ts-card ts-kpi"><b className="ts-num"><HM min={r.totalMinutes} /></b><span>{tr("جمع زمان", "Total")}</span></div>
+        <div className="ts-card ts-kpi"><b className="ts-num"><HM min={r.avgPerDayMinutes} /></b><span>{tr("میانگین روز", "Daily avg")}</span></div>
+        <div className="ts-card ts-kpi"><b className="ts-num">{faNum(r.byProject.length)}</b><span>{tr("پروژه‌ی فعال", "Active projects")}</span></div>
+        <div className="ts-card ts-kpi is-change">
+          <b className="ts-num" style={change === null ? undefined : { color: up ? "var(--pnl-win)" : "var(--pnl-loss)" }}>{change === null ? "—" : `${up ? "+" : "-"}${Math.abs(Math.round(change))}%`}</b>
+          <span>{tr("نسبت به قبل", "vs previous")}</span>
+        </div>
+      </section>
+
+      {r.scope === "group" ? (
+        <section className="ts-sec">
+          <div className="ts-sec-head"><h2>{tr("اعضا", "Members")}</h2></div>
+          <div className="ts-tablewrap">
+            <table className="ts-table">
+              <thead>
+                <tr>
+                  <th scope="col">{tr("عضو", "Member")}</th>
+                  {cols.map((c, i) => <th key={c.key} scope="col"><i style={{ ["--c" as string]: colorVar(c.color ?? cycleColor(i)) }} aria-hidden />{c.name}</th>)}
+                  <th scope="col">{tr("سهم", "Share")}</th>
+                  <th scope="col" className="is-end">{tr("جمع", "Total")}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {[...r.byMember].sort((a, b) => b.minutes - a.minutes).map((m, mi) => (
+                  <tr key={m.userId}>
+                    <th scope="row"><span className="ts-memcell"><span className="ts-memav" style={{ ["--c" as string]: colorVar(cycleColor(mi)) }} aria-hidden>{initialOf(m.name)}</span>{m.name}</span></th>
+                    {cols.map((c) => <td key={c.key} className="ts-num">{fmtHM(m.byProject[c.key] ?? 0)}</td>)}
+                    <td>
+                      <div className="ts-split" aria-hidden>
+                        {cols.map((c, i) => (m.byProject[c.key] ?? 0) > 0 ? <i key={c.key} style={{ flex: m.byProject[c.key], ["--c" as string]: colorVar(c.color ?? cycleColor(i)) }} /> : null)}
+                      </div>
+                    </td>
+                    <td className="ts-num is-end"><b>{fmtHM(m.minutes)}</b></td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </section>
+      ) : (
+        <section className="ts-sec">
+          <div className="ts-sec-head"><h2>{tr("زمانت کجا رفت", "Where your time went")}</h2></div>
+          {rows.length === 0 ? <p className="ts-empty">{tr("توی این بازه ثبتی نیست.", "No entries in this range.")}</p> : (
+            <>
+              <div className="ts-split is-thick" aria-hidden>
+                {rows.map((x) => <i key={x.key} style={{ flex: Math.max(1, x.min), ["--c" as string]: x.c }} />)}
+              </div>
+              <ul className="ts-legend">
+                {rows.map((x) => (
+                  <li key={x.key} style={{ ["--c" as string]: x.c }}>
+                    <i aria-hidden />
+                    <span className="ts-grow">{x.name}</span>
+                    <span className="ts-row-sub">{x.kind}</span>
+                    <span className="ts-num ts-row-dur">{fmtHM(x.min)}</span>
+                  </li>
+                ))}
+              </ul>
+            </>
+          )}
+        </section>
+      )}
+    </>
   );
 }

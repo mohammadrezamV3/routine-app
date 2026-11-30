@@ -1,242 +1,124 @@
-// ساخت گزارش تایم‌شیت از ردیف‌های خام (خالص، بدون دیتابیس). همه‌ی بخش‌ها از همین ورودی می‌آن تا اعداد با هم بخونن.
+// تجمیع خالص گزارش تایم‌شیت از ردیف‌ها (بدون دیتابیس). هر ثبت کامل به روز شروعش (day) می‌خوره.
 import { tr } from "@/lib/i18n";
-import { addDaysIso, minuteOfInstant, weekdayIndex } from "./days";
-import { isScheduled, habitRateInRange, computeHabitStats, type HabitLike } from "./habits";
-import { entryMinutes } from "./work";
-import { buildInsights, type InsightExtras } from "./insights";
-import type { TsColor, TsDayReview, TsRange, TsReport, TsSettings, TsStatus } from "./types";
+import { daysBetween } from "./days";
+import {
+  TS_COLORS, type TsBucket, type TsColor, type TsEntry, type TsReport, type TsReportScope, type TsSource,
+} from "./types";
 
-export type RawTask = {
-  id: string; title: string; day: string | null; status: TsStatus; startMin: number | null; endMin: number | null;
-  estimateMin: number | null; categoryId: string | null; carriedFromDay: string | null;
-};
-export type RawEntry = {
-  id: string; kind: "WORK" | "FOCUS" | "BREAK"; startedAt: Date; endedAt: Date | null; day: string;
-  categoryId: string | null; projectId: string | null; taskId: string | null; note: string | null;
-  productive: boolean; completed: boolean;
-};
-export type RawWork = { day: string; netMin: number; overtimeMin: number; projectMin: Record<string, number> };
-export type RawHabit = HabitLike & { name: string; color: TsColor };
-export type NameColor = { id: string; name: string; color: TsColor };
-
-/** داده‌ی یک بازه (دوره‌ی جاری یا قبلی) */
-export type ReportData = {
-  range: TsRange; from: string; to: string; days: string[];
-  tasks: RawTask[];
-  entries: RawEntry[];
-  work: RawWork[];
-  habitDone: Map<string, Set<string>>; // habitId -> روزهای انجام‌شده (حداقل 120 روز تا انتهای بازه)
-  reviews: TsDayReview[];
-};
-export type ReportEnv = {
-  today: string; now: Date; tz: string; settings: TsSettings;
-  categories: NameColor[]; projects: NameColor[]; habits: RawHabit[];
+export type TsRow = {
+  id: string;
+  userId: string;
+  userName: string;
+  title: string;
+  note: string | null;
+  groupId: string | null;
+  groupName: string | null;
+  projectId: string | null;
+  projectName: string | null;
+  projectColor: string | null;
+  routineKey: string | null;
+  routineTitle: string | null;
+  source: string;
+  startedAt: Date;
+  endedAt: Date | null;
+  day: string;
 };
 
-const FALLBACK_COLOR: TsColor = "slate";
-const pct = (n: number, d: number) => (d > 0 ? Math.round((n / d) * 100) : 0);
-const clamp = (n: number, lo = 0, hi = 100) => Math.max(lo, Math.min(hi, n));
+export const NO_PROJECT_KEY = "none";
+export const PERSONAL_KEY = "personal";
+export const REPORT_ENTRY_CAP = 200;
 
-export function isMissed(t: Pick<RawTask, "status" | "day">, today: string): boolean {
-  return t.status === "MISSED" || ((t.status === "TODO" || t.status === "DOING") && !!t.day && t.day < today);
+/** دقیقه‌ی یک ثبت؛ در حال اجرا تا `now` */
+export function entryMinutes(startedAt: Date, endedAt: Date | null, now: Date): number {
+  const end = (endedAt ?? now).getTime();
+  return Math.max(0, Math.round((end - startedAt.getTime()) / 60_000));
 }
 
-/** تقسیم دقیقه‌های یک بازه‌ی زمانی روی ساعت‌های شبانه‌روز (به وقت کاربر) */
-export function spreadByHour(start: Date, minutes: number, tz: string, into: number[]): void {
-  let m = minuteOfInstant(tz, start);
-  let left = minutes;
-  while (left > 0) {
-    const take = Math.min(left, 60 - (m % 60));
-    into[Math.floor(m / 60) % 24] += take;
-    left -= take;
-    m = (m + take) % 1440;
-  }
+export function colorOf(v: string | null | undefined): TsColor | null {
+  return v && (TS_COLORS as readonly string[]).includes(v) ? (v as TsColor) : null;
 }
 
-export function peakHoursOf(byHour: number[], limit = 3): number[] {
-  return byHour
-    .map((min, h) => ({ min, h }))
-    .filter((x) => x.min > 0)
-    .sort((a, b) => b.min - a.min || a.h - b.h)
-    .slice(0, limit)
-    .map((x) => x.h);
-}
-
-export type DayScoreInput = {
-  planned: number; done: number; habitScheduled: number; habitDone: number; focusMin: number; productiveMin: number;
-};
-/**
- * امتیاز بهره‌وری روز (0..100): ترکیب وزنی فقط از اجزایی که داده دارن (تسک 40، عادت 20، تمرکز 20، زمان مفید 20).
- * هدف تمرکز 120 دقیقه و زمان مفید 240 دقیقه در روزه. بدون هیچ داده = 0.
- */
-export function dayScore(i: DayScoreInput): number {
-  const parts: { w: number; v: number }[] = [];
-  if (i.planned > 0) parts.push({ w: 40, v: i.done / i.planned });
-  if (i.habitScheduled > 0) parts.push({ w: 20, v: i.habitDone / i.habitScheduled });
-  if (i.focusMin > 0) parts.push({ w: 20, v: Math.min(1, i.focusMin / 120) });
-  if (i.productiveMin > 0) parts.push({ w: 20, v: Math.min(1, i.productiveMin / 240) });
-  const wsum = parts.reduce((n, p) => n + p.w, 0);
-  if (!wsum) return 0;
-  return Math.round(clamp((parts.reduce((n, p) => n + p.w * p.v, 0) / wsum) * 100));
-}
-
-function summarize(d: ReportData, env: ReportEnv) {
-  const planned = d.tasks.length;
-  const done = d.tasks.filter((t) => t.status === "DONE").length;
-  const timed = d.tasks.filter((t) => t.startMin != null && t.endMin != null && t.day != null && t.day <= env.today);
-  const adherence = pct(timed.filter((t) => t.status === "DONE").length, timed.length);
-  const byHour = new Array(24).fill(0);
-  let focusMin = 0;
-  for (const e of d.entries) {
-    if (e.kind !== "FOCUS") continue;
-    const m = entryMinutes(e, env.now);
-    focusMin += m;
-    spreadByHour(e.startedAt, m, env.tz, byHour);
-  }
+export function toTsEntry(r: TsRow, now: Date, withUser = false): TsEntry {
   return {
-    completionRate: pct(done, planned),
-    focusMin,
-    netWorkMin: d.work.reduce((n, w) => n + w.netMin, 0),
-    adherence,
-    timedCount: timed.length,
-    byHour,
+    id: r.id, title: r.title, note: r.note,
+    groupId: r.groupId, groupName: r.groupName,
+    projectId: r.projectId, projectName: r.projectName, projectColor: colorOf(r.projectColor),
+    routineKey: r.routineKey, routineTitle: r.routineTitle,
+    source: (r.source === "MANUAL" ? "MANUAL" : "TIMER") as TsSource,
+    startedAt: r.startedAt.toISOString(), endedAt: r.endedAt ? r.endedAt.toISOString() : null,
+    day: r.day, minutes: entryMinutes(r.startedAt, r.endedAt, now),
+    ...(withUser ? { userId: r.userId, userName: r.userName } : {}),
   };
 }
 
-export function buildReport(cur: ReportData, prev: ReportData | null, env: ReportEnv): TsReport {
-  const { today, now, tz, settings } = env;
-  const catById = new Map(env.categories.map((c) => [c.id, c]));
-  const projById = new Map(env.projects.map((p) => [p.id, p]));
-  const taskById = new Map(cur.tasks.map((t) => [t.id, t]));
+export type BuildReportInput = {
+  scope: TsReportScope;
+  groupId: string | null;
+  groupName: string | null;
+  from: string;
+  to: string;
+  /** امروز به وقت کاربر (برای میانگین) */
+  today: string;
+  now: Date;
+  rows: TsRow[];
+  prevTotalMinutes: number;
+  googleExport?: boolean;
+};
 
-  // ---- تسک‌ها
-  const planned = cur.tasks.length;
-  const doneCount = cur.tasks.filter((t) => t.status === "DONE").length;
-  const missedCount = cur.tasks.filter((t) => isMissed(t, today)).length;
-  const tasksByDay = cur.days.map((day) => {
-    const ts = cur.tasks.filter((t) => t.day === day);
-    return { day, planned: ts.length, done: ts.filter((t) => t.status === "DONE").length };
-  });
+type Acc = { name: string; color: TsColor | null; minutes: number };
+const bump = (m: Map<string, Acc>, key: string, name: string, color: TsColor | null, min: number) => {
+  const cur = m.get(key);
+  if (cur) { cur.minutes += min; if (!cur.name && name) cur.name = name; } else m.set(key, { name, color, minutes: min });
+};
+const toBuckets = (m: Map<string, Acc>): TsBucket[] =>
+  [...m.entries()].map(([key, v]) => ({ key, name: v.name, color: v.color, minutes: v.minutes })).sort((a, b) => b.minutes - a.minutes || a.name.localeCompare(b.name));
 
-  // ---- زمان
-  const timeEntries = cur.entries.filter((e) => e.kind !== "BREAK");
-  const mins = new Map<string, number>();
-  for (const e of cur.entries) mins.set(e.id, entryMinutes(e, now));
-  const m = (e: RawEntry) => mins.get(e.id) ?? 0;
-  let totalMin = 0, productiveMin = 0;
-  const catMin = new Map<string | null, number>();
-  const dayMin = new Map<string, number>();
-  const actMin = new Map<string, number>();
-  const trackedByTask = new Map<string, number>();
-  const prodByDay = new Map<string, number>();
-  const focusByDay = new Map<string, number>();
-  for (const e of timeEntries) {
-    const x = m(e);
-    totalMin += x;
-    if (e.productive) { productiveMin += x; prodByDay.set(e.day, (prodByDay.get(e.day) ?? 0) + x); }
-    catMin.set(e.categoryId, (catMin.get(e.categoryId) ?? 0) + x);
-    dayMin.set(e.day, (dayMin.get(e.day) ?? 0) + x);
-    if (e.kind === "FOCUS") focusByDay.set(e.day, (focusByDay.get(e.day) ?? 0) + x);
-    if (e.taskId) trackedByTask.set(e.taskId, (trackedByTask.get(e.taskId) ?? 0) + x);
-    const label = (e.taskId && taskById.get(e.taskId)?.title) || (e.note ?? "").trim() || (e.categoryId && catById.get(e.categoryId)?.name) || tr("بدون عنوان", "Untitled");
-    actMin.set(label, (actMin.get(label) ?? 0) + x);
-  }
-  const byCategory = [...catMin.entries()]
-    .map(([id, min]) => {
-      const c = id ? catById.get(id) : undefined;
-      return { id, name: c?.name ?? tr("بدون دسته", "No category"), color: c?.color ?? FALLBACK_COLOR, min };
-    })
-    .filter((x) => x.min > 0)
-    .sort((a, b) => b.min - a.min);
-  const topActivities = [...actMin.entries()].map(([label, min]) => ({ label, min })).filter((x) => x.min > 0).sort((a, b) => b.min - a.min).slice(0, 5);
+export function buildReport(inp: BuildReportInput): TsReport {
+  const { from, to, now } = inp;
+  const dayList = daysBetween(from, to, 400);
+  const perDay = new Map(dayList.map((d) => [d, 0]));
+  const proj = new Map<string, Acc>();
+  const routine = new Map<string, Acc>();
+  const group = new Map<string, Acc>();
+  const member = new Map<string, { userId: string; name: string; minutes: number; byProject: Record<string, number> }>();
+  let total = 0, count = 0;
+  const rows = inp.rows.filter((r) => r.day >= from && r.day <= to);
 
-  // ---- تخمین در برابر واقعی
-  const estimateVsActual = cur.tasks
-    .filter((t) => t.estimateMin != null && (trackedByTask.get(t.id) ?? 0) > 0)
-    .map((t) => ({ taskId: t.id, title: t.title, estimateMin: t.estimateMin as number, actualMin: trackedByTask.get(t.id) ?? 0 }))
-    .sort((a, b) => Math.abs(b.actualMin - b.estimateMin) - Math.abs(a.actualMin - a.estimateMin))
-    .slice(0, 10);
-
-  // ---- تمرکز
-  const cs = summarize(cur, env);
-  const focusEntries = cur.entries.filter((e) => e.kind === "FOCUS");
-  const focus = {
-    sessions: focusEntries.length,
-    completed: focusEntries.filter((e) => e.completed && e.endedAt).length,
-    totalMin: cs.focusMin,
-    byHour: cs.byHour,
-    peakHours: peakHoursOf(cs.byHour),
-  };
-
-  // ---- کار
-  const workDaysSet = new Set(settings.workDays);
-  const plannedWork = cur.days.filter((d) => d <= today && workDaysSet.has(weekdayIndex(d))).length * settings.standardDayMin;
-  const projMin = new Map<string, number>();
-  for (const w of cur.work) for (const [pid, x] of Object.entries(w.projectMin)) projMin.set(pid, (projMin.get(pid) ?? 0) + x);
-  const work = {
-    plannedMin: plannedWork,
-    netMin: cs.netWorkMin,
-    overtimeMin: cur.work.reduce((n, w) => n + w.overtimeMin, 0),
-    byDay: cur.days.map((day) => ({ day, netMin: cur.work.filter((w) => w.day === day).reduce((n, w) => n + w.netMin, 0) })),
-    byProject: [...projMin.entries()]
-      .map(([id, min]) => { const p = projById.get(id); return { id, name: p?.name ?? tr("پروژه", "Project"), color: p?.color ?? FALLBACK_COLOR, min }; })
-      .filter((x) => x.min > 0)
-      .sort((a, b) => b.min - a.min),
-  };
-
-  // ---- عادت‌ها
-  const habits = env.habits.map((h) => {
-    const set = cur.habitDone.get(h.id) ?? new Set<string>();
-    const r = habitRateInRange(h, set, cur.days, today);
-    const upTo = cur.to < today ? cur.to : today;
-    const stats = computeHabitStats(h, set, upTo);
-    return { habitId: h.id, name: h.name, color: h.color, rate: r.rate, streak: stats.streak, scheduled: r.scheduled };
-  }).filter((h) => h.scheduled > 0).map(({ scheduled: _s, ...rest }) => rest);
-
-  // ---- امتیاز روزانه
-  const productivityTrend = cur.days.filter((d) => d <= today).map((day) => {
-    const ts = cur.tasks.filter((t) => t.day === day);
-    let hs = 0, hd = 0;
-    for (const h of env.habits) {
-      if (h.createdDay && day < h.createdDay) continue;
-      const set = cur.habitDone.get(h.id);
-      if (isScheduled(h.days, day)) { if (day !== today || set?.has(day)) { hs++; if (set?.has(day)) hd++; } }
+  for (const r of rows) {
+    const min = entryMinutes(r.startedAt, r.endedAt, now);
+    total += min; count++;
+    perDay.set(r.day, (perDay.get(r.day) ?? 0) + min);
+    const pKey = r.projectId ?? NO_PROJECT_KEY;
+    bump(proj, pKey, r.projectId ? r.projectName ?? "" : tr("بدون پروژه", "No project"), r.projectId ? colorOf(r.projectColor) : null, min);
+    if (inp.scope === "me") {
+      if (r.routineKey) bump(routine, r.routineKey, r.routineTitle ?? "", null, min);
+      if (r.groupId) bump(group, r.groupId, r.groupName ?? "", null, min);
+      else bump(group, PERSONAL_KEY, tr("شخصی", "Personal"), null, min);
+    } else {
+      let m = member.get(r.userId);
+      if (!m) { m = { userId: r.userId, name: r.userName, minutes: 0, byProject: {} }; member.set(r.userId, m); }
+      m.minutes += min;
+      m.byProject[pKey] = (m.byProject[pKey] ?? 0) + min;
     }
-    return { day, score: dayScore({ planned: ts.length, done: ts.filter((t) => t.status === "DONE").length, habitScheduled: hs, habitDone: hd, focusMin: focusByDay.get(day) ?? 0, productiveMin: prodByDay.get(day) ?? 0 }) };
-  });
+  }
 
-  const reviewByDay = new Map(cur.reviews.map((r) => [r.day, r]));
-  const mood = cur.days.map((day) => {
-    const r = reviewByDay.get(day);
-    return { day, mood: r?.mood ?? null, energy: r?.energy ?? null, focus: r?.focus ?? null };
-  });
+  const elapsed = inp.today < from ? 0 : dayList.filter((d) => d <= inp.today).length;
+  const avg = elapsed > 0 ? Math.round(total / elapsed) : 0;
+  const prev = Math.max(0, inp.prevTotalMinutes);
+  const withUser = inp.scope === "group";
+  const latest = [...rows].sort((a, b) => b.startedAt.getTime() - a.startedAt.getTime()).slice(0, REPORT_ENTRY_CAP);
 
-  const ps = prev ? summarize(prev, env) : null;
-  const previous = ps ? { completionRate: ps.completionRate, focusMin: ps.focusMin, netWorkMin: ps.netWorkMin, adherence: ps.adherence } : null;
-
-  const report: TsReport = {
-    range: cur.range, from: cur.from, to: cur.to, days: cur.days,
-    tasks: { planned, done: doneCount, missed: missedCount, completionRate: pct(doneCount, planned), byDay: tasksByDay },
-    estimateVsActual,
-    habits,
-    time: { totalMin, productiveMin, unproductiveMin: Math.max(0, totalMin - productiveMin), byCategory, byDay: cur.days.map((day) => ({ day, min: dayMin.get(day) ?? 0 })), topActivities },
-    focus, work,
-    adherence: cs.adherence,
-    mood, productivityTrend, previous,
-    insights: [],
+  return {
+    scope: inp.scope, groupId: inp.groupId, groupName: inp.groupName, from, to,
+    days: dayList.map((d) => ({ day: d, minutes: perDay.get(d) ?? 0 })),
+    totalMinutes: total, avgPerDayMinutes: avg, prevTotalMinutes: prev,
+    changePct: prev > 0 ? Math.round(((total - prev) / prev) * 100) : null,
+    entryCount: count,
+    byProject: toBuckets(proj),
+    byRoutine: inp.scope === "me" ? toBuckets(routine) : [],
+    byGroup: inp.scope === "me" ? toBuckets(group) : [],
+    byMember: inp.scope === "group" ? [...member.values()].sort((a, b) => b.minutes - a.minutes || a.name.localeCompare(b.name)) : [],
+    entries: latest.map((r) => toTsEntry(r, now, withUser)),
+    googleExport: !!inp.googleExport,
   };
-
-  const plannedMinTotal = cur.tasks.reduce((n, t) => n + (t.estimateMin ?? (t.startMin != null && t.endMin != null && t.endMin > t.startMin ? t.endMin - t.startMin : 0)), 0);
-  const elapsedDays = cur.days.filter((d) => d <= today).length || cur.days.length;
-  const extras: InsightExtras = {
-    plannedMinTotal,
-    availableMin: elapsedDays * Math.max(0, settings.dayEndMin - settings.dayStartMin),
-    carriedCount: cur.tasks.filter((t) => t.carriedFromDay).length,
-    timedTasks: cs.timedCount,
-    standardDayMin: settings.standardDayMin,
-  };
-  report.insights = buildInsights(report, extras);
-  return report;
 }
-
-export { addDaysIso };

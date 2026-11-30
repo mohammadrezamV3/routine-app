@@ -1,14 +1,36 @@
-// قالب‌بندی مدت‌ها در کل تایم‌شیت: فقط دو تابع، بدون حرف واحد چسبیده به عدد (امن برای RTL).
-const pad2 = (n: number) => (n < 10 ? "0" + n : String(n));
+// قالب‌بندی زمان تایم‌شیت (کلاینت و سرور). ارقام همیشه لاتین.
+import { tr } from "@/lib/i18n";
 
-/** دقیقه -> «h:mm» (0:45، 2:11)؛ منفی و نامعتبر = 0:00 */
-export function fmtDur(min: number): string {
-  const t = Number.isFinite(min) ? Math.max(0, Math.round(min)) : 0;
-  return `${Math.floor(t / 60)}:${pad2(t % 60)}`;
+/** "5h 12m" (هر دو زبان) */
+export function fmtHM(min: number): string {
+  const t = Math.max(0, Math.round(min || 0));
+  const h = Math.floor(t / 60);
+  const m = t % 60;
+  if (h === 0) return `${m}m`;
+  return m === 0 ? `${h}h` : `${h}h ${m}m`;
 }
 
-/** دقیقه -> ساعت با یک رقم اعشار بدون واحد (برای KPI که واحد در برچسب اومده): 6.1 */
-export function fmtHours(min: number): string {
-  const t = Number.isFinite(min) ? Math.max(0, min) : 0;
-  return (Math.round((t / 60) * 10) / 10).toFixed(1);
+/** شکل بلند: "5 ساعت 12 دقیقه" / "5 hr 12 min" */
+export function fmtMinutesLong(min: number): string {
+  const t = Math.max(0, Math.round(min || 0));
+  const h = Math.floor(t / 60);
+  const m = t % 60;
+  if (h === 0) return tr(`${m} دقیقه`, `${m} min`);
+  if (m === 0) return tr(`${h} ساعت`, `${h} hr`);
+  return tr(`${h} ساعت و ${m} دقیقه`, `${h} hr ${m} min`);
+}
+
+/** هم‌نام قرارداد: شکل کوتاه */
+export const fmtMinutes = fmtHM;
+
+/** "01:24:07" */
+export function fmtClock(seconds: number): string {
+  const s = Math.max(0, Math.floor(seconds || 0));
+  const p = (n: number) => String(n).padStart(2, "0");
+  return `${p(Math.floor(s / 3600))}:${p(Math.floor((s % 3600) / 60))}:${p(s % 60)}`;
+}
+
+/** ساعت اعشاری با دو رقم (1.25) */
+export function hoursDecimal(min: number): number {
+  return Math.round(((min || 0) / 60) * 100) / 100;
 }

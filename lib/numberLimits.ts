@@ -143,26 +143,6 @@ export const NUMBER_LIMITS = {
   coachGoalRoutineRate: L(10, 100, 0, "درصد روتین", "Routine percent"),
   /** تعداد هفته‌ی هدف */
   coachGoalWeeks: L(1, 52, 0, "تعداد هفته", "Number of weeks"),
-
-  // ── تایم‌شیت ───────────────────────────────────────────────────────────
-  /** تخمین زمان یک تسک (دقیقه) */
-  tsEstimateMin: L(1, 1440, 0, "زمان تخمینی", "Estimated time"),
-  /** زمان برنامه‌ی تمرکز (دقیقه) */
-  tsPlannedMin: L(1, 480, 0, "زمان برنامه‌ریزی‌شده", "Planned time"),
-  /** دقیقه‌ی روز (شروع/پایان بلوک زمانی) */
-  tsMinuteOfDay: L(0, 1440, 0, "ساعت", "Time of day"),
-  /** طول یک سابقه‌ی زمان (دقیقه) */
-  tsEntryMin: L(1, 1440, 0, "مدت", "Duration"),
-  /** ساعت کاری استاندارد روز (دقیقه) */
-  tsStandardDayMin: L(60, 1440, 0, "ساعت کاری روز", "Standard work day"),
-  /** پومودورو: مدت تمرکز/استراحت (دقیقه) */
-  tsPomodoroMin: L(1, 240, 0, "مدت پومودورو", "Pomodoro length"),
-  /** پومودورو: هر چند دوره یک استراحت بلند */
-  tsPomodoroEvery: L(1, 12, 0, "تعداد دوره تا استراحت بلند", "Rounds before long break"),
-  /** هدف عادت در هفته */
-  tsTargetPerWeek: L(1, 7, 0, "هدف هفتگی", "Weekly target"),
-  /** مقیاس حال، انرژی، تمرکز و امتیاز روز */
-  tsScale: L(1, 5, 0, "امتیاز", "Rating"),
 } as const satisfies Record<string, NumberLimit>;
 
 export type LimitKey = keyof typeof NUMBER_LIMITS;

@@ -1127,6 +1127,8 @@ html[dir="ltr"] .db-cd-title, html[dir="ltr"] .db-ev-title{ text-align:left; }
 @keyframes db-ts-pulse{ 0%,100%{ opacity:1; transform:scale(1); } 50%{ opacity:.45; transform:scale(.75); } }
 @media (prefers-reduced-motion:reduce){ .db-ts-dot{ animation:none; } }
 html[data-perf-weak] .db-ts-dot{ animation:none; }
+.db-ts-stats2{ grid-template-columns:repeat(2, minmax(0,1fr)); }
+.db-ts-run-t{ max-inline-size:160px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 
 /* گرمای گوشی: انیمیشن‌های main-thread این صفحه روی لمسی با نرخ پایین (steps)؛ globals.css «گرمای گوشی». */
 /* بوردر نورانی: انیمیشن @property هر پله style+paint می‌خواد؛ روی لمسی کمان نورانی ثابت می‌مونه (همون ظاهر، بدون چرخش) */
