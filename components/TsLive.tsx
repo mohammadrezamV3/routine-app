@@ -41,6 +41,23 @@ export function LiveClock({ run }: { run: TsEntry | null }) {
   );
 }
 
+const TICKS = 60;
+const PAD = 16;
+
+/** حاشیه‌ی تیک‌دار ثابت پشت حلقه: تیک‌های گذشته به رنگ اکسنت، بقیه کم‌رنگ */
+function TickHalo({ size, raw }: { size: number; raw: number }) {
+  const c = size / 2, r1 = c - 1, r2 = c - 7;
+  const on = Math.round(raw * TICKS);
+  const ticks = [];
+  for (let i = 0; i < TICKS; i++) {
+    const a = (i / TICKS) * 2 * Math.PI, sn = Math.sin(a), cs = Math.cos(a);
+    const major = i % 5 === 0;
+    const rin = major ? r2 - 2 : r2;
+    ticks.push(<line key={i} x1={c + r1 * sn} y1={c - r1 * cs} x2={c + rin * sn} y2={c - rin * cs} className={i < on ? "th-tk is-on" : "th-tk"} />);
+  }
+  return <svg className="th-halo" viewBox={`0 0 ${size} ${size}`} width={size} height={size} aria-hidden>{ticks}</svg>;
+}
+
 /** حلقه‌ی هدف روزانه (بدون هدف: دور یک‌ساعته‌ی تایمر روی موبایل) */
 export function LiveRing({ today, size, stroke }: { today: TsToday; size: number; stroke: number }) {
   const run = today.running;
@@ -48,11 +65,22 @@ export function LiveRing({ today, size, stroke }: { today: TsToday; size: number
   const goal = today.goalMinutes;
   const raw = goal ? Math.min(1, totalSecToday(today, now) / (goal * 60)) : run ? (secOf(run, now) % 3600) / 3600 : 0;
   const progress = Math.round(raw * RING_STEPS) / RING_STEPS;
+  const met = !!goal && raw >= 1;
+  const inner = size - PAD * 2;
   return (
-    <span className="th-ring" aria-hidden>
-      <GradientRing value={progress} size={size} stroke={stroke} grad={RING}>
-        {goal ? <span className="th-pct ts-num">{Math.round(raw * 100)}%</span> : null}
-      </GradientRing>
+    <span className="th-ring" style={{ inlineSize: size, blockSize: size }} aria-hidden>
+      <TickHalo size={size} raw={raw} />
+      <span className="th-disc" style={{ inset: PAD + stroke / 2 + 2 }} />
+      <span className="th-ringin" style={{ inset: PAD }}>
+        <GradientRing value={progress} size={inner} stroke={stroke} grad={RING}>
+          {goal ? (
+            <span className="th-pctbox">
+              {met ? <Check className="th-pop" size={44} strokeWidth={3} /> : <span className="th-pct ts-num">{Math.round(raw * 100)}%</span>}
+              <span className="th-pct-l">{met ? tr("هدف امروز کامل شد", "Goal complete") : tr("از هدف امروز", "of today's goal")}</span>
+            </span>
+          ) : null}
+        </GradientRing>
+      </span>
     </span>
   );
 }

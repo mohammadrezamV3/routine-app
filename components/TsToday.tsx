@@ -91,6 +91,17 @@ function Today() {
   // ثبت‌هایی که از فهرست رفتن: چند لحظه با انیمیشن جمع‌شدن نگه داشته می‌شن و بعد برداشته می‌شن
   const [leaving, setLeaving] = useState<{ e: TsEntry; at: number }[]>([]);
   const prevRef = useRef<TodayData | null>(null);
+  const prowsRef = useRef<HTMLDivElement>(null);
+  const runKey = data?.running?.routineKey ?? null;
+  const scrolledFor = useRef<string | null>(null);
+  useEffect(() => {
+    const box = prowsRef.current;
+    if (!box || !runKey || scrolledFor.current === runKey) return;
+    const row = box.querySelector<HTMLElement>("[data-run]");
+    if (!row) return;
+    scrolledFor.current = runKey;
+    box.scrollTop = Math.max(0, row.offsetTop - box.offsetTop - 8);
+  }, [runKey, data]);
 
   const load = useCallback(() => {
     tsApi.today().then((d) => {
@@ -173,7 +184,7 @@ function Today() {
               action={<SmartLink href="/weekly" className="btn btn-tonal btn-sm">{tr("ساخت برنامه", "Add a program")}</SmartLink>}
             />
           ) : (
-            <div className="th-prows">
+            <div className={`th-prows${tasks.length > 5 ? " is-more" : ""}`} ref={prowsRef}>
               {tasks.map((t, i) => {
                 const isRun = data.running?.routineKey === t.id;
                 const slot = slotMinutes(t.time);

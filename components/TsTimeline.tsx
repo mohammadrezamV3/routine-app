@@ -65,7 +65,7 @@ export function TsTimeline({
     </ol>
     {listed.length > TL_LIMIT && (
       <button type="button" className="btn btn-ghost btn-sm th-tl-more" aria-expanded={all} onClick={() => setAll((v) => !v)}>
-        {all ? tr("کمتر", "Show less") : <>{tr("همه‌ی ثبت‌ها", "All entries")} (<bdi className="ts-num">{listed.length}</bdi>)</>}
+        {all ? tr("کمتر", "Show less") : <>{tr("بیشتر", "More")} (<bdi className="ts-num">{listed.length - TL_LIMIT}</bdi>)</>}
       </button>
     )}
     </>

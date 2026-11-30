@@ -25,10 +25,10 @@ export function TsTimerCard({ today, onChanged, onProjectAdded, tape }: { today:
   const [newProject, setNewProject] = useState(false);
   const [goalOpen, setGoalOpen] = useState(false);
   // اندازه‌ی حلقه: موبایل بزرگ (ساعت داخلشه)، دسکتاپ کوچیک‌تر کنار ساعت
-  const [ring, setRing] = useState({ size: 224, stroke: 12 });
+  const [ring, setRing] = useState({ size: 248, stroke: 15 });
   useEffect(() => {
     const mq = window.matchMedia("(min-width:1024px)");
-    const apply = () => setRing(mq.matches ? { size: 184, stroke: 12 } : { size: 224, stroke: 12 });
+    const apply = () => setRing(mq.matches ? { size: 208, stroke: 15 } : { size: 248, stroke: 15 });
     apply();
     mq.addEventListener("change", apply);
     return () => mq.removeEventListener("change", apply);
