@@ -5,7 +5,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Play, Plus, Square } from "lucide-react";
 import { SegmentedTabs } from "@/components/SegmentedTabs";
 import { Spinner } from "@/components/Spinner";
-import { LiveClock, LiveRings, type TsPlanItem } from "@/components/TsLive";
+import { LiveClock, LiveRing } from "@/components/TsLive";
 import { colorVar, errMsg } from "@/components/tsShared";
 import { tr } from "@/lib/i18n";
 import { tsApi } from "@/lib/timesheet/client";
@@ -15,7 +15,7 @@ const TsGoalSheet = dynamic(() => import("@/components/TsGoalSheet").then((m) =>
 const TsProjectSheet = dynamic(() => import("@/components/TsProjectSheet").then((m) => m.TsProjectSheet), { ssr: false });
 
 // هیرو: وضعیت، ساعت بزرگ زنده، حلقه‌ی هدف، عنوان/انتخاب‌ها، شروع/توقف
-export function TsTimerCard({ today, plan, onChanged, onProjectAdded }: { today: TsToday; plan: TsPlanItem[]; onChanged: () => void; onProjectAdded: (p: TsProject) => void }) {
+export function TsTimerCard({ today, onChanged, onProjectAdded }: { today: TsToday; onChanged: () => void; onProjectAdded: (p: TsProject) => void }) {
   const run = today.running;
   const [title, setTitle] = useState("");
   const [groupId, setGroupId] = useState("");
@@ -108,7 +108,7 @@ export function TsTimerCard({ today, plan, onChanged, onProjectAdded }: { today:
         </div>
 
         <div className="th-side">
-          <LiveRings today={today} plan={plan} size={ringSize} onGoal={() => setGoalOpen(true)} />
+          <LiveRing today={today} size={ringSize} onGoal={() => setGoalOpen(true)} />
         </div>
       </div>
 

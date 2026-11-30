@@ -3,10 +3,10 @@
 // اجزای زنده‌ی صفحه‌ی امروز: هرکدوم فقط خودش رو رندر می‌کنه (ساعت هر ثانیه، بقیه هر 15 ثانیه)
 // تا خود صفحه هیچ‌وقت با تیک ساعت دوباره رندر نشه. تب مخفی = تایمر خاموش (useTickDate).
 import { useEffect, useRef, useState } from "react";
-import { TsRings, type TsRingSpec } from "@/components/TsRings";
+import { Check } from "lucide-react";
+import { TsRing } from "@/components/TsRings";
 import { useTickDate } from "@/lib/useTick";
 import { tr } from "@/lib/i18n";
-import { weekDaysElapsed, weekRange } from "@/lib/timesheet/days";
 import { fmtHM } from "@/lib/timesheet/format";
 import type { TsEntry, TsToday } from "@/lib/timesheet/types";
 
@@ -40,42 +40,13 @@ export function LiveClock({ run }: { run: TsEntry | null }) {
   );
 }
 
-/** برنامه‌ی ساعت‌دار امروز روتین: مدت برنامه‌ریزی‌شده (دقیقه) */
-export type TsPlanItem = { id: string; planned: number };
-
-/** مقیاس نرم هفته وقتی هدف روزانه نیست */
-export const SOFT_WEEK_MIN = 40 * 60;
-
-/** ثانیه‌ی هفته: جمع سرور (با تایمر روشن تا لحظه‌ی پاسخ) با جایگزینی ثانیه‌ی زنده‌ی تایمر */
-export function weekSecToday(today: TsToday, now: number): number {
-  const run = today.running;
-  const inWeek = !!run && run.day >= weekRange(today.day).from;
-  return Math.max(0, (today.weekMinutes ?? today.totalMinutes) * 60 - (inWeek && run ? run.minutes * 60 : 0)) + (inWeek ? secOf(run, now) : 0);
-}
-
-/** ثانیه‌ی صرف‌شده روی برنامه‌های ساعت‌دار (هر برنامه حداکثر تا مدت خودش، تا یکی بقیه رو نپوشونه) */
-export function planSecToday(today: TsToday, plan: TsPlanItem[], now: number): number {
-  const run = today.running;
-  return plan.reduce((sum, p) => {
-    const isRun = !!run && run.day === today.day && run.routineKey === p.id;
-    const spent = Math.max(0, (today.byRoutine[p.id] ?? 0) * 60 - (isRun && run ? run.minutes * 60 : 0)) + (isRun ? secOf(run, now) : 0);
-    return sum + Math.min(spent, p.planned * 60);
-  }, 0);
-}
-
-/** سه حلقه‌ی هم‌مرکز هیرو: امروز، برنامه‌ها، هفته + فهرست رنگی. هر 15 ثانیه (فقط با تایمر روشن) */
-export function LiveRings({ today, plan, size, onGoal }: { today: TsToday; plan: TsPlanItem[]; size: number; onGoal: () => void }) {
-  const run = today.running;
-  const now = useLiveNow(15000, !!run);
+/** حلقه‌ی تکی هیرو: زمان امروز نسبت به هدف روزانه. هر 15 ثانیه (فقط با تایمر روشن) */
+export function LiveRing({ today, size, onGoal }: { today: TsToday; size: number; onGoal: () => void }) {
+  const now = useLiveNow(15000, !!today.running);
   const goal = today.goalMinutes;
-  const todaySec = totalSecToday(today, now);
-  const rawToday = goal ? todaySec / (goal * 60) : 0;
-  const met = !!goal && rawToday >= 1;
-
-  const planTotal = plan.reduce((s, p) => s + p.planned, 0);
-  const planSec = planSecToday(today, plan, now);
-  const weekSec = weekSecToday(today, now);
-  const weekTarget = goal ? goal * weekDaysElapsed(today.day) : SOFT_WEEK_MIN;
+  const todayMin = Math.floor(totalSecToday(today, now) / 60);
+  const raw = goal ? todayMin / goal : 0;
+  const met = !!goal && raw >= 1;
 
   // یک بار جهیدن وقتی همین الان به هدف رسید (نه وقتی صفحه با هدف کامل باز می‌شه)
   const prevMet = useRef(met);
@@ -90,35 +61,17 @@ export function LiveRings({ today, plan, size, onGoal }: { today: TsToday; plan:
     prevMet.current = met;
   }, [met]);
 
-  const min = (sec: number) => Math.floor(sec / 60);
-  const rings: TsRingSpec[] = [
-    {
-      key: "today", label: tr("امروز", "Today"), value: rawToday,
-      display: goal ? <>{fmtHM(min(todaySec))} <u>/ {fmtHM(goal)}</u></> : fmtHM(min(todaySec)),
-    },
-    {
-      key: "plan", label: tr("برنامه‌ها", "Programs"), value: planTotal ? planSec / (planTotal * 60) : 0,
-      display: planTotal ? <>{fmtHM(min(planSec))} <u>/ {fmtHM(planTotal)}</u></> : <u>-</u>,
-      title: planTotal ? undefined : tr("امروز برنامه‌ی ساعت‌دار نداری", "No timed programs today"),
-    },
-    {
-      key: "week", label: tr("هفته", "Week"), value: weekSec / (weekTarget * 60),
-      display: <>{fmtHM(min(weekSec))} <u>/ {fmtHM(weekTarget)}</u></>,
-      title: goal ? tr("هدف روزانه ضرب‌در روزهای گذشته‌ی هفته", "Daily goal times days elapsed this week") : tr("بدون هدف، نسبت به 40 ساعت در هفته", "No goal, measured against 40 hours a week"),
-    },
-  ];
-
-  const pct = Math.min(999, Math.round(rawToday * 100));
+  const pct = Math.min(999, Math.round(raw * 100));
   const center = goal ? (
     <button type="button" className="btn btn-ghost tsr-centerbtn" disabled={!today.canWrite} onClick={onGoal} aria-label={tr(`${pct}% از هدف امروز. ویرایش هدف`, `${pct}% of today's goal. Edit goal`)}>
-      <span className="tsr-pct">{pct}%</span>
-      <span className={`tsr-cap${met ? " is-met" : ""}`}>{met ? tr("هدف کامل شد", "Goal reached") : tr("از هدف امروز", "of today's goal")}</span>
+      {met ? <Check size={Math.round(size * 0.3)} strokeWidth={3} className="tsr-check" aria-hidden /> : <span className="tsr-pct">{pct}%</span>}
     </button>
   ) : today.canWrite ? (
     <button type="button" className="btn btn-ghost btn-sm tsr-set" onClick={onGoal}>{tr("هدف بذار", "Set goal")}</button>
   ) : null;
+  const caption = goal ? (met ? tr("به هدفت رسیدی", "You hit your goal") : <><bdi>{fmtHM(todayMin)}</bdi> <u>{tr("از", "of")}</u> <bdi>{fmtHM(goal)}</bdi></>) : null;
 
-  return <TsRings rings={rings} size={size} center={center} pop={pop} ariaLabel={tr("حلقه‌های امروز، برنامه‌ها و هفته", "Today, programs and week rings")} />;
+  return <TsRing value={raw} size={size} center={center} caption={caption} pop={pop} ariaLabel={tr("حلقه‌ی هدف امروز", "Today's goal ring")} />;
 }
 
 /** مدت زنده‌ی یک ثبت در حال اجرا (دقیقه‌ای) */

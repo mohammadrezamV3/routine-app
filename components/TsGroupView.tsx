@@ -5,7 +5,7 @@ import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Check, ChevronRight, Copy, FolderKanban, FolderPlus, KeyRound, MessagesSquare, LogOut, MoreVertical, Plus, RefreshCw, Radio, Settings, Share2, Trash2, Trophy, UserRound } from "lucide-react";
 import { SmartLink } from "@/components/SmartLink";
-import { TsRings, type TsRingSpec } from "@/components/TsRings";
+import { TsRing } from "@/components/TsRings";
 import { TsBox, TsEmpty } from "@/components/TsBox";
 import { TsHead } from "@/components/TsHead";
 import "@/components/ts-groups.css";
@@ -72,12 +72,6 @@ function View({ id }: { id: string }) {
   const members = [...g.members].sort((a, b) => b.weekMinutes - a.weekMinutes);
   const n = Math.max(1, g.members.length);
   const activeN = g.members.filter((m) => m.weekMinutes > 0).length;
-  const topShare = g.weekMinutes > 0 ? members[0].weekMinutes / g.weekMinutes : 0;
-  const rings: TsRingSpec[] = [
-    { key: "act", label: tr("فعال این هفته", "Active this week"), display: `${faNum(activeN)}/${faNum(n)}`, value: activeN / n, },
-    { key: "live", label: tr("الان مشغول", "Working now"), display: `${faNum(live)}/${faNum(n)}`, value: live / n, },
-  ];
-  if (activeN >= 2) rings.push({ key: "top", label: tr("سهم نفر اول", "Top member share"), display: `${faNum(Math.round(topShare * 100))}%`, value: topShare });
 
   const inviteCode = g.inviteCode ?? "";
   const groupName = g.name;
@@ -93,7 +87,7 @@ function View({ id }: { id: string }) {
   return (
     <>
       <TsHead />
-      <section className="ts-card tgh-hero m-rise">
+      <section className={`ts-card tgh-hero m-rise${g.members.length > 1 ? "" : " is-solo"}`}>
         <div className="tgh-main">
           <div className="tgh-id">
             <SmartLink href="/timesheet/groups" className="btn btn-ghost btn-icon ts-back tgh-back" aria-label={tr("برگشت به گروه‌ها", "Back to groups")}><ChevronRight size={18} className="dir-flip" aria-hidden /></SmartLink>
@@ -121,14 +115,17 @@ function View({ id }: { id: string }) {
             <SmartLink href={`/timesheet/groups/${g.id}/chat`} className="btn btn-tonal ts-gv-chatbtn"><MessagesSquare size={16} aria-hidden />{tr("گفت‌وگوی تیم", "Team chat")}{unread > 0 && <span className="tg-unread ts-num">{unreadTxt}</span>}</SmartLink>
           </div>
         </div>
-        <div className="tgh-side">
-          <TsRings
-            rings={rings}
-            size={184}
-            ariaLabel={tr("خلاصه‌ی هفته‌ی گروه", "Group week summary")}
-            center={<><b className="tsr-pct">{faNum(g.memberCount)}</b><span className="tsr-cap">{tr("عضو", g.memberCount === 1 ? "member" : "members")}</span></>}
-          />
-        </div>
+        {g.members.length > 1 && (
+          <div className="tgh-side">
+            <TsRing
+              value={activeN / n}
+              size={184}
+              center={<b className="tsr-pct">{faNum(activeN)}/{faNum(n)}</b>}
+              caption={tr("فعال این هفته", "Active this week")}
+              ariaLabel={tr("اعضای فعال این هفته", "Members active this week")}
+            />
+          </div>
+        )}
       </section>
 
       <div className="ts-gv-grid">

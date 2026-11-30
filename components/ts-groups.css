@@ -91,21 +91,14 @@ html[dir="rtl"] .tgh-num{ justify-content:flex-end; }
 .tgh-actions .btn.ts-gv-chatbtn{ display:inline-flex; gap:var(--ts-s2); }
 
 .tgh-side{ display:flex; flex-direction:column; align-items:center; justify-content:center; gap:var(--ts-s5); min-inline-size:0; }
-.tgh-side .tsr{ flex-direction:column; gap:var(--ts-s5); }
-.tgh-side .tsr-legend{ flex-direction:column; inline-size:100%; max-inline-size:280px; gap:var(--ts-s3); }
-.tgh-side .tsr-legend li{ flex-direction:row; align-items:center; justify-content:space-between; gap:var(--ts-s3); }
-.tgh-side .tsr-val{ padding-inline-start:0; }
 
 @media (min-width:640px){ .tgh-title .ts-h2{ font-size:26px; } }
 @media (min-width:1024px){
   .ts-page .ts-card.tgh-hero{ --ts-card-pad:28px; grid-template-columns:minmax(0,1.1fr) minmax(0,1fr); column-gap:40px; align-items:center; }
+  .ts-page .ts-card.tgh-hero.is-solo{ grid-template-columns:minmax(0,1fr); }
   .tgh-main{ gap:20px; }
   .tgh-num{ font-size:clamp(72px, 7.4vw, 104px); }
   .tgh-actions > .btn{ flex:0 0 auto; min-inline-size:170px; }
-  .tgh-side .tsr{ flex-direction:row; gap:var(--ts-s6); }
-  .tgh-side .tsr-legend{ inline-size:auto; flex:1 1 0; max-inline-size:240px; }
-  .tgh-side .tsr-legend li{ flex-direction:column; align-items:flex-start; gap:1px; }
-  .tgh-side .tsr-val{ padding-inline-start:14px; }
 }
 
 /* جدول هفته: نوار نازک با گرادیان حلقه‌ها */

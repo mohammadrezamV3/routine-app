@@ -72,9 +72,7 @@
 @media (min-width:1024px){
   .ts-hero .ts-rhero{ flex-direction:row; align-items:center; justify-content:space-between; gap:var(--ts-s6); }
   .ts-rhero .ts-bigtotal{ font-size:clamp(64px, 6vw, 84px); }
-  .ts-rhero .tsr{ gap:24px; flex:none; }
-  .ts-rhero .tsr-lab{ font-size:13px; }
-  .ts-rhero .tsr-val{ font-size:16px; }
+  .ts-rhero .tsr{ flex:none; }
 }
 
 /* نمودار روزها با رنگ‌های حلقه (--ring-*): میله‌ی کم‌رنگ، روز هدف/بهترین روز پر و درخشان؛ زیرش مسیر کم‌رنگ */
