@@ -1,7 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Play, Plus, Square, Target } from "lucide-react";
 import { SegmentedTabs } from "@/components/SegmentedTabs";
 import { Spinner } from "@/components/Spinner";
@@ -14,8 +14,8 @@ import { TS_TITLE_MAX, type TsProject, type TsToday } from "@/lib/timesheet/type
 const TsGoalSheet = dynamic(() => import("@/components/TsGoalSheet").then((m) => m.TsGoalSheet), { ssr: false });
 const TsProjectSheet = dynamic(() => import("@/components/TsProjectSheet").then((m) => m.TsProjectSheet), { ssr: false });
 
-// هیرو: وضعیت، ساعت بزرگ زنده، حلقه‌ی هدف، عنوان/انتخاب‌ها، شروع/توقف و نوار روز (tape از بیرون می‌آد)
-export function TsTimerCard({ today, onChanged, onProjectAdded, tape }: { today: TsToday; onChanged: () => void; onProjectAdded: (p: TsProject) => void; tape: ReactNode }) {
+// هیرو: وضعیت، ساعت بزرگ زنده، حلقه‌ی هدف، عنوان/انتخاب‌ها، شروع/توقف
+export function TsTimerCard({ today, onChanged, onProjectAdded }: { today: TsToday; onChanged: () => void; onProjectAdded: (p: TsProject) => void }) {
   const run = today.running;
   const [title, setTitle] = useState("");
   const [groupId, setGroupId] = useState("");
@@ -122,7 +122,6 @@ export function TsTimerCard({ today, onChanged, onProjectAdded, tape }: { today:
       </div>
 
       {err && <p className="ts-error th-err" role="alert">{err}</p>}
-      <div className="th-tapewrap">{tape}</div>
 
       {goalOpen && <TsGoalSheet current={goal} onClose={() => setGoalOpen(false)} onSaved={() => { setGoalOpen(false); onChanged(); }} />}
       {newProject && (

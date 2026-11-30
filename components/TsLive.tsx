@@ -97,7 +97,7 @@ export function GoalCaption({ today, onEdit }: { today: TsToday; onEdit: () => v
   return (
     <button type="button" className={`btn btn-ghost btn-sm th-cap${met ? " is-met" : ""}`} disabled={!today.canWrite} onClick={onEdit} aria-label={`${text}. ${tr("ویرایش هدف روزانه", "Edit daily goal")}`}>
       {met ? <Check size={14} aria-hidden /> : null}
-      {met ? <span>{text}</span> : <span className="ts-num"><bdi>{done}</bdi> {tr("از", "of")} <bdi>{fmtHM(goal)}</bdi></span>}
+      <span className="ts-num"><bdi>{done}</bdi> {tr("از", "of")} <bdi>{fmtHM(goal)}</bdi></span>
     </button>
   );
 }

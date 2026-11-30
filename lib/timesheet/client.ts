@@ -19,6 +19,14 @@ export class TsApiError extends Error {
 
 const newId = () => (typeof crypto !== "undefined" && "randomUUID" in crypto ? crypto.randomUUID() : `${Date.now()}-${Math.random().toString(36).slice(2)}`);
 
+/** پیام کاربرپسند برای خطای API (کد خام انگلیسی مثل unauthorized هیچ‌وقت نشون داده نمی‌شه) */
+function apiMessage(res: Response, data: { error?: unknown } | null): string {
+  if (res.status === 401) return tr("اول وارد حسابت شو.", "Sign in first.");
+  if (res.status === 429 || res.status === 503) return tr("یه کم صبر کن و دوباره امتحان کن.", "Wait a bit and try again.");
+  const e = data && typeof data.error === "string" ? data.error : "";
+  return e && /[^\x00-\x7F]/.test(e) ? e : e && e.includes(" ") ? e : tr("خطایی پیش اومد", "Something went wrong");
+}
+
 async function call<T>(method: string, url: string, body?: unknown): Promise<T> {
   const headers: Record<string, string> = {};
   if (body !== undefined) headers["Content-Type"] = "application/json";
@@ -30,7 +38,7 @@ async function call<T>(method: string, url: string, body?: unknown): Promise<T> 
     throw new TsApiError(tr("اتصال برقرار نشد", "Connection failed"), 0);
   }
   const data = await res.json().catch(() => null);
-  if (!res.ok) throw new TsApiError((data && (data.error as string)) || tr("خطایی پیش اومد", "Something went wrong"), res.status, data?.code);
+  if (!res.ok) throw new TsApiError(apiMessage(res, data), res.status, data?.code);
   return data as T;
 }
 
@@ -49,7 +57,7 @@ async function sendVoiceForm(groupId: string, blob: Blob, durationSec: number): 
     throw new TsApiError(tr("اتصال برقرار نشد", "Connection failed"), 0);
   }
   const data = await res.json().catch(() => null);
-  if (!res.ok) throw new TsApiError((data && (data.error as string)) || tr("خطایی پیش اومد", "Something went wrong"), res.status, data?.code);
+  if (!res.ok) throw new TsApiError(apiMessage(res, data), res.status, data?.code);
   return data as { message: TsChatMessage };
 }
 

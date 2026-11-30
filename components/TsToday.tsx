@@ -8,7 +8,6 @@ import { TsBox, TsEmpty } from "@/components/TsBox";
 import { Spinner } from "@/components/Spinner";
 import { SmartLink } from "@/components/SmartLink";
 import { TsHead } from "@/components/TsHead";
-import { TsDayTape, type TapeProgram } from "@/components/TsDayTape";
 import { LiveSpent, LiveTotal } from "@/components/TsLive";
 import { TsTimeline } from "@/components/TsTimeline";
 import { TsTimerCard } from "@/components/TsTimerCard";
@@ -21,7 +20,7 @@ import { usePlanPricing } from "@/lib/usePlanPricing";
 import { useDashboardRoutine } from "@/lib/useDashboardRoutine";
 import { tsApi } from "@/lib/timesheet/client";
 import { jalaliOfDay } from "@/lib/timesheet/days";
-import { slotMinutes } from "@/lib/timesheet/dayTape";
+import { timeEndMinutes, timeStartMinutes } from "@/lib/schedule";
 import { TS_COLORS, type TsColor, type TsEntry, type TsProject, type TsToday as TodayData } from "@/lib/timesheet/types";
 
 const TsEntrySheet = dynamic(() => import("@/components/TsEntrySheet").then((m) => m.TsEntrySheet), { ssr: false });
@@ -29,6 +28,7 @@ const TsEntrySheet = dynamic(() => import("@/components/TsEntrySheet").then((m) 
 const LEAVE_MS = 260;
 const PALETTE: TsColor[] = TS_COLORS.filter((c) => c !== "gray" && c !== "red");
 
+const slotMinutes = (time: string) => ({ start: timeStartMinutes(time), end: timeEndMinutes(time) });
 const hm = (min: number) => `${String(Math.floor(min / 60) % 24).padStart(2, "0")}:${String(min % 60).padStart(2, "0")}`;
 
 export function dayTitle(day: string): string {
@@ -152,22 +152,11 @@ function Today() {
   for (const g of [...leaving].sort((a, b) => a.at - b.at)) listed.splice(Math.min(g.at, listed.length), 0, { e: g.e, out: true });
   const entryColor = (e: TsEntry) => (e.projectColor ? colorVar(e.projectColor) : e.groupId ? colorVar(data.groups.find((g) => g.id === e.groupId)?.color) : "var(--accent)");
   const tasks = routine.tasks;
-  const programs: TapeProgram[] = routine.ready
-    ? tasks.map((t, i) => { const s = slotMinutes(t.time); return { id: t.id, name: t.name, startMin: s.start, endMin: s.end, color: colorVar(PALETTE[i % PALETTE.length]) }; })
-    : [];
-
-  const tape = routine.ready ? (
-    <TsDayTape
-      day={data.day} done={done} running={data.running} programs={programs} colorOf={entryColor}
-      canWrite={data.canWrite} busy={rBusy !== null} onOpenEntry={(e) => setSheet({ entry: e })} onStartProgram={startRoutine}
-    />
-  ) : <div className="ts-skel th-tape-skel" aria-hidden />;
-
   return (
     <>
       <TsHead sub={dayTitle(data.day)} />
       {!data.canWrite && <Lock />}
-      <TsTimerCard today={data} onChanged={load} onProjectAdded={addProject} tape={tape} />
+      <TsTimerCard today={data} onChanged={load} onProjectAdded={addProject} />
       <div className="th-boxes">
         <TsBox
           className="th-box"

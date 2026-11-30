@@ -2,9 +2,8 @@
    فقط ویژگی‌های منطقی؛ حرکت فقط transform/opacity/clip-path و خاموش با reduced-motion و data-perf-weak. */
 
 /* اسکلت‌ها هم‌اندازه‌ی باکس واقعی */
-.ts-page .ts-skel-hero{ block-size:420px; }
+.ts-page .ts-skel-hero{ block-size:340px; }
 .ts-page .ts-skel-rows{ block-size:72px; border-radius:var(--ts-radius-sm); }
-.ts-page .th-tape-skel{ block-size:84px; border-radius:var(--ts-radius-sm); border:0; }
 
 /* ───────── هیرو ───────── */
 .ts-page .ts-card.th-hero{
@@ -12,7 +11,7 @@
   border-radius:calc(var(--ts-radius) + 6px);
   display:grid; justify-items:center; text-align:center; row-gap:14px;
   grid-template-columns:minmax(0,1fr);
-  grid-template-areas:"status" "ring" "cap" "body" "err" "tape";
+  grid-template-areas:"status" "ring" "cap" "body" "err";
 }
 .th-top, .th-main, .th-side{ display:contents; }
 .th-status{
@@ -43,7 +42,6 @@
 .th-cap.is-met{ color:var(--accent); }
 .th-body{ grid-area:body; inline-size:100%; display:flex; flex-direction:column; gap:12px; min-inline-size:0; }
 .th-err{ grid-area:err; margin:0; }
-.th-tapewrap{ grid-area:tape; inline-size:100%; padding-block-start:16px; border-block-start:1px solid var(--ts-line); margin-block-start:4px; }
 
 /* در حال ثبت */
 .th-title{ margin:0; font-size:20px; font-weight:700; line-height:1.4; overflow-wrap:anywhere; }
@@ -62,13 +60,13 @@
 /* دسکتاپ: ستون ابتدا = وضعیت/ساعت/عنوان/چیپ‌ها/دکمه، ستون بعدش حلقه‌ی هدف با کپشن زیرش؛ دو ستون نزدیک هم */
 @media (min-width:1024px){
   .ts-page .ts-card.th-hero{
-    --ts-card-pad:32px;
+    --ts-card-pad:28px;
     justify-items:stretch; text-align:start; row-gap:16px;
     grid-template-columns:minmax(0,1fr);
-    grid-template-areas:"top" "err" "tape";
+    grid-template-areas:"top" "err";
   }
   .th-top{
-    grid-area:top; display:grid; grid-template-columns:fit-content(520px) auto; justify-content:start; align-items:center; column-gap:40px;
+    grid-area:top; display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); justify-content:stretch; align-items:center; column-gap:40px;
   }
   .th-main{ display:flex; flex-direction:column; align-items:flex-start; gap:14px; min-inline-size:0; }
   .th-side{ display:flex; flex-direction:column; align-items:center; justify-content:center; gap:12px; }
@@ -87,104 +85,12 @@
   .th-form{ inline-size:520px; display:flex; flex-direction:column; align-items:stretch; }
   .th-form .th-pick{ order:2; }
   .th-form .th-start{ order:3; align-self:flex-start; }
-  .th-tapewrap{ padding-block-start:20px; margin-block-start:8px; }
 }
 @media (max-width:1023px){
   .th-status{ justify-self:center; }
   .th-form{ text-align:start; }
 }
 /* اشتعال شروع تایمر و محو‌شدن ساعت (m-swap) فقط از سیستم حرکت؛ این‌جا چیزی لازم نیست */
-
-/* ───────── نوار روز ───────── */
-.th-tape{ display:flex; flex-direction:column; gap:8px; inline-size:100%; text-align:start; }
-.th-tape-head{ display:flex; align-items:center; justify-content:space-between; gap:12px; font-size:12.5px; color:var(--muted); min-block-size:22px; }
-.th-tape-title{ font-size:15px; font-weight:700; color:var(--text); }
-.th-legend{ display:inline-flex; align-items:center; gap:14px; }
-.th-legend > span{ display:inline-flex; align-items:center; gap:6px; }
-.th-legend i{ inline-size:16px; block-size:9px; border-radius:3px; display:inline-block; }
-.th-lg-plan{ border:1.5px dashed var(--muted2); }
-.th-lg-done{ background:linear-gradient(90deg, var(--accent), var(--secondary, var(--accent))); }
-
-.th-axis{ position:relative; block-size:16px; margin-block-end:-2px; }
-.th-lab{
-  position:absolute; inset-inline-start:var(--l); inset-block-start:0; font-size:11px; line-height:16px; color:var(--muted2); display:none;
-  transform:translateX(calc(50% * var(--m-dir)));
-}
-.th-lab[data-edge="start"]{ transform:none; }
-.th-lab[data-edge="end"]{ transform:translateX(calc(100% * var(--m-dir))); }
-.th-lab.is-6{ display:block; }
-@media (min-width:640px){ .th-lab.is-2{ display:block; } }
-
-.th-track{
-  --tb:22px; --tl:1;
-  position:relative; block-size:max(var(--tb), calc(var(--tl) * 11px + 4px)); border-radius:9px; contain:layout style;
-  background:color-mix(in srgb, var(--muted2) 13%, transparent);
-}
-@media (min-width:640px){ .th-track{ --tb:28px; border-radius:10px; } }
-@media (min-width:1024px){ .th-track{ --tb:36px; border-radius:12px; } }
-.th-layers{ position:absolute; inset:0; }
-.th-grid{ position:absolute; inset-block:0; inset-inline-start:var(--l); inline-size:1px; background:var(--ts-line); pointer-events:none; }
-
-/* بلوک‌ها (دکمه): ریست کامل شیشه‌ی سراسری button در همه‌ی حالت‌ها */
-.th-blk{ position:absolute; inset-inline-start:var(--l); inline-size:max(var(--w), 4px); inset-block:0; }
-button.th-blk:not(#_), button.th-blk:not(#_):hover, button.th-blk:not(#_):active, button.th-blk:not(#_):focus{
-  padding:0; margin:0; min-block-size:0; min-inline-size:0; font:inherit; color:inherit; cursor:pointer; transform:none;
-  backdrop-filter:none; -webkit-backdrop-filter:none;
-}
-.th-ent, .th-run{
-  --n:1; --k:0;
-  inset-block:auto; inset-block-start:calc(var(--k) * 100% / var(--n) + 1px); block-size:calc(100% / var(--n) - 2px);
-  border-radius:7px; border:0;
-}
-button.th-ent:not(#_), button.th-ent:not(#_):hover, button.th-ent:not(#_):focus, button.th-ent:not(#_):active,
-.th-run{
-  background:linear-gradient(180deg, rgba(255,255,255,.2), rgba(255,255,255,0) 60%), var(--c);
-  border:0; box-shadow:0 1px 0 rgba(0,0,0,.18);
-}
-button.th-ent:not(#_):hover, button.th-ent:not(#_):focus-visible{ box-shadow:0 0 0 2px color-mix(in srgb, var(--c) 45%, transparent), 0 1px 0 rgba(0,0,0,.18); }
-.th-run::after{
-  content:""; position:absolute; inset-block:-2px; inset-inline-end:-1px; inline-size:3px; border-radius:3px; background:var(--c);
-  box-shadow:0 0 12px 3px color-mix(in srgb, var(--c) 70%, transparent);
-}
-.th-plan{ border-radius:7px; }
-button.th-plan:not(#_), button.th-plan:not(#_):hover, button.th-plan:not(#_):focus, button.th-plan:not(#_):active{
-  background:color-mix(in srgb, var(--c) 11%, transparent); border:1.5px dashed color-mix(in srgb, var(--c) 62%, transparent); box-shadow:none;
-}
-button.th-plan:not(#_):hover:not(:disabled), button.th-plan:not(#_):focus-visible{ background:color-mix(in srgb, var(--c) 20%, transparent); border-style:solid; }
-button.th-plan:not(#_):disabled{ cursor:default; opacity:1; }
-.th-plan-t{ display:none; position:absolute; inset:0; padding-inline:6px; align-items:center; font-size:10.5px; font-weight:600; color:var(--c); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; text-align:start; }
-@media (min-width:1024px){ .th-plan[data-wide] .th-plan-t{ display:flex; } }
-.th-blk:hover, .th-blk:focus-visible{ z-index:5; }
-button.th-blk:focus-visible{ outline:2px solid var(--accent); outline-offset:2px; }
-
-/* نشانگر الان */
-.th-now{
-  position:absolute; inset-block:-5px; inset-inline-start:var(--l); inline-size:2px; margin-inline-start:-1px; border-radius:2px; z-index:4; pointer-events:none;
-  background:var(--accent); box-shadow:0 0 10px rgba(var(--accent-rgb), .75);
-}
-.th-now::before{ content:""; position:absolute; inset-block-start:-3px; inset-inline-start:50%; inline-size:8px; block-size:8px; margin-inline-start:-4px; border-radius:50%; background:var(--accent); }
-
-/* راهنمای بلوک: فقط ماوس دقیق (و کیبورد) */
-.th-tip{
-  position:absolute; inset-block-end:calc(100% + 10px); inset-inline-start:50%; transform:translateX(calc(50% * var(--m-dir)));
-  display:flex; flex-direction:column; gap:2px; padding:6px 10px; border-radius:10px; text-align:start; white-space:nowrap; font-size:12px; font-weight:500; color:var(--text);
-  background:color-mix(in srgb, var(--bg, #0E1011) 94%, transparent); border:1px solid var(--ts-line-strong);
-  opacity:0; pointer-events:none; z-index:6; max-inline-size:240px;
-}
-.th-tip b{ font-weight:700; overflow:hidden; text-overflow:ellipsis; }
-.th-tip .ts-num{ color:var(--muted); font-size:11.5px; }
-[data-edge="start"] > .th-tip{ inset-inline-start:0; transform:none; }
-[data-edge="end"] > .th-tip{ inset-inline-start:auto; inset-inline-end:0; transform:none; }
-@media (hover:hover) and (pointer:fine){
-  .th-blk:hover > .th-tip{ opacity:1; transition:opacity var(--m-dur-2) var(--m-ease-out); }
-}
-.th-blk:focus-visible > .th-tip{ opacity:1; }
-.th-run{ cursor:default; }
-
-/* اشتعال: بلوک تایمر تازه از لبه‌ی شروعش باز می‌شه */
-.th-ignite{ transform-origin:100% 50%; animation:th-ignite var(--m-dur-4) var(--m-ease-out) backwards; }
-html[dir="ltr"] .th-ignite{ transform-origin:0 50%; }
-@keyframes th-ignite{ from{ transform:scaleX(0); opacity:.4; } }
 
 /* ───────── دو باکس زیر هیرو ───────── */
 .ts-page .th-boxes{ display:flex; flex-direction:column; gap:var(--ts-gap); }
@@ -268,9 +174,9 @@ button.th-tl-btn:not(#_):focus-visible{ outline:2px solid var(--accent); outline
 html[data-perf="low"] .th-livedot, html[data-perf="low"] .th-node.is-live::after{ animation-timing-function:steps(8); }
 html[data-ambient="paused"] .th-livedot, html[data-ambient="paused"] .th-node.is-live::after{ animation-play-state:paused; }
 @media (prefers-reduced-motion:reduce){
-  .th-pop, .th-livedot, .th-node.is-live::after, .th-ignite, .th-pbar2 > i, .btn.btn-icon.ts-fab{ animation:none; transition:none; }
+  .th-pop, .th-livedot, .th-node.is-live::after, .th-pbar2 > i, .btn.btn-icon.ts-fab{ animation:none; transition:none; }
   .th-node.is-live::after{ opacity:0; }
 }
-html[data-perf-weak] .th-pop, html[data-perf-weak] .th-livedot, html[data-perf-weak] .th-node.is-live::after, html[data-perf-weak] .th-ignite, html[data-perf-weak] .th-pbar2 > i{ animation:none; transition:none; }
+html[data-perf-weak] .th-pop, html[data-perf-weak] .th-livedot, html[data-perf-weak] .th-node.is-live::after, html[data-perf-weak] .th-pbar2 > i{ animation:none; transition:none; }
 html[data-perf-weak] .th-node.is-live::after{ opacity:0; }
 html[data-perf-weak] .btn.btn-icon.ts-fab{ transition:opacity .15s linear; }

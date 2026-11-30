@@ -152,8 +152,8 @@ button.ts-entry:not(#_), button.ts-entry:not(#_):hover{ background:transparent; 
 .ts-plist{ list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:var(--ts-s2); }
 .ts-plist li{ display:flex; align-items:center; gap:var(--ts-s3); font-size:14px; min-block-size:40px; }
 .ts-leave{ gap:var(--ts-s3); align-items:flex-start; }
-.ts-gv-foot{ position:sticky; inset-block-end:calc(8px + env(safe-area-inset-bottom)); }
-@media (min-width:1024px){ .ts-gv-foot{ position:static; } .ts-gv-foot > .btn{ flex:0 1 280px; } }
+.ts-gv-foot{ margin-block-start:var(--ts-s2); }
+.ts-gv-foot > .btn{ flex:1 1 auto; }
 
 /* رنگ ردیف چیپ و کاور رنگ‌ها */
 .ts-colorsw{ display:flex; flex-wrap:wrap; gap:var(--ts-s2); }
