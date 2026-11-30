@@ -5993,6 +5993,20 @@ textarea.trade-glass-field.trade-glass-field,
 textarea.calorie-glass-field.calorie-glass-field,
 textarea.admin-input.admin-input,
 textarea.cs-input.cs-input{ border-radius:var(--field-radius-multi); }
+/* فلش select: علامت پیش‌فرض مرورگر به لبه‌ی گرد پیل می‌چسبید (درخواست صریح). فلش خودمون با فاصله‌ی
+   16px از انتهای فیلد؛ !important فقط روی همین چند longhand تا shorthand «background» قاعده‌های
+   بخش‌ها (account-shell و ...) پاکش نکنه. rtl انتها = چپ، ltr = راست. */
+select.wsearch-newform-name{
+  -webkit-appearance:none; appearance:none;
+  padding-inline-end:42px !important;
+  background-repeat:no-repeat !important; background-size:14px 14px !important;
+  background-position:left 16px center !important;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23a3aab0' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") !important;
+}
+html[dir="ltr"] select.wsearch-newform-name{ background-position:right 16px center !important; }
+body[data-theme="light"] select.wsearch-newform-name{
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%236b6258' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") !important;
+}
 
 /* ── جایگزین‌های مرورگر قدیمی (iOS 13/14، کروم < 88) ───────────────────
    همه پشت @supports not (...)ـن؛ مرورگر مدرن این بلاک رو اصلا اعمال نمی‌کنه.
