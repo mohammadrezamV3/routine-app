@@ -187,6 +187,7 @@ function HM({ min }: { min: number }) {
 }
 
 function Body({ r, groupColor, nav }: { r: TsReport; groupColor: TsColor; nav: React.ReactNode }) {
+  const [splitKey, setSplitKey] = useState("project");
   const goal = r.scope === "me" ? r.goalMinutes : null;
   const max = Math.max(1, goal ?? 0, ...r.days.map((d) => d.minutes));
   const elapsedDays = r.days.filter((d) => d.day <= isoLocal(new Date())).length;
@@ -196,11 +197,13 @@ function Body({ r, groupColor, nav }: { r: TsReport; groupColor: TsColor; nav: R
   const long = r.days.length > 14;
   const change = r.changePct;
   const up = change !== null && change >= 0;
-  const rows = [
-    ...r.byProject.map((b) => ({ key: `p${b.key}`, name: b.name, kind: tr("پروژه", "Project"), min: b.minutes, color: b.color })),
-    ...r.byRoutine.map((b) => ({ key: `r${b.key}`, name: b.name, kind: tr("روتین", "Routine"), min: b.minutes, color: b.color })),
-    ...r.byGroup.map((b) => ({ key: `g${b.key}`, name: b.name, kind: b.key === "personal" ? tr("شخصی", "Personal") : tr("گروه", "Group"), min: b.minutes, color: b.color })),
-  ].sort((a, b) => b.min - a.min).slice(0, 8).map((x, i) => ({ ...x, c: colorVar(x.color ?? cycleColor(i)) }));
+  const dims = [
+    { k: "project", label: tr("پروژه", "Projects"), list: r.byProject },
+    { k: "group", label: tr("گروه", "Groups"), list: r.byGroup.map((b) => (b.key === "personal" ? { ...b, name: tr("شخصی", "Personal") } : b)) },
+    { k: "routine", label: tr("روتین", "Routine"), list: r.byRoutine },
+  ].filter((d) => d.list.length > 0);
+  const dim = dims.find((d) => d.k === splitKey) ?? dims[0];
+  const rows = (dim?.list ?? []).slice().sort((a, b) => b.minutes - a.minutes).slice(0, 8).map((x, i) => ({ key: x.key, name: x.name, min: x.minutes, c: colorVar(x.color ?? cycleColor(i)) }));
   const cols = [...r.byProject].sort((a, b) => b.minutes - a.minutes).slice(0, 4);
   const empty = r.totalMinutes <= 0 && rows.length === 0;
   const pill = change === null ? null : <span className={`ts-pill ts-num ${up ? "is-up" : "is-down"}`}>{up ? "▲" : "▼"} {Math.abs(Math.round(change))}%</span>;
@@ -211,7 +214,7 @@ function Body({ r, groupColor, nav }: { r: TsReport; groupColor: TsColor; nav: R
         {r.scope === "group" && (
           <div className="ts-grouptile">
             <span className="ts-avatar is-tile" style={{ ["--c" as string]: colorVar(groupColor) }} aria-hidden>{initialOf(r.groupName || "?")}</span>
-            <div><h2 className="ts-h2">{r.groupName}</h2><div className="ts-row-sub">{rangeLabel(r.from, r.to)}</div></div>
+            <h2 className="ts-h2">{r.groupName}</h2>
           </div>
         )}
         {nav}
@@ -302,6 +305,9 @@ function Body({ r, groupColor, nav }: { r: TsReport; groupColor: TsColor; nav: R
         <TsBox icon={<PieChart />} title={tr("زمانت کجا رفت", "Where your time went")} className="ts-rep-split" action={rows.length ? <span className="ts-rep-count ts-num"><HM min={r.totalMinutes} /></span> : undefined}>
           {rows.length === 0 ? <TsEmpty icon={<PieChart />} text={tr("این بازه چیزی ثبت نشده.", "Nothing tracked in this range.")} /> : (
             <>
+              {dims.length > 1 && (
+                <SegmentedTabs<string> className="ts-seg-sm ts-splittabs" ariaLabel={tr("دسته‌بندی", "Group by")} active={dim?.k ?? "project"} onChange={setSplitKey} options={dims.map((d) => ({ value: d.k, label: d.label }))} />
+              )}
               <div className="ts-split is-thick m-bar" aria-hidden>
                 {rows.map((x) => <i key={x.key} style={{ flex: Math.max(1, x.min), ["--c" as string]: x.c }} />)}
               </div>
@@ -310,7 +316,6 @@ function Body({ r, groupColor, nav }: { r: TsReport; groupColor: TsColor; nav: R
                   <li key={x.key} style={{ ["--c" as string]: x.c }}>
                     <i aria-hidden />
                     <span className="ts-grow">{x.name}</span>
-                    <span className="ts-row-sub">{x.kind}</span>
                     <span className="ts-num ts-row-dur">{fmtHM(x.min)}</span>
                   </li>
                 ))}

@@ -153,7 +153,7 @@ button.ts-entry:not(#_), button.ts-entry:not(#_):hover{ background:transparent; 
 .ts-plist li{ display:flex; align-items:center; gap:var(--ts-s3); font-size:14px; min-block-size:40px; }
 .ts-leave{ gap:var(--ts-s3); align-items:flex-start; }
 .ts-gv-foot{ margin-block-start:var(--ts-s2); }
-.ts-gv-foot > .btn{ flex:1 1 auto; }
+.ts-actions.ts-gv-foot > .btn{ flex:1 1 100%; }
 
 /* رنگ ردیف چیپ و کاور رنگ‌ها */
 .ts-colorsw{ display:flex; flex-wrap:wrap; gap:var(--ts-s2); }

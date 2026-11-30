@@ -30,7 +30,7 @@ export function TsJoin({ code }: { code: string }) {
       <TsBox className="tj-box m-rise">
         <div className="tj-body">
           <span className="tj-ico" aria-hidden="true"><UsersRound /></span>
-          <h2 className="tj-title">{tr("دعوتت کردن به یه گروه", "You've been invited to a group")}</h2>
+          <h2 className="tj-title">{tr("به یه گروه دعوت شدی", "You've been invited to a group")}</h2>
           <p className="tj-code ts-num" dir="ltr">{code}</p>
           {auth === "guest" ? (
             <>

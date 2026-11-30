@@ -7,7 +7,7 @@
   block-size:var(--tsc-h); min-block-size:420px;
 }
 @media (max-width:639px){
-  .ts-page .tsc-shell.ts-card{ --tsc-h: calc(100dvh - 96px); border-radius:var(--ts-radius); }
+  .ts-page .tsc-shell.ts-card{ --tsc-h: calc(100dvh - 140px); border-radius:var(--ts-radius); }
 }
 .tsc-center{ flex:1 1 auto; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:var(--ts-s3); padding:var(--ts-s5); min-block-size:100%; text-align:center; }
 
@@ -103,6 +103,7 @@ html[dir="rtl"] .tsc-track i{ transform-origin:right center; }
 .tsc-rec-time small{ font-weight:500; color:var(--muted); font-size:12px; }
 
 .tsc-lock{ flex:none; display:flex; flex-direction:column; gap:var(--ts-s3); align-items:flex-start; padding:var(--ts-s4); border-block-start:1px solid var(--ts-line); padding-block-end:calc(var(--ts-s4) + env(safe-area-inset-bottom)); }
+.tsc-lock .btn{ align-self:stretch; }
 .tsc-lock p{ margin:0; line-height:1.8; font-size:13.5px; }
 
 @media (prefers-reduced-motion:reduce){ .tsc-rec-dot, .tsc-pill{ animation:none; } }

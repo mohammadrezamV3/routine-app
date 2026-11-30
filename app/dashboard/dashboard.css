@@ -1113,6 +1113,7 @@ html[dir="ltr"] .db-cd-title, html[dir="ltr"] .db-ev-title{ text-align:left; }
 
 /* ── کارت تایم‌شیت (بخش روتین) ─────────────────────────────── */
 .db-ts{ gap:16px; }
+.db-ts-body{ display:flex; flex-direction:column; gap:16px; margin-block:auto; }
 .db-ts-stats{ display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:12px; }
 .db-ts-stat{ display:flex; flex-direction:column; align-items:flex-start; gap:4px; min-width:0; text-align:start; }
 .db-ts-val{ font-family:var(--font-latin), var(--font-vazir); font-size:clamp(20px, 5.4vw, 25px); font-weight:800; font-variant-numeric:tabular-nums; line-height:1.15; letter-spacing:-.01em; }

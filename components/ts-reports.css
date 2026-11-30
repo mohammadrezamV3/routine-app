@@ -1,7 +1,7 @@
 /* گزارش تایم‌شیت: باکس‌بندی و چیدمان (فقط منطقی؛ بعد از timesheet.css لود می‌شه) */
-.ts-page .ts-rgrid{ align-items:start; }
+.ts-page .ts-rgrid > *{ min-inline-size:0; }
 @media (min-width:1024px){
-  .ts-page .ts-rgrid{ grid-template-columns:minmax(0,2fr) minmax(300px,1fr); gap:var(--ts-gap); }
+  .ts-page .ts-rgrid{ align-items:start; grid-template-columns:minmax(0,2fr) minmax(300px,1fr); gap:var(--ts-gap); }
 }
 
 /* ردیف کنترل: یک باکس، موبایل عمودی، دسکتاپ یک ردیف */
@@ -43,6 +43,7 @@
 .ts-rep-count .ts-hm{ font-size:inherit; }
 
 /* باکس‌ها */
+.ts-rep-split .ts-splittabs{ inline-size:100%; }
 .ts-rep-split .ts-split.is-thick{ margin:0; }
 .ts-rep-split .ts-legend{ margin-block-start:var(--ts-s1); }
 .ts-rep-split .ts-legend li{ min-block-size:40px; border-block-start:1px solid var(--ts-line); }

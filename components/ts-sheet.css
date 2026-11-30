@@ -34,3 +34,5 @@
 @keyframes ts-sheet-up{ from{ opacity:0; translate:0 calc(var(--m-rise) * 4.4); } }
 @keyframes ts-sheet-pop{ from{ opacity:0; scale:var(--m-pop-scale); translate:0 calc(var(--m-rise) * .8); } }
 @media (prefers-reduced-motion:reduce){ .modal-panel.modal-panel-notransform.ts-sheet{ animation:none; } }
+
+.ts-sheet textarea{ resize:none; }

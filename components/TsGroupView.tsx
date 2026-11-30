@@ -116,7 +116,7 @@ function View({ id }: { id: string }) {
                       </div>
                       <div className="ts-bar is-grad" aria-hidden><i style={{ ["--p" as string]: m.weekMinutes / top }} /></div>
                       <div className={`ts-lb-now${m.running ? " is-live" : ""}`}>
-                        {m.running ? `${tr("الان", "Now")}: ${m.running.title}` : `${tr("آخرین ثبت", "Last entry")}: ${relTime(m.lastEntryAt)}`}
+                        {m.running ? `${tr("الان", "Now")}: ${m.running.title}` : m.lastEntryAt ? `${tr("آخرین ثبت", "Last entry")}: ${relTime(m.lastEntryAt)}` : relTime(null)}
                       </div>
                     </div>
                     {canTouch(m) && (
@@ -145,7 +145,7 @@ function View({ id }: { id: string }) {
             {projects.length === 0 ? (
               <TsEmpty
                 icon={<FolderPlus />}
-                text={g.canManage ? tr("هنوز پروژه‌ای نیست.", "No projects yet.") : tr("هنوز پروژه‌ای نیست.", "No projects yet.")}
+                text={tr("هنوز پروژه‌ای نیست.", "No projects yet.")}
                 action={g.canManage ? <button type="button" className="btn btn-primary btn-sm" onClick={() => setProjSheet({ project: null })}><Plus size={14} aria-hidden />{tr("افزودن پروژه", "Add project")}</button> : undefined}
               />
             ) : (

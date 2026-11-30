@@ -58,7 +58,8 @@
 /* دو ستون هم‌قد: آخرین باکس هر ستون باقی ارتفاع رو پر می‌کنه */
 .ts-gv-grid > .ts-col > .ts-box:last-of-type{ flex:1 1 auto; }
 .tg-settings .ts-box-body{ flex:1 1 auto; justify-content:center; }
-.tg-projects .ts-box-body, .tg-live .ts-box-body{ flex:1 1 auto; justify-content:center; }
+.tg-projects .ts-box-body, .tg-live .ts-box-body{ flex:1 1 auto; justify-content:flex-start; }
+.tg-projects .ts-box-body:has(> .ts-empty2), .tg-live .ts-box-body:has(> .ts-empty2){ justify-content:center; }
 .ts-empty2 > .btn{ margin-block-start:var(--ts-s2); }
 .ts-gv-grid .ts-empty2-text, .tg-box .ts-empty2-text{ max-inline-size:44ch; }
 .tj-note{ display:block; text-wrap:balance; }
@@ -76,3 +77,9 @@
 .ts-page .ts-box.tg-chatrow{ display:flex; flex-direction:row; align-items:center; gap:var(--ts-s3); min-block-size:56px; color:inherit; text-decoration:none; }
 @media (min-width:1024px){ .ts-page .ts-box.tg-chatrow{ display:none; } }
 @media (max-width:639px){ .tg-row .tg-chev{ display:none; } .tg-row .ts-row-sub{ font-size:11.5px; } }
+
+/* اسم بلند: یک خط با سه‌نقطه (ردیف گروه) */
+.tg-row .ts-row-title{ display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.tg-row-main .ts-grow{ min-inline-size:0; }
+.ts-gv-title .ts-h2, .ts-grouptile .ts-h2{ display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; line-clamp:2; overflow:hidden; }
+.ts-grouptile .ts-h2{ min-inline-size:0; }

@@ -42,7 +42,7 @@ export function DashboardTimesheet({ ts, loading }: { ts: DashTimesheet | null; 
       {loading || !ts ? (
         <Skel w="100%" h={84} r={12} />
       ) : (
-        <>
+        <div className="db-ts-body">
           {ts.running && <RunningChip running={ts.running} />}
           {!ts.running && ts.todayMin === 0 ? (
             <div className="db-ts-empty">
@@ -63,7 +63,7 @@ export function DashboardTimesheet({ ts, loading }: { ts: DashTimesheet | null; 
           </div>
           )}
           {!!ts.goalMin && (ts.running || ts.todayMin > 0) ? <GoalRow todayMin={ts.todayMin} goalMin={ts.goalMin} /> : null}
-        </>
+        </div>
       )}
     </BentoCard>
   );
