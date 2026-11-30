@@ -17,6 +17,8 @@ export const TS_GROUP_MEMBER_MAX = 50;
 export const TS_GROUPS_PER_USER_MAX = 20;
 /** سقف طول یک ثبت (دستی یا تایمر فراموش‌شده) */
 export const TS_ENTRY_MAX_MIN = 24 * 60;
+/** هدف روزانه (دقیقه): پیش‌فرض‌های انتخاب سریع؛ حد واقعی در NUMBER_LIMITS.tsDailyGoalMin */
+export const TS_GOAL_PRESETS = [60, 120, 240, 360, 480] as const;
 /** بیشترین بازه‌ی گزارش/خروجی */
 export const TS_REPORT_MAX_DAYS = 366;
 
@@ -100,6 +102,8 @@ export type TsToday = {
   projects: TsProject[];
   /** دسترسی نوشتن (ماژول TASKS)؛ false = فقط خواندن + پیام خرید */
   canWrite: boolean;
+  /** هدف روزانه‌ی خود کاربر (دقیقه)؛ null = هدفی نذاشته. پیشرفت = totalMinutes / goalMinutes */
+  goalMinutes: number | null;
 };
 
 export type TsReportScope = "me" | "group";
@@ -132,6 +136,10 @@ export type TsReport = {
   byMember: { userId: string; name: string; minutes: number; byProject: Record<string, number> }[];
   /** آخرین ثبت‌ها (حداکثر 200، جدیدترین اول) */
   entries: TsEntry[];
+  /** فقط scope=me: هدف روزانه‌ی کاربر (null = ندارد) */
+  goalMinutes: number | null;
+  /** فقط scope=me و با هدف: تعداد روزهای بازه (تا امروز) که جمعشون >= هدف بود */
+  goalDaysMet: number;
   /** خروجی مستقیم گوگل پیکربندی شده؟ وگرنه دکمه‌های گوگل فایل دانلودی می‌دن */
   googleExport: boolean;
 };
@@ -159,3 +167,6 @@ export type TsEntryPatchBody = Partial<TsEntryCreateBody>;
 
 export type TsProjectBody = { name: string; color: TsColor; groupId?: string | null };
 export type TsGroupBody = { name: string; color: TsColor };
+
+/** PUT /api/timesheet/goal — minutes: null = حذف هدف */
+export type TsGoalBody = { minutes: number | null };
