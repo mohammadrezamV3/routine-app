@@ -94,12 +94,12 @@ export function getSectionSeo(section: SectionKey): SectionSeo {
       `Routine app and daily planner, habit tracker and sleep tracking | ${appName}`,
     ),
     description: tr(
-      `برنامه ریزی روزانه و هفتگی با تقویم شمسی، پیگیری عادت و استریک، یادآوری برنامه و دارو، ردیابی خواب و رودمپ یادگیری با هوش مصنوعی. روتین اپ فارسی؛ 7 روز رایگان.`,
-      `Daily and weekly planning with the Jalali calendar, habit and streak tracking, plan and medication reminders, sleep tracking and AI learning roadmaps. A routine app built for Persian speakers; free for 7 days.`,
+      `برنامه ریزی روزانه و هفتگی با تقویم شمسی، پیگیری عادت و استریک، یادآوری برنامه و دارو، ردیابی خواب، تایم‌شیت شخصی و گروهی و رودمپ یادگیری با هوش مصنوعی. روتین اپ فارسی؛ 7 روز رایگان.`,
+      `Daily and weekly planning with the Jalali calendar, habit and streak tracking, plan and medication reminders, sleep tracking, personal and team timesheets and AI learning roadmaps. A routine app built for Persian speakers; free for 7 days.`,
     ),
     keywords: tr(
-      "روتین روزانه|روتین اپ|اپ روتین|اپلیکیشن روتین|اپ روتین فارسی|برنامه روتین روزانه|روتین ساز|برنامه ریزی روزانه|برنامه‌ریزی روزانه|اپ برنامه ریزی روزانه|اپلیکیشن برنامه ریزی روزانه|برنامه ریز روزانه|برنامه روزانه|برنامه هفتگی|برنامه ریزی هفتگی|جدول برنامه ریزی روزانه|برنامه ریزی با تقویم شمسی|تقویم شمسی|عادت ساز|اپ عادت ساز|هبیت ترکر|پیگیری عادت|ردیاب عادت|چطور عادت بسازیم|ترک عادت بد|استریک|ردیابی خواب|اپ ردیابی خواب|محاسبه چرخه خواب|ساعت خواب مناسب|چرخه های خواب|روتین صبحگاهی|روتین شبانه|زود بیدار شدن|مدیریت زمان|تکنیک پومودورو|اهمال کاری|برنامه ریزی درسی|برنامه مطالعه|لیست کارها|اپ مدیریت کارها|رودمپ یادگیری|نقشه راه یادگیری|برنامه ریزی با هوش مصنوعی|یادآوری دارو|اپ یادآور|آریون روتین",
-      "daily routine|routine app|daily routine planner|daily planner|weekly planner|habit tracker|habit tracker app|streak tracker|sleep tracker|sleep cycle calculator|learning roadmap|AI planning assistant|medication reminder|Jalali calendar planner|morning routine|to-do list app|study planner|time management app|Arion Routine",
+      "روتین روزانه|روتین اپ|اپ روتین|اپلیکیشن روتین|اپ روتین فارسی|برنامه روتین روزانه|روتین ساز|برنامه ریزی روزانه|برنامه‌ریزی روزانه|اپ برنامه ریزی روزانه|اپلیکیشن برنامه ریزی روزانه|برنامه ریز روزانه|برنامه روزانه|برنامه هفتگی|برنامه ریزی هفتگی|جدول برنامه ریزی روزانه|برنامه ریزی با تقویم شمسی|تقویم شمسی|عادت ساز|اپ عادت ساز|هبیت ترکر|پیگیری عادت|ردیاب عادت|چطور عادت بسازیم|ترک عادت بد|استریک|ردیابی خواب|اپ ردیابی خواب|محاسبه چرخه خواب|ساعت خواب مناسب|چرخه های خواب|روتین صبحگاهی|روتین شبانه|زود بیدار شدن|مدیریت زمان|تکنیک پومودورو|اهمال کاری|برنامه ریزی درسی|برنامه مطالعه|لیست کارها|اپ مدیریت کارها|رودمپ یادگیری|نقشه راه یادگیری|برنامه ریزی با هوش مصنوعی|یادآوری دارو|اپ یادآور|تایم شیت|تایم‌شیت گروهی|ثبت ساعت کاری|ثبت ساعت کار|تایمر کار|آریون روتین",
+      "daily routine|routine app|daily routine planner|daily planner|weekly planner|habit tracker|habit tracker app|streak tracker|sleep tracker|sleep cycle calculator|learning roadmap|AI planning assistant|medication reminder|Jalali calendar planner|morning routine|to-do list app|study planner|time management app|timesheet|time tracking|team timesheet|work hours tracker|Arion Routine",
     ).split("|"),
     category: "ProductivityApplication",
     appName,
@@ -108,6 +108,7 @@ export function getSectionSeo(section: SectionKey): SectionSeo {
       tr("پیگیری عادت و استریک روزانه", "Habit tracking and daily streaks"),
       tr("یادآوری برنامه و دارو", "Plan and medication reminders"),
       tr("ثبت و پیگیری خواب", "Sleep tracking"),
+      tr("تایم‌شیت شخصی و گروهی با خروجی اکسل و گوگل", "Personal and team timesheets with Excel and Google export"),
       tr("نومو، مدیر برنامه هوشمند", "Nomo, the smart plan manager"),
       tr("رودمپ یادگیری با هوش مصنوعی", "AI learning roadmaps"),
     ],
@@ -259,7 +260,7 @@ export function getSectionHero(section: SectionKey, brand: string): SectionHero 
 
 /** تب‌های ویترین (LandingShowcase) به ترتیب نمایش */
 export const SECTION_SHOWCASE_KEYS: Record<SectionKey, string[]> = {
-  routine: ["routine", "streak", "analysis", "numo", "roadmap", "mentor"],
+  routine: ["routine", "timesheet", "streak", "analysis", "numo", "roadmap", "mentor"],
   workout: ["fitness", "calorie", "streak", "mentor"],
   trade: ["trade", "market", "mentor"],
 };
@@ -273,7 +274,7 @@ export const SECTION_BENTO_KEYS: Record<SectionKey, string[]> = {
 
 /** آیتم‌های فهرست امکانات (LandingFeatureGrid) به ترتیب نمایش */
 export const SECTION_FEATURE_KEYS: Record<SectionKey, string[]> = {
-  routine: ["dashboard", "routine", "weekly", "habit", "sleep", "remind", "nomo", "review", "roadmap", "mentors", "friends", "pwa"],
+  routine: ["dashboard", "routine", "weekly", "timesheet", "habit", "sleep", "remind", "nomo", "review", "roadmap", "mentors", "friends", "pwa"],
   workout: ["dashboard", "workout", "calorie", "sleep", "habit", "review", "mentors", "friends", "notif", "pwa"],
   trade: ["dashboard", "trade", "meta", "calendar", "sessions", "risk", "share", "review", "mentors", "notif", "pwa"],
 };

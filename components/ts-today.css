@@ -36,3 +36,11 @@
 @media (max-width:1023px){
   .ts-page .ts-skel-hero{ block-size:340px; }
 }
+
+/* دکمه‌ی شناور ثبت دستی: دایره‌ی کامل (نه بیضی) */
+.ts-page .btn.btn-icon.ts-fab, .btn.btn-icon.ts-fab{
+  inline-size:56px; block-size:56px; min-inline-size:56px; min-block-size:56px; max-inline-size:56px; max-block-size:56px;
+  aspect-ratio:1; padding:0; border-radius:50%;
+  display:grid; place-items:center; flex:none;
+}
+.btn.btn-icon.ts-fab > svg{ margin:0; }
