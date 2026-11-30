@@ -64,10 +64,14 @@ export function useTsDay(day: string) {
 export function useNow(intervalMs = 1000): number {
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
-    const id = window.setInterval(() => setNow(Date.now()), intervalMs);
-    const vis = () => setNow(Date.now());
+    // تب مخفی = interval خاموش (قبلا هر ثانیه کل صفحه‌ی امروز رندر می‌شد حتی پشت‌صحنه)
+    let id: number | null = null;
+    const start = () => { if (id == null) { setNow(Date.now()); id = window.setInterval(() => setNow(Date.now()), intervalMs); } };
+    const stop = () => { if (id != null) { window.clearInterval(id); id = null; } };
+    const vis = () => (document.hidden ? stop() : start());
+    if (!document.hidden) id = window.setInterval(() => setNow(Date.now()), intervalMs);
     document.addEventListener("visibilitychange", vis);
-    return () => { window.clearInterval(id); document.removeEventListener("visibilitychange", vis); };
+    return () => { stop(); document.removeEventListener("visibilitychange", vis); };
   }, [intervalMs]);
   return now;
 }

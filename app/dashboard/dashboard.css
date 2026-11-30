@@ -1127,3 +1127,15 @@ html[dir="ltr"] .db-cd-title, html[dir="ltr"] .db-ev-title{ text-align:left; }
 @keyframes db-ts-pulse{ 0%,100%{ opacity:1; transform:scale(1); } 50%{ opacity:.45; transform:scale(.75); } }
 @media (prefers-reduced-motion:reduce){ .db-ts-dot{ animation:none; } }
 html[data-perf-weak] .db-ts-dot{ animation:none; }
+
+/* گرمای گوشی: انیمیشن‌های main-thread این صفحه روی لمسی با نرخ پایین (steps)؛ globals.css «گرمای گوشی». */
+/* بوردر نورانی: انیمیشن @property هر پله style+paint می‌خواد؛ روی لمسی کمان نورانی ثابت می‌مونه (همون ظاهر، بدون چرخش) */
+html[data-perf="low"] .db-page .db-hero::before{ animation:none; }
+html[data-perf="low"] .db-tl-item.is-active .db-tl-card::before{ animation:none; }
+html[data-perf="low"] .db-page .db-tl-item.is-active .db-tl-node,
+html[data-perf="low"] .db-tl-item.is-active .db-tl-state i,
+html[data-perf="low"] .db-tl-now-dot,
+html[data-perf="low"] .db-mkt-status.is-open .db-live-dot,
+html[data-perf="low"] .db-countdown.is-soon,
+html[data-perf="low"] .db-ribbon-sun-core{ animation-timing-function:steps(8); }
+html[data-perf="low"] .dbi.dbi-live *, html[data-perf="low"] .dbi.dbi-live{ animation-timing-function:steps(12); }

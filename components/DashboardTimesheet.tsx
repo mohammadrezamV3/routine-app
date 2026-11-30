@@ -9,6 +9,7 @@ import { tr } from "@/lib/i18n";
 import { BentoCard, CardHead, Skel } from "./DashboardKit";
 import { TsNum } from "./TsNum";
 import { fmtHours } from "@/lib/timesheet/format";
+import { useTickDate } from "@/lib/useTick";
 
 const pad = (n: number) => String(n).padStart(2, "0");
 function clock(ms: number) {
@@ -18,12 +19,8 @@ function clock(ms: number) {
 const kindLabel = (k: "WORK" | "FOCUS" | "BREAK") => (k === "FOCUS" ? tr("تمرکز", "Focus") : k === "BREAK" ? tr("استراحت", "Break") : tr("کار", "Work"));
 
 function RunningChip({ running }: { running: NonNullable<DashTimesheet["running"]> }) {
-  const [now, setNow] = useState<number | null>(null);
-  useEffect(() => {
-    setNow(Date.now());
-    const t = setInterval(() => setNow(Date.now()), 1000);
-    return () => clearInterval(t);
-  }, []);
+  const tick = useTickDate(1000);
+  const now = tick ? tick.getTime() : null;
   return (
     <Link href="/timesheet" prefetch={false} className="db-ts-run" aria-label={tr("تایمر در حال اجراست", "Timer running")}>
       <i className="db-ts-dot" aria-hidden />

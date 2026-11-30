@@ -43,6 +43,7 @@ import { InviteRefCapture } from "@/components/InviteRefCapture";
 import { PopupExitAnimator } from "@/components/PopupExitAnimator";
 import { MotionRuntime } from "@/components/MotionRuntime";
 import { BoxHoverTracker } from "@/components/BoxHoverTracker";
+import { AmbientPause } from "@/components/AmbientPause";
 import { GlassTierSync } from "@/components/GlassTierSync";
 import { RouteProgress } from "@/components/RouteProgress";
 import { Suspense } from "react";
@@ -410,6 +411,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         <MotionRuntime />
         {/* نور هاور دور همه‌ی باکس‌ها — lib/boxHover.ts */}
         <BoxHoverTracker />
+        <AmbientPause />
         {/* ردیف شیشه‌ی مایع سراسری روی <html> — بلاک «شیشه‌ی مایع سراسری» در globals */}
         <GlassTierSync />
         <I18nProvider locale={locale}>

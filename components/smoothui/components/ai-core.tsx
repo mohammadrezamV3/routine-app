@@ -401,17 +401,35 @@ export const useSimulatedAmplitude = (
   const amplitude = useMotionValue(0);
   const motion = getAIStateMotion(state);
 
-  useAnimationFrame((time) => {
-    const t = time / 1000;
-    // Three detuned sines read as organic; a single sine reads as a metronome.
-    const envelope =
-      0.5 +
-      0.3 * Math.sin(t * 2.1 * motion.speed) +
-      0.14 * Math.sin(t * 5.3 * motion.speed + 1.7) +
-      0.06 * Math.sin(t * 11.7 * motion.speed + 0.4);
-
-    amplitude.set(Math.min(1, Math.max(0, envelope * motion.intensity)));
-  });
+  // گرمای گوشی: این حلقه قبلا برای همیشه (حتی در حالت idle که reactivity=0 و مقدارش هیچ‌جا خونده نمی‌شه)
+  // با 60fps روی هر صفحه می‌چرخید؛ حالا فقط وقتی حالت واقعا به دامنه واکنش نشون می‌ده و تب دیده می‌شه.
+  const speed = motion.speed;
+  const intensity = motion.intensity;
+  const reactive = motion.reactivity > 0;
+  useEffect(() => {
+    if (!reactive) {
+      amplitude.set(0);
+      return;
+    }
+    let raf = 0;
+    const loop = (time: number) => {
+      const t = time / 1000;
+      // Three detuned sines read as organic; a single sine reads as a metronome.
+      const envelope =
+        0.5 +
+        0.3 * Math.sin(t * 2.1 * speed) +
+        0.14 * Math.sin(t * 5.3 * speed + 1.7) +
+        0.06 * Math.sin(t * 11.7 * speed + 0.4);
+      amplitude.set(Math.min(1, Math.max(0, envelope * intensity)));
+      raf = requestAnimationFrame(loop);
+    };
+    const start = () => { if (!raf && !document.hidden) raf = requestAnimationFrame(loop); };
+    const stop = () => { if (raf) cancelAnimationFrame(raf); raf = 0; };
+    const vis = () => (document.hidden ? stop() : start());
+    start();
+    document.addEventListener("visibilitychange", vis);
+    return () => { stop(); document.removeEventListener("visibilitychange", vis); };
+  }, [amplitude, reactive, speed, intensity]);
 
   return amplitude;
 };

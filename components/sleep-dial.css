@@ -327,3 +327,7 @@ html body .sleep-scope .btn.sld-cta, html body .sleep-scope .btn.sld-secondary{ 
   .slw-stats span{ font-size:12px; }
   .slw-stats > div{ gap:1px; }
 }
+
+/* گرمای گوشی: نبض SVG روی main thread می‌چرخه؛ روی لمسی با نرخ پایین (globals.css «گرمای گوشی») */
+html[data-perf="low"] .sld-head-halo, html[data-perf="low"] .sld-now-halo{ animation-timing-function:steps(10); }
+html[data-ambient="paused"] .sld-head-halo, html[data-ambient="paused"] .sld-now-halo{ animation-play-state:paused; }

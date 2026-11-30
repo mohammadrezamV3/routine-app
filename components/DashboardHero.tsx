@@ -26,29 +26,19 @@ import { CountUp, D_EASE, GradientArc, Skel } from "./DashboardKit";
 import { money, tone } from "./DashboardTrade";
 import { tr, isEn, pick, iso } from "@/lib/i18n";
 import { focusDisplay } from "@/lib/exerciseI18n";
+import { useTickDate } from "@/lib/useTick";
 
 const PHASE_ICON: Record<DayPhase, DashIconName> = { dawn: "sunrise", day: "sun", dusk: "sunset", night: "moon" };
 
 export function useNow(stepMs = 30_000) {
-  const [now, setNow] = useState<Date | null>(null);
-  useEffect(() => {
-    setNow(new Date());
-    const t = setInterval(() => setNow(new Date()), stepMs);
-    return () => clearInterval(t);
-  }, [stepMs]);
-  return now;
+  return useTickDate(stepMs);
 }
 
 const two = (n: number) => String(n).padStart(2, "0");
 
 // ساعت زنده — interval  یک‌ثانیه‌ای فقط داخل همین کامپوننته تا کل هیرو هر ثانیه رندر نشه
 function LiveClock() {
-  const [t, setT] = useState<Date | null>(null);
-  useEffect(() => {
-    setT(new Date());
-    const id = setInterval(() => setT(new Date()), 1000);
-    return () => clearInterval(id);
-  }, []);
+  const t = useTickDate(1000);
   if (!t) return <span className="db-ribbon-clock" dir="ltr" aria-hidden="true">--:--<span className="s">:--</span></span>;
   return (
     <span className="db-ribbon-clock" dir="ltr" role="timer" aria-label={tr("ساعت فعلی", "Current time")}>

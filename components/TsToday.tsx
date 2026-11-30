@@ -47,7 +47,8 @@ export function TsToday() {
 
 function Today({ day, setDay }: { day: string; setDay: (d: string) => void }) {
   const { data, setData, error, reload } = useTsDay(day);
-  const now = useNow(1000);
+  // ثانیه‌شمار فقط داخل TsNowCard است؛ این‌جا فقط خط «الان» و دقیقه‌ها لازمه، پس کل صفحه هر ثانیه رندر نمی‌شه
+  const now = useNow(15_000);
   const desktop = useDesktop();
   const [view, setView] = useState<View>("list");
   const [sheet, setSheet] = useState<SheetState | null>(null);
