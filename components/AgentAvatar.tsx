@@ -6,6 +6,7 @@ import { useTheme } from "./ThemeProvider";
 import { usePalette } from "./PaletteProvider";
 import { paletteAvatarHue } from "@/lib/palette";
 import { tr } from "@/lib/i18n";
+import { isAmbientPaused, onAmbientChange } from "@/lib/ambient";
 
 // آواتار پیش‌فرض پروفایل — کامپوننت agent-avatar از smoothui، عینا پورت
 // شده (کد منبع رو خود کاربر داد چون شبکه‌ی این سندباکس به smoothui.dev و
@@ -172,9 +173,21 @@ export function AgentAvatar({
     const half = size / 2;
 
     const motionQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
-    let shouldAnimate = animated && !motionQuery.matches;
+    // گرمای گوشی: آواتار هدر روی هر صفحه‌ست و قبلا با 60fps و 37 سایه‌ی بلور در هر فریم می‌کشید.
+    // لمسی 10fps، لمسی ضعیف فقط یک فریم ثابت، دسکتاپ 30fps؛ حرکت‌ها همه کند و نرم‌اند و ظاهر عوض نمی‌شه.
+    const rootEl = document.documentElement;
+    const lowPerf = rootEl.getAttribute("data-perf") === "low";
+    const weakPerf = rootEl.hasAttribute("data-perf-weak");
+    const minInterval = lowPerf ? 100 : 33;
+    let shouldAnimate = animated && !motionQuery.matches && !weakPerf;
+    let lastDraw = -1e9;
 
     const draw = (time: number) => {
+      if (running && time - lastDraw < minInterval) {
+        rafRef.current = requestAnimationFrame(draw);
+        return;
+      }
+      lastDraw = time;
       ctx.clearRect(0, 0, size, size);
 
       // Scale pulse — کل آواتار نفس می‌کشه
@@ -274,7 +287,7 @@ export function AgentAvatar({
     let running = false;
     let inView = true;
     const start = () => {
-      if (running || !shouldAnimate || !inView || document.hidden) return;
+      if (running || !shouldAnimate || !inView || isAmbientPaused()) return;
       running = true;
       rafRef.current = requestAnimationFrame(draw);
     };
@@ -289,12 +302,11 @@ export function AgentAvatar({
         })
       : null;
     io?.observe(canvas);
-    const onVis = () => { if (document.hidden) stop(); else start(); };
-    document.addEventListener("visibilitychange", onVis);
+    const offAmbient = onAmbientChange((paused) => { if (paused) stop(); else start(); });
 
     const handleMotionChange = () => {
       stop();
-      shouldAnimate = animated && !motionQuery.matches;
+      shouldAnimate = animated && !motionQuery.matches && !weakPerf;
       if (shouldAnimate) {
         start();
       } else {
@@ -313,7 +325,7 @@ export function AgentAvatar({
     return () => {
       stop();
       io?.disconnect();
-      document.removeEventListener("visibilitychange", onVis);
+      offAmbient();
       motionQuery.removeEventListener("change", handleMotionChange);
     };
   }, [seed, size, animated, theme, activePalette, customColor]);

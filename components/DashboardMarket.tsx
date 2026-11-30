@@ -15,18 +15,13 @@ import type { DashEvent } from "@/lib/dashboardTypes";
 import { BentoCard, CardHead, D_EASE, Skel } from "./DashboardKit";
 import { FlagCircle } from "./FlagCircle";
 import { tr, iso } from "@/lib/i18n";
+import { useTickDate } from "@/lib/useTick";
 
 const SESSION_FLAG = { SYDNEY: "AU", TOKYO: "JP", LONDON: "GB", NEWYORK: "US" } as const;
 const impactLabel = (i: "HIGH" | "MEDIUM" | "LOW") => ({ HIGH: tr("مهم", "High"), MEDIUM: tr("متوسط", "Medium"), LOW: tr("کم", "Low") })[i];
 
 function useTick(ms: number) {
-  const [now, setNow] = useState<Date | null>(null);
-  useEffect(() => {
-    setNow(new Date());
-    const t = setInterval(() => setNow(new Date()), ms);
-    return () => clearInterval(t);
-  }, [ms]);
-  return now;
+  return useTickDate(ms);
 }
 
 function fmtDur(ms: number) {

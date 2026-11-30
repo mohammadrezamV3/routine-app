@@ -66,8 +66,6 @@ const RIM_MIN = 1.5;
 /** Sheen drift period at rest, before the state speed divides it. */
 const DRIFT_BASE_SECONDS = 12;
 /** `idle` breathes: a slow, shallow scale cycle that never draws attention. */
-const BREATHE_SCALE = [1, 1.035, 1];
-const BREATHE_SECONDS = 5.5;
 const SPRING_DEFAULT: Transition = {
   bounce: 0.1,
   duration: 0.25,
@@ -213,9 +211,8 @@ const SiriOrb: React.FC<SiriOrbProps> = ({
     if (state === "error") {
       return { scale: 1, x: ERROR_SHAKE_KEYFRAMES };
     }
-    if (stateMotion.motif === "breathe") {
-      return { scale: BREATHE_SCALE, x: 0 };
-    }
+    // نفس‌کشیدن حالت idle با CSS (کامپوزیتور) انجام می‌شه نه حلقه‌ی بی‌پایان framer که برای همیشه rAF
+    // 60fps روی main thread می‌گرفت (گرمای گوشی)؛ ظاهر و زمان‌بندی همونه (.siri-breathe در globals.css).
     return { scale: 1, x: 0 };
   };
 
@@ -226,13 +223,6 @@ const SiriOrb: React.FC<SiriOrbProps> = ({
     if (state === "error") {
       return { duration: ERROR_SHAKE_DURATION, ease: EASE_IN_OUT };
     }
-    if (stateMotion.motif === "breathe") {
-      return {
-        duration: BREATHE_SECONDS,
-        ease: EASE_IN_OUT,
-        repeat: Number.POSITIVE_INFINITY,
-      };
-    }
     return SPRING_DEFAULT;
   };
 
@@ -241,7 +231,7 @@ const SiriOrb: React.FC<SiriOrbProps> = ({
     // motif have to live in a wrapper rather than inside it.
     <motion.div
       animate={getRootAnimate()}
-      className={cn("relative", className)}
+      className={cn("relative", !shouldReduceMotion && state !== "error" && stateMotion.motif === "breathe" && "siri-breathe", className)}
       style={
         {
           "--orb-size": size,

@@ -2891,8 +2891,13 @@ body[data-theme="light"] .aurora-blob{ opacity:.45; }
      تفاوتش روی صفحه تقریبا نامرئی است، تفاوتش روی GPU نیست.
      will-change/translateZ هم برداشته می‌شوند: لایه‌ی کامپوزیت جدا فقط
      وقتی ارزش دارد که چیزی متحرک باشد، و این‌جا دیگر نیست. */
-  /* بلور به درخواست کاربر روی همه‌ی دستگاه‌ها می‌مونه؛ فقط حرکت متوقفه. */
-  .aurora-blob{ will-change:auto; transform:none; }
+  /* گرمای گوشی (درخواست صریح صاحب محصول): بلور 120px روی سه لایه‌ی تا 60vmax برداشته شد، گرادیان شعاعی خودش تا
+     شفاف نرمه و ظاهر تقریبا همونه. این قانون قبلی «بلور روی همه‌ی دستگاه‌ها می‌مونه» رو روی لمسی لغو می‌کنه. */
+  .aurora-blob{ will-change:auto; transform:none; filter:none; border-radius:0; }
+  /* بدون بلور، لبه‌ی دایره‌ی بلاب دیده می‌شد؛ گرادیان closest-side تا شفاف محو می‌شه و همون لکه‌ی نرم رو می‌ده. */
+  .aurora-blob-a{ background:radial-gradient(closest-side at 50% 50%, rgba(var(--accent-rgb),.30), rgba(var(--accent-rgb),.14) 50%, rgba(var(--accent-rgb),0)); }
+  .aurora-blob-b{ background:radial-gradient(closest-side at 50% 50%, rgba(var(--accent-rgb),.22), rgba(var(--accent-rgb),.10) 50%, rgba(var(--accent-rgb),0)); }
+  .aurora-blob-c{ background:radial-gradient(closest-side at 50% 50%, rgba(var(--secondary-rgb),.13), rgba(var(--secondary-rgb),.06) 50%, rgba(var(--secondary-rgb),0)); }
   .aurora-blob-wrap{ will-change:auto; }
 }
 
@@ -6037,3 +6042,40 @@ html[dir="ltr"] .mm-menu, html[dir="ltr"] .notif-panel{ transform-origin:var(--m
 
 /* پیام انتظار کادرهای جستجو وقتی سرور 429/503 می‌ده (lib/useSearchQuery.ts) */
 .search-notice{ font-size:12px; color:var(--muted); padding:8px 2px 2px; }
+
+
+/* ============================================================
+   گرمای گوشی: انیمیشن‌های تزئینی بی‌پایان
+   ------------------------------------------------------------
+   اندازه‌گیری روی شبیه‌ساز گوشی (CPU کندشده 4 برابر): آواتار هدر با rAF 60fps، گوی نومو و بوردر نورانی هیرو
+   (هر دو انیمیشن @property روی کانیک‌گرادیان، یعنی repaint روی main thread در هر فریم) باعث می‌شدن صفحه‌ی
+   بی‌کار هم هیچ‌وقت به حالت استراحت نرسه.
+   • لمسی (data-perf="low"): همان حرکت‌ها با steps() و نرخ پایین (حدود 8 تا 10 فریم در ثانیه)؛ شکل و رنگ عوض نمی‌شه.
+   • همه‌ی دستگاه‌ها: وقتی <html data-ambient="paused"> (تب مخفی یا بی‌ورودی طولانی، lib/ambient.ts) انیمیشن‌های
+     تزئینی متوقف می‌شن و با اولین ورودی از همان جا ادامه می‌دن. اسپینرها و اسکلت‌های لودینگ عمدا این‌جا نیستن.
+   • شیشه روی لمسی بدون backdrop-filter: پس‌زمینه ثابته و گرادیان صاف، بلور روی اون تقریبا نامرئیه ولی روی
+     اسکرول برای هر باکس دوباره محاسبه می‌شد.
+   ============================================================ */
+html[data-perf="low"] .siri-orb::before{ animation-timing-function:steps(120); }
+html[data-perf="low"] .siri-orb-sheen{ animation-timing-function:steps(60); }
+@keyframes siri-breathe{ 0%, 100%{ transform:scale(1); } 50%{ transform:scale(1.035); } }
+.siri-breathe{ animation:siri-breathe 5.5s cubic-bezier(.645,.045,.355,1) infinite; }
+html[data-perf="low"] .siri-breathe{ animation-timing-function:steps(24); }
+@media (prefers-reduced-motion:reduce){ .siri-breathe{ animation:none; } }
+html[data-perf="low"][data-lg-tier] body{ --box-blur:none; }
+html[data-perf="low"] body:not([data-theme="light"]) .theme-switch .ts-star.s1{ animation:none; }
+html[data-perf="low"] .hub-aurora::after, html[data-perf="low"] .ch-halo::after{ animation:none; will-change:auto; }
+html[data-perf="low"] .sld-aurora, html[data-perf="low"] .wbox-glowblob, html[data-perf="low"] .ab-mesh > span{ will-change:auto; }
+html[data-ambient="paused"] :is(
+  .aurora-blob, .siri-breathe, .siri-orb-sheen, .streak-cel-rays, .streak-flame *, .wbox-blob, .wbox-glowblob, .bs-ring, .module-gate-cta,
+  .db-tl-node, .db-tl-state i, .db-tl-now-dot, .db-live-dot, .db-countdown, .db-ts-dot, .db-ribbon-sun-core, .dbi *,
+  .sld-aurora, .sld-sky *, .slsky *, .tsf-aurora i
+),
+html[data-ambient="paused"] .siri-orb::before,
+html[data-ambient="paused"][data-event-theme] body::after,
+html[data-ambient="paused"] .hub-aurora::after,
+html[data-ambient="paused"] .ch-halo::after,
+html[data-ambient="paused"] .db-page .db-hero::before,
+html[data-ambient="paused"] .db-tl-item.is-active .db-tl-card::before{
+  animation-play-state:paused !important;
+}
