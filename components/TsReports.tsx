@@ -2,19 +2,21 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { ChevronLeft, ChevronRight } from "lucide-react";
+import { ChevronLeft, ChevronRight, FileText, Sheet, Table2 } from "lucide-react";
 import { JalaliDatePicker } from "@/components/JalaliDatePicker";
 import { SegmentedTabs } from "@/components/SegmentedTabs";
 import { TsHead } from "@/components/TsHead";
-import { TsGuestPrompt, colorVar, errMsg, useTsAuth } from "@/components/tsShared";
+import { TsGuestPrompt, colorVar, errMsg, initialOf, useTsAuth } from "@/components/tsShared";
 import { faNum, isoLocal, jMonthName, jalaliToIso, weekdayShort } from "@/lib/jalali";
 import { tr } from "@/lib/i18n";
 import { tsApi } from "@/lib/timesheet/client";
 import { addDays, daysBetween, isValidDay, jalaliOfDay, monthRange, shiftRange, weekRange } from "@/lib/timesheet/days";
 import { fmtHM } from "@/lib/timesheet/format";
-import { TS_REPORT_MAX_DAYS, type TsBucket, type TsGroupDetail, type TsGroupSummary, type TsRangeKind, type TsReport } from "@/lib/timesheet/types";
+import { TS_COLORS, TS_REPORT_MAX_DAYS, type TsBucket, type TsColor, type TsGroupDetail, type TsGroupSummary, type TsRangeKind, type TsReport } from "@/lib/timesheet/types";
 
 const KINDS: TsRangeKind[] = ["week", "month", "custom"];
+const CYCLE: TsColor[] = TS_COLORS.filter((c) => c !== "gray");
+const cycleColor = (i: number) => CYCLE[i % CYCLE.length];
 
 export function TsReports() {
   const auth = useTsAuth();
@@ -93,6 +95,19 @@ function Reports() {
   const jf = jalaliOfDay(from);
   const jt = jalaliOfDay(to);
 
+  const nav = kind === "custom" ? (
+    <div className="ts-field-row">
+      <div className="ts-field"><label>{tr("از", "From")}</label><button type="button" className="jdate-btn" onClick={() => setPicker("from")}>{faNum(`${jf[0]}/${jf[1]}/${jf[2]}`)}</button></div>
+      <div className="ts-field"><label>{tr("تا", "To")}</label><button type="button" className="jdate-btn" onClick={() => setPicker("to")}>{faNum(`${jt[0]}/${jt[1]}/${jt[2]}`)}</button></div>
+    </div>
+  ) : (
+    <div className="ts-range">
+      <button type="button" className="btn btn-ghost btn-icon" aria-label={kind === "week" ? tr("هفته‌ی قبل", "Previous week") : tr("ماه قبل", "Previous month")} onClick={() => shift(-1)}><ChevronRight size={18} className="dir-flip" aria-hidden /></button>
+      <span>{rangeLabel(from, to)}</span>
+      <button type="button" className="btn btn-ghost btn-icon" aria-label={kind === "week" ? tr("هفته‌ی بعد", "Next week") : tr("ماه بعد", "Next month")} onClick={() => shift(1)}><ChevronLeft size={18} className="dir-flip" aria-hidden /></button>
+    </div>
+  );
+
   const main = (
     <div className="ts-col">
       <div className="ts-rbar">
@@ -108,34 +123,22 @@ function Reports() {
         </select>
       </div>
 
-      {kind === "custom" ? (
-        <div className="ts-field-row">
-          <div className="ts-field"><label>{tr("از", "From")}</label><button type="button" className="jdate-btn" onClick={() => setPicker("from")}>{faNum(`${jf[0]}/${jf[1]}/${jf[2]}`)}</button></div>
-          <div className="ts-field"><label>{tr("تا", "To")}</label><button type="button" className="jdate-btn" onClick={() => setPicker("to")}>{faNum(`${jt[0]}/${jt[1]}/${jt[2]}`)}</button></div>
-        </div>
-      ) : (
-        <div className="ts-range">
-          <button type="button" className="btn btn-ghost btn-icon" aria-label={kind === "week" ? tr("هفته‌ی قبل", "Previous week") : tr("ماه قبل", "Previous month")} onClick={() => shift(-1)}><ChevronRight size={18} className="dir-flip" aria-hidden /></button>
-          <span>{rangeLabel(from, to)}</span>
-          <button type="button" className="btn btn-ghost btn-icon" aria-label={kind === "week" ? tr("هفته‌ی بعد", "Next week") : tr("ماه بعد", "Next month")} onClick={() => shift(1)}><ChevronLeft size={18} className="dir-flip" aria-hidden /></button>
-        </div>
-      )}
       {tooLong && <p className="ts-error" role="alert">{tr("بازه حداکثر 366 روز می‌تونه باشه", "The range can be at most 366 days")}</p>}
       {error && <p className="ts-error" role="alert">{error}</p>}
       {!report && !error && <div className="ts-skel" />}
-      {report && <Body r={report} />}
+      {report && <Body r={report} groupColor={groups.find((g) => g.id === groupId)?.color ?? "blue"} nav={nav} />}
     </div>
   );
 
   const aside = (
     <aside className="ts-col ts-aside">
       <section className="ts-card ts-export">
-        <h2 className="ts-h2">{tr("خروجی گرفتن", "Export")}</h2>
+        <div className="ts-export-head"><h2 className="ts-h2">{tr("خروجی همین گزارش", "Export this report")}</h2><small>{rangeLabel(from, to)}</small></div>
         {exportErr && <p className="ts-error" role="alert">{tr("ساخت خروجی گوگل نشد. دوباره امتحان کن.", "Google export failed. Try again.")}</p>}
         <div className="ts-export-btns">
-          <a className="btn btn-primary" href={tsApi.exportUrl({ ...q, format: "xlsx" })}>{tr("اکسل", "Excel")}</a>
-          <a className="btn btn-outline" href={tsApi.googleUrl({ ...q, target: "doc" })}>{tr("گوگل داکس", "Google Docs")}</a>
-          <a className="btn btn-outline" href={tsApi.googleUrl({ ...q, target: "sheet" })}>{tr("گوگل شیت", "Google Sheets")}</a>
+          <a className="ts-xtile is-main" href={tsApi.exportUrl({ ...q, format: "xlsx" })}><i aria-hidden><Sheet size={16} /></i>{tr("اکسل", "Excel")}</a>
+          <a className="ts-xtile is-docs" href={tsApi.googleUrl({ ...q, target: "doc" })}><i aria-hidden><FileText size={16} /></i>{tr("گوگل داکس", "Google Docs")}</a>
+          <a className="ts-xtile is-sheets" href={tsApi.googleUrl({ ...q, target: "sheet" })}><i aria-hidden><Table2 size={16} /></i>{tr("گوگل شیت", "Google Sheets")}</a>
         </div>
         {report && !report.googleExport && <p className="ts-hint">{tr("فایل دانلود می‌شه؛ اون رو توی گوگل داکس/شیت باز کن.", "A file downloads; open it in Google Docs/Sheets.")}</p>}
         <p className="ts-hint">{tr("همین بازه و همین گزارش خروجی می‌گیره: ثبت‌ها، جمع هر روز، هر پروژه و هر عضو.", "Exports this range: entries, daily totals, projects and members.")}</p>
@@ -144,7 +147,7 @@ function Reports() {
         <section className="ts-card">
           <h2 className="ts-h2">{tr("الان مشغول", "Active now")}</h2>
           <ul className="ts-plist">
-            {detail.members.filter((m) => m.running).map((m) => <li key={m.userId}><span className="ts-grow">{m.name} · {m.running?.title}</span></li>)}
+            {detail.members.filter((m) => m.running).map((m, i) => <li key={m.userId} className="ts-memcell"><span className="ts-memav" style={{ ["--c" as string]: colorVar(cycleColor(i)) }} aria-hidden>{initialOf(m.name)}</span><span className="ts-grow">{m.name} · {m.running?.title}</span></li>)}
           </ul>
         </section>
       )}
@@ -173,42 +176,71 @@ function Reports() {
   );
 }
 
-function Body({ r }: { r: TsReport }) {
+function HM({ min }: { min: number }) {
+  const t = Math.max(0, Math.round(min || 0));
+  const h = Math.floor(t / 60);
+  const m = t % 60;
+  return <>{h > 0 && <>{h}<u>h</u> </>}{m}<u>m</u></>;
+}
+
+function Body({ r, groupColor, nav }: { r: TsReport; groupColor: TsColor; nav: React.ReactNode }) {
   const max = Math.max(1, ...r.days.map((d) => d.minutes));
+  const best = r.days.reduce((b, d) => (d.minutes > b.minutes ? d : b), { day: "", minutes: 0 }).day;
   const long = r.days.length > 14;
   const change = r.changePct;
-  const rows: { key: string; name: string; kind: string; min: number; color: TsBucket["color"] }[] = [
+  const up = change !== null && change >= 0;
+  const rows = [
     ...r.byProject.map((b) => ({ key: `p${b.key}`, name: b.name, kind: tr("پروژه", "Project"), min: b.minutes, color: b.color })),
     ...r.byRoutine.map((b) => ({ key: `r${b.key}`, name: b.name, kind: tr("روتین", "Routine"), min: b.minutes, color: b.color })),
     ...r.byGroup.map((b) => ({ key: `g${b.key}`, name: b.name, kind: b.key === "personal" ? tr("شخصی", "Personal") : tr("گروه", "Group"), min: b.minutes, color: b.color })),
-  ].sort((a, b) => b.min - a.min).slice(0, 8);
+  ].sort((a, b) => b.min - a.min).slice(0, 8).map((x, i) => ({ ...x, c: colorVar(x.color ?? cycleColor(i)) }));
   const cols = [...r.byProject].sort((a, b) => b.minutes - a.minutes).slice(0, 4);
+  const pill = change === null ? null : <span className={`ts-pill ts-num ${up ? "is-up" : "is-down"}`}>{up ? "▲" : "▼"} {Math.abs(Math.round(change))}%</span>;
 
   return (
     <>
-      <section className="ts-kpis">
-        <div className="ts-card ts-kpi"><b className="ts-num">{fmtHM(r.totalMinutes)}</b><span>{tr("جمع زمان", "Total")}</span></div>
-        <div className="ts-card ts-kpi"><b className="ts-num">{fmtHM(r.avgPerDayMinutes)}</b><span>{tr("میانگین روز", "Daily avg")}</span></div>
-        <div className="ts-card ts-kpi">
-          <b className="ts-num" style={change === null ? undefined : { color: change >= 0 ? "var(--pnl-win)" : "var(--pnl-loss)" }}>
-            {change === null ? "—" : `${change >= 0 ? "+" : ""}${Math.round(change)}%`}
-          </b>
-          <span>{tr("نسبت به قبل", "vs previous")}</span>
+      <section className="ts-card ts-hero">
+        {r.scope === "group" && (
+          <div className="ts-grouptile">
+            <span className="ts-avatar is-tile" style={{ ["--c" as string]: colorVar(groupColor) }} aria-hidden>{initialOf(r.groupName || "?")}</span>
+            <div><h2 className="ts-h2">{r.groupName}</h2><div className="ts-row-sub">{rangeLabel(r.from, r.to)}</div></div>
+          </div>
+        )}
+        {nav}
+        <div className="ts-hero-total">
+          <div>
+            <small>{tr("جمع این بازه", "Total this range")}</small>
+            <div className="ts-bigtotal ts-num"><HM min={r.totalMinutes} /></div>
+          </div>
+          <div className="ts-hero-end">
+            {pill}
+            <span>{tr("میانگین", "avg")} <span className="ts-num">{fmtHM(r.avgPerDayMinutes)}</span></span>
+          </div>
+        </div>
+        <div className="ts-chart" role="img" aria-label={tr("نمودار زمان هر روز", "Time per day chart")}>
+          <div className="ts-bars" data-long={long || undefined}>
+            {r.days.map((d) => {
+              const [, , jd] = jalaliOfDay(d.day);
+              const lbl = long ? faNum(jd) : weekdayShort(new Date(`${d.day}T00:00:00Z`).getUTCDay());
+              return (
+                <div key={d.day} className={`ts-barcol${d.day === best && d.minutes > 0 ? " is-best" : ""}`} title={`${faNum(jd)} · ${fmtHM(d.minutes)}`}>
+                  {!long && <em className="ts-num">{d.minutes > 0 ? fmtHM(d.minutes) : ""}</em>}
+                  <i className={d.minutes === 0 ? "is-empty" : ""} style={{ blockSize: `${Math.max(d.minutes ? 4 : 2, Math.round((d.minutes / max) * 100))}%` }} aria-label={`${faNum(jd)}: ${fmtHM(d.minutes)}`} />
+                  <span>{lbl}</span>
+                </div>
+              );
+            })}
+          </div>
         </div>
       </section>
 
-      <section className="ts-card ts-chart" aria-label={tr("زمان هر روز", "Time per day")}>
-        <div className="ts-bars" data-long={long || undefined}>
-          {r.days.map((d) => {
-            const [, , jd] = jalaliOfDay(d.day);
-            const lbl = long ? faNum(jd) : weekdayShort(new Date(`${d.day}T00:00:00Z`).getUTCDay());
-            return (
-              <div key={d.day} className="ts-barcol" title={`${faNum(jd)} · ${fmtHM(d.minutes)}`}>
-                <i className={d.minutes === 0 ? "is-empty" : ""} style={{ blockSize: `${Math.max(d.minutes ? 4 : 2, Math.round((d.minutes / max) * 100))}%` }} aria-label={`${faNum(jd)}: ${fmtHM(d.minutes)}`} />
-                <span>{lbl}</span>
-              </div>
-            );
-          })}
+      <section className="ts-kpis">
+        <div className="ts-card ts-kpi"><b className="ts-num"><HM min={r.totalMinutes} /></b><span>{tr("جمع زمان", "Total")}</span></div>
+        <div className="ts-card ts-kpi"><b className="ts-num"><HM min={r.avgPerDayMinutes} /></b><span>{tr("میانگین روز", "Daily avg")}</span></div>
+        <div className="ts-card ts-kpi"><b className="ts-num">{faNum(r.byProject.length)}</b><span>{tr("پروژه‌ی فعال", "Active projects")}</span></div>
+        <div className="ts-card ts-kpi is-change">
+          <b className="ts-num" style={change === null ? undefined : { color: up ? "var(--pnl-win)" : "var(--pnl-loss)" }}>{change === null ? "—" : `${up ? "+" : "-"}${Math.abs(Math.round(change))}%`}</b>
+          <span>{tr("نسبت به قبل", "vs previous")}</span>
         </div>
       </section>
 
@@ -220,15 +252,21 @@ function Body({ r }: { r: TsReport }) {
               <thead>
                 <tr>
                   <th scope="col">{tr("عضو", "Member")}</th>
-                  {cols.map((c) => <th key={c.key} scope="col">{c.name}</th>)}
+                  {cols.map((c, i) => <th key={c.key} scope="col"><i style={{ ["--c" as string]: colorVar(c.color ?? cycleColor(i)) }} aria-hidden />{c.name}</th>)}
+                  <th scope="col">{tr("سهم", "Share")}</th>
                   <th scope="col" className="is-end">{tr("جمع", "Total")}</th>
                 </tr>
               </thead>
               <tbody>
-                {[...r.byMember].sort((a, b) => b.minutes - a.minutes).map((m) => (
+                {[...r.byMember].sort((a, b) => b.minutes - a.minutes).map((m, mi) => (
                   <tr key={m.userId}>
-                    <th scope="row">{m.name}</th>
+                    <th scope="row"><span className="ts-memcell"><span className="ts-memav" style={{ ["--c" as string]: colorVar(cycleColor(mi)) }} aria-hidden>{initialOf(m.name)}</span>{m.name}</span></th>
                     {cols.map((c) => <td key={c.key} className="ts-num">{fmtHM(m.byProject[c.key] ?? 0)}</td>)}
+                    <td>
+                      <div className="ts-split" aria-hidden>
+                        {cols.map((c, i) => (m.byProject[c.key] ?? 0) > 0 ? <i key={c.key} style={{ flex: m.byProject[c.key], ["--c" as string]: colorVar(c.color ?? cycleColor(i)) }} /> : null)}
+                      </div>
+                    </td>
                     <td className="ts-num is-end"><b>{fmtHM(m.minutes)}</b></td>
                   </tr>
                 ))}
@@ -238,18 +276,23 @@ function Body({ r }: { r: TsReport }) {
         </section>
       ) : (
         <section className="ts-sec">
-          <div className="ts-sec-head"><h2>{tr("بیشترین زمان", "Most time")}</h2></div>
+          <div className="ts-sec-head"><h2>{tr("زمانت کجا رفت", "Where your time went")}</h2></div>
           {rows.length === 0 ? <p className="ts-empty">{tr("توی این بازه ثبتی نیست.", "No entries in this range.")}</p> : (
-            <ul className="ts-plist">
-              {rows.map((x) => (
-                <li key={x.key}>
-                  <i className="ts-dot" style={{ ["--c" as string]: colorVar(x.color) }} aria-hidden />
-                  <span className="ts-grow">{x.name}</span>
-                  <span className="ts-row-sub">{x.kind}</span>
-                  <span className="ts-num ts-row-dur">{fmtHM(x.min)}</span>
-                </li>
-              ))}
-            </ul>
+            <>
+              <div className="ts-split is-thick" aria-hidden>
+                {rows.map((x) => <i key={x.key} style={{ flex: Math.max(1, x.min), ["--c" as string]: x.c }} />)}
+              </div>
+              <ul className="ts-legend">
+                {rows.map((x) => (
+                  <li key={x.key} style={{ ["--c" as string]: x.c }}>
+                    <i aria-hidden />
+                    <span className="ts-grow">{x.name}</span>
+                    <span className="ts-row-sub">{x.kind}</span>
+                    <span className="ts-num ts-row-dur">{fmtHM(x.min)}</span>
+                  </li>
+                ))}
+              </ul>
+            </>
           )}
         </section>
       )}

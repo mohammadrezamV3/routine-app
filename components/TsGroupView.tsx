@@ -11,7 +11,9 @@ import { faNum } from "@/lib/jalali";
 import { tr } from "@/lib/i18n";
 import { tsApi } from "@/lib/timesheet/client";
 import { fmtHM } from "@/lib/timesheet/format";
-import type { TsGroupDetail, TsGroupMember, TsProject } from "@/lib/timesheet/types";
+import { TS_COLORS, type TsColor, type TsGroupDetail, type TsGroupMember, type TsProject } from "@/lib/timesheet/types";
+
+const MEMBER_COLORS: TsColor[] = TS_COLORS.filter((c) => c !== "gray");
 
 const TsProjectSheet = dynamic(() => import("@/components/TsProjectSheet").then((m) => m.TsProjectSheet), { ssr: false });
 
@@ -61,40 +63,41 @@ function View({ id }: { id: string }) {
     <>
       <TsHead />
       <div className="ts-gv-head">
-        <SmartLink href="/timesheet/groups" className="btn btn-ghost btn-icon" aria-label={tr("برگشت به گروه‌ها", "Back to groups")}><ChevronRight size={18} className="dir-flip" aria-hidden /></SmartLink>
-        <span className="ts-avatar" style={{ ["--c" as string]: colorVar(g.color) }} aria-hidden>{initialOf(g.name)}</span>
-        <div className="ts-grow">
-          <h2 className="ts-h2">{g.name}</h2>
-          <div className="ts-row-sub">{tr(`${faNum(g.memberCount)} عضو`, `${g.memberCount} members`)} · {roleLabel(g.role)}</div>
-        </div>
+        <SmartLink href="/timesheet/groups" className="btn btn-ghost btn-icon ts-back" aria-label={tr("برگشت به گروه‌ها", "Back to groups")}><ChevronRight size={18} className="dir-flip" aria-hidden /></SmartLink>
+        <span className="ts-avatar is-tile" style={{ ["--c" as string]: colorVar(g.color) }} aria-hidden>{initialOf(g.name)}</span>
+        <h2 className="ts-h2">{g.name}</h2>
+        <div className="ts-row-sub">{tr(`${faNum(g.memberCount)} عضو`, `${g.memberCount} members`)} <span className="ts-rolepill">{roleLabel(g.role)}</span></div>
       </div>
 
-      <section className="ts-card ts-stats3">
-        <div><b className="ts-num">{fmtHM(g.weekMinutes)}</b><span>{tr("این هفته", "This week")}</span></div>
-        <div><b className="ts-num">{faNum(live)}</b><span>{tr("الان مشغول", "Active now")}</span></div>
-        <div><b className="ts-num">{faNum(projects.length)}</b><span>{tr("پروژه", "Projects")}</span></div>
+      <section className="ts-stats3">
+        <div className="ts-card ts-stat"><b className="ts-num">{fmtHM(g.weekMinutes)}</b><span>{tr("این هفته", "This week")}</span></div>
+        <div className="ts-card ts-stat is-live"><b className="ts-num">{faNum(live)}{live > 0 && <span className="ts-pulse" aria-hidden><i /><i /></span>}</b><span>{tr("الان مشغول", "Active now")}</span></div>
+        <div className="ts-card ts-stat"><b className="ts-num">{faNum(projects.length)}</b><span>{tr("پروژه", "Projects")}</span></div>
       </section>
 
       <div className="ts-gv-grid">
         <div className="ts-col">
           <section className="ts-sec">
-            <div className="ts-sec-head"><h2>{tr("اعضا این هفته", "Members this week")}</h2></div>
+            <div className="ts-sec-head"><h2>{tr("جدول این هفته", "Weekly leaderboard")}</h2></div>
             <div className="ts-rows">
-              {members.map((m) => (
+              {members.map((m, idx) => (
                 <div key={m.userId} className="ts-memberwrap">
-                  <div className="ts-row ts-card">
-                    <span className="ts-avatar is-round" aria-hidden>
+                  <div className={`ts-lb ts-card${idx === 0 && m.weekMinutes > 0 ? " is-top" : ""}`}>
+                    <span className="ts-rank ts-num">{idx + 1}</span>
+                    <span className="ts-avatar is-round" style={{ ["--c" as string]: colorVar(MEMBER_COLORS[idx % MEMBER_COLORS.length]) }} aria-hidden>
                       {initialOf(m.name)}
                       {m.running && <i className="ts-onl" />}
                     </span>
-                    <div className="ts-grow">
-                      <div className="ts-row-title">{m.name}{m.isMe ? ` (${tr("تو", "you")})` : ""}</div>
-                      <div className="ts-row-sub">
+                    <div className="ts-lb-main">
+                      <div className="ts-lb-top">
+                        <span className="ts-row-title">{m.name}{m.isMe ? ` (${tr("تو", "you")})` : ""}</span>
+                        <b className="ts-num">{fmtHM(m.weekMinutes)}</b>
+                      </div>
+                      <div className="ts-bar is-grad" aria-hidden><i style={{ inlineSize: `${Math.round((m.weekMinutes / top) * 100)}%` }} /></div>
+                      <div className={`ts-lb-now${m.running ? " is-live" : ""}`}>
                         {m.running ? `${tr("الان", "Now")}: ${m.running.title}` : `${tr("آخرین ثبت", "Last entry")}: ${relTime(m.lastEntryAt)}`}
                       </div>
                     </div>
-                    <div className="ts-bar ts-member-bar" aria-hidden><i style={{ inlineSize: `${Math.round((m.weekMinutes / top) * 100)}%` }} /></div>
-                    <span className="ts-num ts-row-dur">{fmtHM(m.weekMinutes)}</span>
                     {canTouch(m) && (
                       <button type="button" className="btn btn-ghost btn-icon btn-sm" aria-label={tr("مدیریت عضو", "Manage member")} aria-expanded={menu === m.userId} onClick={() => setMenu(menu === m.userId ? null : m.userId)}>
                         <MoreVertical size={16} aria-hidden />
@@ -121,11 +124,11 @@ function View({ id }: { id: string }) {
           {g.canManage && g.inviteCode && (
             <section className="ts-card ts-invite">
               <div className="ts-grow">
-                <span className="ts-label">{tr("کد دعوت", "Invite code")}</span>
+                <span className="ts-label">{tr("کد دعوت گروه", "Group invite code")}</span>
                 <div className="ts-code ts-num" dir="ltr">{g.inviteCode}</div>
               </div>
               <div className="ts-invite-btns">
-                <button type="button" className="btn btn-outline" onClick={copyLink}>{copied ? tr("کپی شد", "Copied") : tr("کپی لینک", "Copy link")}</button>
+                <button type="button" className="btn ts-solid" onClick={copyLink}>{copied ? tr("کپی شد", "Copied") : tr("کپی لینک", "Copy link")}</button>
                 <button type="button" className="btn btn-ghost btn-sm" disabled={busy} onClick={() => act(() => tsApi.updateGroup(g.id, { regenerateCode: true }))}>{tr("کد جدید", "New code")}</button>
               </div>
             </section>
@@ -172,7 +175,7 @@ function View({ id }: { id: string }) {
       </div>
 
       <div className="ts-actions ts-gv-foot">
-        <SmartLink href={`/timesheet/reports?scope=group&group=${g.id}`} className="btn btn-primary btn-lg">{tr("گزارش گروه", "Group report")}</SmartLink>
+        <SmartLink href={`/timesheet/reports?scope=group&group=${g.id}`} className="btn btn-primary btn-lg ts-grad">{tr("گزارش گروه", "Group report")}</SmartLink>
       </div>
       {projSheet && <TsProjectSheet groupId={g.id} project={projSheet.project} onClose={() => setProjSheet(null)} onSaved={() => { setProjSheet(null); load(); }} />}
     </>

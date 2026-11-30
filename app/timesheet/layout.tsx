@@ -5,7 +5,9 @@ import { FeaturePageGate } from "@/components/FeaturePageGate";
 export default function Layout({ children }: { children: React.ReactNode }) {
   return (
     <FeaturePageGate feature="timesheet">
-      <div className="ts-page">{children}</div>
+      <div className="ts-page">
+        {children}
+      </div>
     </FeaturePageGate>
   );
 }

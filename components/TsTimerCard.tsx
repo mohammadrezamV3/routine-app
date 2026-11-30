@@ -3,18 +3,19 @@
 import dynamic from "next/dynamic";
 import { useMemo, useState } from "react";
 import { Play, Plus, Square } from "lucide-react";
+import { GradientRing } from "@/components/GradientRing";
 import { SegmentedTabs } from "@/components/SegmentedTabs";
 import { Spinner } from "@/components/Spinner";
 import { colorVar, elapsedSec, errMsg, useNow } from "@/components/tsShared";
 import { tr } from "@/lib/i18n";
 import { tsApi } from "@/lib/timesheet/client";
-import { fmtClock } from "@/lib/timesheet/format";
+import { fmtHM } from "@/lib/timesheet/format";
 import { TS_TITLE_MAX, type TsProject, type TsToday } from "@/lib/timesheet/types";
 
 const TsProjectSheet = dynamic(() => import("@/components/TsProjectSheet").then((m) => m.TsProjectSheet), { ssr: false });
 
 // کارت تایمر: ساعت زنده، عنوان، انتخاب گروه/پروژه و شروع/توقف
-export function TsTimerCard({ today, onChanged, onProjectAdded }: { today: TsToday; onChanged: () => void; onProjectAdded: (p: TsProject) => void }) {
+export function TsTimerCard({ today, plannedMin, onChanged, onProjectAdded }: { today: TsToday; plannedMin: number | null; onChanged: () => void; onProjectAdded: (p: TsProject) => void }) {
   const run = today.running;
   const now = useNow(!!run);
   const [title, setTitle] = useState("");
@@ -43,29 +44,48 @@ export function TsTimerCard({ today, onChanged, onProjectAdded }: { today: TsTod
     setBusy(false);
   }
 
+  const RING: [string, string] = ["var(--accent)", "var(--secondary, var(--accent))"];
+  const sec = run ? elapsedSec(run.startedAt, now) : 0;
+  const hh = Math.floor(sec / 3600);
+  const mm = String(Math.floor((sec % 3600) / 60)).padStart(2, "0");
+  const ss = String(sec % 60).padStart(2, "0");
+  const progress = plannedMin ? Math.min(1, sec / (plannedMin * 60)) : (sec % 3600) / 3600;
+  const sub = !run ? "" : plannedMin ? tr(`${Math.round(progress * 100)}% از هدف ${fmtHM(plannedMin)}`, `${Math.round(progress * 100)}% of ${fmtHM(plannedMin)} goal`) : tr("هر دور 60 دقیقه", "60 min per lap");
+  const groupColor = run?.groupId ? today.groups.find((g) => g.id === run.groupId)?.color ?? null : null;
+
+  const ring = (
+    <div className="ts-ringwrap">
+      <GradientRing value={progress} size={196} stroke={12} grad={RING}>
+        <span className="ts-ring-in">
+          <span className="ts-ring-tag">
+            {run ? <span className="ts-pulse" aria-hidden><i /><i /></span> : null}
+            {run ? tr("در حال ثبت", "Recording") : tr("آماده‌ی ثبت", "Ready")}
+          </span>
+          <span className="ts-clock ts-num" role="timer" aria-label={tr("زمان سپری‌شده", "Elapsed time")}>
+            {hh}:{mm}<span className="ts-sec-dim">:{ss}</span>
+          </span>
+          <span className="ts-ring-sub">{sub}</span>
+        </span>
+      </GradientRing>
+    </div>
+  );
+
   const running = run ? (
     <>
-      <div className="ts-timer-tag">
-        <span className="ts-live-dot" aria-hidden />
-        <span>{tr("در حال ثبت", "Recording")}</span>
-        {run.groupName && <span className="ts-chip" style={{ ["--c" as string]: "var(--muted)" }}>{run.groupName}</span>}
-      </div>
-      <div className="ts-clock ts-num" role="timer" aria-label={tr("زمان سپری‌شده", "Elapsed time")}>{fmtClock(elapsedSec(run.startedAt, now))}</div>
+      {ring}
       <p className="ts-timer-title">{run.title}</p>
-      {(run.projectName || run.routineTitle) && (
-        <div className="ts-chips">
-          {run.projectName && <span className="ts-chip" style={{ ["--c" as string]: colorVar(run.projectColor) }}>{run.projectName}</span>}
-          {run.routineTitle && <span className="ts-chip is-plain">{tr("از روتین", "Routine")}: {run.routineTitle}</span>}
-        </div>
-      )}
-      <button type="button" className={`btn btn-danger btn-lg ts-wide${busy ? " is-loading" : ""}`} disabled={busy || !today.canWrite} onClick={stop}>
+      <div className="ts-chips">
+        {run.groupName && <span className="ts-chip" style={{ ["--c" as string]: colorVar(groupColor) }}><i aria-hidden />{run.groupName}</span>}
+        {run.projectName && <span className="ts-chip" style={{ ["--c" as string]: colorVar(run.projectColor) }}><i aria-hidden />{run.projectName}</span>}
+        {run.routineTitle && <span className="ts-chip is-plain">{tr("از روتین", "Routine")}: {run.routineTitle}</span>}
+      </div>
+      <button type="button" className={`btn btn-danger btn-lg ts-wide ts-stop${busy ? " is-loading" : ""}`} disabled={busy || !today.canWrite} onClick={stop}>
         {busy ? <Spinner size={18} label={null} /> : <Square size={16} fill="currentColor" aria-hidden />}{tr("توقف و ذخیره", "Stop and save")}
       </button>
     </>
   ) : (
     <>
-      <div className="ts-timer-tag"><span className="ts-dot" aria-hidden /><span>{tr("آماده‌ی ثبت", "Ready")}</span></div>
-      <div className="ts-clock ts-num is-idle">00:00:00</div>
+      {ring}
       <div className="ts-field">
         <label htmlFor="tst-title">{tr("روی چی کار می‌کنی؟", "What are you working on?")}</label>
         <input id="tst-title" className="wsearch-newform-name" value={title} maxLength={TS_TITLE_MAX} disabled={!today.canWrite}
@@ -99,7 +119,7 @@ export function TsTimerCard({ today, onChanged, onProjectAdded }: { today: TsTod
   );
 
   return (
-    <section className={`ts-card ts-timer${run ? " is-running" : ""}`}>
+    <section className={`ts-card ts-hero ts-timer${run ? " is-running" : ""}`}>
       {running}
       {err && <p className="ts-error" role="alert">{err}</p>}
       {newProject && (

@@ -7,7 +7,7 @@ import { Spinner } from "@/components/Spinner";
 import { SmartLink } from "@/components/SmartLink";
 import { TsHead } from "@/components/TsHead";
 import { TsTimerCard } from "@/components/TsTimerCard";
-import { TsGuestPrompt, clockHM, errMsg, useTsAuth } from "@/components/tsShared";
+import { TsGuestPrompt, clockHM, colorVar, errMsg, useTsAuth } from "@/components/tsShared";
 import { faNum, jMonthName, weekdayName } from "@/lib/jalali";
 import { tr } from "@/lib/i18n";
 import { ROUTINE_PLAN_KEY } from "@/lib/trial";
@@ -17,9 +17,24 @@ import { useDashboardRoutine } from "@/lib/useDashboardRoutine";
 import { tsApi } from "@/lib/timesheet/client";
 import { jalaliOfDay } from "@/lib/timesheet/days";
 import { fmtHM } from "@/lib/timesheet/format";
-import type { TsEntry, TsProject, TsToday as TodayData } from "@/lib/timesheet/types";
+import { TS_COLORS, type TsColor, type TsEntry, type TsProject, type TsToday as TodayData } from "@/lib/timesheet/types";
 
 const TsEntrySheet = dynamic(() => import("@/components/TsEntrySheet").then((m) => m.TsEntrySheet), { ssr: false });
+
+const PALETTE: TsColor[] = TS_COLORS.filter((c) => c !== "gray" && c !== "red");
+
+/** "08:00 - 09:30" → { start: "08:00", planned: 90 } */
+function parseSlot(time: string): { start: string | null; planned: number | null } {
+  const m = /(\d{1,2}):(\d{2})\s*[-–]\s*(\d{1,2}):(\d{2})/.exec(time || "");
+  if (m) {
+    const a = Number(m[1]) * 60 + Number(m[2]);
+    let b = Number(m[3]) * 60 + Number(m[4]);
+    if (b <= a) b += 24 * 60;
+    return { start: `${m[1].padStart(2, "0")}:${m[2]}`, planned: b - a };
+  }
+  const one = /(\d{1,2}):(\d{2})/.exec(time || "");
+  return { start: one ? `${one[1].padStart(2, "0")}:${one[2]}` : null, planned: null };
+}
 
 export function dayTitle(day: string): string {
   const [, jm, jd] = jalaliOfDay(day);
@@ -87,6 +102,11 @@ function Today() {
   }
 
   const done = data.entries.filter((e) => e.endedAt);
+  const runTask = data.running?.routineKey ? routine.tasks.find((t) => t.id === data.running?.routineKey) : null;
+  const plannedMin = runTask ? parseSlot(runTask.time).planned : null;
+  const entryColor = (e: TsEntry) => (e.projectColor ? colorVar(e.projectColor) : e.groupId ? colorVar(data.groups.find((g) => g.id === e.groupId)?.color) : "var(--accent)");
+  const DAY_MIN = 480;
+  const rest = Math.max(0, DAY_MIN - data.totalMinutes);
   const tasks = routine.tasks;
   const meta = (e: TsEntry) => {
     const parts = [e.routineTitle ? tr("از روتین", "Routine") : e.groupName ?? tr("شخصی", "Personal")];
@@ -100,7 +120,7 @@ function Today() {
       {!data.canWrite && <Lock />}
       <div className="ts-today-grid">
         <div className="ts-col">
-          <TsTimerCard today={data} onChanged={load} onProjectAdded={addProject} />
+          <TsTimerCard today={data} plannedMin={plannedMin} onChanged={load} onProjectAdded={addProject} />
         </div>
         <div className="ts-col">
           <section className="ts-sec">
@@ -117,23 +137,27 @@ function Today() {
               </p>
             ) : (
               <div className="ts-rows">
-                {tasks.map((t) => {
+                {tasks.map((t, i) => {
                   const isRun = data.running?.routineKey === t.id;
                   const spent = data.byRoutine[t.id] ?? 0;
+                  const slot = parseSlot(t.time);
+                  const pct = slot.planned ? Math.min(100, Math.round((spent / slot.planned) * 100)) : spent > 0 ? 100 : 0;
                   return (
-                    <div key={t.id} className="ts-row ts-card" data-done={t.done || undefined}>
-                      <i className="ts-bar-accent" aria-hidden />
-                      <div className="ts-grow">
-                        <div className="ts-row-title">{t.name}</div>
-                        {t.time && <div className="ts-row-sub ts-num">{t.time}</div>}
+                    <div key={t.id} className="ts-rrow ts-card" data-done={t.done || undefined} style={{ ["--c" as string]: colorVar(PALETTE[i % PALETTE.length]) }}>
+                      {slot.start && <span className="ts-timebadge ts-num">{slot.start}</span>}
+                      <div className="ts-rmain">
+                        <div className="ts-rmain-top">
+                          <span className="ts-row-title">{t.name}</span>
+                          <span className="ts-num">{slot.planned ? `${fmtHM(spent)} / ${fmtHM(slot.planned)}` : fmtHM(spent)}</span>
+                        </div>
+                        <div className="ts-rbarline"><i style={{ inlineSize: `${pct}%` }} /></div>
                       </div>
-                      <span className="ts-num ts-row-dur">{fmtHM(spent)}</span>
                       {isRun ? (
                         <button type="button" className="btn btn-danger btn-icon" aria-label={tr("توقف تایمر", "Stop timer")} disabled={rBusy !== null || !data.canWrite} onClick={stopRun}>
                           {rBusy === "stop" ? <Spinner size={16} label={null} /> : <Square size={14} fill="currentColor" aria-hidden />}
                         </button>
                       ) : (
-                        <button type="button" className="btn btn-outline btn-icon" aria-label={tr(`شروع تایمر برای ${t.name}`, `Start timer for ${t.name}`)} disabled={rBusy !== null || !data.canWrite} onClick={() => startRoutine(t.id, t.name)}>
+                        <button type="button" className="btn btn-outline btn-icon ts-play" aria-label={tr(`شروع تایمر برای ${t.name}`, `Start timer for ${t.name}`)} disabled={rBusy !== null || !data.canWrite} onClick={() => startRoutine(t.id, t.name)}>
                           {rBusy === t.id ? <Spinner size={16} label={null} /> : <Play size={14} fill="currentColor" aria-hidden />}
                         </button>
                       )}
@@ -148,8 +172,14 @@ function Today() {
           <section className="ts-sec">
             <div className="ts-sec-head">
               <h2>{tr("ثبت‌های امروز", "Today's entries")}</h2>
-              <b className="ts-num">{fmtHM(data.totalMinutes)}</b>
+              <b className="ts-num ts-gradtext">{fmtHM(data.totalMinutes)}</b>
             </div>
+            {done.length > 0 && (
+              <div className="ts-split" aria-hidden>
+                {done.map((e) => <i key={e.id} style={{ flex: Math.max(1, e.minutes), ["--c" as string]: entryColor(e) }} />)}
+                {rest > 0 && <i className="is-rest" style={{ flex: rest }} />}
+              </div>
+            )}
             {done.length === 0 ? (
               <p className="ts-empty">{tr("هنوز چیزی ثبت نشده.", "Nothing tracked yet.")}</p>
             ) : (
@@ -157,6 +187,7 @@ function Today() {
                 {done.map((e) => (
                   <li key={e.id}>
                     <button type="button" className="ts-entry" onClick={() => setSheet({ entry: e })}>
+                      <i className="ts-glow" style={{ ["--c" as string]: entryColor(e) }} aria-hidden />
                       <span className="ts-grow">
                         <span className="ts-row-title">{e.title}</span>
                         <span className="ts-row-sub">{meta(e)}</span>
@@ -167,14 +198,14 @@ function Today() {
                 ))}
               </ul>
             )}
-            {data.canWrite && (
-              <button type="button" className="btn btn-outline ts-wide" onClick={() => setSheet({ entry: null })}>
-                <Plus size={16} aria-hidden />{tr("ثبت دستی زمان", "Add time manually")}
-              </button>
-            )}
           </section>
         </div>
       </div>
+      {data.canWrite && (
+        <button type="button" className="btn btn-icon ts-fab" aria-label={tr("ثبت دستی زمان", "Add time manually")} onClick={() => setSheet({ entry: null })}>
+          <Plus size={22} aria-hidden />
+        </button>
+      )}
       {sheet && <TsEntrySheet today={data} entry={sheet.entry} onClose={() => setSheet(null)} onSaved={() => { setSheet(null); load(); }} />}
     </>
   );
