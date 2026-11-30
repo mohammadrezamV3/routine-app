@@ -1,0 +1,45 @@
+"use client";
+
+// کارت «تایم‌شیت» داشبورد بخش روتین: زمان امروز و هفته + تایمر در حال اجرا. داده از همان GET /api/dashboard (data.timesheet).
+import { SmartLink as Link } from "@/components/SmartLink";
+import type { DashTimesheet } from "@/lib/dashboardTypes";
+import { tr } from "@/lib/i18n";
+import { fmtClock, fmtHM } from "@/lib/timesheet/format";
+import { BentoCard, CardHead, Skel } from "./DashboardKit";
+import { elapsedSec, useNow } from "./tsClock";
+
+function RunningChip({ running }: { running: NonNullable<DashTimesheet["running"]> }) {
+  const now = useNow(true);
+  return (
+    <Link href="/timesheet" prefetch={false} className="db-ts-run" aria-label={tr("تایمر در حال اجراست", "Timer running")}>
+      <i className="db-ts-dot" aria-hidden />
+      <span className="db-ts-run-t">{running.title}{running.groupName ? ` · ${running.groupName}` : ""}</span>
+      <b className="db-num" dir="ltr">{fmtClock(elapsedSec(running.startedAt, now))}</b>
+    </Link>
+  );
+}
+
+export function DashboardTimesheet({ ts, loading }: { ts: DashTimesheet | null; loading: boolean }) {
+  return (
+    <BentoCard area="ts" className="db-ts" label={tr("تایم‌شیت", "Timesheet")}>
+      <CardHead icon="checklist" title={tr("تایم‌شیت", "Timesheet")} href="/timesheet" hrefLabel={tr("باز کردن", "Open")} />
+      {loading || !ts ? (
+        <Skel w="100%" h={84} r={12} />
+      ) : (
+        <>
+          {ts.running && <RunningChip running={ts.running} />}
+          <div className="db-ts-stats db-ts-stats2">
+            <div className="db-ts-stat">
+              <b className="db-ts-val">{fmtHM(ts.todayMin)}</b>
+              <span className="db-ts-cap">{tr("امروز", "Today")}</span>
+            </div>
+            <div className="db-ts-stat">
+              <b className="db-ts-val">{fmtHM(ts.weekMin)}</b>
+              <span className="db-ts-cap">{tr("این هفته", "This week")}</span>
+            </div>
+          </div>
+        </>
+      )}
+    </BentoCard>
+  );
+}

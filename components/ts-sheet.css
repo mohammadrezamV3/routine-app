@@ -1,0 +1,29 @@
+/* پوسته‌ی پنجره‌های تایم‌شیت (TsSheet) */
+.ts-ov{ z-index:70; }
+.modal-panel.ts-sheet{
+  z-index:71; width:min(520px, calc(100vw - 24px)); max-width:none; padding:0; display:flex; flex-direction:column;
+  max-height:min(86dvh, 760px); overflow:hidden;
+}
+.ts-sheet-head{ display:flex; align-items:center; justify-content:space-between; gap:10px; padding:16px 18px 6px; }
+.ts-sheet-title{ font-size:16px; font-weight:800; }
+.ts-sheet-body{ padding:8px 18px 14px; overflow-y:auto; overscroll-behavior:contain; display:flex; flex-direction:column; gap:14px; scrollbar-width:none; flex:1; min-height:0; }
+.ts-sheet-body::-webkit-scrollbar{ display:none; }
+.ts-sheet-foot{ display:flex; gap:8px; align-items:center; padding:12px 18px calc(14px + env(safe-area-inset-bottom)); border-top:1px solid var(--ts-line, rgba(255,255,255,.1)); }
+.ts-sheet-foot .ts-spacer{ flex:1; }
+@media (max-width:639px){
+  .modal-panel.ts-sheet{
+    inset:auto 0 0 0; margin:0; width:100%; border-radius:26px 26px 0 0; max-height:92dvh;
+    animation:tsSheetUp .36s cubic-bezier(.22,1,.36,1) both;
+  }
+}
+@keyframes tsSheetUp{ from{ opacity:0; transform:translateY(40px); } to{ opacity:1; transform:none; } }
+@media (prefers-reduced-motion:reduce){ .modal-panel.ts-sheet{ animation:none; } }
+html[data-perf-weak] .modal-panel.ts-sheet{ animation:none; }
+
+.ts-field{ display:flex; flex-direction:column; gap:6px; min-width:0; }
+.ts-field > label, .ts-label{ font-size:12px; font-weight:700; color:var(--muted); }
+.ts-field-row{ display:flex; gap:10px; flex-wrap:wrap; }
+.ts-field-row > .ts-field{ flex:1 1 120px; }
+.ts-field input.wsearch-newform-name, .ts-field textarea.wsearch-newform-name, .ts-field select.wsearch-newform-name{ width:100%; margin:0; }
+.ts-field .wsearch-add-time{ width:100%; text-align:center; font-variant-numeric:tabular-nums; direction:ltr; margin:0; }
+.ts-field .jdate-btn{ width:100%; text-align:start; margin:0; }

@@ -506,7 +506,7 @@ export async function buildDashboard(userId: string, day: { date: string; tz: nu
     blocks.roadmaps && has(ModuleKey.ROADMAP) && features.roadmaps ? safe("roadmaps", errors, () => buildRoadmaps(ctx)) : none,
     blocks.sleep && features.sleep ? safe("sleep", errors, () => buildSleep(ctx)) : none,
     // تایم‌شیت: فقط بخش روتین، با فلگ و ماژول TASKS (کوئری‌های ارزان؛ خاموش/بی‌دسترسی = null)
-    blocks.timesheet && (features as Record<string, boolean>).timesheet === true && has(ModuleKey.TASKS) ? safe("timesheet", errors, () => buildTimesheetSummary(prisma as never, userId, day.date)) : none,
+    blocks.timesheet && (features as Record<string, boolean>).timesheet === true && has(ModuleKey.TASKS) ? safe("timesheet", errors, () => buildTimesheetSummary(prisma, userId, day.date)) : none,
     features.mentors ? safe("mentors", errors, () => buildMentors(ctx)) : none,
     features.notifications ? safe("notifications", errors, () => buildNotifications(ctx, section)) : none,
     safe("announcements", errors, () => buildAnnouncements(ctx)),

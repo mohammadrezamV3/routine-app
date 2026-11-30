@@ -362,7 +362,6 @@ async function loadTasks(userId: string, weeks: WeekSpec[]) {
   return prisma.task.findMany({
     where: {
       userId,
-      isTemplate: false,
       OR: [{ dueDate: { gte: s.tsFrom, lt: s.tsTo } }, { completedAt: { gte: s.tsFrom, lt: s.tsTo } }],
     },
     select: { dueDate: true, completedAt: true },
