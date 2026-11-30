@@ -1112,14 +1112,14 @@ html[dir="ltr"] .db-cd-title, html[dir="ltr"] .db-ev-title{ text-align:left; }
 .db-tl-add{ margin-inline-start:auto; }
 
 /* ── کارت تایم‌شیت (بخش روتین) ─────────────────────────────── */
-.db-ts{ gap:12px; }
-.db-ts-stats{ display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:8px; }
-.db-ts-stat{ display:flex; flex-direction:column; gap:3px; min-width:0; }
+.db-ts{ gap:16px; }
+.db-ts-stats{ display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:12px; }
+.db-ts-stat{ display:flex; flex-direction:column; align-items:flex-start; gap:4px; min-width:0; text-align:start; }
 .db-ts-val{ font-family:var(--font-latin), var(--font-vazir); font-size:clamp(20px, 5.4vw, 25px); font-weight:800; font-variant-numeric:tabular-nums; line-height:1.15; letter-spacing:-.01em; }
 .db-ts-of{ font-size:.62em; font-weight:700; color:var(--muted); margin-inline-start:1px; }
 .db-ts-cap{ font-size:11.5px; font-weight:700; color:var(--muted); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 .db-ts-run{
-  display:inline-flex; align-items:center; gap:8px; align-self:flex-start; padding:6px 12px; border-radius:99px;
+  display:inline-flex; align-items:center; gap:8px; align-self:flex-start; max-inline-size:100%; min-block-size:32px; padding:0 12px; border-radius:99px;
   border:1px solid rgba(var(--accent-rgb),.5); color:var(--accent); font-size:12.5px; font-weight:700; text-decoration:none;
 }
 .db-ts-run b{ font-variant-numeric:tabular-nums; color:var(--text); }
@@ -1129,7 +1129,8 @@ html[dir="ltr"] .db-cd-title, html[dir="ltr"] .db-ev-title{ text-align:left; }
 html[data-perf-weak] .db-ts-dot{ animation:none; }
 html[data-perf="low"] .db-ts-dot{ animation-timing-function:steps(8); }
 .db-ts-stats2{ grid-template-columns:repeat(2, minmax(0,1fr)); }
-.db-ts-run-t{ max-inline-size:160px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.db-ts-run-t{ min-inline-size:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.db-ts-run b{ flex:none; }
 
 /* گرمای گوشی: انیمیشن‌های main-thread این صفحه روی لمسی با نرخ پایین (steps)؛ globals.css «گرمای گوشی». */
 /* بوردر نورانی: انیمیشن @property هر پله style+paint می‌خواد؛ روی لمسی کمان نورانی ثابت می‌مونه (همون ظاهر، بدون چرخش) */
@@ -1143,8 +1144,8 @@ html[data-perf="low"] .db-countdown.is-soon,
 html[data-perf="low"] .db-ribbon-sun-core{ animation-timing-function:steps(8); }
 html[data-perf="low"] .dbi.dbi-live *, html[data-perf="low"] .dbi.dbi-live{ animation-timing-function:steps(12); }
 /* هدف روزانه در کارت تایم‌شیت */
-.db-ts-goal{ display:flex; align-items:center; gap:10px; min-inline-size:0; }
-.db-ts-goal-t{ display:flex; flex-direction:column; gap:1px; min-inline-size:0; }
+.db-ts-goal{ display:flex; align-items:center; gap:12px; min-inline-size:0; }
+.db-ts-goal-t{ display:flex; flex-direction:column; gap:2px; min-inline-size:0; }
 .db-ts-goal-t b{ font-size:12px; font-weight:700; color:var(--muted); }
 .db-ts-goal-t span{ font-size:13px; font-weight:800; font-variant-numeric:tabular-nums; }
 .db-ts-goal.is-met .db-ts-goal-t b{ color:var(--accent); }

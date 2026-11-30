@@ -144,7 +144,7 @@ function Reports() {
         <p className="ts-hint">{report && !report.googleExport ? tr("فایل دانلود می‌شه؛ توی گوگل داکس/شیت بازش کن.", "A file downloads; open it in Google Docs/Sheets.") : tr("ثبت‌ها، جمع روزها، پروژه‌ها و اعضا.", "Entries, daily totals, projects and members.")}</p>
       </section>
       {detail && detail.members.some((m) => m.running) && (
-        <section className="ts-card">
+        <section className="ts-card ts-stack">
           <h2 className="ts-h2">{tr("الان مشغول", "Active now")}</h2>
           <ul className="ts-plist m-stagger">
             {detail.members.filter((m) => m.running).map((m, i) => <li key={m.userId} className="ts-memcell"><span className="ts-memav" style={{ ["--c" as string]: colorVar(cycleColor(i)) }} aria-hidden>{initialOf(m.name)}</span><span className="ts-grow">{m.name} · {m.running?.title}</span></li>)}

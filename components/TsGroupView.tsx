@@ -3,7 +3,7 @@
 import dynamic from "next/dynamic";
 import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { ChevronRight, MoreVertical, Plus } from "lucide-react";
+import { Check, ChevronRight, Copy, KeyRound, MoreVertical, Plus, RefreshCw, Share2 } from "lucide-react";
 import { SmartLink } from "@/components/SmartLink";
 import { TsHead } from "@/components/TsHead";
 import { TsGuestPrompt, colorVar, errMsg, initialOf, relTime, roleLabel, useTsAuth } from "@/components/tsShared";
@@ -30,13 +30,15 @@ function View({ id }: { id: string }) {
   const [error, setError] = useState<string | null>(null);
   const [actErr, setActErr] = useState<string | null>(null);
   const [menu, setMenu] = useState<string | null>(null);
-  const [copied, setCopied] = useState(false);
+  const [copied, setCopied] = useState<"code" | "link" | null>(null);
+  const [canShare, setCanShare] = useState(false);
   const [projSheet, setProjSheet] = useState<{ project: TsProject | null } | null>(null);
   const [leaveConfirm, setLeaveConfirm] = useState(false);
   const [busy, setBusy] = useState(false);
 
   const load = useCallback(() => { tsApi.group(id).then((r) => { setG(r.group); setError(null); }).catch((e) => setError(errMsg(e))); }, [id]);
   useEffect(() => { load(); }, [load]);
+  useEffect(() => { setCanShare(typeof navigator !== "undefined" && typeof navigator.share === "function"); }, []);
 
   async function act(fn: () => Promise<unknown>, after?: () => void) {
     setBusy(true); setActErr(null);
@@ -53,9 +55,14 @@ function View({ id }: { id: string }) {
   const projects = g.projects.filter((p) => !p.archived);
   const members = [...g.members].sort((a, b) => b.weekMinutes - a.weekMinutes);
 
-  async function copyLink() {
-    if (!g?.inviteCode) return;
-    try { await navigator.clipboard.writeText(`${window.location.origin}/timesheet/join/${g.inviteCode}`); setCopied(true); window.setTimeout(() => setCopied(false), 1800); } catch { /* clipboard unavailable */ }
+  const inviteCode = g.inviteCode ?? "";
+  const groupName = g.name;
+  const inviteUrl = () => `${window.location.origin}/timesheet/join/${inviteCode}`;
+  async function copyText(text: string, what: "code" | "link") {
+    try { await navigator.clipboard.writeText(text); setCopied(what); window.setTimeout(() => setCopied(null), 1500); } catch { /* clipboard unavailable */ }
+  }
+  async function shareLink() {
+    try { await navigator.share({ title: groupName, url: inviteUrl() }); } catch { /* cancelled */ }
   }
   const canTouch = (m: TsGroupMember) => g.canManage && !m.isMe && m.role !== "OWNER" && (isOwner || m.role === "MEMBER");
 
@@ -126,12 +133,29 @@ function View({ id }: { id: string }) {
         <div className="ts-col m-stagger">
           {g.canManage && g.inviteCode && (
             <section className="ts-card ts-invite">
-              <span className="ts-label">{tr("کد دعوت گروه", "Group invite code")}</span>
-              <div className="ts-invite-code">
-                <span className="ts-code ts-num" dir="ltr">{g.inviteCode}</span>
-                <button type="button" className="btn btn-ghost btn-sm" disabled={busy} onClick={() => act(() => tsApi.updateGroup(g.id, { regenerateCode: true }))}>{tr("کد جدید", "New code")}</button>
+              <div className="ts-invite-head">
+                <span className="ts-invite-label"><KeyRound size={16} aria-hidden />{tr("کد دعوت", "Invite code")}</span>
+                <button type="button" className="btn btn-ghost btn-icon btn-sm" disabled={busy} aria-label={tr("کد جدید", "New code")} title={tr("کد جدید", "New code")} onClick={() => act(() => tsApi.updateGroup(g.id, { regenerateCode: true }))}>
+                  <RefreshCw size={16} aria-hidden />
+                </button>
               </div>
-              <button type="button" className="btn btn-sm ts-solid ts-wide" onClick={copyLink}>{copied ? tr("کپی شد", "Copied") : tr("کپی لینک دعوت", "Copy invite link")}</button>
+              <div className="ts-invite-field">
+                <span className="ts-code ts-num" dir="ltr">{g.inviteCode}</span>
+                {copied === "code" && <span className="ts-invite-ok" role="status">{tr("کپی شد", "Copied")}</span>}
+                <button type="button" className="btn btn-ghost btn-icon btn-sm" aria-label={tr("کپی کد", "Copy code")} title={tr("کپی کد", "Copy code")} onClick={() => copyText(inviteCode, "code")}>
+                  {copied === "code" ? <Check size={16} aria-hidden /> : <Copy size={16} aria-hidden />}
+                </button>
+              </div>
+              <div className="ts-invite-actions">
+                <button type="button" className="btn btn-primary btn-sm ts-grow" onClick={() => copyText(inviteUrl(), "link")}>
+                  {copied === "link" ? <Check size={16} aria-hidden /> : <Copy size={16} aria-hidden />}{copied === "link" ? tr("کپی شد", "Copied") : tr("کپی لینک دعوت", "Copy invite link")}
+                </button>
+                {canShare && (
+                  <button type="button" className="btn btn-outline btn-icon btn-sm" aria-label={tr("اشتراک‌گذاری لینک", "Share link")} title={tr("اشتراک‌گذاری لینک", "Share link")} onClick={shareLink}>
+                    <Share2 size={16} aria-hidden />
+                  </button>
+                )}
+              </div>
             </section>
           )}
 
