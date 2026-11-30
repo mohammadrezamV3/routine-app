@@ -12,7 +12,7 @@ import { elapsedSec, useNow } from "./tsClock";
 function RunningChip({ running }: { running: NonNullable<DashTimesheet["running"]> }) {
   const now = useNow(true);
   return (
-    <Link href="/timesheet" prefetch={false} className="db-ts-run" aria-label={tr("تایمر در حال اجراست", "Timer running")}>
+    <Link href="/timesheet" prefetch={false} className="db-ts-run m-pop" aria-label={tr("تایمر در حال اجراست", "Timer running")}>
       <i className="db-ts-dot" aria-hidden />
       <span className="db-ts-run-t">{running.title}{running.groupName ? ` · ${running.groupName}` : ""}</span>
       <b className="db-num" dir="ltr">{fmtClock(elapsedSec(running.startedAt, now))}</b>
@@ -24,7 +24,7 @@ function GoalRow({ todayMin, goalMin }: { todayMin: number; goalMin: number }) {
   const pct = Math.min(1, todayMin / goalMin);
   const met = todayMin >= goalMin;
   return (
-    <div className={`db-ts-goal${met ? " is-met" : ""}`}>
+    <div className={`db-ts-goal m-rise-soft${met ? " is-met" : ""}`}>
       <GradientRing value={pct} size={34} stroke={5} grad={["var(--accent)", "var(--secondary, var(--accent))"]} />
       <div className="db-ts-goal-t">
         <b>{met ? tr("به هدف امروز رسیدی", "Goal reached") : tr("هدف روزانه", "Daily goal")}</b>

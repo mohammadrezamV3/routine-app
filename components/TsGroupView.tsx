@@ -62,7 +62,7 @@ function View({ id }: { id: string }) {
   return (
     <>
       <TsHead />
-      <div className="ts-gv-head">
+      <div className="ts-gv-head m-rise">
         <SmartLink href="/timesheet/groups" className="btn btn-ghost btn-icon ts-back" aria-label={tr("برگشت به گروه‌ها", "Back to groups")}><ChevronRight size={18} className="dir-flip" aria-hidden /></SmartLink>
         <span className="ts-avatar is-tile" style={{ ["--c" as string]: colorVar(g.color) }} aria-hidden>{initialOf(g.name)}</span>
         <div className="ts-gv-title">
@@ -72,17 +72,17 @@ function View({ id }: { id: string }) {
         <SmartLink href={`/timesheet/reports?scope=group&group=${g.id}`} className="btn btn-primary ts-grad ts-gv-report">{tr("گزارش گروه", "Group report")}</SmartLink>
       </div>
 
-      <section className="ts-stats3">
+      <section className="ts-stats3 m-stagger">
         <div className="ts-card ts-stat"><b className="ts-num">{fmtHM(g.weekMinutes)}</b><span>{tr("این هفته", "This week")}</span></div>
         <div className="ts-card ts-stat is-live"><b className="ts-num">{faNum(live)}{live > 0 && <span className="ts-pulse" aria-hidden><i /><i /></span>}</b><span>{tr("الان مشغول", "Active now")}</span></div>
         <div className="ts-card ts-stat"><b className="ts-num">{faNum(projects.length)}</b><span>{tr("پروژه", "Projects")}</span></div>
       </section>
 
       <div className="ts-gv-grid">
-        <div className="ts-col">
+        <div className="ts-col m-stagger">
           <section className="ts-sec">
             <div className="ts-sec-head"><h2>{tr("جدول این هفته", "Weekly leaderboard")}</h2></div>
-            <div className="ts-rows">
+            <div className="ts-rows m-stagger">
               {members.map((m, idx) => (
                 <div key={m.userId} className="ts-memberwrap">
                   <div className={`ts-lb ts-card${idx === 0 && m.weekMinutes > 0 ? " is-top" : ""}`}>
@@ -96,7 +96,7 @@ function View({ id }: { id: string }) {
                         <span className="ts-row-title">{m.name}{m.isMe ? ` (${tr("تو", "you")})` : ""}</span>
                         <b className="ts-num">{fmtHM(m.weekMinutes)}</b>
                       </div>
-                      <div className="ts-bar is-grad" aria-hidden><i style={{ inlineSize: `${Math.round((m.weekMinutes / top) * 100)}%` }} /></div>
+                      <div className="ts-bar is-grad" aria-hidden><i style={{ ["--p" as string]: m.weekMinutes / top }} /></div>
                       <div className={`ts-lb-now${m.running ? " is-live" : ""}`}>
                         {m.running ? `${tr("الان", "Now")}: ${m.running.title}` : `${tr("آخرین ثبت", "Last entry")}: ${relTime(m.lastEntryAt)}`}
                       </div>
@@ -123,7 +123,7 @@ function View({ id }: { id: string }) {
           </section>
         </div>
 
-        <div className="ts-col">
+        <div className="ts-col m-stagger">
           {g.canManage && g.inviteCode && (
             <section className="ts-card ts-invite">
               <span className="ts-label">{tr("کد دعوت گروه", "Group invite code")}</span>
@@ -141,7 +141,7 @@ function View({ id }: { id: string }) {
               {g.canManage && <button type="button" className="btn btn-ghost btn-sm" onClick={() => setProjSheet({ project: null })}><Plus size={14} aria-hidden />{tr("پروژه", "Project")}</button>}
             </div>
             {projects.length === 0 ? <p className="ts-empty">{tr("هنوز پروژه‌ای نیست.", "No projects yet.")}</p> : (
-              <ul className="ts-plist">
+              <ul className="ts-plist m-stagger">
                 {projects.map((p) => (
                   <li key={p.id}>
                     <i className="ts-dot" style={{ ["--c" as string]: colorVar(p.color) }} aria-hidden />

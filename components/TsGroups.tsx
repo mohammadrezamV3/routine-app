@@ -35,15 +35,15 @@ function List() {
   return (
     <>
       <TsHead />
-      <div className="ts-actions">
+      <div className="ts-actions m-rise">
         <button type="button" className="btn btn-outline" onClick={() => setSheet("join")}>{tr("پیوستن با کد", "Join with code")}</button>
         <button type="button" className="btn btn-primary" onClick={() => setSheet("create")}><Plus size={16} aria-hidden />{tr("ساخت گروه", "Create group")}</button>
       </div>
       {error && <p className="ts-error" role="alert">{error}</p>}
       {!groups && !error && <div className="ts-skel" />}
-      {groups && groups.length === 0 && <p className="ts-empty">{tr("گروه یعنی چند نفر که زمان کارشون رو کنار هم می‌بینن و گزارش مشترک می‌گیرن.", "A group lets a few people see each other's tracked time and share one report.")}</p>}
+      {groups && groups.length === 0 && <p className="ts-empty m-fade-in">{tr("گروه یعنی چند نفر که زمان کارشون رو کنار هم می‌بینن و گزارش مشترک می‌گیرن.", "A group lets a few people see each other's tracked time and share one report.")}</p>}
       {groups && groups.length > 0 && (
-        <div className="ts-glist">
+        <div className="ts-glist m-stagger">
           {groups.map((g) => (
             <SmartLink key={g.id} href={`/timesheet/groups/${g.id}`} className="ts-card ts-grow-row">
               <span className="ts-avatar" style={{ ["--c" as string]: colorVar(g.color) }} aria-hidden>{initialOf(g.name)}</span>

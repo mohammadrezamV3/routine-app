@@ -12,6 +12,7 @@ import { tsApi } from "@/lib/timesheet/client";
 import { fmtHM } from "@/lib/timesheet/format";
 import { TS_TITLE_MAX, type TsProject, type TsToday } from "@/lib/timesheet/types";
 
+const RING_STEPS = 240;
 const TsGoalSheet = dynamic(() => import("@/components/TsGoalSheet").then((m) => m.TsGoalSheet), { ssr: false });
 const TsProjectSheet = dynamic(() => import("@/components/TsProjectSheet").then((m) => m.TsProjectSheet), { ssr: false });
 
@@ -66,12 +67,14 @@ export function TsTimerCard({ today, plannedMin, onChanged, onProjectAdded }: { 
   const totalSec = Math.max(0, today.totalMinutes * 60 - (runToday && run ? run.minutes * 60 : 0)) + (runToday ? sec : 0);
   const goalMet = !!goal && totalSec >= goal * 60;
   const useGoalRing = !!goal && !(run && plannedMin);
-  const progress = useGoalRing && goal ? Math.min(1, totalSec / (goal * 60)) : plannedMin && run ? Math.min(1, sec / (plannedMin * 60)) : (sec % 3600) / 3600;
+  const rawProgress = useGoalRing && goal ? Math.min(1, totalSec / (goal * 60)) : plannedMin && run ? Math.min(1, sec / (plannedMin * 60)) : (sec % 3600) / 3600;
+  // حلقه فقط وقتی حدود 2px جلو می‌ره حرکت می‌کنه (نه هر ثانیه)؛ انیمیشن 1.4 ثانیه‌ای حلقه هر ثانیه ری‌استارت نشه
+  const progress = Math.round(rawProgress * RING_STEPS) / RING_STEPS;
   const doneHM = fmtHM(Math.floor(totalSec / 60));
   const goalHM = goal ? fmtHM(goal) : "";
   const goalText = goalMet ? tr("به هدفت رسیدی", "Goal reached") : tr(`${doneHM} از ${goalHM}`, `${doneHM} of ${goalHM}`);
   const goalNode = goalMet ? goalText : <><bdi>{doneHM}</bdi> {tr("از", "of")} <bdi>{goalHM}</bdi></>;
-  const sub = !run && !useGoalRing ? "" : useGoalRing ? "" : plannedMin ? tr(`${Math.round(progress * 100)}% از هدف ${fmtHM(plannedMin)}`, `${Math.round(progress * 100)}% of ${fmtHM(plannedMin)} goal`) : tr("هر دور 60 دقیقه", "60 min per lap");
+  const sub = !run && !useGoalRing ? "" : useGoalRing ? "" : plannedMin ? tr(`${Math.round(rawProgress * 100)}% از هدف ${fmtHM(plannedMin)}`, `${Math.round(rawProgress * 100)}% of ${fmtHM(plannedMin)} goal`) : tr("هر دور 60 دقیقه", "60 min per lap");
   const groupColor = run?.groupId ? today.groups.find((g) => g.id === run.groupId)?.color ?? null : null;
 
   const ring = (
@@ -83,12 +86,12 @@ export function TsTimerCard({ today, plannedMin, onChanged, onProjectAdded }: { 
             {run ? tr("در حال ثبت", "Recording") : tr("آماده‌ی ثبت", "Ready")}
           </span>
           <span className="ts-clock ts-num" role="timer" aria-label={tr("زمان سپری‌شده", "Elapsed time")}>
-            {hh}:{mm}<span className="ts-sec-dim">:{ss}</span>
+            {hh}:{mm}<span className="ts-sec-dim">:<span key={run ? ss : "idle"} className={run ? "ts-tick" : undefined}>{ss}</span></span>
           </span>
           {useGoalRing ? (
             <button type="button" className={`ts-goal-cap${goalMet ? " is-met" : ""}`} disabled={!today.canWrite} onClick={() => setGoalOpen(true)} aria-label={`${goalText}. ${tr("ویرایش هدف روزانه", "Edit daily goal")}`}>
-              {goalMet ? <Check size={12} aria-hidden /> : null}
-              <span className="ts-num">{goalNode}</span>
+              {goalMet ? <Check size={12} aria-hidden className="m-pop" /> : null}
+              <span key={goalMet ? "met" : "prog"} className={`ts-num${goalMet ? " m-pop" : ""}`}>{goalNode}</span>
               <Pencil size={11} aria-hidden />
             </button>
           ) : <span className="ts-ring-sub">{sub}</span>}
@@ -107,13 +110,13 @@ export function TsTimerCard({ today, plannedMin, onChanged, onProjectAdded }: { 
     <>
       {ring}
       {goalBtn}
-      <p className="ts-timer-title">{run.title}</p>
-      <div className="ts-chips">
+      <p key="r-title" className="ts-timer-title m-rise-soft">{run.title}</p>
+      <div key="r-chips" className="ts-chips m-stagger">
         {run.groupName && <span className="ts-chip" style={{ ["--c" as string]: colorVar(groupColor) }}><i aria-hidden />{run.groupName}</span>}
         {run.projectName && <span className="ts-chip" style={{ ["--c" as string]: colorVar(run.projectColor) }}><i aria-hidden />{run.projectName}</span>}
         {run.routineTitle && <span className="ts-chip is-plain">{tr("از روتین", "Routine")}: {run.routineTitle}</span>}
       </div>
-      <button type="button" className={`btn btn-danger ts-wide ts-stop${busy ? " is-loading" : ""}`} disabled={busy || !today.canWrite} onClick={stop}>
+      <button key="r-stop" type="button" className={`btn btn-danger ts-wide ts-stop m-pop${busy ? " is-loading" : ""}`} disabled={busy || !today.canWrite} onClick={stop}>
         {busy ? <Spinner size={18} label={null} /> : <Square size={16} fill="currentColor" aria-hidden />}{tr("توقف و ذخیره", "Stop and save")}
       </button>
     </>
@@ -121,13 +124,13 @@ export function TsTimerCard({ today, plannedMin, onChanged, onProjectAdded }: { 
     <>
       {ring}
       {goalBtn}
-      <div className="ts-field">
+      <div key="i-title" className="ts-field m-rise-soft">
         <label htmlFor="tst-title">{tr("روی چی کار می‌کنی؟", "What are you working on?")}</label>
         <input id="tst-title" className="wsearch-newform-name" value={title} maxLength={TS_TITLE_MAX} disabled={!today.canWrite}
           onChange={(e) => setTitle(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") start(); }} />
       </div>
       {today.groups.length > 0 && (
-        <div className="ts-field">
+        <div key="i-group" className="ts-field m-rise-soft" style={{ ["--i" as string]: 1 }}>
           <span className="ts-label">{tr("برای", "For")}</span>
           {groupOpts.length <= 3 ? (
             <SegmentedTabs<string> className="ts-seg-sm" ariaLabel={tr("گروه", "Group")} active={groupId} onChange={(v) => { setGroupId(v); setProjectId(""); }} options={groupOpts} />
@@ -138,7 +141,7 @@ export function TsTimerCard({ today, plannedMin, onChanged, onProjectAdded }: { 
           )}
         </div>
       )}
-      <div className="ts-proj-row">
+      <div key="i-proj" className="ts-proj-row m-rise-soft" style={{ ["--i" as string]: 2 }}>
         <select aria-label={tr("پروژه", "Project")} className="wsearch-newform-name" value={projectId} onChange={(e) => setProjectId(e.target.value)}>
           <option value="">{tr("بدون پروژه", "No project")}</option>
           {projects.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
@@ -147,7 +150,7 @@ export function TsTimerCard({ today, plannedMin, onChanged, onProjectAdded }: { 
           <Plus size={14} aria-hidden />{tr("پروژه", "Project")}
         </button>
       </div>
-      <button type="button" className={`btn btn-primary ts-wide${busy ? " is-loading" : ""}`} disabled={busy || !today.canWrite} onClick={start}>
+      <button key="i-start" type="button" className={`btn btn-primary ts-wide m-pop${busy ? " is-loading" : ""}`} disabled={busy || !today.canWrite} onClick={start}>
         {busy ? <Spinner size={18} label={null} /> : <Play size={16} fill="currentColor" aria-hidden />}{tr("شروع", "Start")}
       </button>
     </>

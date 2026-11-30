@@ -477,3 +477,79 @@ html[dir="rtl"] .ts-table td.ts-num.is-end{ text-align:left; }
 /* هدف روزانه داخل حلقه: بدون قاب سراسری button و هیچ‌وقت بیرون از دایره‌ی داخلی */
 .ts-timer .ts-goal-cap.ts-goal-cap.ts-goal-cap{ border:0; box-shadow:none; background:transparent; backdrop-filter:none; -webkit-backdrop-filter:none; padding:2px 4px; max-inline-size:86%; white-space:nowrap; }
 .ts-timer .ts-goal-cap.is-met svg.lucide-pencil{ display:none; }
+
+/* ───────── حرکت تایم‌شیت ─────────
+   روی سیستم app/motion.css سوار شده (m-rise / m-stagger / m-pop / m-bar / m-grow، توکن‌ها و خاموش‌شدن با
+   reduced-motion و data-perf-weak از همون‌جاست). این‌جا فقط چیزهای مخصوص تایم‌شیت؛
+   همه‌ی ویژگی‌ها: transform / translate / scale / opacity / clip-path (و grid-template-rows یک‌بار در خروج ردیف).
+   همه‌ی ورودی‌ها fill-mode:backwards ان، پس بدون انیمیشن/JS محتوا دیده می‌شه. */
+
+/* اسکلت و بلوک‌هایی که خودشون بچه‌ی دارای stagger دارن: حرکت دوباره روی خود بلوک نیاد */
+.ts-col.m-stagger > .ts-skel, .ts-col.m-stagger > .ts-kpis{ animation:none; }
+
+/* نوار پر شونده: به‌جای تغییر عرض، scaleX از --p (0 تا 1)؛ هم ورود اول، هم تغییر مقدار نرم */
+.ts-rbarline > i, .ts-bar > i{
+  inline-size:100%; transform:scaleX(var(--p, 1)); transform-origin:100% 50%;
+  transition:transform var(--m-dur-5) var(--m-ease-out);
+  animation:ts-fill var(--m-dur-5) var(--m-ease-out) calc(var(--m-step) * 3) backwards;
+}
+html[dir="ltr"] .ts-rbarline > i, html[dir="ltr"] .ts-bar > i{ transform-origin:0 50%; }
+@keyframes ts-fill{ from{ transform:scaleX(0); } }
+
+/* ثانیه‌ی تایمر: هر ثانیه یک تیک ریز (فقط opacity/translate روی همون span؛ عرض ثابته) */
+.ts-tick{ display:inline-block; animation:ts-tick var(--m-dur-2) var(--m-ease-out) backwards; }
+@keyframes ts-tick{ from{ opacity:.45; translate:0 3px; } }
+.ts-goal-cap .ts-num.m-pop{ display:inline-block; }
+
+/* خروج ردیف ثبت: لغزیدن و محو، بعد جمع‌شدن یک‌باره‌ی ارتفاع (grid 1fr -> 0fr) */
+.ts-entries > li.ts-leaving{
+  display:grid; grid-template-rows:1fr; pointer-events:none;
+  animation:ts-leave var(--m-dur-3) var(--m-ease-io) forwards;
+}
+.ts-entries > li.ts-leaving > .ts-entry-clip{ min-block-size:0; overflow:hidden; }
+@keyframes ts-leave{ to{ grid-template-rows:0fr; opacity:0; translate:calc(var(--m-x) * var(--m-dir) * -1) 0; } }
+
+/* ردیف اول جدول گروه: یک برق طلایی یک‌باره (translate روی pseudo، نه background-position) */
+.ts-lb.is-top{ clip-path:inset(0 round 20px); }
+.ts-lb.is-top::after{
+  content:""; position:absolute; inset-block:0; inset-inline-start:0; inline-size:38%; opacity:0; pointer-events:none;
+  background:linear-gradient(100deg, transparent, color-mix(in srgb, var(--ts-gold) 30%, transparent), transparent);
+  animation:ts-shimmer 1.1s var(--m-ease-io) 600ms backwards;
+}
+@keyframes ts-shimmer{
+  from{ opacity:1; translate:calc(100% * var(--m-dir)) 0; }
+  to{ opacity:1; translate:calc(-290% * var(--m-dir)) 0; }
+}
+
+/* خط هدف نمودار: خط‌چین (روی ::before) از ابتدا کشیده می‌شه، برچسب بعدش ظاهر می‌شه */
+.ts-goalline{ border-block-start:0; }
+.ts-goalline::before{
+  content:""; position:absolute; inset-inline:0; inset-block-start:0; border-block-start:1.5px dashed color-mix(in srgb, var(--accent) 70%, transparent);
+  transform-origin:100% 50%; animation:ts-draw var(--m-dur-5) var(--m-ease-out) calc(var(--m-step) * 6) backwards;
+}
+html[dir="ltr"] .ts-goalline::before{ transform-origin:0 50%; }
+.ts-goalline > span{ animation:m-fade var(--m-dur-3) var(--m-ease-out) calc(var(--m-step) * 6 + var(--m-dur-4) * .6) backwards; }
+@keyframes ts-draw{ from{ transform:scaleX(0); } }
+
+/* نقطه‌های زنده: فقط transform/opacity؛ روی دستگاه لمسی پله‌ای (کم‌هزینه)، روی ضعیف خاموش (قاعده‌ی بالاتر) */
+html[data-perf="low"] .ts-live-dot, html[data-perf="low"] .ts-pulse > i:first-child{ animation-timing-function:steps(8); }
+/* دستگاه ضعیف: ورودی‌ها فقط محو (آفست‌ها صفرن)؛ نوار و تیک بدون حرکت */
+html[data-perf-weak] .ts-tick, html[data-perf-weak] .ts-rbarline > i, html[data-perf-weak] .ts-bar > i,
+html[data-perf-weak] .ts-goalline::before, html[data-perf-weak] .ts-lb.is-top::after{ animation:none; }
+html[data-perf-weak] .ts-rbarline > i, html[data-perf-weak] .ts-bar > i{ transition:none; }
+html[data-perf-weak] .ts-entries > li.ts-leaving{ animation-name:ts-leave-fade; }
+@keyframes ts-leave-fade{ to{ opacity:0; } }
+html[data-perf="low"] .ts-tick{ animation:none; }
+
+/* بالا آمدن نرم کارت‌ها و خروجی‌ها روی ماوس (فقط translate) */
+@media (hover:hover) and (pointer:fine){
+  .ts-xtile, .ts-grow-row{ transition:translate var(--m-dur-2) var(--m-ease-out), scale var(--m-dur-1) var(--m-ease-out), opacity var(--m-dur-2) var(--m-ease-out); }
+  .ts-xtile:hover, .ts-grow-row:hover{ translate:0 -2px; }
+}
+
+@media (prefers-reduced-motion:reduce){
+  .ts-tick, .ts-rbarline > i, .ts-bar > i, .ts-goalline::before, .ts-goalline > span, .ts-lb.is-top::after{ animation:none; }
+  .ts-rbarline > i, .ts-bar > i, .ts-xtile, .ts-grow-row{ transition:none; }
+  .ts-xtile:hover, .ts-grow-row:hover{ translate:none; }
+  .ts-entries > li.ts-leaving{ animation:none; }
+}

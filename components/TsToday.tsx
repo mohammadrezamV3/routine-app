@@ -1,7 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Play, Plus, Square } from "lucide-react";
 import { Spinner } from "@/components/Spinner";
 import { SmartLink } from "@/components/SmartLink";
@@ -21,6 +21,7 @@ import { TS_COLORS, type TsColor, type TsEntry, type TsProject, type TsToday as 
 
 const TsEntrySheet = dynamic(() => import("@/components/TsEntrySheet").then((m) => m.TsEntrySheet), { ssr: false });
 
+const LEAVE_MS = 260;
 const PALETTE: TsColor[] = TS_COLORS.filter((c) => c !== "gray" && c !== "red");
 
 /** "08:00 - 09:30" → { start: "08:00", planned: 90 } */
@@ -53,7 +54,7 @@ function Lock() {
   const { pricing, ready } = usePlanPricing();
   const offer = entryOffer(pricing, ROUTINE_PLAN_KEY);
   return (
-    <section className="ts-card ts-lock">
+    <section className="ts-card ts-lock m-rise">
       <p>{tr("ثبت زمان با پلن «روتین من» فعال می‌شه. گزارش‌های قبلیت سر جاشونه.", "Time tracking comes with the My Routine plan. Your past reports are still here.")}</p>
       <SmartLink href={`/subscription/checkout?plan=${ROUTINE_PLAN_KEY}&duration=${offer.duration}`} prefetch={false} className="btn btn-primary">
         {ready ? tr(`خرید «روتین من» — ${offer.label}`, `Get My Routine — ${offer.label}`) : tr("خرید «روتین من»", "Get My Routine")}
@@ -69,9 +70,25 @@ function Today() {
   const routine = useDashboardRoutine("full");
   const [rBusy, setRBusy] = useState<string | null>(null);
   const [rErr, setRErr] = useState<string | null>(null);
+  // ثبت‌هایی که از فهرست رفتن: چند لحظه با انیمیشن جمع‌شدن نگه داشته می‌شن و بعد برداشته می‌شن
+  const [leaving, setLeaving] = useState<{ e: TsEntry; at: number }[]>([]);
+  const prevRef = useRef<TodayData | null>(null);
 
   const load = useCallback(() => {
-    tsApi.today().then((d) => { setData(d); setError(null); }).catch((e) => setError(errMsg(e)));
+    tsApi.today().then((d) => {
+      const prev = prevRef.current;
+      if (prev && prev.day === d.day) {
+        const ids = new Set(d.entries.map((x) => x.id));
+        const gone = prev.entries.filter((x) => x.endedAt).map((e, at) => ({ e, at })).filter((g) => !ids.has(g.e.id));
+        if (gone.length && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+          setLeaving((l) => [...l, ...gone]);
+          window.setTimeout(() => setLeaving((l) => l.filter((x) => !gone.includes(x))), LEAVE_MS);
+        }
+      }
+      prevRef.current = d;
+      setData(d);
+      setError(null);
+    }).catch((e) => setError(errMsg(e)));
   }, []);
   useEffect(() => {
     load();
@@ -102,6 +119,8 @@ function Today() {
   }
 
   const done = data.entries.filter((e) => e.endedAt);
+  const listed: { e: TsEntry; out: boolean }[] = done.map((e) => ({ e, out: false }));
+  for (const g of [...leaving].sort((a, b) => a.at - b.at)) listed.splice(Math.min(g.at, listed.length), 0, { e: g.e, out: true });
   const runTask = data.running?.routineKey ? routine.tasks.find((t) => t.id === data.running?.routineKey) : null;
   const plannedMin = runTask ? parseSlot(runTask.time).planned : null;
   const entryColor = (e: TsEntry) => (e.projectColor ? colorVar(e.projectColor) : e.groupId ? colorVar(data.groups.find((g) => g.id === e.groupId)?.color) : "var(--accent)");
@@ -119,10 +138,10 @@ function Today() {
       <TsHead sub={dayTitle(data.day)} />
       {!data.canWrite && <Lock />}
       <div className="ts-today-grid">
-        <div className="ts-col">
+        <div className="ts-col m-stagger">
           <TsTimerCard today={data} plannedMin={plannedMin} onChanged={load} onProjectAdded={addProject} />
         </div>
-        <div className="ts-col">
+        <div className="ts-col m-stagger">
           <section className="ts-sec">
             <div className="ts-sec-head">
               <h2>{tr("از روتین امروز", "From today's routine")}</h2>
@@ -136,7 +155,7 @@ function Today() {
                 <SmartLink href="/weekly" className="ts-link">{tr("ساخت برنامه", "Add a program")}</SmartLink>
               </p>
             ) : (
-              <div className="ts-rows">
+              <div className="ts-rows m-stagger">
                 {tasks.map((t, i) => {
                   const isRun = data.running?.routineKey === t.id;
                   const spent = data.byRoutine[t.id] ?? 0;
@@ -150,7 +169,7 @@ function Today() {
                           <span className="ts-row-title">{t.name}</span>
                           <span className="ts-num">{slot.planned ? `${fmtHM(spent)} / ${fmtHM(slot.planned)}` : fmtHM(spent)}</span>
                         </div>
-                        <div className="ts-rbarline"><i style={{ inlineSize: `${pct}%` }} /></div>
+                        <div className="ts-rbarline"><i style={{ ["--p" as string]: pct / 100 }} /></div>
                       </div>
                       {isRun ? (
                         <button type="button" className="btn btn-danger btn-icon" aria-label={tr("توقف تایمر", "Stop timer")} disabled={rBusy !== null || !data.canWrite} onClick={stopRun}>
@@ -182,25 +201,27 @@ function Today() {
               </div>
             </div>
             {done.length > 0 && (
-              <div className="ts-split" aria-hidden>
+              <div className="ts-split m-bar" aria-hidden>
                 {done.map((e) => <i key={e.id} style={{ flex: Math.max(1, e.minutes), ["--c" as string]: entryColor(e) }} />)}
                 {rest > 0 && <i className="is-rest" style={{ flex: rest }} />}
               </div>
             )}
-            {done.length === 0 ? (
-              <p className="ts-empty">{tr("هنوز چیزی ثبت نشده.", "Nothing tracked yet.")}</p>
+            {listed.length === 0 ? (
+              <p className="ts-empty m-fade-in">{tr("هنوز چیزی ثبت نشده.", "Nothing tracked yet.")}</p>
             ) : (
-              <ul className="ts-entries">
-                {done.map((e) => (
-                  <li key={e.id}>
-                    <button type="button" className="ts-entry" onClick={() => setSheet({ entry: e })}>
-                      <i className="ts-glow" style={{ ["--c" as string]: entryColor(e) }} aria-hidden />
-                      <span className="ts-grow">
-                        <span className="ts-row-title">{e.title}</span>
-                        <span className="ts-row-sub">{meta(e)}</span>
-                      </span>
-                      <span className="ts-num ts-row-dur">{fmtHM(e.minutes)}</span>
-                    </button>
+              <ul className="ts-entries m-stagger">
+                {listed.map(({ e, out }) => (
+                  <li key={e.id} className={out ? "ts-leaving" : undefined} aria-hidden={out || undefined}>
+                    <div className="ts-entry-clip">
+                      <button type="button" className="ts-entry" tabIndex={out ? -1 : undefined} onClick={() => setSheet({ entry: e })}>
+                        <i className="ts-glow" style={{ ["--c" as string]: entryColor(e) }} aria-hidden />
+                        <span className="ts-grow">
+                          <span className="ts-row-title">{e.title}</span>
+                          <span className="ts-row-sub">{meta(e)}</span>
+                        </span>
+                        <span className="ts-num ts-row-dur">{fmtHM(e.minutes)}</span>
+                      </button>
+                    </div>
                   </li>
                 ))}
               </ul>

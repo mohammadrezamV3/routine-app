@@ -11,14 +11,19 @@
 .ts-sheet-foot{ display:flex; gap:8px; align-items:center; padding:10px 16px calc(12px + env(safe-area-inset-bottom)); border-top:1px solid var(--ts-line, rgba(255,255,255,.1)); }
 .ts-sheet-foot .ts-spacer{ flex:1; }
 @media (max-width:639px){
-  .modal-panel.ts-sheet{
-    inset:auto 0 0 0; margin:0; width:100%; block-size:auto; border-radius:26px 26px 0 0; max-height:92dvh;
-    animation:tsSheetUp .36s cubic-bezier(.22,1,.36,1) both;
-  }
+  .modal-panel.ts-sheet{ inset:auto 0 0 0; margin:0; width:100%; block-size:auto; border-radius:26px 26px 0 0; max-height:92dvh; }
+  /* برگه‌ی پایینی: از پایین بالا میاد (translate) + محو پرده؛ خروج با خروج‌دهنده‌ی مشترک (lib/popupExit.ts) */
+  .modal-panel.modal-panel-notransform.ts-sheet{ animation:ts-sheet-up var(--m-dur-4) var(--m-ease-out) backwards; }
 }
-@keyframes tsSheetUp{ from{ opacity:0; transform:translateY(40px); } to{ opacity:1; transform:none; } }
-@media (prefers-reduced-motion:reduce){ .modal-panel.ts-sheet{ animation:none; } }
-html[data-perf-weak] .modal-panel.ts-sheet{ animation:none; }
+/* دسکتاپ: پنجره‌ی وسط با پاپ کوچک (scale .96 -> 1) */
+@media (min-width:640px){
+  .modal-panel.modal-panel-notransform.ts-sheet{ animation:ts-sheet-pop var(--m-dur-3) var(--m-ease-spring) backwards; }
+}
+/* کپی خروجی (data-popup-ghost) ورود رو دوباره پخش نکنه */
+[data-popup-ghost] .modal-panel.modal-panel-notransform.ts-sheet, .modal-panel.modal-panel-notransform.ts-sheet[data-popup-ghost]{ animation:none; }
+@keyframes ts-sheet-up{ from{ opacity:0; translate:0 calc(var(--m-rise) * 4.4); } }
+@keyframes ts-sheet-pop{ from{ opacity:0; scale:var(--m-pop-scale); translate:0 calc(var(--m-rise) * .8); } }
+@media (prefers-reduced-motion:reduce){ .modal-panel.modal-panel-notransform.ts-sheet{ animation:none; } }
 
 .ts-field{ display:flex; flex-direction:column; gap:6px; min-width:0; }
 .ts-field > label, .ts-label{ font-size:12px; font-weight:700; color:var(--muted); }
