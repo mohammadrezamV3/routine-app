@@ -1,0 +1,62 @@
+/* گزارش تایم‌شیت: باکس‌بندی و چیدمان (فقط منطقی؛ بعد از timesheet.css لود می‌شه) */
+.ts-page .ts-rgrid{ align-items:start; }
+@media (min-width:1024px){
+  .ts-page .ts-rgrid{ grid-template-columns:minmax(0,2fr) minmax(300px,1fr); gap:var(--ts-gap); }
+}
+
+/* ردیف کنترل: یک باکس، موبایل عمودی، دسکتاپ یک ردیف */
+.ts-page .ts-rctl{ --ts-card-pad:var(--ts-s3); display:grid; grid-template-columns:minmax(0,1fr); gap:var(--ts-s3); align-items:center; }
+.ts-rctl .ts-rtabs{ inline-size:100%; }
+.ts-rctl .ts-rscope{ inline-size:100%; max-inline-size:none; min-block-size:44px; margin:0; justify-self:stretch; }
+@media (min-width:640px){
+  .ts-page .ts-rctl{ grid-template-columns:minmax(0,320px) minmax(0,1fr); justify-content:space-between; }
+  .ts-rctl .ts-rscope{ justify-self:end; max-inline-size:260px; }
+}
+
+/* هیرو */
+.ts-hero .ts-range{ min-block-size:44px; }
+.ts-hero .ts-range .btn-icon{ min-inline-size:44px; min-block-size:44px; }
+.ts-hero.is-empty{ gap:var(--ts-s3); }
+.ts-hero.is-empty .ts-empty2{ padding-block:var(--ts-s6, 32px); }
+.ts-hero .ts-field-row{ display:grid; grid-template-columns:repeat(2, minmax(0,1fr)); gap:var(--ts-s3); }
+.ts-hero .jdate-btn{ min-block-size:44px; inline-size:100%; }
+
+/* KPI: همیشه دیده می‌شن، یک ردیف هم‌اندازه */
+.ts-page .ts-rep-kpis{ display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:var(--ts-s3); }
+.ts-page .ts-rep-kpis[data-goal]{ grid-template-columns:repeat(2, minmax(0,1fr)); }
+.ts-rep-kpis .ts-kpi{ --ts-card-pad:var(--ts-s3) var(--ts-s3); justify-content:space-between; min-block-size:76px; }
+.ts-rep-kpis .ts-kpi b{ font-size:20px; line-height:1.2; letter-spacing:-.5px; }
+.ts-rep-kpis .ts-kpi > span{ line-height:1.4; }
+@media (min-width:640px){
+  .ts-page .ts-rep-kpis[data-goal]{ grid-template-columns:repeat(4, minmax(0,1fr)); }
+  .ts-rep-kpis .ts-kpi{ --ts-card-pad:var(--ts-s3) var(--ts-s4); }
+  .ts-rep-kpis .ts-kpi b{ font-size:24px; }
+}
+@media (min-width:1024px){
+  .ts-page .ts-rep-kpis{ grid-template-columns:repeat(3, minmax(0,1fr)); }
+  .ts-page .ts-rep-kpis[data-goal]{ grid-template-columns:repeat(4, minmax(0,1fr)); }
+  .ts-rep-kpis .ts-kpi b{ font-size:26px; }
+}
+
+/* شمارنده‌ی کوچک در سرتیتر باکس */
+.ts-rep-count{ font-size:13px; font-weight:700; color:var(--muted); }
+.ts-rep-count .ts-hm{ font-size:inherit; }
+
+/* باکس‌ها */
+.ts-rep-split .ts-split.is-thick{ margin:0; }
+.ts-rep-split .ts-legend{ margin-block-start:var(--ts-s1); }
+.ts-rep-split .ts-legend li{ min-block-size:40px; border-block-start:1px solid var(--ts-line); }
+.ts-rep-split .ts-legend li:first-child{ border-block-start:0; }
+.ts-rep-members .ts-tablewrap{ border-radius:var(--ts-radius-sm); }
+.ts-rep-members .ts-table th, .ts-rep-members .ts-table td{ padding:var(--ts-s3) var(--ts-s3); }
+.ts-rep-members .ts-table tbody tr{ min-block-size:52px; }
+
+/* خروجی: بدون گرادیان دسکتاپ قدیمی، داخل باکس */
+.ts-rep-export .ts-export-btns{ gap:var(--ts-s2); }
+.ts-rep-export .ts-xtile{ min-block-size:44px; text-decoration:none; }
+.ts-rep-export .ts-hint{ margin:0; }
+.ts-rep-live .ts-plist li{ min-block-size:44px; }
+.ts-rep-skel{ block-size:64px; border-radius:var(--ts-radius-sm); border:1px solid var(--ts-line); }
+
+/* سمت دوم: بالا تراز و چسبان فقط وقتی جا هست */
+.ts-page .ts-aside{ align-self:start; }

@@ -41,6 +41,18 @@
 .ts-page .btn.btn-icon.ts-fab, .btn.btn-icon.ts-fab{
   inline-size:56px; block-size:56px; min-inline-size:56px; min-block-size:56px; max-inline-size:56px; max-block-size:56px;
   aspect-ratio:1; padding:0; border-radius:50%;
-  display:grid; place-items:center; flex:none;
+  place-items:center; flex:none;
 }
+@media (max-width:1023px){ .ts-page .btn.btn-icon.ts-fab, .btn.btn-icon.ts-fab{ display:grid; } }
 .btn.btn-icon.ts-fab > svg{ margin:0; }
+
+/* مخفی‌شدن با اسکرول پایین: فقط transform/opacity */
+.btn.btn-icon.ts-fab{ transition:transform var(--m-dur-3, .24s) var(--m-ease-out, ease), opacity var(--m-dur-3, .24s) var(--m-ease-out, ease); }
+.btn.btn-icon.ts-fab[data-hidden]{ transform:translateY(calc(100% + 120px)); opacity:0; pointer-events:none; }
+@media (prefers-reduced-motion:reduce){ .btn.btn-icon.ts-fab{ transition:none; } }
+html[data-perf-weak] .btn.btn-icon.ts-fab{ transition:opacity .15s linear; }
+
+/* فهرست بلند ثبت‌ها: داخل باکس اسکرول می‌شه تا صفحه بی‌انتها نشه */
+@media (min-width:1024px){
+  .ts-tbox .ts-entries{ max-block-size:520px; overflow-y:auto; overscroll-behavior:contain; }
+}
