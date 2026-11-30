@@ -1,172 +1,161 @@
-// قرارداد مشترک بخش تایم‌شیت (روتین). همه‌ی بخش‌ها (API، صفحه‌ها، گزارش، نومو) فقط از همین شکل‌ها استفاده می‌کنن.
-// روزها همیشه رشته‌ی YYYY-MM-DD به وقت کاربر، دقیقه‌ی روز = دقیقه از نیمه‌شب (0..1440)، زمان‌های لحظه‌ای ISO.
+// قرارداد داده‌ی تایم‌شیت (نسخه‌ی تازه): بک‌اند (app/api/timesheet/**) و رابط
+// (components/Ts*.tsx) هر دو فقط از همین فایل شکل داده رو می‌گیرن.
+// زمان‌ها همیشه ISO کامل (UTC)؛ day = YYYY-MM-DD به timezone کاربر؛ دقیقه عدد صحیح.
 
-export type TsPriority = 0 | 1 | 2; // 0 کم، 1 متوسط، 2 زیاد
-export type TsStatus = "TODO" | "DOING" | "DONE" | "MISSED";
-export type TsEntryKind = "WORK" | "FOCUS" | "BREAK";
-export type TsEntrySource = "TIMER" | "MANUAL" | "POMODORO";
+export type TsRole = "OWNER" | "ADMIN" | "MEMBER";
+export type TsSource = "TIMER" | "MANUAL";
 
-/** کلیدهای رنگ ثابت (هر کدوم در CSS یک توکن `--ts-c-<key>` برای هر دو تم دارن) */
-export const TS_COLORS = ["violet", "blue", "cyan", "teal", "green", "lime", "amber", "orange", "rose", "pink", "slate"] as const;
+/** پالت ثابت رنگ گروه/پروژه (کلید؛ رنگ واقعی در CSS با --ts-c-<key>) */
+export const TS_COLORS = ["green", "blue", "orange", "pink", "purple", "teal", "red", "gray"] as const;
 export type TsColor = (typeof TS_COLORS)[number];
 
-/** قانون تکرار روی قالب تسک */
-export type TsRecurrence =
-  | { kind: "daily"; every: number } // هر N روز
-  | { kind: "weekly"; days: number[] } // 0=شنبه .. 6=جمعه
-  | { kind: "monthly"; dayOfMonth: number }; // روز ماه جلالی 1..31
+export const TS_TITLE_MAX = 120;
+export const TS_NOTE_MAX = 500;
+export const TS_NAME_MAX = 60;
+/** سقف عضو هر گروه و گروه‌های هر کاربر */
+export const TS_GROUP_MEMBER_MAX = 50;
+export const TS_GROUPS_PER_USER_MAX = 20;
+/** سقف طول یک ثبت (دستی یا تایمر فراموش‌شده) */
+export const TS_ENTRY_MAX_MIN = 24 * 60;
+/** بیشترین بازه‌ی گزارش/خروجی */
+export const TS_REPORT_MAX_DAYS = 366;
 
-export interface TsCategory { id: string; name: string; color: TsColor; icon: string | null; archived: boolean; sortOrder: number }
-export interface TsProject { id: string; name: string; color: TsColor; archived: boolean }
-
-export interface TsTask {
-  id: string;
-  title: string;
-  notes: string | null;
-  priority: TsPriority;
-  status: TsStatus;
-  day: string | null;
-  startMin: number | null;
-  endMin: number | null;
-  estimateMin: number | null;
-  deadline: string | null; // ISO
-  categoryId: string | null;
-  projectId: string | null;
-  habitId: string | null;
-  isTemplate: boolean;
-  recurrence: TsRecurrence | null;
-  parentId: string | null;
-  big3: boolean;
-  sortOrder: number;
-  missedReason: string | null;
-  carriedFromDay: string | null;
-  completedAt: string | null;
-  trackedMin: number; // مجموع زمان ثبت‌شده‌ی وصل به این تسک (کار + تمرکز)
-}
-
-export interface TsHabit {
+export type TsProject = {
   id: string;
   name: string;
-  goal: string | null;
-  icon: string | null;
   color: TsColor;
-  targetPerWeek: number;
-  days: number[]; // خالی = هر روز
-  categoryId: string | null;
+  /** null = پروژه‌ی شخصی */
+  groupId: string | null;
   archived: boolean;
-  sortOrder: number;
-  createdAt: string;
-}
-export interface TsHabitStats {
-  habitId: string;
-  streak: number; // زنجیره‌ی روزهای برنامه‌دار انجام‌شده تا امروز (امروز اگه انجام شده)
-  best: number;
-  successRate30: number; // 0..100 روی روزهای برنامه‌دار 30 روز اخیر
-  weekDone: number; // انجام‌های هفته‌ی جاری (شنبه تا جمعه)
-  doneDays: string[]; // 120 روز اخیر
-}
+};
 
-export interface TsTimeEntry {
+export type TsEntry = {
   id: string;
-  kind: TsEntryKind;
-  source: TsEntrySource;
-  startedAt: string;
-  endedAt: string | null; // null = در حال اجرا
-  day: string;
-  categoryId: string | null;
+  title: string;
+  note: string | null;
+  groupId: string | null;
+  groupName: string | null;
   projectId: string | null;
-  taskId: string | null;
-  note: string | null;
-  plannedMin: number | null;
-  completed: boolean;
-  productive: boolean;
-}
-
-export interface TsWorkBreak { id: string; startedAt: string; endedAt: string | null }
-export interface TsWorkDay {
-  id: string;
+  projectName: string | null;
+  projectColor: TsColor | null;
+  /** شناسه‌ی برنامه‌ی روتین (CustomOccurrence.id) اگه از روتین شروع شده */
+  routineKey: string | null;
+  /** اسم برنامه‌ی روتین در لحظه‌ی ثبت (snapshot) */
+  routineTitle: string | null;
+  source: TsSource;
+  startedAt: string;
+  /** null = تایمر در حال اجرا */
+  endedAt: string | null;
   day: string;
-  clockIn: string | null;
-  clockOut: string | null;
-  note: string | null;
-  manual: boolean;
-  breaks: TsWorkBreak[];
-  // محاسبه‌شده سمت سرور (lib/timesheet/work.ts)
-  grossMin: number;
-  breakMin: number;
-  netMin: number;
-  overtimeMin: number; // net - standardDayMin (فقط مثبت)
-  projectMin: Record<string, number>; // projectId -> دقیقه (از TsTimeEntry کار)
-}
+  /** مدت تا endedAt یا (برای در حال اجرا) تا لحظه‌ی ساخت پاسخ */
+  minutes: number;
+  /** فقط در نماهای گروه: صاحب ثبت */
+  userId?: string;
+  userName?: string;
+};
 
-export interface TsDayReview {
-  day: string;
-  mood: number | null; // 1..5
-  energy: number | null;
-  focus: number | null;
-  rating: number | null;
-  positives: string | null;
-  negatives: string | null;
-  note: string | null;
-}
+export type TsGroupLite = { id: string; name: string; color: TsColor };
 
-export interface TsSettings {
-  standardDayMin: number; // پیش‌فرض 480
-  workDays: number[]; // پیش‌فرض [0,1,2,3,4] (شنبه تا چهارشنبه)
-  pomodoro: { focusMin: number; breakMin: number; longBreakMin: number; longEvery: number }; // 25/5/15/4
-  dayStartMin: number; // شروع نمای تایم‌لاین، پیش‌فرض 360
-  dayEndMin: number; // پیش‌فرض 1440
-  remindPlanTomorrow: boolean;
-}
+export type TsGroupSummary = TsGroupLite & {
+  role: TsRole;
+  memberCount: number;
+  /** جمع دقیقه‌ی ثبت‌های گروه در هفته‌ی جاری (شنبه تا جمعه) */
+  weekMinutes: number;
+  /** تعداد اعضایی که الان تایمرشون روی همین گروه روشنه */
+  liveCount: number;
+};
 
-/** GET /api/timesheet/day?day=YYYY-MM-DD — همه‌ی چیزی که صفحه‌ی امروز لازم داره، با یک درخواست */
-export interface TsDayPayload {
-  day: string;
-  today: string;
-  settings: TsSettings;
-  categories: TsCategory[];
+export type TsGroupMember = {
+  userId: string;
+  name: string;
+  avatar: string | null;
+  role: TsRole;
+  /** دقیقه‌ی ثبت‌شده در همین گروه این هفته */
+  weekMinutes: number;
+  /** تایمر روشن *روی همین گروه* (تایمر شخصی هیچ‌وقت دیده نمی‌شه) */
+  running: { title: string; startedAt: string } | null;
+  lastEntryAt: string | null;
+  isMe: boolean;
+};
+
+export type TsGroupDetail = TsGroupSummary & {
+  members: TsGroupMember[];
   projects: TsProject[];
-  tasks: TsTask[]; // تسک‌های همین روز (نمونه‌های تکراری ساخته‌شده) + بی‌روز سررسیدنزدیک
-  overdue: TsTask[]; // انجام‌نشده‌های روزهای قبل که هنوز منتقل نشدن
-  habits: TsHabit[];
-  habitDone: string[]; // habitIdهای انجام‌شده‌ی همین روز
-  habitStats: TsHabitStats[];
-  entries: TsTimeEntry[]; // سوابق زمان همین روز
-  running: TsTimeEntry | null; // تایمر در حال اجرا (هر روزی)
-  workDay: TsWorkDay | null;
-  review: TsDayReview | null;
-  // برنامه‌های روتین هفتگی همون روز (از lib/storage قرارداد روتین)، فقط خواندنی برای تایم‌لاین
-  routineBlocks: { id: string; title: string; startMin: number | null; endMin: number | null; done: boolean }[];
-}
+  /** OWNER یا ADMIN */
+  canManage: boolean;
+  /** فقط برای canManage؛ بقیه null */
+  inviteCode: string | null;
+};
 
-export type TsRange = "day" | "week" | "month";
-/** GET /api/timesheet/report?range=week&anchor=YYYY-MM-DD */
-export interface TsReport {
-  range: TsRange;
+/** GET /api/timesheet/today?day= */
+export type TsToday = {
+  day: string;
+  running: TsEntry | null;
+  entries: TsEntry[];
+  totalMinutes: number;
+  /** دقیقه‌ی امروز هر برنامه‌ی روتین (کلید = routineKey) */
+  byRoutine: Record<string, number>;
+  groups: TsGroupLite[];
+  /** پروژه‌های شخصی + پروژه‌های گروه‌هایی که عضوشه (غیرآرشیو) */
+  projects: TsProject[];
+  /** دسترسی نوشتن (ماژول TASKS)؛ false = فقط خواندن + پیام خرید */
+  canWrite: boolean;
+};
+
+export type TsReportScope = "me" | "group";
+export type TsRangeKind = "week" | "month" | "custom";
+
+export type TsBucket = { key: string; name: string; color: TsColor | null; minutes: number };
+
+/** GET /api/timesheet/report?scope=&groupId=&from=&to= */
+export type TsReport = {
+  scope: TsReportScope;
+  groupId: string | null;
+  groupName: string | null;
   from: string;
   to: string;
-  days: string[];
-  tasks: { planned: number; done: number; missed: number; completionRate: number; byDay: { day: string; planned: number; done: number }[] };
-  estimateVsActual: { taskId: string; title: string; estimateMin: number; actualMin: number }[]; // بیشترین اختلاف اول
-  habits: { habitId: string; name: string; color: TsColor; rate: number; streak: number }[];
-  time: { totalMin: number; productiveMin: number; unproductiveMin: number; byCategory: { id: string | null; name: string; color: TsColor; min: number }[]; byDay: { day: string; min: number }[]; topActivities: { label: string; min: number }[] };
-  focus: { sessions: number; completed: number; totalMin: number; byHour: number[] /* 24 */; peakHours: number[] };
-  work: { plannedMin: number; netMin: number; overtimeMin: number; byDay: { day: string; netMin: number }[]; byProject: { id: string; name: string; color: TsColor; min: number }[] };
-  adherence: number; // 0..100 پایبندی به برنامه (تسک‌های زمان‌دار انجام‌شده در بازه‌شون / کل)
-  mood: { day: string; mood: number | null; energy: number | null; focus: number | null }[];
-  productivityTrend: { day: string; score: number }[]; // 0..100
-  previous: { completionRate: number; focusMin: number; netWorkMin: number; adherence: number } | null; // دوره‌ی قبل برای مقایسه
-  insights: TsInsight[]; // موتور قطعی بدون AI (lib/timesheet/insights.ts)
-}
+  days: { day: string; minutes: number }[];
+  totalMinutes: number;
+  /** میانگین روی روزهای بازه تا امروز */
+  avgPerDayMinutes: number;
+  /** جمع بازه‌ی هم‌طول قبلی */
+  prevTotalMinutes: number;
+  /** درصد تغییر؛ null وقتی قبلی صفره */
+  changePct: number | null;
+  entryCount: number;
+  byProject: TsBucket[];
+  /** فقط scope=me (ثبت‌های از روتین) */
+  byRoutine: TsBucket[];
+  /** فقط scope=me: شخصی (key="personal") + هر گروه */
+  byGroup: TsBucket[];
+  /** فقط scope=group: هر عضو، با ریز پروژه (کلید projectId یا "none") */
+  byMember: { userId: string; name: string; minutes: number; byProject: Record<string, number> }[];
+  /** آخرین ثبت‌ها (حداکثر 200، جدیدترین اول) */
+  entries: TsEntry[];
+  /** خروجی مستقیم گوگل پیکربندی شده؟ وگرنه دکمه‌های گوگل فایل دانلودی می‌دن */
+  googleExport: boolean;
+};
 
-export type TsInsightKind =
-  | "peak_hours" | "unrealistic_plan" | "failing_habit" | "lost_time" | "time_sink"
-  | "overtime" | "trend_up" | "trend_down" | "adherence" | "carry_over";
-export interface TsInsight { kind: TsInsightKind; tone: "good" | "warn" | "info"; title: string; body: string; value?: number }
+export type TsExportFormat = "xlsx" | "docx" | "csv";
+export type TsGoogleTarget = "doc" | "sheet";
 
-/** POST /api/timesheet/ai  { range, anchor, ask?: "analyze" | "plan_tomorrow" } */
-export interface TsAiResponse {
-  summary: string;
-  suggestions: string[];
-  plan?: { title: string; startMin: number; endMin: number; priority: TsPriority }[]; // فقط plan_tomorrow؛ کاربر با یک دکمه اضافه می‌کنه
-}
+// ─── بدنه‌ی درخواست‌ها ───────────────────────────────────────────────
+
+export type TsTimerStartBody = {
+  title: string;
+  groupId?: string | null;
+  projectId?: string | null;
+  routineKey?: string | null;
+  routineTitle?: string | null;
+};
+
+export type TsEntryCreateBody = TsTimerStartBody & {
+  note?: string | null;
+  startedAt: string;
+  endedAt: string;
+};
+
+export type TsEntryPatchBody = Partial<TsEntryCreateBody>;
+
+export type TsProjectBody = { name: string; color: TsColor; groupId?: string | null };
+export type TsGroupBody = { name: string; color: TsColor };

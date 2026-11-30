@@ -127,15 +127,12 @@ export type DashMentors = {
   isMentor: boolean;
 };
 
-/** کارت «تایم‌شیت» داشبورد روتین (lib/timesheet/dashboardSummary.ts): عددهای امروز + تایمر در حال اجرا */
+/** کارت «تایم‌شیت» داشبورد روتین (lib/timesheet/dashboardSummary.ts): جمع امروز/هفته + تایمر در حال اجرا */
 export type DashTimesheet = {
-  tasks: { done: number; total: number };
-  focusMin: number;
-  /** کار خالص امروز (ساعت ورود تا الان یا خروج منهای استراحت) */
-  netWorkMin: number;
-  clockedIn: boolean;
+  todayMin: number;
+  weekMin: number;
   /** تایمر در حال اجرا (هر روزی)؛ startedAt ISO */
-  running: { kind: "WORK" | "FOCUS" | "BREAK"; startedAt: string } | null;
+  running: { title: string; startedAt: string; groupName: string | null } | null;
 };
 
 export type DashNotification = { id: string; type: string; title: string; body: string; url: string | null; createdAt: string; read: boolean };
