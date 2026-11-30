@@ -128,14 +128,14 @@ function View({ id }: { id: string }) {
                 </div>
               ))}
             </div>
-            {members.length === 1 && <p className="tg-solo"><UserRound size={16} aria-hidden />{tr("هنوز تنها عضوی. کد دعوت رو برای بقیه بفرست تا جدول پر بشه.", "You are the only member so far. Share the invite code to fill the board.")}</p>}
+            {members.length === 1 && <p className="tg-solo"><UserRound size={16} aria-hidden />{tr("فعلا فقط خودتی. کد دعوت رو بفرست.", "It's just you for now. Send the invite code.")}</p>}
           </TsBox>
 
           <TsBox className="tg-projects" icon={<FolderKanban />} title={tr("پروژه‌ها", "Projects")} action={g.canManage && projects.length > 0 ? <button type="button" className="btn btn-outline btn-sm" onClick={() => setProjSheet({ project: null })}><Plus size={14} aria-hidden />{tr("پروژه", "Project")}</button> : undefined}>
             {projects.length === 0 ? (
               <TsEmpty
                 icon={<FolderPlus />}
-                text={g.canManage ? tr("هنوز پروژه‌ای نیست. با پروژه ثبت‌ها رو دسته‌بندی کن.", "No projects yet. Use projects to organize entries.") : tr("هنوز پروژه‌ای نیست.", "No projects yet.")}
+                text={g.canManage ? tr("هنوز پروژه‌ای نیست.", "No projects yet.") : tr("هنوز پروژه‌ای نیست.", "No projects yet.")}
                 action={g.canManage ? <button type="button" className="btn btn-primary btn-sm" onClick={() => setProjSheet({ project: null })}><Plus size={14} aria-hidden />{tr("افزودن پروژه", "Add project")}</button> : undefined}
               />
             ) : (
@@ -183,7 +183,7 @@ function View({ id }: { id: string }) {
 
           <TsBox className="tg-live" icon={<Radio />} title={tr("الان مشغول", "Active now")}>
             {live === 0 ? (
-              <TsEmpty icon={<Radio />} text={tr("الان کسی تایمر روشن نداره.", "Nobody has a running timer right now.")} />
+              <TsEmpty icon={<Radio />} text={tr("الان کسی کار نمی‌کنه.", "Nobody is working right now.")} />
             ) : (
               <ul className="tg-livelist">
                 {members.filter((m) => m.running).map((m) => (
@@ -199,7 +199,7 @@ function View({ id }: { id: string }) {
           <TsBox className="tg-settings" icon={<Settings />} title={tr("تنظیمات گروه", "Group settings")}>
             {leaveConfirm ? (
               <>
-                <p className="ts-hint">{isOwner ? tr("با حذف گروه، گروه و ثبت‌های اعضا در گروه از بین می‌ره. مطمئنی؟", "Deleting removes the group and its shared entries. Are you sure?") : tr("مطمئنی می‌خوای از گروه بری؟", "Are you sure you want to leave?")}</p>
+                <p className="ts-hint">{isOwner ? tr("گروه و ثبت‌هاش پاک می‌شه. مطمئنی؟", "The group and its entries will be deleted. Sure?") : tr("مطمئنی می‌خوای بری؟", "Sure you want to leave?")}</p>
                 <div className="ts-actions">
                   <button type="button" className="btn btn-ghost" onClick={() => setLeaveConfirm(false)}>{tr("انصراف", "Cancel")}</button>
                   <button type="button" className="btn btn-danger" disabled={busy} onClick={() => act(() => tsApi.leaveOrDeleteGroup(g.id), () => router.replace("/timesheet/groups"))}>{isOwner ? tr("بله، حذف گروه", "Yes, delete group") : tr("بله، ترک گروه", "Yes, leave")}</button>
@@ -207,7 +207,7 @@ function View({ id }: { id: string }) {
               </>
             ) : (
               <div className="tg-danger">
-                <p className="ts-hint">{isOwner ? tr("حذف گروه همه‌ی ثبت‌های اعضا در این گروه رو از بین می‌بره.", "Deleting the group removes all members' entries in it.") : tr("با ترک گروه، ثبت‌های قبلی‌ات در گروه می‌مونه.", "Your past entries stay in the group if you leave.")}</p>
+                <p className="ts-hint">{isOwner ? tr("با حذف گروه، ثبت‌های اعضا هم پاک می‌شه.", "Deleting the group deletes its entries too.") : tr("ثبت‌های قبلی‌ات تو گروه می‌مونه.", "Your past entries stay in the group.")}</p>
                 <button type="button" className="btn btn-danger" onClick={() => setLeaveConfirm(true)}>{isOwner ? <Trash2 size={16} aria-hidden /> : <LogOut size={16} aria-hidden />}{isOwner ? tr("حذف گروه", "Delete group") : tr("ترک گروه", "Leave group")}</button>
               </div>
             )}

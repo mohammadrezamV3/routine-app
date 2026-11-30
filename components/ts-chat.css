@@ -65,15 +65,16 @@ html[dir="ltr"] .tsc-msg.is-me .tsc-bwrap{ flex-direction:row-reverse; }
   .tsc-bwrap:hover .tsc-more, .tsc-more:focus-visible, .tsc-more[aria-expanded="true"]{ opacity:1; }
 }
 .tsc-pop{
-  position:absolute; inset-block-start:100%; inset-inline-end:0; z-index:5; min-inline-size:140px; padding:4px;
+  position:absolute; inset-block-end:100%; inset-inline-end:0; z-index:5; margin-block-end:4px; min-inline-size:140px; padding:4px;
   border-radius:14px; border:1px solid var(--ts-line-strong); background:var(--surface, var(--bg, #0E1011));
   box-shadow:0 12px 32px rgba(0,0,0,.35);
 }
-.tsc-msg:not(.is-me) .tsc-pop{ inset-inline-end:auto; inset-inline-start:0; }
+.tsc-msg.is-me .tsc-pop{ inset-inline-end:auto; inset-inline-start:0; }
 .tsc-del{ inline-size:100%; justify-content:flex-start; gap:var(--ts-s2); color:var(--ring-over, #FF3D6E); }
 
 /* پیام صوتی */
 .tsc-voice{ display:flex; align-items:center; gap:var(--ts-s3); min-inline-size:200px; }
+.tsc-voice .tsc-play.btn{ border-radius:50%; }
 .tsc-play{ flex:none; inline-size:36px; block-size:36px; min-inline-size:36px; min-block-size:36px; padding:0; border-radius:50%; }
 .tsc-track{ flex:1 1 0; min-inline-size:60px; block-size:4px; border-radius:99px; overflow:hidden; background:color-mix(in srgb, var(--text) 16%, transparent); }
 .tsc-track i{ display:block; inline-size:100%; block-size:100%; background:var(--accent); transform-origin:left center; }
@@ -91,6 +92,7 @@ html[dir="rtl"] .tsc-track i{ transform-origin:right center; }
 /* نوار نوشتن: دکمه‌ی ارسال/میکروفون انتهای ورودی (inline-end) با ترتیب طبیعی flex */
 .tsc-composer{ flex:none; display:flex; flex-direction:column; gap:var(--ts-s1); padding:var(--ts-s3) var(--ts-s4) calc(var(--ts-s3) + env(safe-area-inset-bottom)); border-block-start:1px solid var(--ts-line); }
 .tsc-inputrow{ display:flex; flex-direction:row; align-items:flex-end; gap:var(--ts-s2); }
+.tsc-composer textarea.tsc-input{ resize:none; }
 .tsc-input{ flex:1 1 0; min-inline-size:0; resize:none; max-block-size:128px; line-height:1.8; overflow-y:auto; }
 .tsc-send, .tsc-mic{ flex:none; min-inline-size:44px; min-block-size:44px; }
 .tsc-count{ align-self:flex-end; font-size:11px; color:var(--muted2); font-variant-numeric:tabular-nums; }

@@ -27,19 +27,19 @@ export function TsJoin({ code }: { code: string }) {
   return (
     <>
       <TsHead />
-      <TsBox className="tj-box m-rise" icon={<UsersRound />} title={tr("دعوت به گروه", "Group invite")}>
+      <TsBox className="tj-box m-rise">
         <div className="tj-body">
           <span className="tj-ico" aria-hidden="true"><UsersRound /></span>
-          <h2 className="tj-title">{tr("به یک گروه دعوت شدی", "You're invited to a group")}</h2>
+          <h2 className="tj-title">{tr("دعوتت کردن به یه گروه", "You've been invited to a group")}</h2>
           <p className="tj-code ts-num" dir="ltr">{code}</p>
           {auth === "guest" ? (
             <>
-              <p className="tj-note"><LogIn size={16} aria-hidden />{tr("برای پیوستن اول وارد حسابت بشو.", "Sign in first to join.")}</p>
+              <p className="tj-note"><LogIn size={16} aria-hidden />{tr("اول وارد حسابت شو.", "Sign in first.")}</p>
               <SmartLink href={`/auth/login?callbackUrl=${encodeURIComponent(back)}`} className="btn btn-primary btn-lg tj-cta">{tr("ورود به حساب", "Sign in")}</SmartLink>
             </>
           ) : (
             <>
-              <p className="tj-note"><Eye size={16} aria-hidden />{tr("با پیوستن، اعضا زمان ثبت‌شده‌ی تو در این گروه رو می‌بینن.", "Members will see the time you track in this group.")}</p>
+              <p className="tj-note"><Eye size={16} aria-hidden />{tr("اعضا زمانی که تو گروه ثبت می‌کنی رو می‌بینن.", "Members will see the time you log in this group.")}</p>
               <button type="button" className={`btn btn-primary btn-lg tj-cta${busy ? " is-loading" : ""}`} disabled={busy || auth === "loading"} onClick={join}>
                 {busy ? <Spinner size={16} label={null} /> : <Check size={18} aria-hidden />}{tr("پیوستن به گروه", "Join group")}
               </button>

@@ -49,9 +49,9 @@ function Lock() {
   const offer = entryOffer(pricing, ROUTINE_PLAN_KEY);
   return (
     <section className="ts-card ts-lock m-rise">
-      <p>{tr("ثبت زمان با پلن «روتین من» فعال می‌شه. گزارش‌های قبلیت سر جاشونه.", "Time tracking comes with the My Routine plan. Your past reports are still here.")}</p>
+      <p>{tr("ثبت زمان با پلن «روتین من» فعال می‌شه.", "Time tracking needs the My Routine plan.")}</p>
       <SmartLink href={`/subscription/checkout?plan=${ROUTINE_PLAN_KEY}&duration=${offer.duration}`} prefetch={false} className="btn btn-primary">
-        {ready ? tr(`خرید «روتین من» — ${offer.label}`, `Get My Routine — ${offer.label}`) : tr("خرید «روتین من»", "Get My Routine")}
+        {ready ? tr(`خرید «روتین من» (${offer.label})`, `Get My Routine (${offer.label})`) : tr("خرید «روتین من»", "Get My Routine")}
       </SmartLink>
     </section>
   );
@@ -227,7 +227,7 @@ function Today() {
           {listed.length === 0 && !data.running ? (
             <TsEmpty
               icon={<Clock />}
-              text={tr("هنوز زمانی ثبت نکردی؛ تایمر رو روشن کن یا دستی ثبت کن.", "Nothing tracked yet. Start the timer or add time manually.")}
+              text={tr("امروز هنوز چیزی ثبت نشده.", "Nothing tracked today.")}
               action={data.canWrite ? (
                 <button type="button" className="btn btn-tonal btn-sm" onClick={() => setSheet({ entry: null })}>
                   <Plus size={14} aria-hidden />{tr("ثبت دستی", "Add manually")}

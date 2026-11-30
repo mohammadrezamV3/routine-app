@@ -70,9 +70,9 @@ function Lock() {
   const offer = entryOffer(pricing, ROUTINE_PLAN_KEY);
   return (
     <div className="tsc-lock">
-      <p>{tr("فرستادن پیام با پلن «روتین من» فعال می‌شه. پیام‌های قبلی رو می‌تونی ببینی.", "Sending messages comes with the My Routine plan. You can still read past messages.")}</p>
+      <p>{tr("برای پیام دادن پلن «روتین من» لازمه. قبلی‌ها رو هنوز می‌تونی بخونی.", "Sending needs the My Routine plan. You can still read old messages.")}</p>
       <SmartLink href={`/subscription/checkout?plan=${ROUTINE_PLAN_KEY}&duration=${offer.duration}`} prefetch={false} className="btn btn-primary">
-        {ready ? tr(`خرید «روتین من» — ${offer.label}`, `Get My Routine — ${offer.label}`) : tr("خرید «روتین من»", "Get My Routine")}
+        {ready ? tr(`خرید «روتین من» · ${offer.label}`, `Get My Routine · ${offer.label}`) : tr("خرید «روتین من»", "Get My Routine")}
       </SmartLink>
     </div>
   );
@@ -130,7 +130,7 @@ function Chat({ id }: { id: string }) {
       merge(page.messages);
       setError(null);
     } catch (e) {
-      if (initial) setError(e instanceof TsApiError && e.status === 404 ? tr("این گروه پیدا نشد یا عضوش نیستی.", "This group was not found or you are not a member.") : errMsg(e));
+      if (initial) setError(e instanceof TsApiError && e.status === 404 ? tr("این گروه پیدا نشد یا عضوش نیستی.", "Group not found, or you are not in it.") : errMsg(e));
     } finally { inflight.current = false; }
   }, [id, merge, noteIncoming]);
 
@@ -273,10 +273,10 @@ function Chat({ id }: { id: string }) {
           {messages === null ? (
             <div className="tsc-center"><Spinner /></div>
           ) : rows.length === 0 ? (
-            <div className="tsc-center"><TsEmpty icon={<MessagesSquare size={22} />} text={tr("هنوز پیامی نیست؛ اولین پیام رو بفرست", "No messages yet — send the first one")} /></div>
+            <div className="tsc-center"><TsEmpty icon={<MessagesSquare size={22} />} text={tr("هنوز کسی چیزی نگفته. تو شروع کن.", "Nobody has said anything yet. Go first.")} /></div>
           ) : (
             <>
-              {hasMore && <div className="tsc-older">{loadingOlder ? <Spinner /> : <button type="button" className="btn btn-ghost btn-sm" onClick={loadOlder}>{tr("پیام‌های قدیمی‌تر", "Older messages")}</button>}</div>}
+              {hasMore && <div className="tsc-older">{loadingOlder ? <Spinner /> : <button type="button" className="btn btn-ghost btn-sm" onClick={loadOlder}>{tr("قدیمی‌تر", "Older")}</button>}</div>}
               {rows.map((r, i) => {
                 const cur = info(r);
                 const prev = i > 0 ? info(rows[i - 1]) : null;
@@ -362,7 +362,7 @@ function Bubble({ row, first, last, menuOpen, onMenu, onDelete, onRetry, onDisca
           {p?.status === "sending" && <Spinner />}
           {p?.status === "failed" ? (
             <>
-              <span className="tsc-fail">{p.error || tr("نرسید", "Not sent")}</span>
+              <span className="tsc-fail">{p.error || tr("نرفت", "Not sent")}</span>
               <button type="button" className="btn btn-ghost btn-icon btn-sm" aria-label={tr("تلاش دوباره", "Retry")} onClick={() => onRetry(p)}><RotateCw size={14} aria-hidden /></button>
               <button type="button" className="btn btn-ghost btn-icon btn-sm" aria-label={tr("حذف", "Discard")} onClick={() => onDiscard(p)}><X size={14} aria-hidden /></button>
             </>
@@ -447,7 +447,7 @@ function RecBar({ onCancel, onDone }: { onCancel: () => void; onDone: (sec: numb
       <button type="button" className="btn btn-ghost btn-icon" onClick={onCancel} aria-label={tr("لغو ضبط", "Cancel recording")}><Trash2 size={18} aria-hidden /></button>
       <span className="tsc-rec-dot" aria-hidden />
       <span className="tsc-rec-time">{mmss(sec)} <small>/ {mmss(VOICE_MAX_SECONDS)}</small></span>
-      <button type="button" className="btn btn-primary btn-icon tsc-send" onClick={() => { if (!done.current) { done.current = true; onDone((Date.now() - t0.current) / 1000); } }} aria-label={tr("ارسال صدا", "Send voice message")}><ArrowUp size={18} aria-hidden /></button>
+      <button type="button" className="btn btn-primary btn-icon tsc-send" onClick={() => { if (!done.current) { done.current = true; onDone((Date.now() - t0.current) / 1000); } }} aria-label={tr("ارسال صدا", "Send voice")}><ArrowUp size={18} aria-hidden /></button>
     </div>
   );
 }
@@ -492,12 +492,12 @@ function Composer({ onText, onVoice }: { onText: (t: string) => void; onVoice: (
     } catch (e) {
       const denied = e instanceof DOMException && (e.name === "NotAllowedError" || e.name === "SecurityError");
       setMicErr(denied
-        ? tr("اجازه‌ی میکروفون داده نشده؛ از تنظیمات مرورگر فعالش کن و دوباره امتحان کن.", "Microphone permission was denied. Allow it in your browser settings and try again.")
-        : tr("میکروفونی پیدا نشد.", "No microphone was found."));
+        ? tr("میکروفون بسته‌ست. از تنظیمات مرورگر بازش کن.", "The mic is blocked. Turn it on in your browser settings.")
+        : tr("میکروفون پیدا نشد.", "No mic found."));
       return;
     }
     if (recorder.start()) setRecording(true);
-    else { setMicErr(recorder.error || tr("ضبط صدا شروع نشد.", "Voice recording could not start.")); releaseStream(); }
+    else { setMicErr(recorder.error || tr("ضبط شروع نشد.", "Could not start recording.")); releaseStream(); }
   }
 
   function cancelRec() {
@@ -508,7 +508,7 @@ function Composer({ onText, onVoice }: { onText: (t: string) => void; onVoice: (
     const blob = await recorder.stop();
     releaseStream(); setRecording(false);
     if (!blob) return;
-    if (sec < 1) { setMicErr(tr("پیام صوتی خیلی کوتاه بود.", "The voice message was too short.")); return; }
+    if (sec < 1) { setMicErr(tr("صدات خیلی کوتاه بود.", "That was too short.")); return; }
     onVoice(blob, Math.min(VOICE_MAX_SECONDS, Math.max(1, Math.round(sec))));
   }
 
@@ -524,7 +524,7 @@ function Composer({ onText, onVoice }: { onText: (t: string) => void; onVoice: (
           rows={1}
           maxLength={TS_CHAT_TEXT_MAX}
           value={text}
-          placeholder={tr("پیام بنویس…", "Write a message…")}
+          placeholder={tr("یه چیزی بنویس…", "Type a message…")}
           aria-label={tr("پیام", "Message")}
           enterKeyHint={fine ? "send" : "enter"}
           onChange={(e) => setText(e.target.value)}
@@ -533,7 +533,7 @@ function Composer({ onText, onVoice }: { onText: (t: string) => void; onVoice: (
         {trimmed || !micOk ? (
           <button type="button" className="btn btn-primary btn-icon tsc-send" disabled={!trimmed} onClick={send} aria-label={tr("ارسال", "Send")}><ArrowUp size={18} aria-hidden /></button>
         ) : (
-          <button type="button" className="btn btn-ghost btn-icon tsc-mic" onClick={startRec} aria-label={tr("ضبط پیام صوتی", "Record a voice message")}><Mic size={20} aria-hidden /></button>
+          <button type="button" className="btn btn-ghost btn-icon tsc-mic" onClick={startRec} aria-label={tr("ضبط صدا", "Record voice")}><Mic size={20} aria-hidden /></button>
         )}
       </div>
       {text.length > TS_CHAT_TEXT_MAX * 0.85 && <span className="tsc-count">{faNum(text.length)} / {faNum(TS_CHAT_TEXT_MAX)}</span>}

@@ -54,7 +54,7 @@ function List() {
           {groups.length === 0 ? (
             <TsEmpty
               icon={<UsersRound />}
-              text={tr("هنوز عضو هیچ گروهی نیستی. گروه یعنی چند نفر که زمان کارشون رو کنار هم می‌بینن و گزارش مشترک می‌گیرن.", "You are not in any group yet. A group lets a few people see each other's tracked time and share one report.")}
+              text={tr("هنوز تو هیچ گروهی نیستی.", "You're not in any group yet.")}
               action={<button type="button" className="btn btn-primary" onClick={() => setSheet("create")}><Plus size={16} aria-hidden />{tr("ساخت گروه", "Create group")}</button>}
             />
           ) : (

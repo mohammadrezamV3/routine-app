@@ -127,7 +127,7 @@ function Reports() {
         </select>
       </div>
 
-      {tooLong && <p className="ts-error" role="alert">{tr("بازه حداکثر 366 روز می‌تونه باشه", "The range can be at most 366 days")}</p>}
+      {tooLong && <p className="ts-error" role="alert">{tr("بازه نمی‌تونه بیشتر از 366 روز باشه", "The range can't be longer than 366 days")}</p>}
       {error && <p className="ts-error" role="alert">{error}</p>}
       {!report && !error && <div className="ts-skel" />}
       {report && <Body r={report} groupColor={groups.find((g) => g.id === groupId)?.color ?? "blue"} nav={nav} />}
@@ -137,13 +137,13 @@ function Reports() {
   const aside = (
     <aside className="ts-col ts-aside m-stagger">
       <TsBox icon={<Download />} title={tr("خروجی همین گزارش", "Export this report")} className="ts-rep-export">
-        {exportErr && <p className="ts-error" role="alert">{tr("ساخت خروجی گوگل نشد. دوباره امتحان کن.", "Google export failed. Try again.")}</p>}
+        {exportErr && <p className="ts-error" role="alert">{tr("خروجی گوگل ساخته نشد، دوباره امتحان کن.", "Google export failed. Try again.")}</p>}
         <div className="ts-export-btns m-stagger">
           <a className="ts-xtile is-main" href={tsApi.exportUrl({ ...q, format: "xlsx" })}><i aria-hidden><Sheet size={16} /></i>{tr("اکسل", "Excel")}</a>
           <a className="ts-xtile is-docs" href={tsApi.googleUrl({ ...q, target: "doc" })}><i aria-hidden><FileText size={16} /></i>{tr("گوگل داکس", "Google Docs")}</a>
           <a className="ts-xtile is-sheets" href={tsApi.googleUrl({ ...q, target: "sheet" })}><i aria-hidden><Table2 size={16} /></i>{tr("گوگل شیت", "Google Sheets")}</a>
         </div>
-        <p className="ts-hint">{report && !report.googleExport ? tr("فایل دانلود می‌شه؛ توی گوگل داکس/شیت بازش کن.", "A file downloads; open it in Google Docs/Sheets.") : tr("ثبت‌ها، جمع روزها، پروژه‌ها و اعضا.", "Entries, daily totals, projects and members.")}</p>
+        <p className="ts-hint">{report && !report.googleExport ? tr("فایلش دانلود می‌شه، بازش کن توی گوگل.", "It downloads as a file. Open it in Google.") : tr("ثبت‌ها، جمع روزها و پروژه‌ها.", "Entries, daily totals and projects.")}</p>
       </TsBox>
       {scope === "group" && (
         <TsBox icon={<Activity />} title={tr("الان مشغول", "Active now")} className="ts-rep-live" action={detail ? <span className="ts-rep-count ts-num">{faNum(detail.members.filter((m) => m.running).length)}</span> : undefined}>
@@ -151,7 +151,7 @@ function Reports() {
             <ul className="ts-plist m-stagger">
               {detail.members.filter((m) => m.running).map((m, i) => <li key={m.userId} className="ts-memcell"><span className="ts-memav" style={{ ["--c" as string]: colorVar(cycleColor(i)) }} aria-hidden>{initialOf(m.name)}</span><span className="ts-grow">{m.name} · {m.running?.title}</span></li>)}
             </ul>
-          ) : <TsEmpty icon={<Coffee />} text={tr("الان کسی مشغول نیست", "Nobody is active right now")} />}
+          ) : <TsEmpty icon={<Coffee />} text={tr("الان کسی مشغول نیست", "Nobody is working right now")} />}
         </TsBox>
       )}
     </aside>
@@ -216,7 +216,7 @@ function Body({ r, groupColor, nav }: { r: TsReport; groupColor: TsColor; nav: R
         )}
         {nav}
         {empty ? (
-          <TsEmpty icon={<BarChart3 />} text={tr("توی این بازه زمانی ثبت نشده", "Nothing tracked in this range")} />
+          <TsEmpty icon={<BarChart3 />} text={tr("این بازه چیزی ثبت نشده.", "Nothing tracked in this range.")} />
         ) : (
           <>
             <div className="ts-hero-total m-rise-soft" style={{ ["--i" as string]: 2 }}>
@@ -261,14 +261,14 @@ function Body({ r, groupColor, nav }: { r: TsReport; groupColor: TsColor; nav: R
           <div className="ts-card ts-kpi"><b className="ts-num">{faNum(activeDays)}<small>/{faNum(r.days.length)}</small></b><span>{tr("روز فعال", "Active days")}</span></div>
           <div className="ts-card ts-kpi"><b className="ts-num"><HM min={bestMin} /></b><span>{tr("بهترین روز", "Best day")}</span></div>
           <div className="ts-card ts-kpi"><b className="ts-num">{faNum(r.byProject.length)}</b><span>{tr("پروژه‌ی فعال", "Active projects")}</span></div>
-          {goal ? <div className="ts-card ts-kpi is-goal"><b className="ts-num">{faNum(r.goalDaysMet)}<small>/{faNum(elapsedDays)}</small></b><span>{tr("روزهای رسیدن به هدف", "Days goal met")}</span></div> : null}
+          {goal ? <div className="ts-card ts-kpi is-goal"><b className="ts-num">{faNum(r.goalDaysMet)}<small>/{faNum(elapsedDays)}</small></b><span>{tr("روزهای هدف", "Goal days")}</span></div> : null}
         </section>
       )}
 
       {r.scope === "group" ? (
         <TsBox icon={<Users />} title={tr("اعضا", "Members")} className="ts-rep-members" action={r.byMember.length ? <span className="ts-rep-count ts-num">{faNum(r.byMember.length)}</span> : undefined}>
           {r.byMember.length === 0 ? (
-            <TsEmpty icon={<Users />} text={tr("هنوز کسی توی این بازه زمان ثبت نکرده", "No member has tracked time in this range")} />
+            <TsEmpty icon={<Users />} text={tr("این بازه کسی زمان ثبت نکرده.", "Nobody tracked time in this range.")} />
           ) : (
             <div className="ts-tablewrap m-rise-soft">
               <table className="ts-table">
@@ -300,7 +300,7 @@ function Body({ r, groupColor, nav }: { r: TsReport; groupColor: TsColor; nav: R
         </TsBox>
       ) : !empty ? (
         <TsBox icon={<PieChart />} title={tr("زمانت کجا رفت", "Where your time went")} className="ts-rep-split" action={rows.length ? <span className="ts-rep-count ts-num"><HM min={r.totalMinutes} /></span> : undefined}>
-          {rows.length === 0 ? <TsEmpty icon={<PieChart />} text={tr("توی این بازه ثبتی نیست.", "No entries in this range.")} /> : (
+          {rows.length === 0 ? <TsEmpty icon={<PieChart />} text={tr("این بازه چیزی ثبت نشده.", "Nothing tracked in this range.")} /> : (
             <>
               <div className="ts-split is-thick m-bar" aria-hidden>
                 {rows.map((x) => <i key={x.key} style={{ flex: Math.max(1, x.min), ["--c" as string]: x.c }} />)}
