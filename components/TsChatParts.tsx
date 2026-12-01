@@ -152,7 +152,7 @@ export function MessageContext({ ctx, mine, items, onClose, onAction, children }
   const timer = useRef(0);
   const ignoreUntil = useRef(0);
   useEffect(() => () => window.clearTimeout(timer.current), []);
-  // رها کردن انگشتِ نگه‌داشتنِ اولیه یک click روی پرده می‌سازه: نباید منو رو ببنده
+  // رها کردن انگشت نگه‌داشتن اولیه یک click روی پرده می‌سازه: نباید منو رو ببنده
   useEffect(() => {
     let fresh = false;
     const down = () => { fresh = true; };

@@ -16,7 +16,7 @@ import { tr } from "@/lib/i18n";
 import { tsApi } from "@/lib/timesheet/client";
 import { addDays, daysBetween, isValidDay, jalaliOfDay, monthRange, shiftRange, weekRange } from "@/lib/timesheet/days";
 import { fmtHM } from "@/lib/timesheet/format";
-import { TS_COLORS, TS_REPORT_MAX_DAYS, type TsBucket, type TsColor, type TsEntry, type TsExportFormat, type TsGoogleTarget, type TsGroupDetail, type TsGroupSummary, type TsRangeKind, type TsReport, type TsToday } from "@/lib/timesheet/types";
+import { TS_COLORS, TS_REPORT_MAX_DAYS, type TsBucket, type TsColor, type TsEntry, type TsExportFormat, type TsGoogleTarget, type TsGroupDetail, type TsGroupSummary, type TsRangeKind, type TsReport } from "@/lib/timesheet/types";
 
 import "@/components/ts-reports.css";
 
@@ -62,7 +62,7 @@ function Reports() {
   const [detail, setDetail] = useState<TsGroupDetail | null>(null);
   const [exportErr] = useState<string | null>(sp.get("export_error") === "1" ? tr("خروجی گوگل ساخته نشد، دوباره امتحان کن.", "Google export failed. Try again.") : null);
   const [rev, setRev] = useState(0);
-  const [editing, setEditing] = useState<{ entry: TsEntry; today: TsToday } | null>(null);
+  const [editing, setEditing] = useState<TsEntry | null>(null);
   const [picker, setPicker] = useState<"from" | "to" | null>(null);
 
   const push = useCallback((next: { kind?: TsRangeKind; from?: string; to?: string; group?: string | null }) => {
@@ -95,9 +95,7 @@ function Reports() {
   }, [groupId]);
 
   const q = { scope: scope as "me" | "group", groupId, from, to };
-  const openEdit = useCallback(async (entry: TsEntry) => {
-    try { const today = await tsApi.today(); setEditing({ entry, today }); } catch (e) { setError(errMsg(e)); }
-  }, []);
+  const openEdit = useCallback((entry: TsEntry) => setEditing(entry), []);
   const setKind = (k: TsRangeKind) => {
     if (k === "week") { const r = weekRange(from); push({ kind: k, ...r }); }
     else if (k === "month") { const r = monthRange(from); push({ kind: k, ...r }); }
@@ -157,10 +155,10 @@ function Reports() {
       <div className="ts-rgrid">{main}{aside}</div>
       {editing && (
         <TsEntrySheet
-          today={editing.today}
-          entry={editing.entry}
+          entry={editing}
           onClose={() => setEditing(null)}
           onSaved={() => { setEditing(null); setRev((v) => v + 1); }}
+          onDeleted={() => { setEditing(null); setRev((v) => v + 1); }}
         />
       )}
       {picker && (
