@@ -1,7 +1,7 @@
 // منطق خالص گفت‌وگوی تیم (بدون دیتابیس): اعتبارسنجی متن/صدا، فهرست مجاز نوع صدا، رنج HTTP.
 // سقف صدا با useVoiceRecorder یکیه (60 ثانیه، 1MB) ولی اینجا کپی شده تا سمت سرور به فایل کلاینتی وابسته نباشه.
 import { tr } from "@/lib/i18n";
-import { TS_CHAT_TEXT_MAX } from "./types";
+import { TS_CHAT_BACKGROUNDS, TS_CHAT_TEXT_MAX, type TsChatBackground } from "./types";
 
 export const CHAT_VOICE_MAX_SECONDS = 60;
 export const CHAT_VOICE_MAX_BYTES = 1024 * 1024;
@@ -81,4 +81,54 @@ export function parseRange(header: string | null, size: number): { start: number
   }
   if (start >= size || start > end) return "unsatisfiable";
   return { start, end };
+}
+
+/** حداکثر پیام سنجاق‌شده در هر گروه */
+export const CHAT_PIN_MAX = 5;
+
+/** شناسه‌ی پیام مرجع (replyToId) از بدنه: نبودن = null؛ شکل نامعتبر = خطا */
+export function parseReplyToId(body: unknown): Ok<string | null> | Bad {
+  const raw = body && typeof body === "object" ? (body as { replyToId?: unknown }).replyToId : undefined;
+  if (raw === undefined || raw === null || raw === "") return { ok: true, value: null };
+  if (typeof raw !== "string" || !/^[A-Za-z0-9_-]{8,64}$/.test(raw)) return { ok: false, error: tr("پیام مرجع نامعتبره", "Invalid reply target") };
+  return { ok: true, value: raw };
+}
+
+/** پس‌زمینه‌ی مجاز از بدنه ({ background }) */
+export function parseChatBackground(body: unknown): Ok<TsChatBackground> | Bad {
+  const raw = body && typeof body === "object" ? (body as { background?: unknown }).background : undefined;
+  if (typeof raw !== "string" || !(TS_CHAT_BACKGROUNDS as readonly string[]).includes(raw)) {
+    return { ok: false, error: tr("پس‌زمینه‌ی نامعتبر", "Invalid background") };
+  }
+  return { ok: true, value: raw as TsChatBackground };
+}
+
+/** مقدار ذخیره‌شده‌ی عضو به پس‌زمینه‌ی معتبر (ناشناخته = پیش‌فرض) */
+export function normalizeChatBackground(raw: string | null | undefined): TsChatBackground {
+  return raw && (TS_CHAT_BACKGROUNDS as readonly string[]).includes(raw) ? (raw as TsChatBackground) : "default";
+}
+
+/** فقط فرستنده، فقط پیام متنی و حذف‌نشده */
+export function canEditMessage(m: { userId: string; kind: "TEXT" | "VOICE"; deletedAt: Date | null }, viewerId: string): boolean {
+  return m.userId === viewerId && m.kind === "TEXT" && !m.deletedAt;
+}
+
+/** سنجاق: مدیر گروه یا فرستنده‌ی پیام، روی پیام حذف‌نشده */
+export function canPinMessage(m: { userId: string; deletedAt: Date | null }, viewerId: string, isManager: boolean): boolean {
+  return !m.deletedAt && (isManager || m.userId === viewerId);
+}
+
+/** با سنجاق تازه، قدیمی‌ترین‌ها تا سقف CHAT_PIN_MAX برداشته می‌شن؛ خروجی = شناسه‌ی پیام‌های برداشتنی */
+export function pinsToDrop(current: { id: string; pinnedAt: Date }[], max = CHAT_PIN_MAX): string[] {
+  const keep = Math.max(0, max - 1);
+  if (current.length <= keep) return [];
+  return [...current].sort((a, b) => b.pinnedAt.getTime() - a.pinnedAt.getTime()).slice(keep).map((x) => x.id);
+}
+
+/** پیش‌نمایش کوتاه پیام مرجع: حذف‌شده = بدون متن */
+export function replyPreviewText(text: string | null, max = 120): string | null {
+  if (!text) return null;
+  const flat = text.replace(/\s+/g, " ").trim();
+  const chars = [...flat];
+  return chars.length > max ? `${chars.slice(0, max).join("")}…` : flat;
 }

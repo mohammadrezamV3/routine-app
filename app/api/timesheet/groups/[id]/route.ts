@@ -27,10 +27,10 @@ async function handlePATCH(req: NextRequest, { params }: Ctx) {
   if (!b.ok) return b.response;
   const p = parseGroupBody(b.body, true);
   if (!p.ok) return badRequest(p.error);
-  const { name, color, regenerateCode } = p.data;
+  const { name, color, bio, icon, regenerateCode } = p.data;
   await prisma.tsGroup.update({
     where: { id: params.id },
-    data: { ...(name !== undefined ? { name } : {}), ...(color !== undefined ? { color } : {}), ...(regenerateCode ? { inviteCode: generateInviteCode() } : {}) },
+    data: { ...(name !== undefined ? { name } : {}), ...(color !== undefined ? { color } : {}), ...(bio !== undefined ? { bio } : {}), ...(icon !== undefined ? { icon } : {}), ...(regenerateCode ? { inviteCode: generateInviteCode() } : {}) },
   });
   const group = await loadGroupDetail(params.id, g.ctx);
   return group ? NextResponse.json({ group }) : notFound();

@@ -26,14 +26,14 @@ async function handlePOST(req: NextRequest) {
     if (!b.ok) return b.response;
     const p = parseGroupBody(b.body);
     if (!p.ok) return badRequest(p.error);
-    const { name, color } = p.data as { name: string; color: string };
+    const { name, color, bio, icon } = p.data as { name: string; color: string; bio?: string | null; icon?: string | null };
     if ((await prisma.tsGroupMember.count({ where: { userId, group: { archived: false } } })) >= TS_GROUPS_PER_USER_MAX) {
       return err(400, "به سقف تعداد گروه رسیدی", "You have reached the group limit");
     }
     for (let attempt = 0; attempt < 5; attempt++) {
       try {
         const row = await prisma.tsGroup.create({
-          data: { name, color, ownerId: userId, inviteCode: generateInviteCode(), members: { create: { userId, role: "OWNER" } } },
+          data: { name, color, bio: bio ?? null, icon: icon ?? null, ownerId: userId, inviteCode: generateInviteCode(), members: { create: { userId, role: "OWNER" } } },
           select: { id: true },
         });
         const group = await loadGroupDetail(row.id, g.ctx);

@@ -21,7 +21,7 @@ import { useDashboardRoutine } from "@/lib/useDashboardRoutine";
 import { tsApi } from "@/lib/timesheet/client";
 import { jalaliOfDay } from "@/lib/timesheet/days";
 import { timeEndMinutes, timeStartMinutes } from "@/lib/schedule";
-import { TS_COLORS, type TsColor, type TsEntry, type TsProject, type TsToday as TodayData } from "@/lib/timesheet/types";
+import { TS_COLORS, type TsColor, type TsEntry, type TsToday as TodayData } from "@/lib/timesheet/types";
 
 const TsEntrySheet = dynamic(() => import("@/components/TsEntrySheet").then((m) => m.TsEntrySheet), { ssr: false });
 
@@ -136,7 +136,6 @@ function Today() {
     try { await tsApi.stop(); load(); } catch (e) { setRErr(errMsg(e)); }
     setRBusy(null);
   }
-  const addProject = (p: TsProject) => setData((d) => (d ? { ...d, projects: [...d.projects, p] } : d));
 
   if (!data) {
     return (
@@ -156,7 +155,7 @@ function Today() {
     <>
       <TsHead sub={dayTitle(data.day)} />
       {!data.canWrite && <Lock />}
-      <TsTimerCard today={data} onChanged={load} onProjectAdded={addProject} />
+      <TsTimerCard today={data} tasks={tasks} onChanged={load} />
       <div className="th-boxes">
         <TsBox
           className="th-box"
@@ -244,7 +243,7 @@ function Today() {
           <Plus size={22} aria-hidden />
         </button>
       )}
-      {sheet && <TsEntrySheet today={data} entry={sheet.entry} onClose={() => setSheet(null)} onSaved={() => { setSheet(null); load(); }} />}
+      {sheet && <TsEntrySheet today={data} entry={sheet.entry} onClose={() => setSheet(null)} onSaved={() => { setSheet(null); load(); }} onDeleted={() => { setSheet(null); load(); }} />}
     </>
   );
 }

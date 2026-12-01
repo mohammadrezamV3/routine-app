@@ -1,5 +1,6 @@
 // اعتبارسنجی بدنه‌ی درخواست‌های تایم‌شیت (خالص). خطاها با tr و پیام قابل نمایش به کاربر.
 import { tr } from "@/lib/i18n";
+import { parseBio, parseIcon } from "./groupMeta";
 import {
   TS_COLORS, TS_ENTRY_MAX_MIN, TS_NAME_MAX, TS_NOTE_MAX, TS_TITLE_MAX,
   type TsColor, type TsEntryCreateBody, type TsEntryPatchBody, type TsGroupBody, type TsProjectBody, type TsTimerStartBody,
@@ -163,6 +164,16 @@ export function parseGroupBody(body: unknown, partial = false): Parsed<Partial<T
   const nc = parseNameColor(b, partial);
   if (!nc.ok) return nc;
   const out: Partial<TsGroupBody> & { regenerateCode?: boolean } = { ...nc.data };
+  if (b.bio !== undefined) {
+    const r = parseBio(b.bio);
+    if (!r.ok) return fail(r.error);
+    out.bio = r.value;
+  }
+  if (b.icon !== undefined) {
+    const r = parseIcon(b.icon);
+    if (!r.ok) return fail(r.error);
+    out.icon = r.value;
+  }
   if (b.regenerateCode !== undefined) {
     if (typeof b.regenerateCode !== "boolean") return fail(tr("مقدار نامعتبر", "Invalid value"));
     out.regenerateCode = b.regenerateCode;

@@ -3,8 +3,8 @@
 // فچ تایپ‌دار روت‌های تایم‌شیت (قرارداد: lib/timesheet/types.ts). خطای سرور با پیام خودش پرتاب می‌شه.
 import { tr } from "@/lib/i18n";
 import type {
-  TsChatMessage, TsChatPage, TsEntry, TsEntryCreateBody, TsEntryPatchBody, TsExportFormat, TsGoalBody, TsGoogleTarget, TsGroupBody, TsGroupDetail,
-  TsGroupSummary, TsProject, TsProjectBody, TsReport, TsReportScope, TsTimerStartBody, TsToday,
+  TsChatBackground, TsChatMessage, TsChatPage, TsEntry, TsEntryCreateBody, TsEntryPatchBody, TsExportFormat, TsGoalBody, TsGoogleTarget, TsGroupBody, TsGroupDetail,
+  TsGroupSummary, TsMemberDetail, TsProject, TsProjectBody, TsReport, TsReportScope, TsTimerStartBody, TsToday,
 } from "./types";
 
 export class TsApiError extends Error {
@@ -89,11 +89,26 @@ export const tsApi = {
   group: (id: string) => call<{ group: TsGroupDetail }>("GET", `/groups/${enc(id)}`),
   updateGroup: (id: string, body: Partial<TsGroupBody> & { regenerateCode?: boolean }) => call<{ group: TsGroupDetail }>("PATCH", `/groups/${enc(id)}`, body),
   leaveOrDeleteGroup: async (id: string): Promise<void> => { await call("DELETE", `/groups/${enc(id)}`); },
+  member: (groupId: string, userId: string) => call<{ member: TsMemberDetail }>("GET", `/groups/${enc(groupId)}/members/${enc(userId)}`),
+  uploadGroupPhoto: async (groupId: string, blob: Blob): Promise<TsGroupDetail> => {
+    const fd = new FormData();
+    fd.append("photo", blob, "photo.webp");
+    let res: Response;
+    try { res = await fetch(`/api/timesheet/groups/${encodeURIComponent(groupId)}/photo`, { method: "POST", headers: { "x-arion-request-id": newId() }, body: fd, cache: "no-store" }); }
+    catch { throw new TsApiError(tr("اتصال برقرار نشد", "Connection failed"), 0); }
+    const data = await res.json().catch(() => null);
+    if (!res.ok) throw new TsApiError(apiMessage(res, data), res.status, data?.code);
+    return (data as { group: TsGroupDetail }).group;
+  },
+  removeGroupPhoto: (groupId: string) => call<{ group: TsGroupDetail }>("DELETE", `/groups/${enc(groupId)}/photo`),
   setMemberRole: async (groupId: string, userId: string, role: "ADMIN" | "MEMBER"): Promise<void> => { await call("PATCH", `/groups/${enc(groupId)}/members/${enc(userId)}`, { role }); },
   removeMember: async (groupId: string, userId: string): Promise<void> => { await call("DELETE", `/groups/${enc(groupId)}/members/${enc(userId)}`); },
   // گفت‌وگوی تیم (فقط آنلاین؛ هیچ‌کدوم وارد صف آفلاین نمی‌شن)
   messages: (groupId: string, query: { after?: string; before?: string } = {}) => call<TsChatPage>("GET", `/groups/${enc(groupId)}/messages${q(query)}`),
-  sendMessage: (groupId: string, text: string) => call<{ message: TsChatMessage }>("POST", `/groups/${enc(groupId)}/messages`, { text }),
+  sendMessage: (groupId: string, text: string, replyToId?: string | null) => call<{ message: TsChatMessage }>("POST", `/groups/${enc(groupId)}/messages`, replyToId ? { text, replyToId } : { text }),
+  editMessage: (groupId: string, msgId: string, text: string) => call<{ message: TsChatMessage }>("PATCH", `/groups/${enc(groupId)}/messages/${enc(msgId)}`, { text }),
+  pinMessage: (groupId: string, msgId: string, pin: boolean) => call<{ message: TsChatMessage; pinned: TsChatMessage[] }>(pin ? "POST" : "DELETE", `/groups/${enc(groupId)}/messages/${enc(msgId)}/pin`),
+  setChatBackground: (groupId: string, background: TsChatBackground) => call<{ background: TsChatBackground }>("PUT", `/groups/${enc(groupId)}/chat-background`, { background }),
   sendVoice: (groupId: string, blob: Blob, durationSec: number) => sendVoiceForm(groupId, blob, durationSec),
   deleteMessage: async (groupId: string, msgId: string): Promise<void> => { await call("DELETE", `/groups/${enc(groupId)}/messages/${enc(msgId)}`); },
   setGoal: (minutes: number | null) => call<{ goalMinutes: number | null }>("PUT", "/goal", { minutes } satisfies TsGoalBody),

@@ -20,7 +20,9 @@ import { useIsEn } from "@/components/I18nProvider";
 import { AdminAlertsProvider, useAdminAlerts } from "@/components/AdminAlerts";
 import { AdminAlertsBell } from "@/components/AdminAlertsBell";
 import { AdminCommandPalette } from "@/components/AdminCommandPalette";
+import { AdminPulseStrip } from "@/components/AdminPulse";
 import "@/components/admin-shell.css";
+import "@/components/admin-mc.css";
 
 type Access = NavAccess;
 const COLLAPSE_KEY = "arion:adminSidebarCollapsed";
@@ -103,7 +105,7 @@ function useBadges(): Record<string, number> {
   }, [items, total]);
 }
 
-function SidebarContent({ pathname, groups, access, collapsed, onNavigate }: { pathname: string; groups: NavGroup[]; access: Access; collapsed?: boolean; onNavigate?: () => void }) {
+function SidebarContent({ pathname, groups, access, collapsed, onNavigate, sub }: { pathname: string; groups: NavGroup[]; access: Access; collapsed?: boolean; onNavigate?: () => void; sub?: boolean }) {
   const { logout, title: logoutTitle } = useGuardedLogout();
   const searchParams = useSearchParams();
   const search = useMemo(() => new URLSearchParams(searchParams?.toString() || ""), [searchParams]);
@@ -116,11 +118,11 @@ function SidebarContent({ pathname, groups, access, collapsed, onNavigate }: { p
   useEffect(() => { if (activeParent) setExpanded(activeParent); }, [activeParent]);
 
   return (
-    <nav className={`admin-nav ads-nav${collapsed ? " is-rail" : ""}`} aria-label={tr("منوی ادمین", "Admin menu")}>
-      {!collapsed && <RoleCard access={access} />}
+    <nav className={`admin-nav ads-nav${collapsed ? " is-rail" : ""}${sub ? " is-sub" : ""}`} aria-label={tr("منوی ادمین", "Admin menu")}>
+      {!collapsed && !sub && <RoleCard access={access} />}
       {groups.map((group) => (
         <div key={group.title} className="ads-group">
-          {collapsed ? <span className="ads-group-rule" aria-hidden="true" /> : <div className="ads-group-title">{group.title}</div>}
+          {sub ? null : collapsed ? <span className="ads-group-rule" aria-hidden="true" /> : <div className="ads-group-title">{group.title}</div>}
           {group.items.map((item) => {
             const active = itemActive(pathname, item);
             const kids = item.children && item.children.length > 1 ? item.children : null;
@@ -169,7 +171,7 @@ function SidebarContent({ pathname, groups, access, collapsed, onNavigate }: { p
         </div>
       ))}
 
-      <div className="ads-group ads-foot">
+      {!sub && <div className="ads-group ads-foot">
         {collapsed ? <span className="ads-group-rule" aria-hidden="true" /> : null}
         <button type="button" className="ads-item ads-foot-btn" onClick={toggle} title={tr("تغییر تم", "Change theme")}>
           <span className="ads-item-icon">{theme === "light" ? <Moon size={16} /> : <Sun size={16} />}</span>
@@ -183,7 +185,7 @@ function SidebarContent({ pathname, groups, access, collapsed, onNavigate }: { p
           <span className="ads-item-icon"><LogOut size={16} /></span>
           {!collapsed && <span className="ads-item-label">{tr("خروج", "Sign out")}</span>}
         </button>
-      </div>
+      </div>}
     </nav>
   );
 }
@@ -203,6 +205,45 @@ function pageTitle(pathname: string): string {
   if (best) return best.label;
   for (const [pre, label] of extraTitles()) if (pathname.startsWith(pre)) return label;
   return tr("پنل مدیریت", "Admin panel");
+}
+
+
+function groupIndexForPath(pathname: string, groups: NavGroup[]): number {
+  const i = groups.findIndex((g) => g.items.some((it) => itemActive(pathname, it)));
+  return i < 0 ? 0 : i;
+}
+
+function Rail({ groups, activeIdx, openIdx, subOpen, onPick, onHome }: { groups: NavGroup[]; activeIdx: number; openIdx: number; subOpen: boolean; onPick: (i: number) => void; onHome?: () => void }) {
+  const { logout, title: logoutTitle } = useGuardedLogout();
+  const badges = useBadges();
+  const { theme, toggle } = useTheme();
+  return (
+    <div className="mc-rail">
+      <Link href="/admin" className="mc-rail-logo" aria-label={tr("داشبورد", "Dashboard")} onClick={onHome}>
+        <Brand collapsed />
+      </Link>
+      <nav className="mc-rail-groups" aria-label={tr("بخش‌های پنل", "Panel sections")}>
+        {groups.map((g, i) => {
+          const n = g.items.reduce((a, it) => a + (it.badge ? badges[it.badge] || 0 : 0), 0);
+          const on = i === activeIdx;
+          const open = subOpen && i === openIdx;
+          return (
+            <button key={g.title} type="button" className={`mc-rail-btn${on ? " is-active" : ""}${open ? " is-open" : ""}`} data-tip={g.title} aria-label={g.title} aria-pressed={open} aria-current={on ? "true" : undefined} onClick={() => onPick(i)}>
+              {g.icon}
+              {n > 0 && <span className="mc-rail-n">{n > 99 ? "99+" : n}</span>}
+            </button>
+          );
+        })}
+      </nav>
+      <div className="mc-rail-foot">
+        <button type="button" className="mc-rail-btn" data-tip={theme === "light" ? tr("تم تیره", "Dark theme") : tr("تم روشن", "Light theme")} aria-label={tr("تغییر تم", "Change theme")} onClick={toggle}>
+          {theme === "light" ? <Moon size={18} /> : <Sun size={18} />}
+        </button>
+        <Link href="/" className="mc-rail-btn" data-tip={tr("بازگشت به اپ", "Back to app")} aria-label={tr("بازگشت به اپ", "Back to app")}><Home size={18} /></Link>
+        <button type="button" className="mc-rail-btn mc-rail-out" data-tip={logoutTitle ?? tr("خروج", "Sign out")} aria-label={tr("خروج", "Sign out")} onClick={logout}><LogOut size={18} /></button>
+      </div>
+    </div>
+  );
 }
 
 function NoAccess() {
@@ -256,6 +297,16 @@ export function AdminShell({ children, isSuperAdmin, permissions }: { children: 
   const access = useMemo<Access>(() => ({ isSuperAdmin, permissions }), [isSuperAdmin, permissions]);
   const groups = useMemo(() => visibleGroups(access), [access]);
   const allowed = hasPermission(access, permissionForPath(pathname) || undefined);
+  const activeIdx = groupIndexForPath(pathname, groups);
+  const [openIdx, setOpenIdx] = useState(activeIdx);
+  useEffect(() => { setOpenIdx(activeIdx); }, [activeIdx]);
+  const crumbGroup = groups[activeIdx]?.title ?? "";
+  const title = pageTitle(pathname);
+  const pickGroup = (i: number) => {
+    if (i === openIdx && !collapsed) { toggleCollapsed(); return; }
+    setOpenIdx(i);
+    if (collapsed) toggleCollapsed();
+  };
 
   useEffect(() => {
     try { if (localStorage.getItem(COLLAPSE_KEY) === "1") setCollapsed(true); } catch { /* حافظه در دسترس نیست */ }
@@ -290,37 +341,45 @@ export function AdminShell({ children, isSuperAdmin, permissions }: { children: 
     <AdminAccessContext.Provider value={access}>
     <AdminToastProvider>
     <AdminAlertsProvider>
-      <div className="admin-root ads-root" dir={en ? "ltr" : "rtl"} data-collapsed={collapsed ? "1" : undefined}>
-        <div className="admin-sidebar-desktop ads-sidebar">
-          <div className="ads-sidebar-top">
-            <Brand collapsed={collapsed} />
-            <button type="button" className="ads-collapse" onClick={toggleCollapsed} aria-label={collapsed ? tr("باز کردن منو", "Expand menu") : tr("جمع کردن منو", "Collapse menu")} aria-pressed={collapsed}>
-              {collapsed ? (en ? <PanelLeftOpen size={16} /> : <PanelRightOpen size={16} />) : (en ? <PanelLeftClose size={16} /> : <PanelRightClose size={16} />)}
-            </button>
+      <div className="admin-root ads-root mc-root" dir={en ? "ltr" : "rtl"} data-collapsed={collapsed ? "1" : undefined}>
+        <AdminPulseStrip />
+        <div className="mc-body">
+        <div className="admin-sidebar-desktop ads-sidebar mc-side" data-sub={collapsed ? "0" : "1"}>
+          <Rail groups={groups} activeIdx={activeIdx} openIdx={openIdx} subOpen={!collapsed} onPick={pickGroup} />
+          <div className="mc-sub" aria-hidden={collapsed ? true : undefined}>
+            <div className="mc-sub-head">
+              <span className="mc-sub-title" key={groups[openIdx]?.title}>{groups[openIdx]?.title}</span>
+              <button type="button" className="ads-collapse" onClick={toggleCollapsed} aria-label={tr("جمع کردن منو", "Collapse menu")}>
+                {en ? <PanelLeftClose size={16} /> : <PanelRightClose size={16} />}
+              </button>
+            </div>
+            {groups[openIdx] && <SidebarContent key={groups[openIdx].title} pathname={pathname} groups={[groups[openIdx]]} access={access} sub />}
           </div>
-          <SidebarContent pathname={pathname} groups={groups} access={access} collapsed={collapsed} />
         </div>
 
         <div className="admin-main">
-          <div className="admin-topbar ads-topbar">
+          <div className="admin-topbar ads-topbar mc-head">
             <button type="button" className="admin-mobile-toggle ads-round-btn" onClick={() => setMobileOpen(true)} aria-label={tr("منو", "Menu")} aria-expanded={mobileOpen}>
               <Menu size={20} />
             </button>
-            <h1 className="admin-page-title ads-title">{pageTitle(pathname)}</h1>
-            <button type="button" className="ads-search" onClick={() => setPaletteOpen(true)} aria-label={tr("جست‌وجو", "Search")} aria-keyshortcuts="Control+K">
+            <div className="mc-titles">
+              {crumbGroup && <nav className="mc-crumb" aria-label="breadcrumb"><span>Arion</span><i aria-hidden="true" /><span>{crumbGroup}</span>{title !== crumbGroup && <><i aria-hidden="true" /><span className="cur">{title}</span></>}</nav>}
+              <h1 className="admin-page-title ads-title mc-title" key={pathname}>{title}</h1>
+            </div>
+            <button type="button" className="ads-search mc-cmd" onClick={() => setPaletteOpen(true)} aria-label={tr("جست‌وجو", "Search")} aria-keyshortcuts="Control+K">
               <Search size={15} aria-hidden="true" />
-              <span className="ads-search-text">{tr("جست‌وجوی کاربر، تراکنش، کد تخفیف، تیکت", "Search users, transactions, discount codes, tickets")}</span>
+              <span className="ads-search-text">{tr("جست‌وجو یا پرش به صفحه", "Search or jump to a page")}</span>
               <kbd className="ads-kbd">Ctrl K</kbd>
             </button>
             <div className="admin-topbar-actions ads-actions">
               <AdminAlertsBell />
-              <button type="button" className="admin-icon-btn ads-hide-sm" onClick={toggle} aria-label={tr("تغییر تم", "Change theme")}>
+              <button type="button" className="admin-icon-btn ads-hide-sm mc-head-btn" onClick={toggle} aria-label={tr("تغییر تم", "Change theme")}>
                 {theme === "light" ? <Moon size={16} /> : <Sun size={16} />}
               </button>
-              <Link href="/" className="admin-icon-btn ads-hide-sm" aria-label={tr("بازگشت به اپ", "Back to app")}><Home size={16} /></Link>
             </div>
           </div>
           <div className="admin-content ads-content">{allowed ? <OnlineOnly feature="admin">{children}</OnlineOnly> : <NoAccess />}</div>
+        </div>
         </div>
 
         <BottomNav pathname={pathname} access={access} onMore={() => setMobileOpen(true)} />

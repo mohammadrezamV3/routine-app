@@ -3,8 +3,9 @@ import { prisma } from "@/lib/prisma";
 import { withGuard } from "@/lib/requestGuard";
 import { withIdempotency } from "@/lib/idempotency";
 import { badRequest, canWriteModule, idParamOk, jsonBody, notFound, readCtx, requireMember, writeCtx } from "@/lib/timesheet/server";
-import { parseChatText } from "@/lib/timesheet/chat";
-import { CHAT_SELECT, loadChatPage, pruneOldVoice, toChatMessage } from "@/lib/timesheet/chatServer";
+import { parseChatText, parseReplyToId } from "@/lib/timesheet/chat";
+import { tr } from "@/lib/i18n";
+import { CHAT_SELECT, loadChatPage, loadReplyMap, pruneOldVoice, toChatMessage } from "@/lib/timesheet/chatServer";
 
 export const dynamic = "force-dynamic";
 type Ctx = { params: { id: string } };
@@ -42,12 +43,20 @@ async function handlePOST(req: NextRequest, { params }: Ctx) {
     if (!b.ok) return b.response;
     const p = parseChatText(b.body);
     if (!p.ok) return badRequest(p.error);
+    const rp = parseReplyToId(b.body);
+    if (!rp.ok) return badRequest(rp.error);
+    if (rp.value) {
+      // مرجع باید پیامی از همین گروه باشه (هر پیام، حتی حذف‌شده: پیش‌نمایش خالی می‌شه)
+      const target = await prisma.tsGroupMessage.findFirst({ where: { id: rp.value, groupId: params.id }, select: { id: true } });
+      if (!target) return badRequest(tr("پیام مرجع پیدا نشد", "Reply target not found"));
+    }
     const row = await prisma.tsGroupMessage.create({
-      data: { groupId: params.id, userId, kind: "TEXT", text: p.value },
+      data: { groupId: params.id, userId, kind: "TEXT", text: p.value, replyToId: rp.value },
       select: CHAT_SELECT,
     });
     pruneOldVoice(params.id);
-    return NextResponse.json({ message: toChatMessage(row, userId, m.m.role) }, { status: 201 });
+    const replies = await loadReplyMap(params.id, [row]);
+    return NextResponse.json({ message: toChatMessage(row, userId, m.m.role, replies) }, { status: 201 });
   });
 }
 

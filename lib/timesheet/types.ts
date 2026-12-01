@@ -105,6 +105,20 @@ export type TsGroupDetail = TsGroupSummary & {
   bio?: string | null;
 };
 
+/** GET /api/timesheet/groups/[id]/members/[userId] — فقط ثبت‌های همین گروه در هفته‌ی جاری (ثبت شخصی هیچ‌وقت) */
+export type TsMemberDetail = {
+  userId: string;
+  name: string;
+  avatar: string | null;
+  role: TsRole;
+  isMe: boolean;
+  weekMinutes: number;
+  /** تعداد روزهای هفته که ثبت داشته */
+  activeDays: number;
+  running: { title: string; startedAt: string } | null;
+  entries: TsEntry[];
+};
+
 /** GET /api/timesheet/today?day= */
 export type TsToday = {
   day: string;

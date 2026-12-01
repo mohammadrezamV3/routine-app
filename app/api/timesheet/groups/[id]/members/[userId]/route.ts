@@ -2,10 +2,43 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { withGuard } from "@/lib/requestGuard";
 import { parseRole } from "@/lib/timesheet/input";
-import { badRequest, err, forbidden, idParamOk, jsonBody, notFound, requireManager, writeCtx } from "@/lib/timesheet/server";
+import { weekRange } from "@/lib/timesheet/days";
+import { entryMinutes } from "@/lib/timesheet/report";
+import { badRequest, displayName, ENTRY_INCLUDE, entryToTs, err, forbidden, idParamOk, jsonBody, NAME_SELECT, notFound, readCtx, requireManager, requireMember, safeAvatar, writeCtx } from "@/lib/timesheet/server";
+import type { TsMemberDetail, TsRole } from "@/lib/timesheet/types";
 
 export const dynamic = "force-dynamic";
 type Ctx = { params: { id: string; userId: string } };
+
+// GET: جزئیات یک عضو در همین گروه، فقط برای اعضا. فقط ثبت‌های groupId همین گروه (هفته‌ی جاری)
+async function handleGET(_req: NextRequest, { params }: Ctx) {
+  if (!idParamOk(params.id) || !idParamOk(params.userId)) return notFound();
+  const g = await readCtx();
+  if (!g.ok) return g.response;
+  const me = await requireMember(params.id, g.ctx.userId);
+  if (!me.ok) return me.response;
+  const target = await prisma.tsGroupMember.findUnique({
+    where: { groupId_userId: { groupId: params.id, userId: params.userId } },
+    select: { role: true, user: { select: { ...NAME_SELECT, avatarUrl: true } } },
+  });
+  if (!target) return notFound();
+  const wk = weekRange(g.ctx.today);
+  const rows = await prisma.tsEntry.findMany({
+    where: { groupId: params.id, userId: params.userId, day: { gte: wk.from, lte: wk.to } },
+    include: ENTRY_INCLUDE, orderBy: { startedAt: "desc" }, take: 300,
+  });
+  const entries = rows.map((r) => entryToTs(r, g.ctx.now));
+  const run = rows.find((r) => !r.endedAt);
+  const detail: TsMemberDetail = {
+    userId: params.userId, name: displayName(target.user), avatar: safeAvatar(target.user.avatarUrl), role: target.role as TsRole,
+    isMe: params.userId === g.ctx.userId,
+    weekMinutes: rows.reduce((a, r) => a + entryMinutes(r.startedAt, r.endedAt, g.ctx.now), 0),
+    activeDays: new Set(rows.map((r) => r.day)).size,
+    running: run ? { title: run.title, startedAt: run.startedAt.toISOString() } : null,
+    entries,
+  };
+  return NextResponse.json({ member: detail });
+}
 
 // PATCH: تغییر نقش (فقط OWNER؛ نقش‌ها ADMIN/MEMBER، خود OWNER قابل تغییر نیست)
 async function handlePATCH(req: NextRequest, { params }: Ctx) {
@@ -40,5 +73,6 @@ async function handleDELETE(_req: NextRequest, { params }: Ctx) {
   await prisma.tsGroupMember.deleteMany({ where: { id: target.id, groupId: params.id } });
   return NextResponse.json({ ok: true });
 }
+export const GET = withGuard({ policy: "read", scope: "ts-member" }, handleGET);
 export const PATCH = withGuard({ policy: "write", scope: "ts-member" }, handlePATCH);
 export const DELETE = withGuard({ policy: "write", scope: "ts-member" }, handleDELETE);

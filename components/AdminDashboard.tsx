@@ -43,7 +43,7 @@ export function AdminDashboard() {
     <section className="adb" aria-busy={loading}>
       <div className="adb-head">
         <div className="adb-head-text">
-          <h1 className="adb-title">{tr("سلام", "Hello")}</h1>
+          <h2 className="adb-title">{tr("سلام", "Hello")}</h2>
           <span className="adb-sub">{date}{d ? tr(` · ${d.queueTotal} مورد منتظر اقدام`, ` · ${d.queueTotal} ${(d.queueTotal) === 1 ? "item" : "items"} need action`) : ""}</span>
         </div>
         <div className="adb-actions">
@@ -63,12 +63,12 @@ export function AdminDashboard() {
           {error && <div className="adb-err">{error}<button type="button" className="admin-btn" onClick={reload}>{tr("تلاش دوباره", "Try again")}</button></div>}
 
           <div className="adb-kpis" aria-label={tr("شاخص‌ها", "Key metrics")}>
-            {d.kpis.totalUsers && <KpiCard label={tr("کل کاربران", "Total users")} k={d.kpis.totalUsers} color="var(--ring-2a)" />}
-            {d.kpis.activeUsers && <KpiCard label={tr("کاربران فعال", "Active users")} k={d.kpis.activeUsers} color="var(--accent)" />}
-            {d.kpis.revenue && <KpiCard label={tr("درآمد", "Revenue")} k={d.kpis.revenue} color="var(--accent)" />}
-            {d.kpis.activeSubs && <KpiCard label={tr("اشتراک فعال", "Active subscriptions")} k={d.kpis.activeSubs} color="var(--ring-2b)" />}
-            {d.kpis.churn && <KpiCard label={tr("نرخ ریزش", "Churn rate")} k={d.kpis.churn} invert color="var(--ring-3a)" />}
-            {d.kpis.openTickets && <KpiCard label={tr("تیکت باز", "Open tickets")} k={d.kpis.openTickets} invert color="var(--ring-3b)" />}
+            {d.kpis.totalUsers && <KpiCard label={tr("کل کاربران", "Total users")} k={d.kpis.totalUsers} color="var(--ring-2a)" index={0} />}
+            {d.kpis.activeUsers && <KpiCard label={tr("کاربران فعال", "Active users")} k={d.kpis.activeUsers} color="var(--accent)" index={1} />}
+            {d.kpis.revenue && <KpiCard label={tr("درآمد", "Revenue")} k={d.kpis.revenue} color="var(--accent)" index={2} />}
+            {d.kpis.activeSubs && <KpiCard label={tr("اشتراک فعال", "Active subscriptions")} k={d.kpis.activeSubs} color="var(--ring-2b)" index={3} />}
+            {d.kpis.churn && <KpiCard label={tr("نرخ ریزش", "Churn rate")} k={d.kpis.churn} invert color="var(--ring-3a)" index={4} />}
+            {d.kpis.openTickets && <KpiCard label={tr("تیکت باز", "Open tickets")} k={d.kpis.openTickets} invert color="var(--ring-3b)" index={5} />}
           </div>
 
           {(d.chart && (d.can.users || d.can.finance)) || d.queue.length > 0 ? (

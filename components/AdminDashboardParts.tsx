@@ -5,25 +5,49 @@ import { areaPaths, barHeights, relativeTimeFa, sparklinePoints, type FeedItem, 
 import { formatCurrencyAmount, formatNumber } from "@/lib/adminFormat";
 import type { KpiOut, OverviewDashboard } from "@/lib/adminOverviewServer";
 import { tr } from "@/lib/i18n";
+import { CountUp } from "@/components/admin/CountUp";
+import { GradientRing, RING_AMBER, RING_BLUE, RING_GREEN, type RingGrad } from "@/components/GradientRing";
 
-export function KpiCard({ label, k, invert, color }: { label: string; k: KpiOut; invert?: boolean; color: string }) {
+function sparkPaths(values: number[], w = 96, h = 34, pad = 3): { line: string; area: string; last: [number, number] | null } {
+  if (values.length === 0) return { line: "", area: "", last: null };
+  const min = Math.min(...values), max = Math.max(...values), span = max - min;
+  const step = values.length > 1 ? w / (values.length - 1) : 0;
+  const pts = values.map((v, i) => [i * step, span === 0 ? h / 2 : h - pad - ((v - min) / span) * (h - pad * 2)] as [number, number]);
+  const line = pts.map(([x, y], i) => `${i ? "L" : "M"}${x.toFixed(1)} ${y.toFixed(1)}`).join(" ");
+  const area = `${line} L${w} ${h} L0 ${h} Z`;
+  return { line, area, last: pts[pts.length - 1] };
+}
+
+export function KpiCard({ label, k, invert, color, index = 0 }: { label: string; k: KpiOut; invert?: boolean; color: string; index?: number }) {
   const noData = k.spark.every((v) => v === 0);
   const hasValue = k.value !== null && k.value !== undefined && !(k.unit === "percent" && k.value === 0 && noData);
-  const value = !hasValue ? "—" : k.unit === "percent" ? `${k.value}%` : formatNumber(k.value as number);
   const d = k.delta === 0 && noData ? null : k.delta;
   const good = d === null || d === 0 ? null : invert ? d < 0 : d > 0;
   const deltaText = d === null ? "—" : `${d > 0 ? "+" : ""}${d}%`;
+  const sp = sparkPaths(k.spark);
+  const gid = `kg${label.length}${index}`;
   return (
-    <div className="adb-kpi">
+    <div className="adb-kpi" style={{ ["--kc" as string]: color, ["--i" as string]: index }}>
       <span className="adb-kpi-label">{label}</span>
       <strong className="adb-kpi-value">
-        {value}
+        {hasValue ? <CountUp value={k.value as number} format={(n) => (k.unit === "percent" ? `${Math.round(n * 10) / 10}%` : formatNumber(Math.round(n)))} /> : "—"}
         {hasValue && k.unit === "toman" && <span className="adb-kpi-unit">{tr("تومان", "Toman")}</span>}
       </strong>
       <div className="adb-kpi-foot">
-        <span className={`adb-delta${good === null ? "" : good ? " up" : " down"}`}>{deltaText}</span>
-        <svg className="adb-spark" viewBox="0 0 72 26" aria-hidden="true">
-          <polyline points={sparklinePoints(k.spark)} fill="none" stroke={color} strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" />
+        <span className={`adb-delta${good === null ? "" : good ? " up" : " down"}`}>
+          {d !== null && d !== 0 && <svg viewBox="0 0 8 8" width="8" height="8" aria-hidden="true" style={{ transform: d < 0 ? "rotate(180deg)" : undefined }}><path d="M4 1 L7.5 7 L0.5 7 Z" fill="currentColor" /></svg>}
+          {deltaText}
+        </span>
+        <svg className="adb-spark" viewBox="0 0 96 34" preserveAspectRatio="none" aria-hidden="true">
+          <defs>
+            <linearGradient id={gid} x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stopColor={color} stopOpacity="0.28" />
+              <stop offset="1" stopColor={color} stopOpacity="0" />
+            </linearGradient>
+          </defs>
+          {sp.area && !noData && <path d={sp.area} fill={`url(#${gid})`} className="adb-spark-area" />}
+          {sp.line && <path d={sp.line} fill="none" stroke={color} strokeWidth="1.8" strokeLinejoin="round" strokeLinecap="round" vectorEffect="non-scaling-stroke" pathLength={1} className="m-draw adb-spark-line" />}
+          {sp.last && !noData && <circle cx={sp.last[0]} cy={sp.last[1]} r="2.4" fill={color} className="adb-spark-dot" />}
         </svg>
       </div>
     </div>
@@ -104,24 +128,36 @@ export function FunnelCard({ steps }: { steps: NonNullable<OverviewDashboard["fu
       {steps.map((s) => (
         <div className="adb-bar-row" key={s.key}>
           <div className="adb-bar-top"><span>{s.label}</span><strong>{formatNumber(s.count)}</strong></div>
-          <div className="adb-track"><div className="adb-fill" style={{ width: `${Math.round((s.count / top) * 100)}%` }} /></div>
+          <div className="adb-track"><div className="adb-fill m-bar" style={{ width: `${Math.round((s.count / top) * 100)}%` }} /></div>
         </div>
       ))}
     </div>
   );
 }
 
+const MODULE_RING: Record<string, { grad: RingGrad; sec: string }> = {
+  ROUTINE: { grad: RING_GREEN, sec: "routine" }, SLEEP: { grad: RING_GREEN, sec: "routine" },
+  EXERCISE: { grad: RING_AMBER, sec: "workout" }, CALORIE: { grad: RING_AMBER, sec: "workout" },
+  TRADE: { grad: RING_BLUE, sec: "trade" }, ROADMAP: { grad: RING_GREEN, sec: "routine" },
+};
+
 export function ModulesCard({ modules }: { modules: NonNullable<OverviewDashboard["modules"]> }) {
   return (
     <div className="adb-card adb-span-4 adb-third">
       <h2 className="adb-card-title sm">{tr("استفاده از بخش‌ها", "Module usage")}</h2>
-      {modules.map((m) => (
-        <div className="adb-mod-row" key={m.key}>
-          <span>{m.label}</span>
-          <div className="adb-track thin"><div className="adb-fill" style={{ width: `${m.percent ?? 0}%` }} /></div>
-          <strong>{m.percent === null ? "—" : `${m.percent}%`}</strong>
-        </div>
-      ))}
+      <div className="adb-rings">
+        {modules.map((m, i) => {
+          const cfg = MODULE_RING[m.key] ?? { grad: RING_GREEN, sec: "routine" };
+          return (
+            <div className={`adb-ring-cell mc-sec-${cfg.sec}`} key={m.key}>
+              <GradientRing value={(m.percent ?? 0) / 100} size={64} stroke={6} grad={cfg.grad} delay={0.1 + i * 0.08}>
+                <span className="adb-ring-n">{m.percent === null ? "—" : m.percent}</span>
+              </GradientRing>
+              <span className="adb-ring-l">{m.label}</span>
+            </div>
+          );
+        })}
+      </div>
     </div>
   );
 }

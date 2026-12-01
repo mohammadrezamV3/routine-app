@@ -1032,8 +1032,25 @@ html[data-perf-weak] .ap-actionbar{ animation:none; backdrop-filter:none; -webki
 /* بنر خالی: فقط الگوی نقطه‌ای محو روی خود کارت (بدون پرکردن رنگ) */
 .ap-cover-banner.is-empty{ background-image:radial-gradient(rgba(var(--accent-rgb), .22) 1px, transparent 1px); background-size:16px 16px; }
 .ap-cover-img{ position:absolute; inset:0; width:100%; height:100%; object-fit:cover; display:block; }
-.ap-cover-actions{ position:absolute; inset-block-start:14px; inset-inline-end:14px; z-index:2; display:flex; align-items:center; gap:8px; }
-.ap-cover-row{ position:relative; display:flex; align-items:flex-end; gap:16px; margin-top:-40px; padding:0 16px 16px; }
+.ap-cover-banner{ overflow:hidden; }
+/* خود بنر دکمه‌ی تغییره: بی‌زمینه و بدون قاب (ریست شیشه‌ی سراسری button{}) */
+body[data-theme] button.ap-cover-hit{
+  position:absolute; inset:0; width:100%; height:100%; padding:0; margin:0; border:none; border-radius:0;
+  background:none; box-shadow:none; backdrop-filter:none; -webkit-backdrop-filter:none; cursor:pointer;
+  display:flex; align-items:flex-end; justify-content:flex-start; color:var(--text); font:inherit;
+}
+body[data-theme] button.ap-cover-hit:hover, body[data-theme] button.ap-cover-hit:disabled:hover{ background:none; border:none; box-shadow:none; }
+body[data-theme] button.ap-cover-hit:focus-visible{ outline:2px solid var(--accent); outline-offset:-3px; }
+.ap-cover-hint{
+  position:relative; z-index:1; display:inline-flex; align-items:center; gap:6px; margin:12px;
+  padding:6px 12px; border-radius:999px; font-size:12px; font-weight:700; line-height:1.5;
+  color:#fff; background:rgba(0,0,0,.5); opacity:0; transition:opacity .18s ease;
+}
+.ap-cover-banner.is-empty .ap-cover-hint{ opacity:1; color:var(--text); background:none; padding-inline:0; margin-inline:16px; }
+.ap-cover-hit:focus-visible .ap-cover-hint{ opacity:1; }
+@media (hover:hover) and (pointer:fine){ .ap-cover-hit:hover .ap-cover-hint{ opacity:1; } }
+.ap-cover-del{ position:absolute; inset-block-start:12px; inset-inline-end:12px; z-index:2; }
+.ap-cover-row{ position:relative; display:flex; align-items:flex-end; gap:16px; margin-top:-40px; padding:0 16px 18px; }
 .ap-cover-avatar-wrap{ position:relative; flex-shrink:0; width:84px; height:84px; }
 body[data-theme] button.ap-cover-avatar{
   display:block; width:100%; height:100%; padding:0; border-radius:50%; border:none; overflow:hidden; cursor:pointer;
@@ -1049,11 +1066,12 @@ html body .btn.ap-cover-cam{
   position:absolute; inset-block-end:0; inset-inline-end:-4px; border-width:2px;
   --btn-h:32px; --btn-bd:var(--box-bg); --btn-hover-bd:var(--box-bg);
 }
-.ap-cover-meta{ flex:1; min-width:0; padding-bottom:6px; display:flex; flex-direction:column; gap:2px; }
+.ap-cover-meta{ flex:1; min-width:0; padding-top:48px; padding-bottom:4px; display:flex; flex-direction:column; gap:2px; }
 .ap-cover-name{ font-size:18px; font-weight:800; line-height:1.5; color:var(--text); overflow-wrap:anywhere; }
 .ap-cover-user{ align-self:flex-start; unicode-bidi:isolate; font-size:13px; color:var(--muted); }
 @media (min-width:701px){
-  .ap-cover-row{ margin-top:-44px; padding:0 22px 20px; }
+  .ap-cover-row{ margin-top:-44px; padding:0 22px 22px; }
+  .ap-cover-meta{ padding-top:52px; }
   .ap-cover-avatar-wrap{ width:96px; height:96px; }
   .ap-cover-name{ font-size:20px; }
 }
@@ -1135,9 +1153,12 @@ html body .ap-shell :is(.account-outline-btn, .trade-danger-btn):disabled{ opaci
 .ap-head + .ap-group, .ap-head + .ap-block{ margin-top:0; }
 
 /* ── تنظیمات › تم و رنگ (app/account/general/theme) ───────────────────────
-   کارت‌های انتخاب پالت (radiogroup)، انتخابگر رنگ سفارشی و پیش‌نمایش لوگو. رنگ‌های پیش‌نمایش
-   (--pv-bg، --sw، --lg-*) داده‌ی خود پالت‌ان نه رنگ تم جاری. کارت‌ها بی‌بک‌گراندن. */
+   کارت‌های انتخاب پالت (radiogroup)، انتخابگر رنگ سفارشی. رنگ‌های پیش‌نمایش
+   (--pv-bg، --sw) داده‌ی خود پالت‌ان نه رنگ تم جاری. کارت‌ها بی‌بک‌گراندن. */
 .ap-pal-mode{ display:inline-flex; align-items:center; gap:6px; }
+.ap-pal-group + .ap-pal-group{ margin-top:20px; }
+.ap-pal-label{ display:block; margin-bottom:10px; font-size:12.5px; font-weight:700; color:var(--muted); line-height:1.6; }
+.ap-pal-group{ min-width:0; }
 .ap-pal-grid{ display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:10px; }
 @media (min-width:640px){ .ap-pal-grid{ grid-template-columns:repeat(4, minmax(0, 1fr)); } }
 body[data-theme] button.ap-pal-card{
@@ -1160,7 +1181,6 @@ body[data-theme] button.ap-pal-card:focus-visible{ outline:2px solid var(--accen
 }
 .ap-pal-half i{ display:block; width:14px; height:14px; border-radius:50%; }
 .ap-pal-name{ display:flex; align-items:center; flex-wrap:wrap; gap:2px 6px; padding-inline:4px; font-size:12.5px; font-weight:700; line-height:1.6; }
-.ap-pal-name small{ flex-basis:100%; order:3; font-size:10.5px; font-weight:500; color:var(--muted); line-height:1.5; }
 .ap-pal-check{ margin-inline-start:auto; color:var(--accent); flex-shrink:0; }
 @media (prefers-reduced-motion:reduce){ body[data-theme] button.ap-pal-card{ transition:none; } }
 
@@ -1185,19 +1205,12 @@ body[data-theme] button.ap-pal-swatch:active{ transform:scale(.9); }
 body[data-theme] button.ap-pal-swatch.is-on{ border-color:var(--text); }
 body[data-theme] button.ap-pal-swatch:focus-visible{ outline:2px solid var(--accent); outline-offset:2px; }
 
-.ap-pal-logo{ display:flex; align-items:center; gap:12px; justify-content:flex-start; }
-.ap-pal-logo-mark{
-  display:block; width:46px; height:39px; flex-shrink:0;
-  background:linear-gradient(170deg, var(--lg-from), var(--lg-mid) 55%, var(--lg-to));
-  -webkit-mask:url(/images/logo-icon-dark-theme.png) center / contain no-repeat;
-  mask:url(/images/logo-icon-dark-theme.png) center / contain no-repeat;
-}
-.ap-pal-logo-word{
-  font-family:var(--font-latin), var(--font-vazir), sans-serif; font-size:26px; font-weight:800; letter-spacing:.28em; line-height:1;
-  background:linear-gradient(90deg, var(--lg-from), var(--lg-mid), var(--lg-to));
-  -webkit-background-clip:text; background-clip:text; -webkit-text-fill-color:transparent; color:transparent;
-}
-
 /* ── خروجی گرفتن از داده‌ها (DataExportPanel) ── */
 .ap-export-field{ display:flex; flex-direction:column; gap:6px; min-width:0; }
 .ap-export-field > input{ width:100%; }
+
+/* ── تنظیمات: یک صفحه، هر بخش یک لنگر ─────────────────────── */
+.ap-anchor{ scroll-margin-top:96px; min-width:0; }
+.ap-anchor:empty{ display:none; }
+.ap-settings .ap-block{ margin-top:14px; }
+.ap-settings .ap-head + .ap-anchor .ap-block{ margin-top:0; }

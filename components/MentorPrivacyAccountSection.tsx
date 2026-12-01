@@ -15,7 +15,7 @@ import { tr } from "@/lib/i18n";
 
 // بخش «دسترسی منتورها» در تنظیمات پنل کاربری — برای هر رابطه‌ی فعال/در
 // انتظار من به‌عنوان شاگرد، «برنامه‌های قابل مشاهده» و «جزئیات قابل مشاهده».
-// صفحه‌ی خودش: /account/general/mentors
+// جای اون: باکس «حریم مربی» در /account/general
 // ?mentorship=<id> همون رابطه رو از اول انتخاب‌شده باز می‌کنه (لینک صفحه‌ی رابطه).
 export function MentorPrivacyAccountSection() {
   const searchParams = useSearchParams();

@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { checkVoiceSize, normalizeAudioMime, parseChatText, parseRange, parseVoiceDuration, sniffAudio, unreadBoundary } from "@/lib/timesheet/chat";
+import { CHAT_PIN_MAX, canEditMessage, canPinMessage, normalizeChatBackground, parseChatBackground, parseReplyToId, pinsToDrop, replyPreviewText, checkVoiceSize, normalizeAudioMime, parseChatText, parseRange, parseVoiceDuration, sniffAudio, unreadBoundary } from "@/lib/timesheet/chat";
 import { TS_CHAT_TEXT_MAX } from "@/lib/timesheet/types";
 
 describe("parseChatText", () => {
@@ -72,5 +72,47 @@ describe("unread boundary and range", () => {
     expect(parseRange("bytes=0-999", 100)).toEqual({ start: 0, end: 99 });
     expect(parseRange("bytes=100-", 100)).toBe("unsatisfiable");
     expect(parseRange("garbage", 100)).toBeNull();
+  });
+});
+
+describe("reply, edit, pin helpers", () => {
+  it("parseReplyToId", () => {
+    expect(parseReplyToId({})).toEqual({ ok: true, value: null });
+    expect(parseReplyToId({ replyToId: null })).toEqual({ ok: true, value: null });
+    expect(parseReplyToId({ replyToId: "clx1234567890abc" })).toEqual({ ok: true, value: "clx1234567890abc" });
+    expect(parseReplyToId({ replyToId: "x y" }).ok).toBe(false);
+    expect(parseReplyToId({ replyToId: 5 }).ok).toBe(false);
+  });
+  it("parseChatBackground and normalize", () => {
+    expect(parseChatBackground({ background: "dots" })).toEqual({ ok: true, value: "dots" });
+    expect(parseChatBackground({ background: "nope" }).ok).toBe(false);
+    expect(parseChatBackground(null).ok).toBe(false);
+    expect(normalizeChatBackground("aurora")).toBe("aurora");
+    expect(normalizeChatBackground("zzz")).toBe("default");
+    expect(normalizeChatBackground(null)).toBe("default");
+  });
+  it("canEditMessage only sender text not deleted", () => {
+    const base = { userId: "u1", kind: "TEXT" as const, deletedAt: null };
+    expect(canEditMessage(base, "u1")).toBe(true);
+    expect(canEditMessage(base, "u2")).toBe(false);
+    expect(canEditMessage({ ...base, kind: "VOICE" }, "u1")).toBe(false);
+    expect(canEditMessage({ ...base, deletedAt: new Date() }, "u1")).toBe(false);
+  });
+  it("canPinMessage manager or sender", () => {
+    expect(canPinMessage({ userId: "a", deletedAt: null }, "b", true)).toBe(true);
+    expect(canPinMessage({ userId: "a", deletedAt: null }, "a", false)).toBe(true);
+    expect(canPinMessage({ userId: "a", deletedAt: null }, "b", false)).toBe(false);
+    expect(canPinMessage({ userId: "a", deletedAt: new Date() }, "a", true)).toBe(false);
+  });
+  it("pinsToDrop keeps room for the new pin", () => {
+    const mk = (n: number) => Array.from({ length: n }, (_, i) => ({ id: `m${i}`, pinnedAt: new Date(2026, 0, 1 + i) }));
+    expect(pinsToDrop(mk(CHAT_PIN_MAX - 1))).toEqual([]);
+    expect(pinsToDrop(mk(CHAT_PIN_MAX))).toEqual(["m0"]);
+    expect(pinsToDrop(mk(CHAT_PIN_MAX + 1))).toEqual(["m1", "m0"]);
+  });
+  it("replyPreviewText flattens and truncates", () => {
+    expect(replyPreviewText(null)).toBeNull();
+    expect(replyPreviewText("a\n\n b")).toBe("a b");
+    expect(replyPreviewText("x".repeat(200), 10)).toBe("xxxxxxxxxx…");
   });
 });

@@ -11,7 +11,8 @@ import { unreadCounts } from "./chatUnread";
 import { colorOf, entryMinutes, toTsEntry, type TsRow } from "./report";
 import {
   TS_REPORT_MAX_DAYS,
-  type TsColor, type TsEntry, type TsGroupDetail, type TsGroupLite, type TsGroupMember, type TsGroupSummary, type TsProject, type TsRole,
+  TS_GROUP_ICONS,
+  type TsColor, type TsEntry, type TsGroupDetail, type TsGroupIcon, type TsGroupLite, type TsGroupMember, type TsGroupSummary, type TsProject, type TsRole,
 } from "./types";
 
 export type TsCtx = { userId: string; isSuperAdmin: boolean; tz: string; now: Date; today: string };
@@ -136,10 +137,10 @@ export async function requireManager(groupId: string, userId: string): Promise<{
 export async function myGroups(userId: string): Promise<(TsGroupLite & { role: TsGroupRole })[]> {
   const rows = await prisma.tsGroupMember.findMany({
     where: { userId, group: { archived: false } },
-    select: { role: true, group: { select: { id: true, name: true, color: true } } },
+    select: { role: true, group: { select: { id: true, name: true, color: true, icon: true, photoAt: true } } },
     orderBy: { joinedAt: "asc" },
   });
-  return rows.map((r) => ({ id: r.group.id, name: r.group.name, color: colorOf(r.group.color) ?? "gray", role: r.role }));
+  return rows.map((r) => ({ id: r.group.id, name: r.group.name, color: colorOf(r.group.color) ?? "gray", role: r.role, ...groupLookOf(r.group) }));
 }
 
 /**
@@ -166,13 +167,21 @@ export async function resolveEntryRefs(userId: string, input: { groupId?: string
 }
 
 // ---------------------------------------------------------------- گروه‌ها
+/** آیکون معتبر + آدرس عکس (نسخه‌دار با زمان تغییر تا کش خصوصی مرورگر بی‌خطر باشه) */
+export function groupLookOf(g: { id: string; icon: string | null; photoAt: Date | null }): { icon: TsGroupIcon | null; photoUrl: string | null } {
+  return {
+    icon: g.icon && (TS_GROUP_ICONS as readonly string[]).includes(g.icon) ? (g.icon as TsGroupIcon) : null,
+    photoUrl: g.photoAt ? `/api/timesheet/groups/${g.id}/photo?v=${g.photoAt.getTime()}` : null,
+  };
+}
+
 const AVATAR_MAX = 20_000;
 export const safeAvatar = (u: string | null) => (u && u.length <= AVATAR_MAX ? u : null);
 
 export async function loadGroupSummaries(userId: string, ctx: Pick<TsCtx, "tz" | "now" | "today">, onlyId?: string): Promise<TsGroupSummary[]> {
   const mem = await prisma.tsGroupMember.findMany({
     where: { userId, group: { archived: false }, ...(onlyId ? { groupId: onlyId } : {}) },
-    select: { role: true, joinedAt: true, lastReadAt: true, group: { select: { id: true, name: true, color: true } } },
+    select: { role: true, joinedAt: true, lastReadAt: true, group: { select: { id: true, name: true, color: true, icon: true, photoAt: true } } },
     orderBy: { joinedAt: "asc" },
   });
   if (!mem.length) return [];
@@ -190,7 +199,7 @@ export async function loadGroupSummaries(userId: string, ctx: Pick<TsCtx, "tz" |
   const liveBy = new Map<string, Set<string>>();
   for (const r of live) if (r.groupId) { const s = liveBy.get(r.groupId) ?? new Set<string>(); s.add(r.userId); liveBy.set(r.groupId, s); }
   return mem.map((m) => ({
-    id: m.group.id, name: m.group.name, color: colorOf(m.group.color) ?? "gray", role: m.role as TsRole,
+    id: m.group.id, name: m.group.name, color: colorOf(m.group.color) ?? "gray", role: m.role as TsRole, ...groupLookOf(m.group),
     memberCount: cnt.get(m.group.id) ?? 1, weekMinutes: week.get(m.group.id) ?? 0, liveCount: liveBy.get(m.group.id)?.size ?? 0,
     unreadCount: unread.get(m.group.id) ?? 0,
   }));
@@ -210,7 +219,7 @@ export async function loadGroupDetail(groupId: string, ctx: TsCtx): Promise<TsGr
     prisma.tsEntry.findMany({ where: { groupId, endedAt: null }, select: { userId: true, title: true, startedAt: true } }),
     prisma.tsEntry.groupBy({ by: ["userId"], where: { groupId }, _max: { startedAt: true } }),
     prisma.tsProject.findMany({ where: { groupId, archived: false }, orderBy: { createdAt: "asc" }, select: { id: true, name: true, color: true, groupId: true, archived: true } }),
-    isManagerRole(m.role) ? prisma.tsGroup.findUnique({ where: { id: groupId }, select: { inviteCode: true } }) : null,
+    prisma.tsGroup.findUnique({ where: { id: groupId }, select: { inviteCode: true, bio: true } }),
   ]);
   const s = summary[0];
   if (!s) return null;
@@ -229,7 +238,7 @@ export async function loadGroupDetail(groupId: string, ctx: TsCtx): Promise<TsGr
       isMe: x.userId === ctx.userId,
     };
   }).sort((a, b) => rank[a.role] - rank[b.role] || b.weekMinutes - a.weekMinutes);
-  return { ...s, members: list, projects: projects.map(projectToTs), canManage: isManagerRole(m.role), inviteCode: code?.inviteCode ?? null };
+  return { ...s, members: list, projects: projects.map(projectToTs), canManage: isManagerRole(m.role), inviteCode: isManagerRole(m.role) ? code?.inviteCode ?? null : null, bio: code?.bio ?? null };
 }
 
 /** قفل سبک سطح کاربر داخل تراکنش (یک تایمر فعال)؛ lock پارامتری، بدون SQL دستی */

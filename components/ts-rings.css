@@ -33,3 +33,4 @@ body[data-theme="light"] .tsr-arcs{ filter:none; }
 @media (prefers-reduced-motion:reduce){ .tsr.is-pop .tsr-orbit{ animation:none; } }
 html[data-perf-weak] .tsr.is-pop .tsr-orbit{ animation:none; }
 .tsr-check{ color:var(--ring-1a); }
+.tsr-pct.is-time{ font-size:calc(22px * var(--tsr-k, 1)); }
