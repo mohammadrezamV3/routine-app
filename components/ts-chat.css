@@ -42,7 +42,7 @@ html.tsc-lock .ts-page{ transform:none; animation:none; padding:0; gap:0; min-bl
   background:linear-gradient(to bottom, color-mix(in srgb, var(--bg, #0E1011) 78%, transparent), transparent);
 }
 .tsc-top .tsc-back, .tsc-top .tsc-bgpick{ pointer-events:auto; }
-.tsc-back.btn{ background:none; }
+.ts-page .tsc-top .btn, .ts-page .tsc-top .btn:hover, .ts-page .tsc-top .btn:active, .ts-page .tsc-top .btn:focus{ background:none; border-color:transparent; box-shadow:none; backdrop-filter:none; -webkit-backdrop-filter:none; }
 .tsc-head-av{ inline-size:32px; block-size:32px; border-radius:11px; font-size:14px; flex:none; }
 .tsc-head-t{ min-inline-size:0; display:flex; flex-direction:column; }
 .tsc-head-t h1{ margin:0; font-size:14.5px; font-weight:800; line-height:1.3; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
@@ -65,7 +65,7 @@ html[dir="rtl"] .tsc-bgmenu{ transform-origin:top left; }
 .ts-page .tsc-pinbar.btn{
   position:absolute; z-index:5; inset-block-start:50px; inset-inline:max(10px, calc((100% - 740px) / 2)); inline-size:auto; justify-content:flex-start; gap:10px;
   min-block-size:44px; block-size:auto; padding:6px 12px; border-radius:14px; text-align:start; font-weight:400;
-  border:1px solid var(--ts-line); background:color-mix(in srgb, var(--bg, #0E1011) 84%, transparent); color:var(--text);
+  border:1px solid var(--ts-line); background:color-mix(in srgb, var(--bg, #0E1011) 94%, transparent); color:var(--text);
   animation:tscDrop .22s ease-out both;
 }
 .tsc-pinbar svg{ color:var(--accent); flex:none; }
@@ -80,6 +80,9 @@ html[dir="rtl"] .tsc-bgmenu{ transform-origin:top left; }
   padding:58px max(12px, calc((100% - 760px) / 2)) 8px; display:flex; flex-direction:column; scrollbar-width:thin;
 }
 .tsc-shell.has-pin .tsc-list{ padding-block-start:106px; }
+/* پیام‌ها زیر نوار بالا محو می‌شن (ماسک روی خود اسکرولر، با اسکرول جابه‌جا نمی‌شه) */
+.tsc-list{ -webkit-mask-image:linear-gradient(to bottom, transparent 0, #000 52px); mask-image:linear-gradient(to bottom, transparent 0, #000 52px); }
+.tsc-shell.has-pin .tsc-list{ -webkit-mask-image:linear-gradient(to bottom, transparent 0, transparent 96px, #000 112px); mask-image:linear-gradient(to bottom, transparent 0, transparent 96px, #000 112px); }
 .tsc-list > .tsc-center{ margin-block:auto; }
 .tsc-older{ display:flex; justify-content:center; padding-block-end:var(--ts-s3); }
 .tsc-err{ padding-inline:var(--ts-s2); }
