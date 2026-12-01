@@ -50,6 +50,8 @@ import { useDashboardPrefs } from "@/lib/dashboardPrefs";
 import { AuthGate } from "@/components/AuthGate";
 import { WeekPlanGrid, WeekPlanGridDay } from "@/components/WeekPlanGrid";
 import { useFeature } from "@/lib/useFeatures";
+import { useSection } from "@/components/SectionProvider";
+import { nomoAvailableIn } from "@/lib/nomoSection";
 import { activeModulesOf, getAccount } from "@/lib/accountCache";
 
 // پنجره‌ها و فرم‌هایی که فقط با کنش کاربر باز می‌شن: کدشون توی باندل اولیه نیست
@@ -102,7 +104,8 @@ export default function WeeklyPage() {
 }
 
 function WeeklyPageInner() {
-  const assistantOn = useFeature("routineAssistant") === true;
+  // نومو فقط در بخش روتین (lib/nomoSection.ts)
+  const assistantOn = nomoAvailableIn(useSection()) && useFeature("routineAssistant") === true;
   const { status } = useSession();
   const dashboardPrefs = useDashboardPrefs();
   const [removedOcc, setRemovedOcc] = useState<Set<string>>(new Set());

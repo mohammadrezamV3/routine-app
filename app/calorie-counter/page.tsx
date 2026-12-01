@@ -1,3 +1,5 @@
+import { getSection } from "@/lib/sectionServer";
+import { nomoAvailableIn } from "@/lib/nomoSection";
 import type { Metadata } from "next";
 import { SeoLanding, type SeoFaq } from "@/components/SeoLanding";
 import { BRAND_FA, brandName } from "@/lib/brand";
@@ -227,11 +229,11 @@ export default async function CalorieCounterPage() {
             label: tr("برنامه بدنسازی با هوش مصنوعی", "Workout plan with AI"),
             note: tr("برنامه‌ی تمرینی متناسب با هدف و سطح، برای هماهنگی با تغذیه.", "A training program that fits your goal and level, to match your nutrition."),
           },
-          {
+          ...(nomoAvailableIn(getSection()) ? [{
             href: "/ai-planner",
             label: tr("برنامه‌ریزی با هوش مصنوعی", "Planning with AI"),
             note: tr("دستیار هوشمند برنامه‌ی هفتگی.", "The smart assistant for your weekly plan."),
-          },
+          }] : []),
           {
             href: "/routine",
             label: tr("روتین آریون", `${brand} routine`),

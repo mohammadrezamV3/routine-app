@@ -35,13 +35,16 @@ export function formatJalaliLong(iso: string): string {
 // که چک‌اوت سمت سرور مبلغ واقعی رو ازش حساب می‌کنه (lib/planPricing.ts).
 export type { Duration } from "@/lib/planPricing";
 
-export type PlanCard = {
+// امکان ساده یا امکانی که فقط روی بخش مشخصی نشون داده می‌شه (مثلا نومو فقط روتین)
+export type PlanFeature = string | { text: string; section: SectionKey };
+
+type PlanCard = {
   key: string; nameFa: string; highlight?: boolean; icon: JSX.Element;
   free?: boolean; note?: string;
   // فهرست کوتاه امکانات همین پلن، شامل سقف استفاده‌ی ماهانه‌ی فیچرهایی
   // که واقعا سقف دارن (lib/aiQuota.ts) — عددها فقط جایی نوشته می‌شن که یک
   // مکانیزم واقعی enforcement پشتشونه، نه یک ادعای تبلیغاتی بدون پشتوانه.
-  features?: string[];
+  features?: PlanFeature[];
 };
 
 // ترتیب پلن‌ها: «روتین من» اول، بعد Plan Gym و Plan Trader، در پایان Plan Max
@@ -52,7 +55,7 @@ export function getPlans(): PlanCard[] {
     key: "basic", nameFa: tr("روتین من", "My Routine"), icon: ICONS.weekly,
     // «روتین من» دیگه رایگان دائمی نیست: 7 روز آزمایشی، بعد پلن پولی.
     note: tr("7 روز رایگان", "7 days free"),
-    features: [tr("روتین روزانه و برنامه‌ی هفتگی", "Daily routine and weekly planner"), tr("رودمپ آموزشی هوشمند", "Smart learning roadmap"), tr("نومو — با یک جمله‌ی فارسی برنامه بساز و ویرایش کن", "Nomo: create and edit plans with a plain sentence"), tr("یادآوری برنامه‌ها و دارو", "Reminders for plans and medication"), tr("تایم‌شیت شخصی و گروهی با خروجی اکسل و گوگل", "Personal and team timesheets with Excel and Google export"), tr("ثبت خواب و پیوستگی روزها", "Sleep tracking and day streaks")],
+    features: [tr("روتین روزانه و برنامه‌ی هفتگی", "Daily routine and weekly planner"), tr("رودمپ آموزشی هوشمند", "Smart learning roadmap"), { text: tr("نومو — با یک جمله‌ی فارسی برنامه بساز و ویرایش کن", "Nomo: create and edit plans with a plain sentence"), section: "routine" }, tr("یادآوری برنامه‌ها و دارو", "Reminders for plans and medication"), tr("تایم‌شیت شخصی و گروهی با خروجی اکسل و گوگل", "Personal and team timesheets with Excel and Google export"), tr("ثبت خواب و پیوستگی روزها", "Sleep tracking and day streaks")],
   },
   {
     key: "exercise", nameFa: tr("پلن بدنسازی", "Workout plan"), icon: ICONS.exercise,
@@ -67,7 +70,7 @@ export function getPlans(): PlanCard[] {
     // «تحلیل هوشمند» طبق درخواست صریح از فیچرهای پلن حذف شد (هنوز آماده
     // نیست — به بخش «به‌زودی»ی جدول جزئیات منتقل شده، getCompareRows
     // پایین همین فایل)؛ جایگزینش «نومو» است.
-    features: [tr("ساخت برنامه‌ی بدنسازی با هوش مصنوعی — 5 بار در ماه", "AI-built workout plans, 5 times a month"), tr("ثبت و پیگیری کالری و ماکروها", "Calorie and macro tracking"), tr("ژورنال ترید و چک‌لیست قبل از معامله", "Trading journal and pre-trade checklist"), tr("تقویم اقتصادی", "Economic calendar"), tr("ورود خودکار معاملات از MT4 و MT5", "Automatic trade import from MT4 and MT5"), tr("رودمپ آموزشی هوشمند", "Smart learning roadmap"), tr("نومو — با یک جمله‌ی فارسی برنامه بساز و ویرایش کن", "Nomo: create and edit plans with a plain sentence"), tr("تایم‌شیت شخصی و گروهی با خروجی اکسل و گوگل", "Personal and team timesheets with Excel and Google export"), tr("روتین روزانه", "Daily routine"), tr("ثبت خواب و پیوستگی روزها", "Sleep tracking and day streaks")],
+    features: [tr("ساخت برنامه‌ی بدنسازی با هوش مصنوعی — 5 بار در ماه", "AI-built workout plans, 5 times a month"), tr("ثبت و پیگیری کالری و ماکروها", "Calorie and macro tracking"), tr("ژورنال ترید و چک‌لیست قبل از معامله", "Trading journal and pre-trade checklist"), tr("تقویم اقتصادی", "Economic calendar"), tr("ورود خودکار معاملات از MT4 و MT5", "Automatic trade import from MT4 and MT5"), tr("رودمپ آموزشی هوشمند", "Smart learning roadmap"), { text: tr("نومو — با یک جمله‌ی فارسی برنامه بساز و ویرایش کن", "Nomo: create and edit plans with a plain sentence"), section: "routine" }, tr("تایم‌شیت شخصی و گروهی با خروجی اکسل و گوگل", "Personal and team timesheets with Excel and Google export"), tr("روتین روزانه", "Daily routine"), tr("ثبت خواب و پیوستگی روزها", "Sleep tracking and day streaks")],
   },
   ];
 }
@@ -148,7 +151,8 @@ function PlanCardView({ p, mode, currentPlanKey, upgradeOffer, upgradeFromNameFa
   const { pricing, ready } = usePlanPricing();
   const durations = enabledDurations(pricing);
   // همه‌ی امکانات هر پلن در همه‌ی بخش‌ها نشون داده می‌شه (همه‌ی پلن‌ها در هر بخش قابل خریدن)
-  const features = p.features ?? [];
+  const section = useSection();
+  const features = (p.features ?? []).flatMap((f) => (typeof f === "string" ? [f] : f.section === section ? [f.text] : []));
   const [picked, setDuration] = useState<Duration | null>(null);
   // مدت انتخاب‌شده اگه از پنل خاموش شده باشه، اولین مدت فعال جاش می‌شینه
   const duration: Duration = picked && durations.includes(picked) ? picked : durations[0];
