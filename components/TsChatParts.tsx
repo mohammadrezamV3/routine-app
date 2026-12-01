@@ -22,45 +22,7 @@ const bgLabel = (b: TsChatBackground): string => ({
  * صفحه‌ی گفت‌وگو کاملا ثابته: html/body قفل می‌شن، پوسته زیر هدر اپ می‌چسبه و ارتفاعش از visualViewport
  * میاد (کیبورد iOS). فقط لیست پیام‌ها اسکرول می‌خوره.
  */
-export function useChatViewport(shellRef: React.RefObject<HTMLElement>) {
-  useLayoutEffect(() => {
-    const html = document.documentElement;
-    html.classList.add("tsc-lock");
-    document.body.classList.add("tsc-lock");
-    window.scrollTo(0, 0);
-    const vv = window.visualViewport;
-    let raf = 0;
-    const apply = () => {
-      raf = 0;
-      const el = shellRef.current;
-      if (!el) return;
-      const hdr = document.querySelector("header");
-      const hb = hdr ? Math.max(0, Math.round(hdr.getBoundingClientRect().bottom)) : 56;
-      const vh = vv ? vv.height : window.innerHeight;
-      const vt = vv ? Math.max(0, vv.offsetTop) : 0;
-      const top = Math.max(hb, Math.round(vt));
-      el.style.setProperty("--tsc-top", `${top}px`);
-      el.style.setProperty("--tsc-h", `${Math.max(240, Math.round(vt + vh - top))}px`);
-      el.dataset.kb = window.innerHeight - vh > 120 ? "1" : "";
-      if (window.scrollY || window.scrollX) window.scrollTo(0, 0);
-    };
-    const sched = () => { if (!raf) raf = requestAnimationFrame(apply); };
-    apply();
-    vv?.addEventListener("resize", sched);
-    vv?.addEventListener("scroll", sched);
-    window.addEventListener("resize", sched);
-    window.addEventListener("scroll", sched, { passive: true });
-    return () => {
-      if (raf) cancelAnimationFrame(raf);
-      vv?.removeEventListener("resize", sched);
-      vv?.removeEventListener("scroll", sched);
-      window.removeEventListener("resize", sched);
-      window.removeEventListener("scroll", sched);
-      html.classList.remove("tsc-lock");
-      document.body.classList.remove("tsc-lock");
-    };
-  }, [shellRef]);
-}
+export { useChatViewport } from "@/components/ChatScreen";
 
 // ─── نقل‌قول پاسخ ───
 export function replyLabel(q: Pick<Reply, "kind" | "text" | "deleted">): string {

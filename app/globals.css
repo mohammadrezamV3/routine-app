@@ -6093,3 +6093,18 @@ html[data-ambient="paused"] .db-page .db-hero::before,
 html[data-ambient="paused"] .db-tl-item.is-active .db-tl-card::before{
   animation-play-state:paused !important;
 }
+
+/* ── حالت گفت‌وگو (components/ChatScreen.tsx، lib/chatScreen.ts) ──
+   روی صفحه‌ی هر گفت‌وگو (به‌جز نومو) هدر اپ نیست و فقط یک دکمه‌ی برگشت هست؛ با برگشتن هدر دوباره میاد.
+   صفت <html data-chat="1"> هم از سرور (اولین بایت، بدون فلش) هم از کلاینت میاد. پد بالای body که برای هدر
+   گذاشته شده برداشته می‌شه و اسکرول صفحه قفله (فقط لیست پیام‌ها اسکرول می‌خوره). */
+html[data-chat="1"] .app-topbar,
+html[data-chat="1"] .app-topbar-statusbar-blur{ display:none; }
+html[data-chat="1"], html[data-chat="1"] body{ overflow:hidden; overscroll-behavior:none; }
+html[data-chat="1"] body{ padding:0; min-block-size:0; }
+html[data-chat="1"] body:has(.ch-page) .wrap, html[data-chat="1"] .wrap{ max-width:none; margin:0; }
+/* نشانگر آفلاین: گوشه‌ی پایین-شروع، بالای نوار نوشتن (وسط بالا روی نام گفت‌وگو می‌افتاد) */
+html[data-chat="1"] .offline-pill-wrap{
+  inset-block-start:auto; inset-block-end:calc(84px + env(safe-area-inset-bottom)); inset-inline:12px auto; justify-content:flex-start;
+}
+@media (min-width:1024px){ html[data-chat="1"] .offline-pill-wrap{ inset-block-start:auto; } }

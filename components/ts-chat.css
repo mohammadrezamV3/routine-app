@@ -7,8 +7,8 @@ body.tsc-lock{ position:fixed; inset:0; inline-size:100%; }
 html.tsc-lock .ts-page{ transform:none; animation:none; padding:0; gap:0; min-block-size:0; }
 
 .ts-page .tsc-shell{
-  position:fixed; inset-inline:0; z-index:30; inset-block-start:var(--tsc-top, 56px);
-  block-size:var(--tsc-h, calc(100dvh - 56px));
+  position:fixed; inset-inline:0; z-index:30; inset-block-start:var(--tsc-top, 0px);
+  block-size:var(--tsc-h, 100dvh);
   display:flex; flex-direction:column; overflow:hidden; isolation:isolate; overscroll-behavior:none;
   background:var(--box-glass); backdrop-filter:var(--box-blur); -webkit-backdrop-filter:var(--box-blur);
 }
@@ -38,10 +38,10 @@ html.tsc-lock .ts-page{ transform:none; animation:none; padding:0; gap:0; min-bl
 /* بالا: فقط دکمه‌ی برگشت + نام گروه، روی لیست شناور */
 .tsc-top{
   position:absolute; z-index:6; inset-block-start:0; inset-inline:0; display:flex; align-items:center; gap:var(--ts-s2);
-  padding:6px max(8px, calc((100% - 760px) / 2)); pointer-events:none;
+  padding:calc(6px + env(safe-area-inset-top)) max(8px, calc((100% - 760px) / 2)) 6px; pointer-events:none;
   background:linear-gradient(to bottom, color-mix(in srgb, var(--bg, #0E1011) 78%, transparent), transparent);
 }
-.tsc-top .tsc-back, .tsc-top .tsc-bgpick{ pointer-events:auto; }
+.tsc-top .chat-back, .tsc-top .tsc-bgpick{ pointer-events:auto; }
 .ts-page .tsc-top .btn, .ts-page .tsc-top .btn:hover, .ts-page .tsc-top .btn:active, .ts-page .tsc-top .btn:focus{ background:none; border-color:transparent; box-shadow:none; backdrop-filter:none; -webkit-backdrop-filter:none; }
 .tsc-head-av{ inline-size:32px; block-size:32px; border-radius:11px; font-size:14px; flex:none; }
 .tsc-head-t{ min-inline-size:0; display:flex; flex-direction:column; }
@@ -63,9 +63,9 @@ html[dir="rtl"] .tsc-bgmenu{ transform-origin:top left; }
 
 /* نوار سنجاق */
 .ts-page .tsc-pinbar.btn{
-  position:absolute; z-index:5; inset-block-start:50px; inset-inline:max(10px, calc((100% - 740px) / 2)); inline-size:auto; justify-content:flex-start; gap:10px;
+  position:absolute; z-index:5; inset-block-start:calc(50px + env(safe-area-inset-top)); inset-inline:max(10px, calc((100% - 740px) / 2)); inline-size:auto; justify-content:flex-start; gap:10px;
   min-block-size:44px; block-size:auto; padding:6px 12px; border-radius:14px; text-align:start; font-weight:400;
-  border:1px solid var(--ts-line); background:color-mix(in srgb, var(--text) 8%, color-mix(in srgb, var(--bg, #0E1011) 92%, transparent)); color:var(--text);
+  border:1px solid var(--ts-line); background:var(--box-glass); backdrop-filter:var(--box-blur); -webkit-backdrop-filter:var(--box-blur); color:var(--text);
   animation:tscDrop .22s ease-out both;
 }
 .tsc-pinbar svg{ color:var(--accent); flex:none; }
@@ -77,12 +77,12 @@ html[dir="rtl"] .tsc-bgmenu{ transform-origin:top left; }
 .tsc-listwrap{ position:relative; flex:1 1 0; min-block-size:0; display:flex; flex-direction:column; z-index:1; }
 .tsc-list{
   flex:1 1 0; min-block-size:0; overflow-y:auto; overflow-x:hidden; overscroll-behavior:none; -webkit-overflow-scrolling:touch;
-  padding:58px max(12px, calc((100% - 760px) / 2)) 8px; display:flex; flex-direction:column; scrollbar-width:thin;
+  padding:calc(58px + env(safe-area-inset-top)) max(12px, calc((100% - 760px) / 2)) 8px; display:flex; flex-direction:column; scrollbar-width:thin;
 }
-.tsc-shell.has-pin .tsc-list{ padding-block-start:106px; }
+.tsc-shell.has-pin .tsc-list{ padding-block-start:calc(106px + env(safe-area-inset-top)); }
 /* پیام‌ها زیر نوار بالا محو می‌شن (ماسک روی خود اسکرولر، با اسکرول جابه‌جا نمی‌شه) */
-.tsc-list{ -webkit-mask-image:linear-gradient(to bottom, transparent 0, #000 52px); mask-image:linear-gradient(to bottom, transparent 0, #000 52px); }
-.tsc-shell.has-pin .tsc-list{ -webkit-mask-image:linear-gradient(to bottom, transparent 0, transparent 96px, #000 112px); mask-image:linear-gradient(to bottom, transparent 0, transparent 96px, #000 112px); }
+.tsc-list{ -webkit-mask-image:linear-gradient(to bottom, transparent 0, #000 calc(52px + env(safe-area-inset-top))); mask-image:linear-gradient(to bottom, transparent 0, #000 calc(52px + env(safe-area-inset-top))); }
+.tsc-shell.has-pin .tsc-list{ -webkit-mask-image:linear-gradient(to bottom, transparent 0, transparent calc(96px + env(safe-area-inset-top)), #000 calc(112px + env(safe-area-inset-top))); mask-image:linear-gradient(to bottom, transparent 0, transparent calc(96px + env(safe-area-inset-top)), #000 calc(112px + env(safe-area-inset-top))); }
 .tsc-list > .tsc-center{ margin-block:auto; }
 .tsc-older{ display:flex; justify-content:center; padding-block-end:var(--ts-s3); }
 .tsc-err{ padding-inline:var(--ts-s2); }

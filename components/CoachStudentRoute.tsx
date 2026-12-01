@@ -10,6 +10,7 @@ import { isoLocal } from "@/lib/jalali";
 import { tr } from "@/lib/i18n";
 import { AuthGate } from "./AuthGate";
 import { CoachEmpty } from "./CoachEmpty";
+import { ChatScreen, ChatShell } from "./ChatScreen";
 import { CoachSpace } from "./CoachSpace";
 import { CoachWeekPage } from "./CoachWeekPage";
 import { mentorApi } from "./MentorDashKit";
@@ -35,11 +36,16 @@ export function CoachStudentRoute({ studentId, view }: { studentId: string; view
     return () => { dead = true; };
   }, [status, studentId, attempt]);
 
-  if (status === "loading") return <div className="ch-page cs-page"><LoadingBlock /></div>;
-  if (status === "unauthenticated") return <div className="ch-page cs-page"><AuthGate message={tr("برای استفاده از بخش مربی‌ها وارد شو", "Sign in to use the mentors section")} /></div>;
+  // فضای همکاری حالت گفت‌وگوست (بی‌هدر)؛ مرحله‌های میانی فقط تا وقتی لود می‌شه همون سطح رو دارن، خطا و ورود هدر رو برمی‌گردونن
+  const loadingBox = view === "space"
+    ? <ChatShell className="ch-page cs-page is-chat"><LoadingBlock /></ChatShell>
+    : <div className="ch-page cs-page"><LoadingBlock /></div>;
+  if (status === "loading") return loadingBox;
+  if (status === "unauthenticated") return <div className="ch-page cs-page"><ChatScreen active={false} /><AuthGate message={tr("برای استفاده از بخش مربی‌ها وارد شو", "Sign in to use the mentors section")} /></div>;
   if (error) {
     return (
       <div className="ch-page cs-page">
+        <ChatScreen active={false} />
         {error.status === 404 || error.status === 403 ? (
           <CoachEmpty
             text={tr("به اطلاعات این شاگرد دسترسی نداری. فقط شاگردهایی که همکاری فعال با تو دارن اینجا دیده می‌شن.", "You don't have access to this student. Only students you are actively working with show up here.")}
@@ -51,7 +57,7 @@ export function CoachStudentRoute({ studentId, view }: { studentId: string; view
       </div>
     );
   }
-  if (!mentorshipId) return <div className="ch-page cs-page"><LoadingBlock /></div>;
+  if (!mentorshipId) return loadingBox;
   return view === "space"
     ? <CoachSpace role="MENTOR" mentorshipId={mentorshipId} />
     : <CoachWeekPage role="MENTOR" mentorshipId={mentorshipId} studentId={studentId} />;

@@ -1,9 +1,10 @@
 "use client";
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
-import { ArrowUp, ChevronRight, CornerUpLeft, Mic, MessagesSquare, Pause, Pin, Play, RotateCw, Trash2, X } from "lucide-react";
+import { ArrowUp, CornerUpLeft, Mic, MessagesSquare, Pause, Pin, Play, RotateCw, Trash2, X } from "lucide-react";
 import "@/components/ts-chat.css";
 import { SmartLink } from "@/components/SmartLink";
+import { ChatBackButton, ChatScreen } from "@/components/ChatScreen";
 import { Spinner } from "@/components/Spinner";
 import { TsEmpty } from "@/components/TsBox";
 import { TsGuestPrompt, clockHM, colorVar, errMsg, initialOf, useTsAuth } from "@/components/tsShared";
@@ -64,9 +65,9 @@ let currentAudio: HTMLAudioElement | null = null;
 export function TsGroupChat({ id }: { id: string }) {
   const auth = useTsAuth();
   const back = `/timesheet/groups/${id}/chat`;
-  if (auth === "loading") return <div className="tsc-shell tsc-plain"><div className="tsc-center"><Spinner /></div></div>;
-  if (auth === "guest") return <TsGuestPrompt back={back} />;
-  return <Chat id={id} />;
+  if (auth === "loading") return <><ChatScreen /><div className="tsc-shell tsc-plain"><div className="tsc-center"><Spinner /></div></div></>;
+  if (auth === "guest") return <><ChatScreen active={false} /><TsGuestPrompt back={back} /></>;
+  return <><ChatScreen /><Chat id={id} /></>;
 }
 
 function Lock() {
@@ -397,9 +398,7 @@ function Chat({ id }: { id: string }) {
       <div className="tsc-bgfx" data-bg={bg} aria-hidden />
 
       <div className="tsc-top">
-        <SmartLink href={`/timesheet/groups/${id}`} className="btn btn-ghost btn-icon tsc-back" aria-label={tr("برگشت به گروه", "Back to group")}>
-          <ChevronRight size={20} className="dir-flip" aria-hidden />
-        </SmartLink>
+        <ChatBackButton fallback={`/timesheet/groups/${id}`} label={tr("برگشت", "Back")} />
         <span className="ts-avatar tsc-head-av" style={{ ["--c" as string]: colorVar(group?.color) }} aria-hidden>{initialOf(group?.name || "?")}</span>
         <div className="tsc-head-t">
           <h1>{group?.name || " "}</h1>
