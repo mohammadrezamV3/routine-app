@@ -73,7 +73,7 @@ function Lock() {
   const { pricing, ready } = usePlanPricing();
   const offer = entryOffer(pricing, ROUTINE_PLAN_KEY);
   return (
-    <div className="tsc-lock">
+    <div className="tsc-locked">
       <p>{tr("برای پیام دادن پلن «روتین من» لازمه. قبلی‌ها رو هنوز می‌تونی بخونی.", "Sending needs the My Routine plan. You can still read old messages.")}</p>
       <SmartLink href={`/subscription/checkout?plan=${ROUTINE_PLAN_KEY}&duration=${offer.duration}`} prefetch={false} className="btn btn-primary">
         {ready ? tr(`خرید «روتین من» · ${offer.label}`, `Get My Routine · ${offer.label}`) : tr("خرید «روتین من»", "Get My Routine")}

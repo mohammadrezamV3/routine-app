@@ -1,5 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { CHAT_PIN_MAX, canEditMessage, canPinMessage, normalizeChatBackground, parseChatBackground, parseReplyToId, pinsToDrop, replyPreviewText, checkVoiceSize, normalizeAudioMime, parseChatText, parseRange, parseVoiceDuration, sniffAudio, unreadBoundary } from "@/lib/timesheet/chat";
+import { SWIPE_ARM_PX, swipeArmed, swipeResistance } from "@/components/tsChatGestures";
 import { TS_CHAT_TEXT_MAX } from "@/lib/timesheet/types";
 
 describe("parseChatText", () => {
@@ -114,5 +115,19 @@ describe("reply, edit, pin helpers", () => {
     expect(replyPreviewText(null)).toBeNull();
     expect(replyPreviewText("a\n\n b")).toBe("a b");
     expect(replyPreviewText("x".repeat(200), 10)).toBe("xxxxxxxxxx…");
+  });
+});
+
+describe("swipe to reply math", () => {
+  it("resistance is monotonic and capped", () => {
+    expect(swipeResistance(-5)).toBe(0);
+    expect(swipeResistance(0)).toBe(0);
+    expect(swipeResistance(40)).toBeGreaterThan(0);
+    expect(swipeResistance(80)).toBeGreaterThan(swipeResistance(40));
+    expect(swipeResistance(10_000)).toBeLessThanOrEqual(96);
+  });
+  it("arms only after a real pull", () => {
+    expect(swipeArmed(10)).toBe(false);
+    expect(swipeArmed(SWIPE_ARM_PX * 2)).toBe(true);
   });
 });

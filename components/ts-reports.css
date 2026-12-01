@@ -62,7 +62,7 @@
 .ts-rep-export .ts-xtile > i{ flex:none; }
 
 /* ثبت‌های بازه */
-.ts-rep-entries .ts-entry{ min-block-size:56px; font:inherit; }
+.ts-rep-entries .ts-entry{ min-block-size:52px; padding-block:var(--ts-s2); font:inherit; }
 .ts-rep-entries .ts-entry.is-static{ cursor:default; }
 .ts-rep-entries .ts-entry.is-static:active{ opacity:1; }
 .ts-rep-entries .ts-grow{ min-inline-size:0; flex:1 1 auto; }

@@ -63,15 +63,15 @@ function View({ id }: { id: string }) {
       <TsHead />
       <section className={`ts-card tgh-hero m-rise${g.members.length > 1 ? "" : " is-solo"}`}>
         <SmartLink href={`/timesheet/groups/${g.id}/chat`} className="tgh-hit" aria-label={tr("گفت‌وگوی تیم", "Team chat")} />
+        <div className="tgh-bar">
+          <SmartLink href="/timesheet/groups" className="btn btn-ghost btn-icon ts-back" aria-label={tr("برگشت به گروه‌ها", "Back to groups")}><ChevronRight size={18} className="dir-flip" aria-hidden /></SmartLink>
+          <span className="ts-spacer" />
+          {unread > 0 && <span className="tg-unread tgh-unread ts-num" aria-label={tr("پیام خوانده‌نشده", "Unread messages")}><MessageCircle size={13} aria-hidden />{unread > 99 ? "99+" : unread}</span>}
+          <SmartLink href={`/timesheet/groups/${g.id}/settings`} className="btn btn-ghost btn-icon" aria-label={tr("تنظیمات گروه", "Group settings")} title={tr("تنظیمات گروه", "Group settings")}><Settings size={18} aria-hidden /></SmartLink>
+        </div>
         <div className="tgh-main">
-          <div className="tgh-bar">
-            <SmartLink href="/timesheet/groups" className="btn btn-ghost btn-icon ts-back" aria-label={tr("برگشت به گروه‌ها", "Back to groups")}><ChevronRight size={18} className="dir-flip" aria-hidden /></SmartLink>
-            <span className="ts-spacer" />
-            {unread > 0 && <span className="tg-unread tgh-unread ts-num" aria-label={tr("پیام خوانده‌نشده", "Unread messages")}><MessageCircle size={13} aria-hidden />{unread > 99 ? "99+" : unread}</span>}
-            <SmartLink href={`/timesheet/groups/${g.id}/settings`} className="btn btn-ghost btn-icon" aria-label={tr("تنظیمات گروه", "Group settings")} title={tr("تنظیمات گروه", "Group settings")}><Settings size={18} aria-hidden /></SmartLink>
-          </div>
           <div className="tgh-id">
-            <TsGroupAvatar name={g.name} color={g.color} icon={g.icon} photoUrl={g.photoUrl} size={104} orbit={{ total: g.memberCount, live }} className="tgh-av" />
+            <TsGroupAvatar name={g.name} color={g.color} icon={g.icon} photoUrl={g.photoUrl} size={112} orbit={{ total: g.memberCount, live }} className="tgh-av" />
             <div className="tgh-title">
               <h2 className="ts-h2">{g.name}</h2>
               <div className="tgh-meta">{tr(`${faNum(g.memberCount)} عضو`, `${g.memberCount} members`)}<span className="ts-rolepill">{roleLabel(g.role)}</span></div>

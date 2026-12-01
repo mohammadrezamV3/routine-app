@@ -91,7 +91,7 @@ export function PinnedBar({ pinned, idx, onJump }: { pinned: TsChatMessage[]; id
   if (!cur) return null;
   const label = cur.kind === "VOICE" ? tr("پیام صوتی", "Voice message") : (cur.text || "").replace(/\s+/g, " ");
   return (
-    <button type="button" className="tsc-pinbar" onClick={() => onJump(cur.id, (idx + 1) % pinned.length)} aria-label={tr("رفتن به پیام سنجاق‌شده", "Go to pinned message")}>
+    <button type="button" className="btn btn-ghost tsc-pinbar" onClick={() => onJump(cur.id, (idx + 1) % pinned.length)} aria-label={tr("رفتن به پیام سنجاق‌شده", "Go to pinned message")}>
       <Pin size={15} aria-hidden />
       <span className="tsc-pinbar-t">
         <b>{pinned.length > 1 ? tr(`سنجاق‌شده ${idx % pinned.length + 1} از ${pinned.length}`, `Pinned ${idx % pinned.length + 1} of ${pinned.length}`) : tr("سنجاق‌شده", "Pinned")}</b>
@@ -121,7 +121,7 @@ export function BgPicker({ value, onPick }: { value: TsChatBackground; onPick: (
       {open && (
         <div className="tsc-bgmenu" role="menu">
           {TS_CHAT_BACKGROUNDS.map((b) => (
-            <button key={b} type="button" role="menuitemradio" aria-checked={b === value} className={`tsc-bgchip${b === value ? " is-on" : ""}`} onClick={() => { onPick(b); setOpen(false); }}>
+            <button key={b} type="button" role="menuitemradio" aria-checked={b === value} className={`btn btn-ghost tsc-bgchip${b === value ? " is-on" : ""}`} onClick={() => { onPick(b); setOpen(false); }}>
               <i className="tsc-bgfx tsc-bgprev" data-bg={b} aria-hidden />
               <span>{bgLabel(b)}</span>
             </button>
@@ -191,7 +191,7 @@ export function MessageContext({ ctx, mine, items, onClose, onAction, children }
   return (
     <div className={`tsc-ctx${closing ? " is-closing" : ""}`} role="presentation">
       <div className="tsc-ctx-dim" onClick={() => { if (Date.now() - born.current > 260) close(); }} onContextMenu={(e) => { e.preventDefault(); close(); }} />
-      <div className="tsc-ctx-clone" style={{ left: rect.left, top, width: rect.width, maxBlockSize: maxH }} aria-hidden>
+      <div className="tsc-ctx-clone" style={{ left: rect.left, top, width: rect.width, maxHeight: maxH, overflow: rect.height > maxH ? "hidden" : undefined }} aria-hidden>
         {children}
       </div>
       <div
@@ -200,7 +200,7 @@ export function MessageContext({ ctx, mine, items, onClose, onAction, children }
         style={{ left, top: menuTop, inlineSize: MENU_W, transformOrigin: `${originX}px ${place === "above" ? "100%" : "0"}` }}
       >
         {items.map((a) => (
-          <button key={a} type="button" role="menuitem" className={`tsc-ctx-item${meta[a].danger ? " is-danger" : ""}`} onClick={() => close(() => onAction(a))}>
+          <button key={a} type="button" role="menuitem" className={`btn btn-ghost tsc-ctx-item${meta[a].danger ? " is-danger" : ""}`} onClick={() => close(() => onAction(a))}>
             <span>{meta[a].label}</span>
             {meta[a].icon}
           </button>

@@ -37,7 +37,7 @@
 /* دسکتاپ: حلقه‌ی هم‌اندازه‌ی داشبورد، ساعت درشت، دکمه زیر ساعت (ستون دوم) */
 @media (min-width:1024px){
   .ts-page .ts-card.th-hero{ --ts-card-pad:28px; }
-  .th-top{ grid-template-areas:"ring main" "ring act"; column-gap:48px; row-gap:18px; padding-block-start:0; align-content:center; justify-content:start; }
+  .th-top{ grid-template-columns:auto auto; grid-template-areas:"ring main" "ring act"; column-gap:56px; row-gap:18px; padding-block-start:0; align-content:center; justify-content:center; }
   .th-ring{ padding-inline-start:24px; }
   .th-main{ align-items:flex-start; text-align:start; }
   .th-clock{ font-size:clamp(64px, 7vw, 96px); }
