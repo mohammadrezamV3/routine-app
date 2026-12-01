@@ -150,7 +150,17 @@ export function MessageContext({ ctx, mine, items, onClose, onAction, children }
   const [closing, setClosing] = useState(false);
   const born = useRef(Date.now());
   const timer = useRef(0);
+  const ignoreUntil = useRef(0);
   useEffect(() => () => window.clearTimeout(timer.current), []);
+  // رها کردن انگشتِ نگه‌داشتنِ اولیه یک click روی پرده می‌سازه: نباید منو رو ببنده
+  useEffect(() => {
+    let fresh = false;
+    const down = () => { fresh = true; };
+    const up = () => { if (!fresh) ignoreUntil.current = Date.now() + 500; };
+    document.addEventListener("pointerdown", down, true);
+    document.addEventListener("pointerup", up, true);
+    return () => { document.removeEventListener("pointerdown", down, true); document.removeEventListener("pointerup", up, true); };
+  }, []);
 
   const close = (after?: () => void) => {
     if (closing) return;
@@ -190,7 +200,7 @@ export function MessageContext({ ctx, mine, items, onClose, onAction, children }
 
   return (
     <div className={`tsc-ctx${closing ? " is-closing" : ""}`} role="presentation">
-      <div className="tsc-ctx-dim" onClick={() => { if (Date.now() - born.current > 260) close(); }} onContextMenu={(e) => { e.preventDefault(); close(); }} />
+      <div className="tsc-ctx-dim" onClick={() => { if (Date.now() - born.current > 260 && Date.now() > ignoreUntil.current) close(); }} onContextMenu={(e) => { e.preventDefault(); if (Date.now() - born.current > 900) close(); }} />
       <div className="tsc-ctx-clone" style={{ left: rect.left, top, width: rect.width, maxHeight: maxH, overflow: rect.height > maxH ? "hidden" : undefined }} aria-hidden>
         {children}
       </div>

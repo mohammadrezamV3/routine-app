@@ -29,9 +29,9 @@ html.tsc-lock .ts-page{ transform:none; animation:none; padding:0; gap:0; min-bl
 }
 .tsc-bgfx[data-bg="aurora"]{
   background-image:
-    radial-gradient(60% 50% at 14% 8%, color-mix(in srgb, var(--accent) 32%, transparent), transparent 70%),
-    radial-gradient(55% 45% at 92% 32%, color-mix(in srgb, var(--secondary, var(--accent)) 28%, transparent), transparent 70%),
-    radial-gradient(70% 50% at 50% 112%, color-mix(in srgb, var(--accent) 24%, transparent), transparent 70%);
+    radial-gradient(60% 50% at 14% 8%, color-mix(in srgb, var(--accent) 46%, transparent), transparent 72%),
+    radial-gradient(55% 45% at 92% 32%, color-mix(in srgb, var(--secondary, var(--accent)) 40%, transparent), transparent 72%),
+    radial-gradient(70% 50% at 50% 112%, color-mix(in srgb, var(--accent) 36%, transparent), transparent 72%);
 }
 .tsc-bgfx[data-bg="plain"]{ background:color-mix(in srgb, var(--bg, #0E1011) 94%, transparent); }
 
@@ -65,7 +65,7 @@ html[dir="rtl"] .tsc-bgmenu{ transform-origin:top left; }
 .ts-page .tsc-pinbar.btn{
   position:absolute; z-index:5; inset-block-start:50px; inset-inline:max(10px, calc((100% - 740px) / 2)); inline-size:auto; justify-content:flex-start; gap:10px;
   min-block-size:44px; block-size:auto; padding:6px 12px; border-radius:14px; text-align:start; font-weight:400;
-  border:1px solid var(--ts-line); background:color-mix(in srgb, var(--bg, #0E1011) 94%, transparent); color:var(--text);
+  border:1px solid var(--ts-line); background:color-mix(in srgb, var(--text) 8%, color-mix(in srgb, var(--bg, #0E1011) 92%, transparent)); color:var(--text);
   animation:tscDrop .22s ease-out both;
 }
 .tsc-pinbar svg{ color:var(--accent); flex:none; }
@@ -132,7 +132,7 @@ html[dir="ltr"] .tsc-name, html[dir="ltr"] .tsc-bubble{ direction:ltr; }
   border-inline-start:3px solid var(--accent); background:color-mix(in srgb, var(--accent) 13%, transparent);
 }
 .tsc-quote b{ font-size:12px; font-weight:800; color:var(--accent); line-height:1.5; }
-.tsc-quote span{ font-size:12.5px; color:var(--muted); line-height:1.5; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; max-inline-size:240px; }
+.tsc-quote span{ unicode-bidi:plaintext; text-align:start; font-size:12.5px; color:var(--muted); line-height:1.5; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; max-inline-size:240px; }
 .tsc-quote.is-gone{ cursor:default; }
 .tsc-quote.is-gone span{ font-style:italic; }
 .tsc-quote:focus-visible{ outline:2px solid var(--accent); outline-offset:1px; }

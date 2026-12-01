@@ -113,11 +113,11 @@ function ProfileBox({ g, onChange }: { g: TsGroupDetail; onChange: (g: TsGroupDe
         <textarea id="tgs-bio" className="wsearch-newform-name" rows={2} maxLength={TS_GROUP_BIO_MAX} value={bio} onChange={(e) => setBio(e.target.value)} />
       </div>
       <div className="ts-field">
-        <span className="ts-label">{tr("آیکون", "Icon")}</span>
+        <div className="tgs-iconhead">
+          <span className="ts-label">{tr("آیکون", "Icon")}</span>
+          <button type="button" className={`btn btn-sm ${icon === null ? "btn-tonal" : "btn-ghost"}`} aria-pressed={icon === null} onClick={() => setIcon(null)}>{tr("حرف اول اسم", "First letter")}</button>
+        </div>
         <div className="tgs-icons" role="group" aria-label={tr("آیکون", "Icon")}>
-          <button type="button" className={`btn btn-icon ${icon === null ? "btn-tonal" : "btn-outline"}`} aria-pressed={icon === null} aria-label={tr("حرف اول اسم", "First letter")} onClick={() => setIcon(null)}>
-            <b className="tgs-letter">{initialOf(name || g.name)}</b>
-          </button>
           {TS_GROUP_ICONS.map((k) => {
             const I = GROUP_ICON_MAP[k];
             return (
@@ -255,6 +255,7 @@ function InviteBox({ g, onChange }: { g: TsGroupDetail; onChange: (g: TsGroupDet
   return (
     <TsBox className="tgs-invite" icon={<KeyRound />} title={tr("کد دعوت", "Invite code")}>
       <div className="tgs-codebox">
+        <span aria-hidden="true" />
         <span className="tgs-code ts-num" dir="ltr">{code}</span>
         <button type="button" className="btn btn-ghost btn-icon btn-sm tgs-copy" aria-label={tr("کپی کد", "Copy code")} title={tr("کپی کد", "Copy code")} onClick={copy}>
           {copied ? <Check size={16} aria-hidden /> : <Copy size={16} aria-hidden />}

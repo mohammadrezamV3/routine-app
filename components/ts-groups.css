@@ -189,17 +189,17 @@ html[data-perf-weak] .tgh-livepill .ts-live-dot{ animation:none; }
 .tgs-profile .ts-box-body{ display:flex; flex-direction:column; gap:var(--ts-s4); }
 .tgs-photo{ display:flex; align-items:center; gap:var(--ts-s4); }
 .tgs-photo-acts{ display:flex; flex-wrap:wrap; gap:var(--ts-s2); min-inline-size:0; }
-.tgs-icons{ display:grid; grid-template-columns:repeat(auto-fill, minmax(44px, 1fr)); gap:var(--ts-s2); }
+.tgs-iconhead{ display:flex; align-items:center; justify-content:space-between; gap:var(--ts-s2); }
+.tgs-icons{ display:grid; grid-template-columns:repeat(6, minmax(0,1fr)); gap:var(--ts-s2); }
 .tgs-icons .btn-icon{ inline-size:100%; min-block-size:44px; }
-.tgs-letter{ font-family:var(--font-latin), var(--font-vazir); font-weight:800; font-size:16px; }
 .tgs-save{ display:flex; justify-content:flex-end; }
 .tgs-mlist{ list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:var(--ts-s2); }
 .tgs-mlist li{ display:flex; align-items:center; gap:var(--ts-s3); min-block-size:56px; padding:var(--ts-s2) var(--ts-s3); border:1px solid var(--ts-line); border-radius:var(--ts-radius-sm); }
 .tgs-mlist .btn-icon{ flex:none; min-inline-size:40px; min-block-size:40px; }
 .tgs-mlist .ts-avatar.is-round{ flex:none; color:#07090A; }
-.tgs-codebox{ position:relative; display:flex; align-items:center; justify-content:center; min-block-size:68px; padding-inline:56px; border:1px dashed var(--ts-line-strong); border-radius:var(--ts-radius-sm); }
-.tgs-code{ font-size:30px; font-weight:800; letter-spacing:.2em; padding-inline-start:.2em; user-select:all; }
-.tgs-copy{ position:absolute; inset-inline-end:var(--ts-s2); inset-block-start:50%; translate:0 -50%; }
+.tgs-codebox{ display:grid; grid-template-columns:44px minmax(0,1fr) 44px; align-items:center; min-block-size:68px; padding-inline:var(--ts-s2); border:1px dashed var(--ts-line-strong); border-radius:var(--ts-radius-sm); }
+.tgs-code{ text-align:center; font-size:30px; font-weight:800; letter-spacing:.2em; padding-inline-start:.2em; user-select:all; }
+.tgs-copy{ inline-size:44px; block-size:44px; }
 .tgs-invite-acts{ display:flex; flex-wrap:wrap; gap:var(--ts-s3); margin-block-start:var(--ts-s3); }
 .tgs-invite-acts > .btn{ flex:1 1 0; min-block-size:44px; }
 .tgs-danger .ts-box-body{ display:flex; flex-direction:column; align-items:flex-start; gap:var(--ts-s3); }

@@ -85,7 +85,12 @@
 
 /* موبایل: نوشته‌ها خوانا، هیچ اسکرول افقی صفحه */
 .ts-page .ts-rgrid, .ts-page .ts-rgrid .ts-col{ min-inline-size:0; max-inline-size:100%; }
+@media (max-width:1023px){
+  .ts-page .ts-rgrid > .ts-aside{ inline-size:100%; max-inline-size:100%; justify-self:stretch; margin:0; }
+}
 @media (max-width:639px){
+  .ts-hero .ts-barcol > em{ white-space:nowrap; }
+  .ts-hero .ts-goalline > span{ display:none; }
   .ts-hero .ts-chart{ overflow-x:auto; overscroll-behavior-x:contain; }
   .ts-hero .ts-bars{ gap:6px; }
   .ts-hero .ts-barcol > em{ font-size:11px; }
