@@ -27,7 +27,7 @@ export function scheduleIndexNowAutoSubmit() {
 
 async function runIndexNowAutoSubmit() {
   const { default: sitemap } = await import("@/app/sitemap");
-  const entries = sitemap();
+  const entries = await sitemap();
   const hash = createHash("sha256")
     .update(entries.map((e) => `${e.url}|${e.lastModified ? new Date(e.lastModified).toISOString() : ""}`).join("\n"))
     .digest("hex");
