@@ -355,3 +355,22 @@ html[data-perf-weak] .mc-root .ads-content :is(.admin-card, .admin-kpi-tile, .ad
   background-position:left top, left top, right top, right top, left bottom, left bottom, right bottom, right bottom;
 }
 .ads-bell-pop{ border-radius:16px; }
+
+/* ============ موبایل باریک (360px): شاخص‌ها توی دو ستون جا بشن، بدون اسکرول افقی ============ */
+@media (max-width:640px){
+  .mc-root .adb-kpi{ padding:16px 14px 12px; }
+  .mc-root .adb-kpi-value{ font-size:clamp(20px, 6.4vw, 26px); flex-wrap:wrap; display:flex; align-items:baseline; gap:4px; }
+  .mc-root .adb-kpi-foot{ flex-wrap:wrap; gap:6px; }
+  .mc-root .adb-spark{ width:60px; height:28px; }
+  .mc-root .admin-card{ padding:16px; }
+  .mc-root .ads-alert-n{ font-size:30px; }
+}
+
+/* ============ تم نوآر ادمین: خط سفید نئونی روی پنل‌های ابزاری و نوارها ============ */
+html[data-admin-theme="noir"] body:not([data-theme="light"]) .mc-root{ --mc-line:rgba(255,255,255,.28); --mc-hair:rgba(255,255,255,.12); --mc-tick:rgba(255,255,255,.85); }
+html[data-admin-theme="noir"] body:not([data-theme="light"]) .mc-root :is(.admin-card, .admin-kpi-tile, .admin-chart-card, .adb-card, .adb-kpi, .ads-alert-card){
+  border-color:rgba(255,255,255,.78); box-shadow:0 0 0 1px rgba(255,255,255,.06), 0 0 16px rgba(255,255,255,.14);
+}
+html[data-admin-theme="noir"] body:not([data-theme="light"]) .mc-root :is(.mc-pulse, .mc-rail, .mc-sub, .ads-bottom){ border-color:rgba(255,255,255,.4); }
+html[data-admin-theme="noir"] body:not([data-theme="light"]) .mc-root .mc-pulse::after{ background:linear-gradient(var(--mc-fade-dir), transparent, rgba(255,255,255,.8) 30%, transparent 75%); }
+html[data-admin-theme="noir"] body:not([data-theme="light"]) .ads-pal{ border-color:rgba(255,255,255,.78); }
