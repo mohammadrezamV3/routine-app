@@ -700,6 +700,7 @@ html[dir="ltr"] .lsc-kcal-bar i{ transform-origin:0 50%; }
 /* بخش‌های زیر صفحه: تا نزدیک دید نیان استایل/چیدمان/نقاشی نمی‌گیرن (lazyOnView) */
 .lz-cv{ content-visibility:auto; contain-intrinsic-size:auto var(--lz-m); }
 @media (min-width:1024px){ .lz-cv{ contain-intrinsic-size:auto var(--lz-d); } }
+@media (min-width:1024px){ .lz-cv.lz-cv-m{ content-visibility:visible; contain-intrinsic-size:none; } }
 
 /* ================================================================
    لندینگ زیردامنه‌ها (routine / trade / workout)

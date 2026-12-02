@@ -41,7 +41,7 @@ const Showcase = lazySection<SecProps>(
   () => import("@/components/LandingShowcase").then((m) => ({ default: m.LandingShowcase })),
   serverShowcase && (() => serverShowcase().LandingShowcase),
   900,
-  [1071, 713],
+  [1071, 0],
 );
 const How = S("LandingHowItWorks", 450, [286, 220]);
 const Bento = S("LandingBento", 1300, [1901, 925]);
@@ -55,7 +55,7 @@ const Plans = lazySection(
     return <P mode="landing" />;
   }),
   1200,
-  [2579, 1479],
+  [2646, 0],
 );
 const Faq = S("LandingFAQ", 700, [738, 671]);
 const FinalCta = S("LandingFinalCTA", 300, [338, 342]);
