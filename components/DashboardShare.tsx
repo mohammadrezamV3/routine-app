@@ -20,7 +20,8 @@
 import "@/app/dashboard/dashboard.css";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { AnimatePresence, m as motion } from "framer-motion";
+import { m as motion } from "framer-motion";
+import { useExpandFrom } from "@/lib/useExpandFrom";
 import { Check, Download, Share2, X } from "lucide-react";
 import { weekdayName, jMonthName, faNum, toJalali } from "@/lib/jalali";
 import type { DashboardData } from "@/lib/dashboardTypes";
@@ -34,7 +35,6 @@ import { useSection } from "./SectionProvider";
 import { Spinner } from "./Spinner";
 import { TickOption } from "./TickOption";
 import { SegmentedTabs } from "./SegmentedTabs";
-import { D_EASE } from "./DashboardKit";
 import { tr } from "@/lib/i18n";
 
 /** پیش‌فرض عدد زیر هر حلقه — کالری عدد شخصی‌تریه و پنهان می‌مونه */
@@ -269,7 +269,8 @@ export function DashboardShare({
   }
 
   // ── فوکوس: داخل پنجره، و بعد از بستن برگشت به دکمه‌ی بازکننده ──
-  const sheetRef = useRef<HTMLDivElement>(null);
+  // پنجره از آیکون اشتراک هیرو باز می‌شه و به همون برمی‌گرده (lib/sharedExpand.ts)؛ present تا پایان جمع‌شدن true می‌مونه
+  const { panelRef: sheetRef, backdropRef, present } = useExpandFrom({ open, onClose, mode: "fit" });
   const returnTo = useRef<HTMLElement | null>(null);
   useEffect(() => {
     if (!open) return;
@@ -321,27 +322,19 @@ export function DashboardShare({
 
   if (typeof document === "undefined") return null;
   return createPortal(
-    <AnimatePresence>
-      {open && (
-        <motion.div
+    present ? (
+        <div
+          ref={backdropRef}
           className="db-share-root"
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          exit={{ opacity: 0 }}
-          transition={{ duration: 0.2 }}
           onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}
         >
-          <motion.div
+          <div
             ref={sheetRef}
             tabIndex={-1}
             className="db-share"
             role="dialog"
             aria-modal="true"
             aria-label={tr("اشتراک موفقیت", "Share progress")}
-            initial={{ opacity: 0, y: 18, scale: 0.97 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: 10, scale: 0.98 }}
-            transition={{ duration: 0.28, ease: D_EASE }}
             onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}
           >
             <button type="button" className="trade-icon-btn db-share-close" onClick={onClose} aria-label={tr("بستن", "Close")}><X size={18} /></button>
@@ -405,10 +398,9 @@ export function DashboardShare({
             <span className="sr-only" role="status" aria-live="polite">
               {phase === "error" ? tr("اشتراک انجام نشد", "Sharing failed") : result === "downloaded" ? tr("تصویر توی دانلودها ذخیره شد", "Image saved to downloads") : ""}
             </span>
-          </motion.div>
-        </motion.div>
-      )}
-    </AnimatePresence>,
+          </div>
+        </div>
+    ) : null,
     document.body
   );
 }

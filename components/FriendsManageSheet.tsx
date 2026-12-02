@@ -13,6 +13,7 @@ import { Spinner } from "./Spinner";
 import { sortFriends, type FriendRowData } from "./FriendRow";
 import { useLiveRefresh } from "@/lib/liveSync";
 import { tr, isEn, iso } from "@/lib/i18n";
+import { useExpandFrom } from "@/lib/useExpandFrom";
 import dynamic from "next/dynamic";
 // تنبل: فقط با کنش کاربر باز می‌شه و کدش توی باندل اولیه نیست
 const FriendProfileModal = dynamic(() => import("./FriendProfileModal").then((m) => m.FriendProfileModal), { ssr: false });
@@ -27,6 +28,7 @@ type Manageable = FriendRowData & { friendshipId: string };
 // بخش دوستان صفحه‌ی جدا و رتبه‌بندی نداره.
 export function FriendsManageSheet({ friends, onClose, onChanged }: { friends: Manageable[]; onClose: () => void; onChanged: () => void }) {
   const [mounted, setMounted] = useState(false);
+  const { panelRef, backdropRef, close } = useExpandFrom({ onClose, mode: "fit" });
   const [incoming, setIncoming] = useState<Person[]>([]);
   const [sent, setSent] = useState<Person[]>([]);
   const [busy, setBusy] = useState<string | null>(null);
@@ -37,10 +39,10 @@ export function FriendsManageSheet({ friends, onClose, onChanged }: { friends: M
 
   useEffect(() => setMounted(true), []);
   useEffect(() => {
-    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape" && !viewing && !confirmRemove) onClose(); };
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape" && !viewing && !confirmRemove) close(); };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [onClose, viewing, confirmRemove]);
+  }, [close, viewing, confirmRemove]);
 
   const loadRequests = useCallback(async () => {
     try {
@@ -94,11 +96,11 @@ export function FriendsManageSheet({ friends, onClose, onChanged }: { friends: M
   return createPortal(
     <>
       <LockBodyScroll />
-      <div className="modal-overlay open" onClick={onClose} />
-      <div className="modal-panel open modal-panel-notransform fr-sheet" role="dialog" aria-modal="true" aria-label={tr("مدیریت دوستان", "Manage friends")} dir={isEn() ? "ltr" : "rtl"}>
+      <div ref={backdropRef} className="modal-overlay open" onClick={() => close()} />
+      <div ref={panelRef} className="modal-panel open modal-panel-notransform fr-sheet" role="dialog" aria-modal="true" aria-label={tr("مدیریت دوستان", "Manage friends")} dir={isEn() ? "ltr" : "rtl"}>
         <div className="modal-head">
           <div className="modal-title">{tr("دوستان", "Friends")}</div>
-          <button type="button" className="trade-icon-btn" onClick={onClose} aria-label={tr("بستن", "Close")}><X size={16} /></button>
+          <button type="button" className="trade-icon-btn" onClick={() => close()} aria-label={tr("بستن", "Close")}><X size={16} /></button>
         </div>
 
         <AddFriend onViewing={setViewing} onChanged={() => { onChanged(); loadRequests(); }} />

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { boxUsable, chooseMode, flipDelta, flipTransform, radiusCompensation } from "@/lib/sharedExpand";
+import { boxUsable, chooseMode, composeTransform, flipDelta, flipTransform, parseRadiusPx, radiusCompensation } from "@/lib/sharedExpand";
+import { triggerFresh } from "@/lib/expandTrigger";
 
 const src = { left: 100, top: 50, width: 300, height: 150 };
 const full = { left: 0, top: 0, width: 1200, height: 800 };
@@ -60,5 +61,37 @@ describe("helpers", () => {
     expect(chooseMode({ ...base, weak: true })).toBe("fade");
     expect(chooseMode({ ...base, source: null })).toBe("fade");
     expect(chooseMode({ ...base, source: { left: 0, top: 5000, width: 10, height: 10 } })).toBe("fade");
+  });
+});
+
+describe("composeTransform", () => {
+  it("puts the base transform first so the flip origin stays at the element corner", () => {
+    expect(composeTransform("matrix(1, 0, 0, 1, -200, -150)", "translate(1px, 2px) scale(0.5, 0.5)")).toBe("matrix(1, 0, 0, 1, -200, -150) translate(1px, 2px) scale(0.5, 0.5)");
+  });
+  it("ignores empty or none base", () => {
+    expect(composeTransform("none", "scale(2, 2)")).toBe("scale(2, 2)");
+    expect(composeTransform("", "scale(2, 2)")).toBe("scale(2, 2)");
+    expect(composeTransform(undefined, "scale(2, 2)")).toBe("scale(2, 2)");
+  });
+});
+
+describe("parseRadiusPx", () => {
+  it("reads px values and the first of a pair", () => {
+    expect(parseRadiusPx("26px")).toBe(26);
+    expect(parseRadiusPx("12.5px 4px")).toBe(12.5);
+  });
+  it("falls back for percent, zero and junk", () => {
+    expect(parseRadiusPx("50%", 24)).toBe(24);
+    expect(parseRadiusPx("0px", 24)).toBe(24);
+    expect(parseRadiusPx("", 7)).toBe(7);
+    expect(parseRadiusPx(null)).toBe(0);
+  });
+});
+
+describe("triggerFresh", () => {
+  it("accepts recent presses only", () => {
+    expect(triggerFresh(1000, 1500)).toBe(true);
+    expect(triggerFresh(1000, 20000)).toBe(false);
+    expect(triggerFresh(2000, 1000)).toBe(false);
   });
 });

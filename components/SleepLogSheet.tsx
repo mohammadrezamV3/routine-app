@@ -18,6 +18,7 @@ import { durationWarning } from "@/lib/sleepSheetHelpers";
 import { SleepScoreInfoButton } from "./SleepScoreInfo";
 import { weekdayName, jMonthName, faNum, isoLocal, toJalali } from "@/lib/jalali";
 import { isEn, tr } from "@/lib/i18n";
+import { useExpandFrom } from "@/lib/useExpandFrom";
 import { deleteSleep, saveSleep, SleepSaveError } from "@/lib/storage";
 import { ROUTINE_PLAN_KEY } from "@/lib/trial";
 import {
@@ -38,6 +39,8 @@ export type SleepLogSheetProps = {
   /** اگه true، initial یک شب ذخیره‌شده‌ست و دکمه‌ی حذف نشون داده می‌شه */
   existing: boolean;
   onClose: () => void;
+  /** باز شدن از دکمه‌ی فشرده‌شده و برگشتن به آن (lib/sharedExpand.ts)؛ پیش‌فرض خاموش */
+  expand?: boolean;
   /** بعد از ذخیره یا حذف موفق */
   onChanged: () => void;
 };
@@ -79,7 +82,7 @@ export function SleepLogSheet(props: SleepLogSheetProps) {
   return createPortal(<SheetBody {...props} />, document.body);
 }
 
-function SheetBody({ initial, target, existing, onClose, onChanged }: SleepLogSheetProps) {
+function SheetBody({ initial, target, existing, onClose, onChanged, expand }: SleepLogSheetProps) {
   useLockBodyScroll();
   const todayIso = isoLocal(new Date());
   const init = initial;
@@ -101,14 +104,15 @@ function SheetBody({ initial, target, existing, onClose, onChanged }: SleepLogSh
   const [err, setErr] = useState<string | null>(null);
   const [purchase, setPurchase] = useState(false);
   const [confirmDel, setConfirmDel] = useState(false);
-  const panelRef = useRef<HTMLDivElement>(null);
+  // فقط وقتی expand روشنه (داشبورد): از دکمه‌ی ثبت خواب باز می‌شه و به همون برمی‌گرده؛ /sleep دست‌نخورده
+  const { panelRef, backdropRef, close } = useExpandFrom({ onClose, enabled: !!expand, mode: "fit" });
   useSheetFocus(panelRef);
 
   useEffect(() => {
-    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape" && !saving) onClose(); };
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape" && !saving) close(); };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [onClose, saving]);
+  }, [close, saving]);
 
   // ساعت‌های دقیق ردیاب زنده تا وقتی کاربر دست نزده و روز عوض نشده حفظ می‌شن
   const useExact = hasExact && !timesDirty && date === init?.date;
@@ -162,7 +166,7 @@ function SheetBody({ initial, target, existing, onClose, onChanged }: SleepLogSh
         napMin: napN,
         tags,
       });
-      onChanged();
+      close(onChanged);
     } catch (e) {
       if (e instanceof SleepSaveError && e.status === 403) { setPurchase(true); setErr(tr("دوره‌ی آزمایشی «روتین من» تموم شده؛ برای ثبت خواب پلن رو تهیه کن.", "Your My Routine trial has ended; get the plan to log sleep.")); }
       else setErr(e instanceof Error ? e.message : tr("ذخیره نشد", "Couldn't save"));
@@ -175,7 +179,7 @@ function SheetBody({ initial, target, existing, onClose, onChanged }: SleepLogSh
     setSaving(true); setErr(null); setPurchase(false);
     try {
       await deleteSleep(init?.date ?? date);
-      onChanged();
+      close(onChanged);
     } catch (e) {
       if (e instanceof SleepSaveError && e.status === 403) { setPurchase(true); setErr(tr("دوره‌ی آزمایشی «روتین من» تموم شده؛ برای تغییر خواب پلن رو تهیه کن.", "Your My Routine trial has ended; get the plan to change sleep entries.")); }
       else setErr(e instanceof Error ? e.message : tr("حذف نشد", "Couldn't delete"));
@@ -193,11 +197,11 @@ function SheetBody({ initial, target, existing, onClose, onChanged }: SleepLogSh
 
   return (
     <>
-      <div className="modal-overlay open sleep-ov" onClick={() => { if (!saving) onClose(); }} />
+      <div ref={backdropRef} className="modal-overlay open sleep-ov" onClick={() => { if (!saving) close(); }} />
       <div ref={panelRef} tabIndex={-1} className="modal-panel liquid-glass-panel open sleep-scope slg-panel" role="dialog" aria-modal="true" aria-label={tr("ثبت خواب", "Log sleep")}>
         <div className="modal-head">
           <div className="modal-title">{existing ? tr("ویرایش خواب", "Edit sleep") : tr("ثبت خواب", "Log sleep")}</div>
-          <button className="nav-close" onClick={onClose} aria-label={tr("بستن", "Close")}>×</button>
+          <button className="nav-close" onClick={() => close()} aria-label={tr("بستن", "Close")}>×</button>
         </div>
 
         <div className="slg-body">

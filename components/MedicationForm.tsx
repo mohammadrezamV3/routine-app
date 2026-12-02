@@ -15,6 +15,7 @@ import { useLockBodyScroll } from "@/lib/useLockBodyScroll";
 import { focusNextOnEnter } from "@/lib/formNav";
 import { Spinner } from "./Spinner";
 import { tr } from "@/lib/i18n";
+import { useExpandFrom } from "@/lib/useExpandFrom";
 
 const now = new Date();
 
@@ -35,6 +36,8 @@ export function MedicationForm({
   onSave: (med: Medication) => Promise<void> | void;
 }) {
   useLockBodyScroll();
+  // از دکمه‌ی «+» (یا ویرایش) باز می‌شه و به همون برمی‌گرده (lib/sharedExpand.ts)
+  const { panelRef, backdropRef, close } = useExpandFrom({ onClose, mode: "fit" });
   const formRef = useRef<HTMLDivElement>(null);
 
   const [name, setName] = useState(initial?.name ?? "");
@@ -119,17 +122,17 @@ export function MedicationForm({
       return;
     }
     setStatus("success");
-    setTimeout(onClose, 350);
+    setTimeout(() => close(), 350);
   }
 
   return (
     <>
-      <div className="wsearch-newform-overlay strong-blur open" onClick={onClose} />
-      <div className="wsearch-newform dash-scope open">
+      <div ref={backdropRef} className="wsearch-newform-overlay strong-blur open" onClick={() => close()} />
+      <div ref={panelRef} className="wsearch-newform dash-scope open">
         <div className="relative z-[1] add-program-glass" ref={formRef} onKeyDown={(e) => focusNextOnEnter(e, formRef)}>
           <div className="wsearch-newform-head">
             <div className="wsearch-newform-title accent">{initial ? tr("ویرایش دارو", "Edit medication") : tr("افزودن دارو", "Add medication")}</div>
-            <button className="nav-close" onClick={onClose} aria-label={tr("بستن", "Close")}>×</button>
+            <button className="nav-close" onClick={() => close()} aria-label={tr("بستن", "Close")}>×</button>
           </div>
 
           <label htmlFor="medName">{tr("اسم دارو", "Medication name")}</label>

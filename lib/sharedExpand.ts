@@ -20,12 +20,34 @@
 //     radius?: number            px corner radius of the target; compensated with clip-path so a
 //                                non-uniform scale does not squash the corners (stretch mode)
 //     rtl?: boolean              default: document direction. Corner origin follows the inline start
+//     baseTransform?: "auto" | string   transform the target ALREADY has in CSS (e.g. a panel centered with
+//                                translate(-50%,-50%)). WAAPI replaces the CSS transform, so without this such a
+//                                panel would jump to its untransformed place. "auto" reads getComputedStyle.
+//                                Must be translate-only (scale 1). default: none
 //   }
 // Fallbacks: prefers-reduced-motion -> no animation at all; data-perf-weak, no element.animate,
 // missing / zero-size / offscreen source -> plain opacity fade (mode "fade").
 // Motion uses only transform, opacity and clip-path.
 //
-// Pure geometry (flipDelta, radiusCompensation, chooseMode, boxUsable) is exported and unit tested.
+// Pure geometry (flipDelta, radiusCompensation, chooseMode, boxUsable, composeTransform, parseRadiusPx) is
+// exported and unit tested.
+//
+// ── Popups: useExpandFrom (lib/useExpandFrom.ts) ──────────────────────────────────────────────
+// For any sheet / popup / drawer opened from a clear trigger (button, tile, row) do NOT hand-roll expandFrom:
+//
+//   const { panelRef, backdropRef, close } = useExpandFrom({ onClose });          // conditionally rendered popup
+//   <div ref={backdropRef} className="modal-overlay open" onClick={() => close()} />
+//   <div ref={panelRef} className="modal-panel open" ...>  ... <button onClick={() => close()}>
+//
+//   const { panelRef, backdropRef, present } = useExpandFrom({ open, onClose }); // popup kept mounted, `open` prop
+//   if (!present) return null;                                                   // present stays true while collapsing
+//
+// The source is the element the user last pressed (lib/expandTrigger.ts records it globally, so the popup does
+// not need a ref from its opener); pass `source` (element, ref or getter) to override, or mark a bigger
+// container with data-expand-source. mode: "stretch" (default, wide surfaces; direct children rise in after the
+// shell lands) or "fit" (small icon/button triggers; uniform zoom). The hook measures with the popup's own CSS
+// entrance animation switched off, passes baseTransform "auto" and cleans up after itself. Close with close()
+// (or flip `open`) so the collapse can play; unmounting directly still works, it just skips the collapse.
 
 export const SHARED_EXPAND_EASING = "cubic-bezier(.2,.9,.25,1)";
 export const SHARED_EXPAND_OPEN_MS = 520;
@@ -80,6 +102,19 @@ export function radiusCompensation(radius: number, sx: number, sy: number): stri
   return `${r(radius / (sx || 1))}px / ${r(radius / (sy || 1))}px`;
 }
 
+/** `base` (transform already on the element) followed by the flip; base is the outer transform so the flip origin stays at the element's own corner */
+export function composeTransform(base: string | null | undefined, flip: string): string {
+  const b = (base ?? "").trim();
+  return !b || b === "none" ? flip : `${b} ${flip}`;
+}
+
+/** px value of a computed border-radius ("26px", "26px 12px" -> 26); fallback when unusable (percent, auto, empty) */
+export function parseRadiusPx(css: string | null | undefined, fallback = 0): number {
+  const m = /^\s*(-?\d*\.?\d+)px/.exec(css ?? "");
+  const v = m ? parseFloat(m[1]) : NaN;
+  return Number.isFinite(v) && v > 0 ? v : fallback;
+}
+
 /** A box is a usable flip source when it has size and at least partly intersects the viewport */
 export function boxUsable(b: Box | null | undefined, vw: number, vh: number): b is Box {
   if (!b || !(b.width > 1) || !(b.height > 1)) return false;
@@ -105,6 +140,7 @@ export type SharedExpandOpts = {
   staggerRoot?: Element | null;
   radius?: number;
   rtl?: boolean;
+  baseTransform?: "auto" | string;
 };
 export type SharedExpandRun = { finished: Promise<void>; cancel: () => void; mode: RunMode };
 
@@ -155,8 +191,10 @@ function run(dir: "open" | "close", target: HTMLElement, source: Element | null 
   } else if (e.src && to) {
     const d = flipDelta(e.src, to, { mode: opts.mode, rtl: opts.rtl ?? e.rtl });
     const tf = flipTransform(d);
-    const k0: Keyframe = { transform: tf };
-    const k1: Keyframe = { transform: "none" };
+    const baseRaw = opts.baseTransform === "auto" ? getComputedStyle(target).transform : opts.baseTransform ?? "";
+    const base = baseRaw && baseRaw !== "none" ? baseRaw : "";
+    const k0: Keyframe = { transform: composeTransform(base, tf) };
+    const k1: Keyframe = { transform: base || "none" };
     const stretch = (opts.mode ?? "stretch") === "stretch";
     if (stretch && opts.radius) {
       k0.clipPath = `inset(0 round ${radiusCompensation(opts.radius, d.sx, d.sy)})`;
