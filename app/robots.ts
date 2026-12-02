@@ -35,7 +35,9 @@ export default function robots(): MetadataRoute.Robots {
       // چون آن‌جا `source` تطابق کامل مسیر است، نه پیشوندی.
       disallow: [
         "/api/",
-        "/auth/",
+        // /auth/ عمدا disallow نیست: صفحه‌ی ورود از همه‌جا لینک می‌خوره و با disallow گوگل نمی‌تونست
+        // noindex (X-Robots-Tag در next.config.js) رو ببینه و آدرس بی‌محتوا رو ایندکس می‌کرد (سرچ‌کنسول:
+        // arionapp.ir/auth/login برای «arion login»). حالا می‌خزه، noindex رو می‌بینه و حذفش می‌کنه.
         "/weekly$",
         "/weekly/",
         "/exercise$",
