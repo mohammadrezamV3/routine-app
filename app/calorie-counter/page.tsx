@@ -1,6 +1,7 @@
 import { getSection } from "@/lib/sectionServer";
 import { nomoAvailableIn } from "@/lib/nomoSection";
 import type { Metadata } from "next";
+import { relatedArticlesFor } from "@/lib/landingArticles";
 import { SeoLanding, type SeoFaq } from "@/components/SeoLanding";
 import { BRAND_FA, brandName } from "@/lib/brand";
 import { tr } from "@/lib/i18n";
@@ -125,6 +126,7 @@ export default async function CalorieCounterPage() {
         }}
       />
       <SeoLanding
+        articles={relatedArticlesFor("/calorie-counter")}
         breadcrumb={BREADCRUMB}
         h1={tr(
           `کالری شمار فارسی ${BRAND_FA}؛ محاسبه کالری روزانه و ثبت غذا`,

@@ -44,8 +44,18 @@ export default function NavDrawerContent({ open, onClose, authed, features, acti
           const groupLocked = item.children.every((c) => isLocked(c.module));
           return (
             <div key={item.label} className={isExpanded ? "nav-group-expanded" : undefined}>
+              {/* سرگروه لینک نیست، دکمه‌ی باز/بسته‌ست: role=button تا کراولر اون رو لینک بی‌آدرس حساب نکنه
+                  (عمدا <a> مونده تا ریست سراسری button{} ظاهرش رو عوض نکنه) */}
               <a
+                role="button"
+                tabIndex={0}
+                aria-expanded={isExpanded}
                 onClick={() => setExpanded((c) => (c.includes(item.label) ? c.filter((x) => x !== item.label) : [...c, item.label]))}
+                onKeyDown={(e) => {
+                  if (e.key !== "Enter" && e.key !== " ") return;
+                  e.preventDefault();
+                  setExpanded((c) => (c.includes(item.label) ? c.filter((x) => x !== item.label) : [...c, item.label]));
+                }}
                 className="nav-link nav-link-icon"
                 style={{ cursor: "pointer" }}
               >

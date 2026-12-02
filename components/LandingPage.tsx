@@ -15,13 +15,15 @@ import { SECTION_META, type SectionKey } from "@/lib/sections";
 /* eslint-disable @typescript-eslint/no-var-requires */
 // require فقط داخل شاخه‌ی typeof window === "undefined": webpack روی کلاینت
 // اون شاخه رو حذف می‌کنه، پس این ماژول‌ها فقط با import پویا (تنبل) میان.
+// مهم: شرط باید همین عبارت مستقیم باشه، نه یک متغیر میانی (const isServer = ...)؛
+// با متغیر webpack شاخه رو حذف نمی‌کرد و همه‌ی بخش‌های لندینگ (حدود 120KB gzip)
+// داخل باندل اولیه‌ی صفحه می‌اومد و هیدریشن/LCP رو کند می‌کرد.
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Mod = Record<string, React.ComponentType<any>>;
-const isServer = typeof window === "undefined";
-const serverSections = isServer ? () => require("@/components/LandingSections") as Mod : null;
-const serverShowcase = isServer ? () => require("@/components/LandingShowcase") as Mod : null;
-const serverPlans = isServer ? () => require("@/components/PlanShowcase") as Mod : null;
-const serverFooter = isServer ? () => require("@/components/LandingFooter") as Mod : null;
+const serverSections = typeof window === "undefined" ? () => require("@/components/LandingSections") as Mod : null;
+const serverShowcase = typeof window === "undefined" ? () => require("@/components/LandingShowcase") as Mod : null;
+const serverPlans = typeof window === "undefined" ? () => require("@/components/PlanShowcase") as Mod : null;
+const serverFooter = typeof window === "undefined" ? () => require("@/components/LandingFooter") as Mod : null;
 
 type SecProps = { section?: SectionKey | null };
 
@@ -52,6 +54,7 @@ const Plans = lazySection(
     return <P mode="landing" />;
   }),
   1200,
+  [2646, 0],
 );
 const Faq = S("LandingFAQ", 700, [738, 671]);
 const FinalCta = S("LandingFinalCTA", 300, [338, 342]);

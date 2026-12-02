@@ -19,7 +19,9 @@ export const revalidate = 60;
 export function generateMetadata(): Metadata {
   // زیردامنه‌ی یک بخش: درباره‌ی همون محصول با canonical روی خود زیردامنه
   const section = getSection();
-  if (section) return sectionAboutMetadata(section, getHostSection());
+  // روی دامنه‌ی اصلی (میزبان بدون بخش) محتوا همون درباره‌ی بخش موثره، پس canonical به زیردامنه‌ی همون
+  // بخش می‌ره (مثل خود صفحه‌ی اصلی)، نه کپی دوم روی دامنه‌ی اصلی
+  if (section) return sectionAboutMetadata(section, getHostSection() ?? section);
   const brand = brandName();
   return pageMetadata({
     title: tr(`درباره ${brand} — اپ فارسی روتین و ورزش`, `About ${brand} - routine and fitness app`),
@@ -52,7 +54,7 @@ export default async function AboutPage() {
   const section = getSection();
   const sa = section ? getSectionAbout(section) : null;
   const ld = section
-    ? [sectionAboutBreadcrumb(section, getHostSection()), faqJsonLd(sa!.faq)]
+    ? [sectionAboutBreadcrumb(section, getHostSection() ?? section), faqJsonLd(sa!.faq)]
     : [breadcrumbJsonLd([{ name: brandName(), path: "/" }, { name: tr("درباره", "About"), path: "/about" }])];
   return (
     <div className="ab-root">

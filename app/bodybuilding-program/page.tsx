@@ -1,6 +1,7 @@
 import { getSection } from "@/lib/sectionServer";
 import { nomoAvailableIn } from "@/lib/nomoSection";
 import type { Metadata } from "next";
+import { relatedArticlesFor } from "@/lib/landingArticles";
 import { SeoLanding, type SeoFaq } from "@/components/SeoLanding";
 import { BRAND_FA, brandName } from "@/lib/brand";
 import { tr } from "@/lib/i18n";
@@ -125,6 +126,7 @@ export default async function BodybuildingProgramPage() {
         }}
       />
       <SeoLanding
+        articles={relatedArticlesFor("/bodybuilding-program")}
         breadcrumb={BREADCRUMB}
         h1={tr(`برنامه بدنسازی با هوش مصنوعی — ${BRAND_FA}`, `Workout plan with AI — ${brand}`)}
         lead={tr(

@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { relatedArticlesFor } from "@/lib/landingArticles";
 import { SeoLanding, type SeoFaq } from "@/components/SeoLanding";
 import { BRAND_FA, brandName } from "@/lib/brand";
 import { tr } from "@/lib/i18n";
@@ -27,7 +28,7 @@ export function generateMetadata(): Metadata {
   const category = categoryName();
   return pageMetadata({
     title: tr(
-      `روتین اپ چیست؟ برنامه روتین روزانه با تقویم شمسی | ${BRAND_FA}`,
+      `روتین اپ (روتین آپ) چیست؟ برنامه روتین روزانه | ${BRAND_FA}`,
       `Routine app: build a daily routine with a Jalali calendar | ${brand}`,
     ),
     description: tr(
@@ -36,7 +37,7 @@ export function generateMetadata(): Metadata {
     ),
     path: "/routine",
     keywords: tr(
-      "روتین اپ|اپ روتین|اپلیکیشن روتین|برنامه روتین|برنامه روتین روزانه|اپ روتین روزانه|روتین روزانه|روتین چیست|روتین ساز|اپ روتین ساز|اپلیکیشن مدیریت روتین|اپ روتین فارسی|روتین من|برنامه روزانه|برنامه ریزی روزانه|برنامه ریزی با تقویم شمسی|روتین صبحگاهی|روتین شبانه|عادت ساز|پیگیری عادت|ساخت روتین روزانه|routine app",
+      "روتین اپ|روتین آپ|روتین اپلیکیشن|اپ روتین|اپلیکیشن روتین|برنامه روتین|برنامه روتین روزانه|اپ روتین روزانه|روتین روزانه|روتین چیست|روتین ساز|اپ روتین ساز|اپلیکیشن مدیریت روتین|اپ روتین فارسی|روتین من|برنامه روزانه|برنامه ریزی روزانه|برنامه ریزی با تقویم شمسی|روتین صبحگاهی|روتین شبانه|عادت ساز|پیگیری عادت|ساخت روتین روزانه|routine app",
       "routine app|daily routine app|daily routine planner|routine planner|Persian routine app|Jalali calendar planner|habit tracker|build a daily routine|morning routine|evening routine|streak tracker|weekly planner",
     ).split("|"),
     ownOgImage: true,
@@ -141,6 +142,7 @@ export default async function RoutinePage() {
         }}
       />
       <SeoLanding
+        articles={relatedArticlesFor("/routine")}
         breadcrumb={BREADCRUMB}
         h1={tr(
           `${category} ${BRAND_FA}؛ برنامه‌ی روتین روزانه که رها نمی‌شود`,

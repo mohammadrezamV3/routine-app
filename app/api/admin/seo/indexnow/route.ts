@@ -12,7 +12,7 @@ export async function POST() {
   const guard = await requireAdmin("settings");
   if (!guard.ok) return guard.response;
 
-  const urls = sitemap().map((entry) => entry.url);
+  const urls = (await sitemap()).map((entry) => entry.url);
   // خطای شبکه (DNS/timeout) از fetch داخل submitUrlsToIndexNow throw
   // می‌شه — بدون این catch پاسخ ۵۰۰ بی‌پیام به پنل می‌رسید.
   const result = await submitUrlsToIndexNow(urls).catch(() => ({ ok: false, status: 0, submitted: 0, error: tr("اتصال به IndexNow برقرار نشد", "Could not connect to IndexNow") }));

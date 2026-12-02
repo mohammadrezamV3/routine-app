@@ -2,6 +2,7 @@ import type { MetadataRoute } from "next";
 import { BLOG_CATEGORY_KEYS } from "@/lib/blog/categories";
 import { postsInCategory, sortedPosts } from "@/lib/blogPosts";
 import { blogCanonicalUrl, blogCategoryOwner, blogIndexCanonical } from "@/lib/sectionBlog";
+import { listPublicCoachPaths } from "@/lib/coachProfileSsr";
 import { absoluteUrl, sectionHomeUrl, SITE_URL } from "@/lib/seo";
 import { getHostSection } from "@/lib/sectionServer";
 import { isSectionHostingEnabled, seoLandingOwner } from "@/lib/sections";
@@ -9,6 +10,9 @@ import { isSectionHostingEnabled, seoLandingOwner } from "@/lib/sections";
 // تاریخ ثابت برای صفحه‌های ایستا: تغییر واقعی‌شان با تغییر این ثابت (هنگام
 // ویرایش محتوا) اعلام می‌شود. `new Date()` همیشه-امروز به گوگل سیگنال دروغ
 // «تازه به‌روز شد» می‌دهد.
+// مربی‌ها از دیتابیس میان؛ بدون این، نقشه در build (بدون دیتابیس) یک بار خالی ساخته و ثابت می‌موند
+export const revalidate = 3600;
+
 const STATIC_LASTMOD = new Date("2026-10-07");
 
 // صفحه‌های فرود سئو (مسیرها با seoLandingOwner در lib/sections.ts یکی بمونن) و اولویتشون
@@ -41,7 +45,7 @@ const SECTION_LANDING_ENTRIES: { path: string; priority: number; lastmod?: Date 
 // robots.ts هم disallow شدن)، نه چک‌اوت (صفحه‌ی تراکنشی، نه محتوایی)، نه
 // /subscription (پشت AuthGate‌ـه؛ جدول پلن‌های عمومی همینجا، توی خود
 // صفحه‌ی اصلیه)، نه هیچ مسیر تکراری/موقتی.
-export default function sitemap(): MetadataRoute.Sitemap {
+export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   // با زیردامنه‌های بخش‌ها (lib/sections.ts): هر میزبان فقط URLهای خودش رو فهرست می‌کنه — خود صفحه‌ی
   // اصلی بخش + صفحه‌های فرود سئوی همون بخش؛ دامنه‌ی اصلی صفحه‌هایی که حالا مال زیردامنه‌ان رو نمی‌آره
   // (کانونیکالشون به زیردامنه‌ست). بدون NEXT_PUBLIC_SECTION_BASE_DOMAIN دقیقا مثل قبل.
@@ -132,5 +136,17 @@ export default function sitemap(): MetadataRoute.Sitemap {
     ? staticPages.filter((p) => !SECTION_LANDING_ENTRIES.some((e) => absoluteUrl(e.path) === p.url && seoLandingOwner(e.path)))
     : staticPages;
 
-  return [...apexStatic, ...blogIndex, ...categoryPages, ...posts];
+  // صفحه‌ی عمومی هر مربی (/c/[username]): مسیر مشترکه و کانونیکالش روی دامنه‌ی اصلیه
+  const coaches: MetadataRoute.Sitemap = (await listPublicCoachPaths()).map((c) => ({
+    url: absoluteUrl(c.path),
+    lastModified: c.updatedAt,
+    changeFrequency: "weekly",
+    priority: 0.5,
+  }));
+
+  // با زیردامنه‌ها، صفحه‌ی اصلی، درباره و فهرست بلاگ دامنه‌ی اصلی کپی بخش موثرن و canonicalشون روی
+  // زیردامنه‌ست؛ آدرس غیرکانونیکال در نقشه‌ی سایت نمیاد
+  const apexDupes = new Set([SITE_URL, absoluteUrl("/about"), absoluteUrl("/blog")]);
+  const apexOwn = (list: MetadataRoute.Sitemap) => (hosting ? list.filter((e) => !apexDupes.has(e.url)) : list);
+  return [...apexOwn(apexStatic), ...apexOwn(blogIndex), ...categoryPages, ...posts, ...coaches];
 }

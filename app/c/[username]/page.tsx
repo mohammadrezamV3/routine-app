@@ -4,16 +4,22 @@ import { CoachProfileView } from "@/components/CoachProfileView";
 import { loadPublicCoach } from "@/lib/coachProfileSsr";
 import { pageMetadata } from "@/lib/seo";
 import { tr } from "@/lib/i18n";
+import { BRAND_FA, brandName } from "@/lib/brand";
+import { MENTOR_CATEGORY_META, isMentorCategory } from "@/lib/mentorCategories";
 
 // صفحه‌ی عمومی مربی با لینک کوتاه (docs/coach-v3.md): SSR با متادیتا؛ فقط مربی منتشرشده و غیرمعلق
 export async function generateMetadata({ params }: { params: { username: string } }): Promise<Metadata> {
   const coach = await loadPublicCoach(params.username);
   if (!coach) return { title: tr("مربی پیدا نشد", "Mentor not found"), robots: { index: false, follow: false } };
   const m = coach.data.mentor;
+  // عنوان با حوزه‌ی مربی («مربی بدنسازی و تغذیه») تا برای جست‌وجوی «مربی بدنسازی آنلاین» و اسم مربی پیدا بشه
+  const cats = m.categories.filter(isMentorCategory).map((c) => MENTOR_CATEGORY_META[c].short);
+  const field = cats.length ? tr(`مربی ${cats.join(" و ")}`, `${cats.join(" and ")} mentor`) : tr("مربی", "Mentor");
   return pageMetadata({
-    title: tr(`${m.name} | مربی`, `${m.name} | Mentor`),
-    description: m.headline || tr(`صفحه‌ی ${m.name}، مربی در آریون`, `${m.name}, a mentor on Arion`),
+    title: tr(`${m.name} | ${field} آنلاین | ${BRAND_FA}`, `${m.name} | Online ${field} | ${brandName()}`),
+    description: m.headline || tr(`${m.name}، ${field} آنلاین در ${BRAND_FA}: برنامه، گزارش هفته و گفت‌وگوی خصوصی.`, `${m.name}, online ${field} on ${brandName()}: plans, weekly reports and private chat.`),
     path: `/c/${coach.username}`,
+    keywords: [m.name, field, tr(`${field} آنلاین`, `online ${field}`), ...cats.map((c) => tr(`مربی ${c} آنلاین`, `online ${c} coach`))],
   });
 }
 

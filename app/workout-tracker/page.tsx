@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { relatedArticlesFor } from "@/lib/landingArticles";
 import { SeoLanding, type SeoFaq } from "@/components/SeoLanding";
 import { BRAND_FA, brandName } from "@/lib/brand";
 import { tr } from "@/lib/i18n";
@@ -103,6 +104,7 @@ export default function WorkoutTrackerPage() {
         dangerouslySetInnerHTML={{ __html: JSON.stringify([breadcrumbJsonLd(BREADCRUMB), faqJsonLd(faqs)]) }}
       />
       <SeoLanding
+        articles={relatedArticlesFor("/workout-tracker")}
         breadcrumb={BREADCRUMB}
         h1={tr(
           `ثبت تمرین باشگاه و دفترچه تمرین بدنسازی در ${BRAND_FA}`,

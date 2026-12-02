@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { relatedArticlesFor } from "@/lib/landingArticles";
 import { SeoLanding, type SeoFaq } from "@/components/SeoLanding";
 import { BRAND_FA, brandName } from "@/lib/brand";
 import { tr } from "@/lib/i18n";
@@ -99,6 +100,7 @@ export default function DailyPlannerPage() {
         dangerouslySetInnerHTML={{ __html: JSON.stringify([breadcrumbJsonLd(BREADCRUMB), faqJsonLd(faqs)]) }}
       />
       <SeoLanding
+        articles={relatedArticlesFor("/daily-planner")}
         breadcrumb={BREADCRUMB}
         h1={tr(
           `برنامه‌ریزی روزانه با ${BRAND_FA}؛ کارهای امروزت در یک صفحه`,

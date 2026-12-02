@@ -1,26 +1,29 @@
 import { getSection } from "@/lib/sectionServer";
 import { nomoAvailableIn } from "@/lib/nomoSection";
 import type { Metadata } from "next";
+import { relatedArticlesFor } from "@/lib/landingArticles";
+import { EconomicCalendarPublic } from "@/components/EconomicCalendarPublic";
 import { SeoLanding, type SeoFaq } from "@/components/SeoLanding";
 import { BRAND_FA, brandName } from "@/lib/brand";
 import { tr } from "@/lib/i18n";
+import { loadPublicCalendar, publicCalendarNote } from "@/lib/publicCalendar";
 import { breadcrumbJsonLd, faqJsonLd, pageMetadata, softwareApplicationJsonLd } from "@/lib/seo";
 
 export function generateMetadata(): Metadata {
   const brand = brandName();
   return pageMetadata({
     title: tr(
-      `تقویم اقتصادی فارکس به وقت ایران با تاریخ شمسی | ${BRAND_FA}`,
-      `Forex economic calendar in Iran time with Jalali dates | ${brand}`,
+      `تقویم اقتصادی فارکس به وقت ایران | امروز و این هفته | ${BRAND_FA}`,
+      `Forex economic calendar in Iran time | today and this week | ${brand}`,
     ),
     description: tr(
-      `تقویم اقتصادی فارکس به وقت ایران با تاریخ شمسی، فیلتر ارز و میزان تاثیر، اخبار مهم و Actual/Forecast/Previous و یادآوری قبل از انتشار در ${BRAND_FA}.`,
+      `تقویم اقتصادی فارکس به وقت ایران، زنده و رایگان: اخبار امروز و این هفته با تاریخ شمسی، میزان تاثیر و Actual، Forecast و Previous.`,
       `A forex economic calendar in Iran time with Jalali dates, currency and impact filters, major news, Actual/Forecast/Previous and reminders before release in ${brand}.`,
     ),
     path: "/economic-calendar",
     keywords: tr(
-      "تقویم اقتصادی|تقویم اقتصادی فارکس|تقویم اقتصادی به وقت ایران|تقویم اقتصادی شمسی|اخبار فارکس|اخبار اقتصادی امروز|اخبار مهم فارکس|کلندر فارکس|فارکس فکتوری|forex factory فارسی|economic calendar|اخبار فارکس امروز|تقویم اخبار اقتصادی|نون فارم|NFP|اخبار فارکس هفته|اکچوال و فورکست|اخبار قرمز فارکس|معامله در زمان خبر|ساعت اخبار فارکس به وقت ایران|تقویم اقتصادی هفته",
-      "forex economic calendar|economic calendar|forex news calendar|forex factory alternative|NFP date|economic calendar Iran time|Jalali economic calendar|high impact forex news|actual forecast previous|news trading",
+      "تقویم فارکس|تقویم اقتصادی امروز|تقویم اقتصادی فارکس به وقت ایران|اخبار فارکس امروز|تقویم فارکس فارسی|تقویم اقتصادی|تقویم اقتصادی فارکس|تقویم اقتصادی به وقت ایران|تقویم اقتصادی شمسی|اخبار فارکس|اخبار اقتصادی امروز|اخبار مهم فارکس|کلندر فارکس|فارکس فکتوری|forex factory فارسی|economic calendar|تقویم اخبار اقتصادی|نون فارم|NFP|اخبار فارکس هفته|اکچوال و فورکست|اخبار قرمز فارکس|معامله در زمان خبر|ساعت اخبار فارکس به وقت ایران|تقویم اقتصادی هفته",
+      "forex calendar|forex economic calendar|economic calendar|forex news calendar|forex factory alternative|NFP date|economic calendar Iran time|Jalali economic calendar|high impact forex news|actual forecast previous|news trading",
     ).split("|"),
     ownOgImage: true,
     ogTitle: tr(`تقویم اقتصادی فارکس | ${BRAND_FA}`, `Forex economic calendar | ${brand}`),
@@ -82,8 +85,8 @@ function content() {
     {
       q: tr("اخبار فارکس امروز را از کجا ببینم؟", "Where can I see today's forex news?"),
       a: tr(
-        "اخبار منتشرشده‌ی امروز در تقویم اقتصادی هستند که رویدادها را به ترتیب زمان، به وقت ایران و با تاریخ شمسی نشان می‌دهد. می‌توانی بر اساس ارز و میزان تاثیر فیلتر کنی تا فقط رویدادهای مهم مربوط به جفت‌ارزهایت را ببینی. این صفحه توضیح می‌دهد تقویم چطور کار می‌کند و خود تقویم بعد از ورود در بخش ترید است.",
-        "Today's releases are in the economic calendar, which shows events in time order, in Iran time and with Jalali dates. You can filter by currency and impact to see only the important events for your pairs. This page explains how the calendar works, and the calendar itself is in the trading section after you sign in.",
+        "اخبار منتشرشده‌ی امروز در تقویم اقتصادی هستند که رویدادها را به ترتیب زمان، به وقت ایران و با تاریخ شمسی نشان می‌دهد. می‌توانی بر اساس ارز و میزان تاثیر فیلتر کنی تا فقط رویدادهای مهم مربوط به جفت‌ارزهایت را ببینی. خود تقویم زنده بالای همین صفحه است؛ یادآوری و فیلتر ارز بعد از ورود در بخش ترید فعال می‌شود.",
+        "Today's releases are in the economic calendar, which shows events in time order, in Iran time and with Jalali dates. You can filter by currency and impact to see only the important events for your pairs. The live calendar is at the top of this page; reminders and currency filters are available in the trading section after you sign in.",
       ),
     },
     {
@@ -115,8 +118,9 @@ function content() {
   return { faqs, breadcrumb, brand };
 }
 
-export default function EconomicCalendarPage() {
+export default async function EconomicCalendarPage() {
   const { faqs, breadcrumb: BREADCRUMB, brand } = content();
+  const days = await loadPublicCalendar();
   return (
     <>
       <script
@@ -126,8 +130,10 @@ export default function EconomicCalendarPage() {
         }}
       />
       <SeoLanding
+        articles={relatedArticlesFor("/economic-calendar")}
         breadcrumb={BREADCRUMB}
-        h1={tr(`تقویم اقتصادی فارکس به وقت ایران — ${BRAND_FA}`, `Forex economic calendar, Tehran time — ${brand}`)}
+        h1={tr(`تقویم اقتصادی فارکس به وقت ایران`, `Forex economic calendar in Iran time`)}
+        top={<EconomicCalendarPublic days={days} note={publicCalendarNote()} />}
         lead={tr(
           `${BRAND_FA} رویدادهای اقتصادی مهم فارکس را با نوار روزهای شمسی، فیلتر بر اساس ارز ` +
             `و میزان تاثیر، و یادآوری قبل از انتشار نمایش می‌دهد. این صفحه توضیح می‌دهد تقویم اقتصادی چیست ` +

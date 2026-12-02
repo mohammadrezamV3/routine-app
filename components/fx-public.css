@@ -1,0 +1,53 @@
+/* ابزار عمومی ساعت سشن‌های فارکس (صفحه‌ی /forex-sessions). فقط ویژگی‌های منطقی؛ بدون بک‌گراند جدید. */
+.fxp-card{ margin-block-start:20px; border:1px solid var(--line); border-radius:24px; padding:18px; }
+@media (min-width:640px){ .fxp-card{ padding:26px; } }
+.fxp-title{ font-size:1.2rem; font-weight:800; }
+.fxp-sub{ margin-block-start:10px; font-size:12.5px; line-height:1.9; color:var(--muted); }
+.fxp-label{ display:block; font-size:11.5px; color:var(--muted2); margin-block-end:4px; }
+.fxp-num{ font-variant-numeric:tabular-nums; font-family:var(--font-latin), var(--font-vazir); }
+.fxp-note{ font-size:10.5px; color:var(--muted2); }
+
+.fxp-live{ margin-block-start:16px; display:flex; flex-direction:column; gap:16px; }
+.fxp-live-skel{ min-height:330px; }
+.fxp-live-top{ display:flex; flex-wrap:wrap; gap:12px 36px; }
+.fxp-clock{ font-size:1.9rem; font-weight:800; line-height:1.3; font-variant-numeric:tabular-nums; font-family:var(--font-latin), var(--font-vazir); text-align:start; }
+.fxp-count{ color:var(--accent); }
+
+.fxp-badges{ display:flex; flex-wrap:wrap; gap:8px; }
+.fxp-badge{ display:inline-flex; align-items:center; gap:6px; border:1px solid var(--line); border-radius:999px; padding:5px 12px; font-size:12px; color:var(--muted2); }
+.fxp-badge i{ width:7px; height:7px; border-radius:50%; background:currentColor; opacity:.5; }
+.fxp-badge.on{ border-color:var(--accent); color:var(--accent); }
+.fxp-badge.on i{ opacity:1; }
+
+.fxp-tl{ position:relative; display:flex; flex-direction:column; gap:7px; padding-block-end:20px; }
+.fxp-tl-row{ display:flex; align-items:center; }
+.fxp-tl-name{ width:4.6rem; box-sizing:border-box; padding-inline-end:8px; flex-shrink:0; font-size:11.5px; color:var(--muted2); text-align:start; }
+.fxp-tl-track{ position:relative; flex:1; height:14px; border-radius:999px; border:1px solid var(--line); overflow:hidden; }
+.fxp-tl-bar{ position:absolute; inset-block:0; display:block; background:var(--accent); opacity:.75; }
+.fxp-tl-bar.k-TOKYO{ opacity:.55; }
+.fxp-tl-bar.k-LONDON{ opacity:.9; }
+.fxp-tl-bar.k-NEWYORK{ opacity:.65; }
+.fxp-tl-now{ position:absolute; inset-block:0 20px; width:2px; margin-inline-start:-1px; background:var(--text, currentColor); pointer-events:none; }
+.fxp-tl-ticks{ position:absolute; inset-inline:4.6rem 0; inset-block-end:0; display:flex; justify-content:space-between; font-size:10.5px; color:var(--muted2); }
+
+.fxp-conv{ display:flex; flex-direction:column; gap:10px; }
+.fxp-conv-grid{ display:grid; grid-template-columns:minmax(0,1fr); gap:10px; }
+@media (min-width:640px){ .fxp-conv-grid{ grid-template-columns:repeat(3, minmax(0,1fr)); } }
+.fxp-conv-grid > div{ border:1px solid var(--line); border-radius:18px; padding:10px 14px; min-width:0; }
+.fxp-conv-grid b{ display:block; font-size:1.1rem; font-weight:800; }
+
+.fxp-scroll{ margin-block-start:18px; overflow-x:auto; }
+.fxp-table{ width:100%; border-collapse:collapse; font-size:12.5px; }
+.fxp-table th, .fxp-table td{ padding:9px 8px; border-block-end:1px solid var(--line); text-align:start; white-space:nowrap; }
+.fxp-table thead th{ font-size:11.5px; color:var(--muted2); font-weight:700; }
+.fxp-overlap th, .fxp-overlap td{ color:var(--accent); }
+
+/* موبایل: جدول بدون اسکرول افقی؛ تیترها می‌شکنن و فاصله‌ها کمتره */
+@media (max-width: 639px){
+  .fxp-table{ font-size:11.5px; }
+  .fxp-table th, .fxp-table td{ padding:8px 4px; }
+  .fxp-table thead th{ white-space:normal; line-height:1.4; }
+  /* ساعت UTC روی موبایل فقط در مبدل زمان بالای جدول */
+  .fxp-table .fxp-utc{ display:none; }
+  .fxp-table .fxp-ovl-name{ white-space:normal; }
+}

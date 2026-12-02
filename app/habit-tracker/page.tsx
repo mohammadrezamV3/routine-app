@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { relatedArticlesFor } from "@/lib/landingArticles";
 import { SeoLanding, type SeoFaq } from "@/components/SeoLanding";
 import { BRAND_FA, brandName } from "@/lib/brand";
 import { tr } from "@/lib/i18n";
@@ -102,6 +103,7 @@ export default function HabitTrackerPage() {
         dangerouslySetInnerHTML={{ __html: JSON.stringify([breadcrumbJsonLd(BREADCRUMB), faqJsonLd(faqs)]) }}
       />
       <SeoLanding
+        articles={relatedArticlesFor("/habit-tracker")}
         breadcrumb={BREADCRUMB}
         h1={tr(
           `عادت‌ساز فارسی ${BRAND_FA}؛ عادت‌هایت را روز به روز پیگیری کن`,
