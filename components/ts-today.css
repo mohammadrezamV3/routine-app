@@ -16,8 +16,14 @@
 .th-main{ grid-area:main; display:flex; flex-direction:column; align-items:center; gap:10px; min-inline-size:0; text-align:center; }
 .th-act{ grid-area:act; inline-size:100%; }
 .th-err{ margin:12px 0 0; }
-.btn.btn-ghost.btn-icon.th-goalbtn:not(#_){ position:absolute; inset-block-start:10px; inset-inline-start:10px; z-index:1; color:var(--muted); }
-.btn.btn-ghost.btn-icon.th-goalbtn:not(#_):hover{ color:var(--accent); }
+/* آیکون هدف: گوشه‌ی بالای انتها (چپ در فارسی)، بدون هیچ بک‌گراند/قاب در همه‌ی حالت‌ها */
+.btn.btn-ghost.btn-icon.th-goalbtn:not(#_){
+  position:absolute; inset-block-start:10px; inset-inline-end:10px; inset-inline-start:auto; z-index:1; color:var(--muted);
+  background:transparent; border-color:transparent; box-shadow:none; backdrop-filter:none; -webkit-backdrop-filter:none;
+}
+.btn.btn-ghost.btn-icon.th-goalbtn:not(#_):hover, .btn.btn-ghost.btn-icon.th-goalbtn:not(#_):active, .btn.btn-ghost.btn-icon.th-goalbtn:not(#_):focus{
+  color:var(--accent); background:transparent; border-color:transparent; box-shadow:none;
+}
 .th-clock{
   contain:layout style;
   font-family:var(--font-latin), var(--font-vazir), sans-serif; font-weight:800; font-variant-numeric:tabular-nums; letter-spacing:-.03em;
@@ -34,20 +40,38 @@
 @media (min-width:640px){
   .th-clock{ font-size:56px; }
 }
-/* دسکتاپ: حلقه‌ی هم‌اندازه‌ی داشبورد، ساعت درشت، دکمه زیر ساعت (ستون دوم) */
+/* دسکتاپ: کل عرض هیرو پر می‌شه: حلقه سمت ابتدا (راست)، ساعت درشت سمت انتها (چپ)
+   و دکمه‌ی شروع/توقف درست کنار ساعت سمت راستش؛ آیکون هدف گوشه‌ی بالای چپ */
 @media (min-width:1024px){
-  .ts-page .ts-card.th-hero{ --ts-card-pad:28px; }
-  .th-top{ grid-template-columns:auto auto; grid-template-areas:"ring main" "ring act"; column-gap:56px; row-gap:18px; padding-block-start:0; align-content:center; justify-content:center; }
-  .th-ring{ padding-inline-start:24px; }
-  .th-main{ align-items:flex-start; text-align:start; }
-  .th-clock{ font-size:clamp(64px, 7vw, 96px); }
+  .ts-page .ts-card.th-hero{ --ts-card-pad:32px; }
+  .th-top{
+    grid-template-columns:auto minmax(0,1fr) auto auto; grid-template-areas:"ring stats act main";
+    column-gap:32px; row-gap:0; padding-block-start:0; padding-inline:8px 40px; min-block-size:220px; align-items:center;
+  }
+  .th-ring{ padding-inline-start:0; }
+  .th-stats{
+    grid-area:stats; justify-self:start; display:flex; flex-direction:column; gap:14px; margin:0;
+    padding-inline-start:28px; border-inline-start:1px solid var(--ts-line);
+  }
+  .th-stats > div{ display:flex; flex-direction:column; gap:2px; }
+  .th-stats dt{ font-size:12px; color:var(--muted2); }
+  .th-stats dd{ margin:0; font-size:22px; font-weight:800; letter-spacing:-.02em; line-height:1.1; }
+  .th-main{ align-items:flex-start; text-align:start; justify-self:end; }
+  .th-clock{ font-size:clamp(72px, 7.5vw, 112px); }
   .th-chips{ justify-content:flex-start; }
-  .th-act{ inline-size:auto; justify-self:start; min-inline-size:220px; }
+  .th-act{ inline-size:auto; justify-self:end; min-inline-size:180px; }
 }
 
 /* ───────── دو باکس زیر هیرو ───────── */
 .ts-page .th-boxes{ display:flex; flex-direction:column; gap:var(--ts-gap); }
-@media (min-width:1024px){ .ts-page .th-boxes{ display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); align-items:start; } }
+/* هر باکس یک کف ارتفاع داره و فقط بزرگ‌تر می‌شه؛ دو باکس دسکتاپ هم‌قدن */
+.ts-page .th-boxes > .th-box{ min-block-size:240px; }
+@media (min-width:1024px){
+  .ts-page .th-boxes{ display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); align-items:stretch; }
+  .ts-page .th-boxes > .th-box{ min-block-size:320px; }
+  .ts-page .th-boxes > .th-box > .ts-box-body{ flex:1 1 auto; display:flex; flex-direction:column; }
+  .ts-page .th-boxes > .th-box .ts-empty2{ margin-block:auto; }
+}
 .th-box .ts-box-total{ font-size:16px; line-height:1; }
 .th-box .ts-empty2{ padding-block:var(--ts-s4); }
 
@@ -132,7 +156,7 @@ html[data-ambient="paused"] .th-livedot, html[data-ambient="paused"] .th-node.is
   .th-livedot, .th-node.is-live::after, .th-pbar2 > i, .btn.btn-icon.ts-fab{ animation:none; transition:none; }
   .th-node.is-live::after{ opacity:0; }
 }
-html[data-perf-weak] html[data-perf-weak] .th-livedot, html[data-perf-weak] .th-node.is-live::after, html[data-perf-weak] .th-pbar2 > i{ animation:none; transition:none; }
+html[data-perf-weak] .th-livedot, html[data-perf-weak] .th-node.is-live::after, html[data-perf-weak] .th-pbar2 > i{ animation:none; transition:none; }
 html[data-perf-weak] .th-node.is-live::after{ opacity:0; }
 html[data-perf-weak] .btn.btn-icon.ts-fab{ transition:opacity .15s linear; }
 

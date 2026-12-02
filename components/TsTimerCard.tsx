@@ -9,6 +9,7 @@ import type { StartRoutineTask } from "@/components/TsStartSheet";
 import { colorVar, errMsg, useMq } from "@/components/tsShared";
 import { tr } from "@/lib/i18n";
 import { tsApi } from "@/lib/timesheet/client";
+import { fmtHM } from "@/lib/timesheet/format";
 import type { TsToday } from "@/lib/timesheet/types";
 
 const TsGoalSheet = dynamic(() => import("@/components/TsGoalSheet").then((m) => m.TsGoalSheet), { ssr: false });
@@ -43,6 +44,13 @@ export function TsTimerCard({ today, tasks, onChanged }: { today: TsToday; tasks
       )}
       <div className="th-top">
         <div className="th-ring"><LiveRing today={today} size={ringSize} /></div>
+        {desk && (
+          <dl className="th-stats">
+            <div><dt>{tr("امروز", "Today")}</dt><dd className="ts-num">{fmtHM(today.totalMinutes)}</dd></div>
+            <div><dt>{tr("هدف", "Goal")}</dt><dd className="ts-num">{today.goalMinutes ? fmtHM(today.goalMinutes) : "-"}</dd></div>
+            {typeof today.weekMinutes === "number" && <div><dt>{tr("این هفته", "This week")}</dt><dd className="ts-num">{fmtHM(today.weekMinutes)}</dd></div>}
+          </dl>
+        )}
         <div className="th-main">
           <LiveClock run={run} />
           {run && (
