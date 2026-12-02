@@ -27,7 +27,8 @@ import {
   normalizePlan, normalizeStage, validateGuide, validateOutline, validateStageDetail,
 } from "@/lib/roadmapPlan";
 
-export const AI_MODEL_NAME = "gpt-4o-mini";
+// اسم مدل اصلی از env قابل‌عوض‌کردنه (مثلا وقتی سرویس AI آروان عوض می‌شه و اسم مدل فرق داره)
+export const AI_MODEL_NAME = process.env.ARVAN_AI_MODEL || "gpt-4o-mini";
 
 // آنالیز هفتگی عمدا از یک مدل جداگانه استفاده می‌کنه (نه mini مثل بقیه‌ی
 // فیچرها) — چون کارش تحلیل/تفسیر الگوهاست (نه تولید قالبی ساده مثل
