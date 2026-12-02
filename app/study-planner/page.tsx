@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { relatedArticlesFor } from "@/lib/landingArticles";
 import { SeoLanding, type SeoFaq } from "@/components/SeoLanding";
 import { BRAND_FA, brandName } from "@/lib/brand";
 import { tr } from "@/lib/i18n";
@@ -96,6 +97,7 @@ export default function StudyPlannerPage() {
         dangerouslySetInnerHTML={{ __html: JSON.stringify([breadcrumbJsonLd(BREADCRUMB), faqJsonLd(faqs)]) }}
       />
       <SeoLanding
+        articles={relatedArticlesFor("/study-planner")}
         breadcrumb={BREADCRUMB}
         h1={tr(
           `برنامه ریزی درسی و کنکور با ${BRAND_FA}؛ جدول مطالعه‌ی هفتگی`,

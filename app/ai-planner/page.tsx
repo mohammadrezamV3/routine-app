@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { relatedArticlesFor } from "@/lib/landingArticles";
 import { SeoLanding, type SeoFaq } from "@/components/SeoLanding";
 import { brandName, BRAND_FA } from "@/lib/brand";
 import { tr } from "@/lib/i18n";
@@ -116,6 +117,7 @@ export default async function AiPlannerPage() {
         }}
       />
       <SeoLanding
+        articles={relatedArticlesFor("/ai-planner")}
         breadcrumb={BREADCRUMB}
         h1={tr(
           `برنامه ریزی با هوش مصنوعی — دستیار و آنالیز هفتگی ${BRAND_FA}`,

@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { relatedArticlesFor } from "@/lib/landingArticles";
 import { SeoLanding, type SeoFaq } from "@/components/SeoLanding";
 import { BRAND_FA, brandName } from "@/lib/brand";
 import { tr } from "@/lib/i18n";
@@ -103,6 +104,7 @@ export default function TodoListPage() {
         dangerouslySetInnerHTML={{ __html: JSON.stringify([breadcrumbJsonLd(BREADCRUMB), faqJsonLd(faqs)]) }}
       />
       <SeoLanding
+        articles={relatedArticlesFor("/todo-list")}
         breadcrumb={BREADCRUMB}
         h1={tr(
           `لیست کارهای روزانه و تو دو لیست فارسی در ${BRAND_FA}`,

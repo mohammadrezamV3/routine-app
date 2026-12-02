@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { relatedArticlesFor } from "@/lib/landingArticles";
 import { SeoToolPage, type ToolSection } from "@/components/SeoToolPage";
 import { ToolSleepCalc } from "@/components/ToolSleepCalc";
 import type { SeoFaq } from "@/components/SeoLanding";
@@ -153,6 +154,7 @@ export default function SleepCalculatorPage() {
         }}
       />
       <SeoToolPage
+        articles={relatedArticlesFor("/sleep-calculator")}
         breadcrumb={breadcrumb}
         h1={tr("محاسبه زمان خواب و بیداری (چرخه خواب)", "Sleep calculator (sleep cycles)")}
         lead={tr(

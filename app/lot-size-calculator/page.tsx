@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { relatedArticlesFor } from "@/lib/landingArticles";
 import { SeoToolPage, type ToolSection } from "@/components/SeoToolPage";
 import { ToolLotCalc } from "@/components/ToolLotCalc";
 import type { SeoFaq } from "@/components/SeoLanding";
@@ -156,6 +157,7 @@ export default function LotSizeCalculatorPage() {
         }}
       />
       <SeoToolPage
+        articles={relatedArticlesFor("/lot-size-calculator")}
         breadcrumb={breadcrumb}
         h1={tr("محاسبه حجم لات فارکس", "Forex lot size calculator")}
         lead={tr(

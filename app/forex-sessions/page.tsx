@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { relatedArticlesFor } from "@/lib/landingArticles";
 import { SeoLanding, type SeoFaq } from "@/components/SeoLanding";
 import { BRAND_FA, brandName } from "@/lib/brand";
 import { tr } from "@/lib/i18n";
@@ -141,6 +142,7 @@ export default function ForexSessionsPage() {
         }}
       />
       <SeoLanding
+        articles={relatedArticlesFor("/forex-sessions")}
         breadcrumb={BREADCRUMB}
         h1={tr("سشن‌های فارکس به وقت ایران", "Forex sessions in Iran time")}
         top={<ForexPublicTable />}

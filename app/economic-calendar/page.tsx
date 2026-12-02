@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { relatedArticlesFor } from "@/lib/landingArticles";
 import { EconomicCalendarPublic } from "@/components/EconomicCalendarPublic";
 import { SeoLanding, type SeoFaq } from "@/components/SeoLanding";
 import { BRAND_FA, brandName } from "@/lib/brand";
@@ -127,6 +128,7 @@ export default async function EconomicCalendarPage() {
         }}
       />
       <SeoLanding
+        articles={relatedArticlesFor("/economic-calendar")}
         breadcrumb={BREADCRUMB}
         h1={tr(`تقویم اقتصادی فارکس به وقت ایران`, `Forex economic calendar in Iran time`)}
         top={<EconomicCalendarPublic days={days} note={publicCalendarNote()} />}

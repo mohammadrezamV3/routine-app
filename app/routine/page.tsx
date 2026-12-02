@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { relatedArticlesFor } from "@/lib/landingArticles";
 import { SeoLanding, type SeoFaq } from "@/components/SeoLanding";
 import { BRAND_FA, brandName } from "@/lib/brand";
 import { tr } from "@/lib/i18n";
@@ -141,6 +142,7 @@ export default async function RoutinePage() {
         }}
       />
       <SeoLanding
+        articles={relatedArticlesFor("/routine")}
         breadcrumb={BREADCRUMB}
         h1={tr(
           `${category} ${BRAND_FA}؛ برنامه‌ی روتین روزانه که رها نمی‌شود`,

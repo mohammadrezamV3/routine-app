@@ -13,10 +13,8 @@ export function generateMetadata(): Metadata {
   return pageMetadata({
     title: tr("سوالات متداول آریون", "Arion FAQ"),
     description: tr(
-      "جواب 15 سوال رایج درباره‌ی آریون: چیست، رایگان است یا نه، تقویم شمسی دارد؟ چطور روتین روزانه بسازم، " +
-        "ژورنال ترید چیست، برنامه‌ی بدنسازی چطور ساخته می‌شود و اطلاعاتم چقدر امن است.",
-      "Answers to 15 common questions about Arion: what it is, whether it is free, whether it has a Jalali calendar, " +
-        "how to build a daily routine, what a trading journal is, how the workout plan is built and how safe your data is.",
+      "جواب 15 سوال رایج درباره آریون: رایگان است؟ تقویم شمسی دارد؟ روتین روزانه چطور بسازم، ژورنال ترید چیست و اطلاعاتم امن است؟",
+      "Answers to 15 common questions about Arion: is it free, does it have a Jalali calendar, how to build a daily routine, what a trading journal is and whether your data is safe.",
     ),
     path: "/faq",
     keywords: tr(

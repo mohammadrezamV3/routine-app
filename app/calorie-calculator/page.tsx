@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { relatedArticlesFor } from "@/lib/landingArticles";
 import { SeoToolPage, type ToolSection } from "@/components/SeoToolPage";
 import { ToolCalorieCalc } from "@/components/ToolCalorieCalc";
 import type { SeoFaq } from "@/components/SeoLanding";
@@ -166,6 +167,7 @@ export default function CalorieCalculatorPage() {
         }}
       />
       <SeoToolPage
+        articles={relatedArticlesFor("/calorie-calculator")}
         breadcrumb={breadcrumb}
         h1={tr("محاسبه کالری روزانه (TDEE و BMR)", "Daily calorie calculator (TDEE and BMR)")}
         lead={tr(

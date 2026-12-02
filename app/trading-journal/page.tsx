@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { relatedArticlesFor } from "@/lib/landingArticles";
 import { SeoLanding, type SeoFaq } from "@/components/SeoLanding";
 import { BRAND_FA, brandName } from "@/lib/brand";
 import { tr } from "@/lib/i18n";
@@ -114,6 +115,7 @@ export default async function TradingJournalPage() {
         dangerouslySetInnerHTML={{ __html: JSON.stringify([breadcrumbJsonLd(BREADCRUMB), faqJsonLd(faqs)]) }}
       />
       <SeoLanding
+        articles={relatedArticlesFor("/trading-journal")}
         breadcrumb={BREADCRUMB}
         h1={tr(
           `ژورنال معاملاتی ${BRAND_FA}؛ معاملاتت را ثبت کن و عملکردت را ببین`,
