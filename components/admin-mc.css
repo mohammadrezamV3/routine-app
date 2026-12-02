@@ -303,7 +303,7 @@ body[data-theme] button.mc-head-btn{ width:44px; height:44px; border-radius:14px
   body[data-theme] button.mc-cmd{ order:3; flex:1 1 100%; max-width:none; height:44px; }
   .mc-root .ads-content{ padding:4px 16px 110px; }
   .mc-body{ display:block; }
-  .mc-side{ display:none; }
+  .mc-root .mc-side{ display:none; }
   .mc-root .admin-main::before{ height:320px; }
 
   /* نوار پایین: داک شناور با همان امضای گوشه‌ها */
