@@ -39,7 +39,7 @@ export function CalorieAddEntryModal({
   onAdded: () => void;
 }) {
   useLockBodyScroll();
-  const { panelRef, backdropRef, close } = useExpandFrom({ onClose, mode: "fit" });
+  const { panelRef, backdropRef, close } = useExpandFrom({ onClose, mode: "fit", escape: true });
   const [query, setQuery] = useState("");
   // جستجوی غذا (فارسی و لاتین) کامل سمت سرور؛ هر نتیجه nameEn داره. آفلاین و بدون کش:
   // پیشنهادی نیست و ثبت دستی (کالری هر 100 گرم) کار می‌کنه. یک حرف هم مجازه (فهرست پیشوندی ارزان)

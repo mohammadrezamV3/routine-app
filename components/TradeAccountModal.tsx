@@ -32,7 +32,7 @@ export function TradeAccountModal({
   onClose: () => void;
   onSaved: () => void;
 }) {
-  const { panelRef, backdropRef, close } = useExpandFrom({ onClose, mode: "fit" });
+  const { panelRef, backdropRef, close } = useExpandFrom({ onClose, mode: "fit", escape: true });
   const [name, setName] = useState(account?.name || "");
   const [broker, setBroker] = useState(account?.broker || "");
   const [type, setType] = useState<TradeAccountType>(account?.type || "REAL");

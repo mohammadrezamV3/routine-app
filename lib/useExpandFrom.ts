@@ -20,7 +20,14 @@ export type UseExpandFromOpts = {
   mode?: ExpandMode;
   /** rise in the panel's direct children after the shell lands. default: true for stretch, false for fit */
   stagger?: boolean;
+  /** Escape closes (with the collapse). Only the topmost such popup reacts; a date picker or photo viewer above it
+   *  takes the key first. Popups that already handle Escape themselves leave this off. */
+  escape?: boolean;
 };
+
+// open popups that listen for Escape, newest last (only the last one reacts)
+const escStack: object[] = [];
+const ESC_OVER = ".jdate-popup, .jdate-overlay.open, .trade-lightbox, .photo-lightbox";
 
 export type UseExpandFrom<P extends HTMLElement, B extends HTMLElement> = {
   panelRef: RefObject<P>;
@@ -33,6 +40,16 @@ export type UseExpandFrom<P extends HTMLElement, B extends HTMLElement> = {
    *  (fetched data) back until the shell has landed, so it is never shown squashed mid-flight */
   settled: boolean;
 };
+
+/** after the collapse: give focus back to the pressed element (keyboard users land where they were).
+ *  Only when focus is still inside the popup or lost on <body>, and the element can take focus. */
+function restoreFocus(src: Element | null, panel: HTMLElement | null) {
+  if (typeof document === "undefined" || !(src instanceof HTMLElement) || !src.isConnected) return;
+  const a = document.activeElement;
+  if (a && a !== document.body && !(panel && panel.contains(a))) return;
+  if (!src.matches('button,a[href],input,select,textarea,summary,[tabindex]:not([tabindex="-1"])')) return;
+  try { src.focus({ preventScroll: true }); } catch { /* ignore */ }
+}
 
 function resolve(s: SourceLike): Element | null {
   if (!s) return null;
@@ -53,6 +70,7 @@ export function useExpandFrom<P extends HTMLElement = HTMLDivElement, B extends 
   const src = useRef<Element | null>(null);
   const run = useRef<SharedExpandRun | null>(null);
   const closing = useRef(false);
+  const closeRef = useRef<() => void>(() => {});
   const alive = useRef(true);
   const enabled = o.enabled !== false;
   const controlled = o.open !== undefined;
@@ -67,6 +85,23 @@ export function useExpandFrom<P extends HTMLElement = HTMLDivElement, B extends 
   }
   const present = open || leaving;
   const [landed, setLanded] = useState(false);
+
+  useEffect(() => {
+    if (!o.escape || !open) return;
+    const token = {};
+    escStack.push(token);
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "Escape" || e.defaultPrevented || escStack[escStack.length - 1] !== token) return;
+      if (document.querySelector(ESC_OVER)) return;
+      closeRef.current();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      const i = escStack.indexOf(token);
+      if (i >= 0) escStack.splice(i, 1);
+    };
+  }, [o.escape, open]);
 
   useEffect(() => { alive.current = true; return () => { alive.current = false; }; }, []);
 
@@ -119,8 +154,8 @@ export function useExpandFrom<P extends HTMLElement = HTMLDivElement, B extends 
     const r = collapseInto(panel, src.current, optsFor(panel));
     run.current = r;
     let live2 = true;
-    if (r.mode === "none") setLeaving(false);
-    else void r.finished.then(() => { if (live2) setLeaving(false); });
+    if (r.mode === "none") { restoreFocus(src.current, panel); setLeaving(false); }
+    else void r.finished.then(() => { if (live2) { restoreFocus(src.current, panel); setLeaving(false); } });
     return () => { live2 = false; r.cancel(); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [leaving]);
@@ -135,9 +170,10 @@ export function useExpandFrom<P extends HTMLElement = HTMLDivElement, B extends 
     run.current?.cancel();
     const r = collapseInto(panel, src.current, optsFor(panel));
     run.current = r;
-    if (r.mode === "none") { cb?.(); return; }
-    void r.finished.then(() => { if (alive.current) cb?.(); });
+    if (r.mode === "none") { restoreFocus(src.current, panel); cb?.(); return; }
+    void r.finished.then(() => { if (alive.current) { restoreFocus(src.current, panel); cb?.(); } });
   }, [controlled, enabled, optsFor]);
 
+  closeRef.current = close;
   return { panelRef, backdropRef, close, present, settled: !enabled || landed };
 }

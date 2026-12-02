@@ -30,7 +30,7 @@ export function DayModal({
   sleep?: string;
 }) {
   useLockBodyScroll();
-  const { panelRef, backdropRef, close } = useExpandFrom({ onClose, mode: "fit" });
+  const { panelRef, backdropRef, close } = useExpandFrom({ onClose, mode: "fit", escape: true });
   const wakeMinutes = timeToMinutes(wake);
   const isWakeOnTime = (iso: string) => isWakeOnTimeShared(iso, wakeMinutes);
   const iso = isoLocal(date);

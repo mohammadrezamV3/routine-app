@@ -26,7 +26,7 @@ export function ChecklistEditor({
   onClose: () => void;
   onSaved: () => void;
 }) {
-  const { panelRef, backdropRef, close } = useExpandFrom({ onClose, mode: "fit" });
+  const { panelRef, backdropRef, close } = useExpandFrom({ onClose, mode: "fit", escape: true });
   const [name, setName] = useState(checklist?.name || "");
   const [color, setColor] = useState(checklist?.color || TAG_COLORS[3]);
   const [required, setRequired] = useState(checklist?.required || false);

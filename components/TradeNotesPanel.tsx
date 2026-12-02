@@ -209,7 +209,7 @@ function NoteViewer({
   note: Note;
   onClose: () => void;
 }) {
-  const { panelRef, backdropRef, close } = useExpandFrom({ onClose, mode: "fit" });
+  const { panelRef, backdropRef, close } = useExpandFrom({ onClose, mode: "fit", escape: true });
   return (
     <>
       <LockBodyScroll />
@@ -250,7 +250,7 @@ function NoteEditor({
   onClose: () => void;
   onSaved: () => void;
 }) {
-  const { panelRef, backdropRef, close } = useExpandFrom({ onClose, mode: "fit" });
+  const { panelRef, backdropRef, close } = useExpandFrom({ onClose, mode: "fit", escape: true });
   const [title, setTitle] = useState(note?.title || "");
   const [content, setContent] = useState(note?.content || "");
   const [color, setColor] = useState(note?.color || TAG_COLORS[9]);

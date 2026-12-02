@@ -43,7 +43,7 @@ export function MoveOccurrenceModal({
   onChanged: () => void;
 }) {
   useLockBodyScroll();
-  const { panelRef, backdropRef, close } = useExpandFrom({ onClose, mode: "fit" });
+  const { panelRef, backdropRef, close } = useExpandFrom({ onClose, mode: "fit", escape: true });
   const parts = String(occ.time).split(/[–—-]/);
   const [targetJalali, setTargetJalali] = useState<JalaliDate | null>(null);
   const [pickerOpen, setPickerOpen] = useState(false);

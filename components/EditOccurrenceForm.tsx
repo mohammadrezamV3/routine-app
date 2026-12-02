@@ -48,7 +48,7 @@ export function EditOccurrenceForm({
   onChanged: () => void;
 }) {
   useLockBodyScroll();
-  const { panelRef, backdropRef, close } = useExpandFrom({ onClose, mode: "fit" });
+  const { panelRef, backdropRef, close } = useExpandFrom({ onClose, mode: "fit", escape: true });
   const parts = String(occ.time).split(/[–—-]/);
   const [rows, setRows] = useState<EditRow[]>([
     { jsDays: [occ.jsDay], start: (parts[0] || "").trim(), end: (parts[1] || "").trim() },
