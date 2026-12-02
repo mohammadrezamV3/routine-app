@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { UserRound } from "lucide-react";
+import { Pencil, UserRound } from "lucide-react";
+import { TsEntrySheet } from "@/components/TsEntrySheet";
 import { TsSheet } from "@/components/TsSheet";
 import { clockHM, colorVar, errMsg, initialOf, roleLabel } from "@/components/tsShared";
 import { jMonthName, weekdayName } from "@/lib/jalali";
@@ -9,7 +10,7 @@ import { tr } from "@/lib/i18n";
 import { tsApi } from "@/lib/timesheet/client";
 import { jalaliOfDay } from "@/lib/timesheet/days";
 import { fmtHM } from "@/lib/timesheet/format";
-import type { TsMemberDetail } from "@/lib/timesheet/types";
+import type { TsEntry, TsMemberDetail } from "@/lib/timesheet/types";
 
 function dayLabel(day: string): string {
   const [, jm, jd] = jalaliOfDay(day);
@@ -21,11 +22,13 @@ function dayLabel(day: string): string {
 export function TsMemberSheet({ groupId, userId, name, color, onClose }: { groupId: string; userId: string; name: string; color: Parameters<typeof colorVar>[0]; onClose: () => void }) {
   const [d, setD] = useState<TsMemberDetail | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [edit, setEdit] = useState<TsEntry | null>(null);
+  const [rev, setRev] = useState(0);
   useEffect(() => {
     let off = false;
     tsApi.member(groupId, userId).then((r) => { if (!off) setD(r.member); }).catch((e) => { if (!off) setError(errMsg(e)); });
     return () => { off = true; };
-  }, [groupId, userId]);
+  }, [groupId, userId, rev]);
 
   const days: { day: string; items: TsMemberDetail["entries"] }[] = [];
   for (const e of d?.entries ?? []) {
@@ -64,6 +67,9 @@ export function TsMemberSheet({ groupId, userId, name, color, onClose }: { group
                           {e.projectName && <span className="ts-row-sub"><i className="ts-dot" style={{ ["--c" as string]: colorVar(e.projectColor) }} aria-hidden /> {e.projectName}</span>}
                         </span>
                         <b className="tgm-d ts-num">{e.endedAt ? fmtHM(e.minutes) : tr("الان", "Now")}</b>
+                        {d.isMe && e.endedAt && (
+                          <button type="button" className="btn btn-ghost btn-icon btn-sm" aria-label={tr("ویرایش ثبت", "Edit entry")} title={tr("ویرایش ثبت", "Edit entry")} onClick={() => setEdit(e)}><Pencil size={15} aria-hidden /></button>
+                        )}
                       </li>
                     ))}
                   </ul>
@@ -73,6 +79,7 @@ export function TsMemberSheet({ groupId, userId, name, color, onClose }: { group
           )}
         </>
       )}
+      {edit && <TsEntrySheet entry={edit} onClose={() => setEdit(null)} onSaved={() => { setEdit(null); setRev((x) => x + 1); }} onDeleted={() => { setEdit(null); setRev((x) => x + 1); }} />}
     </TsSheet>
   );
 }

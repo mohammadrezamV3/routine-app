@@ -2,7 +2,7 @@
 
 import dynamic from "next/dynamic";
 import { useCallback, useEffect, useState } from "react";
-import { ChevronRight, FolderKanban, MessageCircle, Radio, Settings, Trophy, UserRound } from "lucide-react";
+import { ChevronRight, FolderKanban, MessageCircle, Radio, Settings, Trophy } from "lucide-react";
 import { SmartLink } from "@/components/SmartLink";
 import { TsGroupAvatar } from "@/components/TsGroupAvatar";
 import { TsRing } from "@/components/TsRings";
@@ -131,7 +131,6 @@ function View({ id }: { id: string }) {
                 </div>
               ))}
             </div>
-            {members.length === 1 && <p className="tg-solo"><UserRound size={16} aria-hidden />{tr("فعلا فقط خودتی.", "Just you for now.")}</p>}
           </TsBox>
         </div>
 

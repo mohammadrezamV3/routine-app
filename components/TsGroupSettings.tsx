@@ -3,7 +3,7 @@
 import dynamic from "next/dynamic";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { AlertTriangle, Archive, Camera, Check, ChevronRight, Copy, FolderKanban, KeyRound, LogOut, Pencil, Plus, RefreshCw, Share2, Trash2, UserMinus, Users } from "lucide-react";
+import { AlertTriangle, Archive, Camera, Check, ChevronRight, Copy, FolderKanban, KeyRound, LogOut, Pencil, Plus, RefreshCw, Share2, UserMinus, Users } from "lucide-react";
 import { SmartLink } from "@/components/SmartLink";
 import { Spinner } from "@/components/Spinner";
 import { TsBox } from "@/components/TsBox";
@@ -18,7 +18,11 @@ import { compressGroupPhoto } from "@/lib/timesheet/compressPhoto";
 import { TS_COLORS, TS_GROUP_BIO_MAX, TS_GROUP_ICONS, TS_NAME_MAX, type TsColor, type TsGroupDetail, type TsGroupIcon, type TsGroupMember, type TsProject } from "@/lib/timesheet/types";
 
 const TsProjectSheet = dynamic(() => import("@/components/TsProjectSheet").then((m) => m.TsProjectSheet), { ssr: false });
-const iconLabel = (k: TsGroupIcon) => k;
+const ICON_LABELS: Record<TsGroupIcon, [string, string]> = {
+  users: ["تیم", "Team"], briefcase: ["کار", "Work"], code: ["کد", "Code"], palette: ["طراحی", "Design"], book: ["کتاب", "Book"], rocket: ["موشک", "Rocket"],
+  music: ["موسیقی", "Music"], camera: ["دوربین", "Camera"], heart: ["قلب", "Heart"], coffee: ["قهوه", "Coffee"], dumbbell: ["ورزش", "Gym"], leaf: ["برگ", "Leaf"],
+};
+const iconLabel = (k: TsGroupIcon) => tr(ICON_LABELS[k][0], ICON_LABELS[k][1]);
 
 export function TsGroupSettings({ id }: { id: string }) {
   const auth = useTsAuth();
@@ -43,7 +47,7 @@ function Page({ id }: { id: string }) {
         <h2 className="tgs-title">{tr("تنظیمات گروه", "Group settings")}</h2>
       </div>
       <div className="tgs-grid">
-        {g.canManage && <ProfileBox g={g} onChange={setG} />}
+        {g.canManage ? <ProfileBox g={g} onChange={setG} /> : <InfoBox g={g} />}
         <div className="ts-col m-stagger">
           {g.canManage && <ProjectsBox g={g} reload={load} />}
           <MembersBox g={g} reload={load} />
@@ -52,6 +56,21 @@ function Page({ id }: { id: string }) {
         </div>
       </div>
     </>
+  );
+}
+
+// عضو عادی: فقط اطلاعات گروه
+function InfoBox({ g }: { g: TsGroupDetail }) {
+  return (
+    <TsBox className="tgs-profile m-rise" icon={<Users />} title={tr("درباره‌ی گروه", "About the group")}>
+      <div className="tgs-photo">
+        <TsGroupAvatar name={g.name} color={g.color} icon={g.icon} photoUrl={g.photoUrl} size={88} />
+        <div className="tgs-info">
+          <h3 className="ts-h2">{g.name}</h3>
+          {g.bio && <p className="tgh-bio">{g.bio}</p>}
+        </div>
+      </div>
+    </TsBox>
   );
 }
 
@@ -287,14 +306,14 @@ function DangerBox({ g }: { g: TsGroupDetail }) {
   return (
     <TsBox className="tgs-danger">
       <button type="button" className="btn btn-danger" onClick={() => setAsk(true)}>
-        {isOwner ? <Trash2 size={16} aria-hidden /> : <LogOut size={16} aria-hidden />}{isOwner ? tr("حذف گروه", "Delete group") : tr("ترک گروه", "Leave group")}
+        {isOwner ? <Archive size={16} aria-hidden /> : <LogOut size={16} aria-hidden />}{isOwner ? tr("بایگانی گروه", "Archive group") : tr("ترک گروه", "Leave group")}
       </button>
       {err && <p className="ts-error" role="alert">{err}</p>}
       {ask && (
         <Confirm
-          title={isOwner ? tr("حذف گروه", "Delete group") : tr("ترک گروه", "Leave group")}
-          text={isOwner ? tr("گروه و ثبت‌هاش پاک می‌شه. مطمئنی؟", "The group and its entries will be deleted. Sure?") : tr("ثبت‌های قبلی‌ات تو گروه می‌مونه. بری؟", "Your past entries stay in the group. Leave?")}
-          action={isOwner ? tr("حذف", "Delete") : tr("ترک", "Leave")}
+          title={isOwner ? tr("بایگانی گروه", "Archive group") : tr("ترک گروه", "Leave group")}
+          text={isOwner ? tr("گروه بایگانی می‌شه و دیگه کسی بهش دسترسی نداره. مطمئنی؟", "The group will be archived and nobody can open it. Sure?") : tr("ثبت‌های قبلی‌ات تو گروه می‌مونه. بری؟", "Your past entries stay in the group. Leave?")}
+          action={isOwner ? tr("بایگانی", "Archive") : tr("ترک", "Leave")}
           onClose={() => setAsk(false)}
           onConfirm={go}
         />
