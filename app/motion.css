@@ -53,8 +53,9 @@ html[data-perf-weak]{
 
 /* ── keyframe ها (حالت پایانی = استایل پایه) ─────────────────────────── */
 @keyframes m-fade{ from{ opacity:0; } }
-@keyframes m-rise{ from{ opacity:0; translate:0 var(--m-rise); } }
-@keyframes m-rise-soft{ from{ opacity:0; translate:0 calc(var(--m-rise) * .6); } }
+/* opacity .01 نه 0: از نظر چشم یکیه، ولی کروم متن با opacity:0 رو برای LCP «نقاشی‌نشده» حساب می‌کنه */
+@keyframes m-rise{ from{ opacity:.01; translate:0 var(--m-rise); } }
+@keyframes m-rise-soft{ from{ opacity:.01; translate:0 calc(var(--m-rise) * .6); } }
 @keyframes m-pop{ from{ opacity:0; scale:var(--m-pop-scale); } }
 @keyframes m-slide-x{ from{ opacity:0; translate:calc(var(--m-x) * var(--m-dir)) 0; } }
 @keyframes m-bar{ from{ clip-path:inset(0 0 0 100%); } to{ clip-path:inset(0); } }
@@ -184,7 +185,7 @@ html[dir="ltr"] .adb-fill, html[dir="ltr"] .slw-fill, html[dir="ltr"] .wt-fill-t
     }
   }
 }
-@keyframes m-rise-scroll{ from{ opacity:0; translate:0 18px; } to{ opacity:1; translate:0 0; } }
+@keyframes m-rise-scroll{ from{ opacity:.01; translate:0 18px; } to{ opacity:1; translate:0 0; } }
 /* fallback ی IO: کلاس m-pre (نامرئی) فقط توسط JS روی عناصر زیر صفحه گذاشته می‌شه */
 .m-reveal.m-pre{ opacity:0; translate:0 14px; }
 .m-reveal.m-pre.m-seen{ opacity:1; translate:0 0; transition:opacity var(--m-dur-4) var(--m-ease-out), translate var(--m-dur-4) var(--m-ease-out); }

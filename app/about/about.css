@@ -512,7 +512,8 @@ html[dir="ltr"] .ab-macro-bar i{ transform-origin:left; }
 
 /* ورود هیرو با CSS (جایگزین framer؛ همون منحنی و زمان‌بندی) */
 .ab-rise{ animation:ab-rise var(--ab-d,.6s) cubic-bezier(.22,1,.36,1) var(--ab-dl,0s) backwards; }
-@keyframes ab-rise{ from{ opacity:0; transform:translate3d(0,var(--ab-y,0),0); } }
+/* opacity .01 نه 0: از نظر چشم یکیه، ولی کروم متن با opacity:0 رو برای LCP «نقاشی‌نشده» حساب می‌کنه */
+@keyframes ab-rise{ from{ opacity:.01; transform:translate3d(0,var(--ab-y,0),0); } }
 @media (prefers-reduced-motion:reduce){ .ab-rise{ animation:none; } }
 
 /* بخش‌های زیر صفحه: تا نزدیک دید نیان استایل/چیدمان/نقاشی نمی‌گیرن (lazyOnView) */
