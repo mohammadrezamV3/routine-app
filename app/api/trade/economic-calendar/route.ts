@@ -3,7 +3,7 @@ import { ModuleKey, Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { requireModule } from "@/lib/moduleAccess";
 import { parseDateRange, clampQuery } from "@/lib/validate";
-import { CALENDAR_CURRENCIES, ensureFreshCalendar } from "@/lib/economicCalendar";
+import { CALENDAR_CURRENCIES, ECONOMIC_EVENT_SELECT, ensureFreshCalendar, toEconomicEventDto } from "@/lib/economicCalendar";
 import { sessionFeatureBlocked } from "@/lib/featureFlagsServer";
 import { withGuard } from "@/lib/requestGuard";
 
@@ -78,10 +78,7 @@ async function handleGET(req: NextRequest) {
       where,
       orderBy: { occursAt: "asc" },
       take: 500,
-      select: {
-        id: true, title: true, country: true, currency: true, impact: true,
-        occursAt: true, actual: true, forecast: true, previous: true, description: true, source: true,
-      },
+      select: ECONOMIC_EVENT_SELECT,
     }),
     // بازه‌ای که واقعا داده داریم. بدون این، نوار روزهای کلاینت یک بازه‌ی
     // حدسی ثابت (‎-۷ تا ‎+۲۱ روز) می‌ساخت، درحالی‌که فید رایگان منبع فقط
@@ -92,7 +89,7 @@ async function handleGET(req: NextRequest) {
   ]);
 
   return NextResponse.json({
-    events: events.map((e) => ({ ...e, occursAt: e.occursAt.toISOString() })),
+    events: events.map(toEconomicEventDto),
     range: {
       from: bounds._min.occursAt?.toISOString() ?? null,
       to: bounds._max.occursAt?.toISOString() ?? null,

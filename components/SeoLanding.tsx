@@ -41,6 +41,7 @@ export function SeoLanding({
   ctaHref = "/auth/signup",
   ctaLabel = tr("شروع رایگان", "Start free"),
   ctaNote,
+  top,
 }: {
   breadcrumb: { name: string; path: string }[];
   h1: string;
@@ -53,6 +54,8 @@ export function SeoLanding({
   ctaHref?: string;
   ctaLabel?: string;
   ctaNote?: string;
+  /** محتوای زنده‌ی بالای بخش‌ها (مثلا خود تقویم) */
+  top?: React.ReactNode;
 }) {
   const t = useThemeTokens();
   const card = `rounded-[24px] border ${t.cardBorder} ${t.cardBg} p-5 sm:p-7 ${t.shadow} backdrop-blur-xl`;
@@ -87,6 +90,8 @@ export function SeoLanding({
           {ctaNote && <span className={`text-[11.5px] ${t.muted}`}>{ctaNote}</span>}
         </div>
       </header>
+
+      {top}
 
       {sections.map((s) => (
         <section key={s.title} className={`mt-5 ${card}`}>
