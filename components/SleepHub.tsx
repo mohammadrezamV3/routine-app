@@ -1,7 +1,7 @@
 "use client";
 
 import "./sleep.css";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import { ICONS } from "./NavIcons";
 import { RoutineTrialBanner } from "./RoutineTrialBanner";
@@ -42,6 +42,10 @@ const SleepToolsPanels = dynamic(() => import("./SleepToolsPanels").then((m) => 
   loading: () => <PanelSkeleton rows={1} />,
 });
 
+// نمای شب (تمام‌صفحه) فقط بعد از «دارم می‌خوابم»؛ چانکش کنار صفحه گرم نمی‌شه تا /sleep سبک بمونه
+const loadNightFocus = () => import("./SleepNightFocus").then((m) => m.SleepNightFocus);
+const SleepNightFocus = dynamic(loadNightFocus, { ssr: false });
+
 type SheetState = { initial: SleepLogSheetProps["initial"]; existing: boolean; fromTracker?: boolean } | null;
 
 export function SleepHub() {
@@ -55,6 +59,10 @@ export function SleepHub() {
   const [latency, setLatency] = useState<number>(DEFAULT_LATENCY);
   const [quickBusy, setQuickBusy] = useState(false);
   const [quickError, setQuickError] = useState<string | null>(null);
+  const [nightMounted, setNightMounted] = useState(false);
+  const [nightOpen, setNightOpen] = useState(false);
+  const lastTracking = useRef<SleepTracking | null>(null);
+  if (tracking) lastTracking.current = tracking;
 
   // امروز با گذشتن نیمه‌شب (صفحه‌ی باز) عوض می‌شه
   useEffect(() => {
@@ -93,6 +101,18 @@ export function SleepHub() {
   }, []);
   const openCycles = useCallback(() => setPlanTab("now"), []);
   const closePlan = useCallback(() => setPlanTab(null), []);
+  const openNight = useCallback(() => { setNightMounted(true); setNightOpen(true); }, []);
+  // ردیابی تموم شد (بیدار شدم، لغو یا تب دیگه): نمای شب جمع می‌شه
+  useEffect(() => { if (!tracking && nightOpen) setNightOpen(false); }, [tracking, nightOpen]);
+  // چانک نمای شب در زمان بیکاری گرم می‌شه تا اولین «دارم می‌خوابم» بدون تاخیر باز بشه
+  useEffect(() => {
+    if (!loaded) return;
+    const w = window as Window & { requestIdleCallback?: (cb: () => void, o?: { timeout: number }) => number; cancelIdleCallback?: (id: number) => void };
+    const run = () => { void loadNightFocus(); };
+    if (w.requestIdleCallback) { const id = w.requestIdleCallback(run, { timeout: 4000 }); return () => w.cancelIdleCallback?.(id); }
+    const t = window.setTimeout(run, 2500);
+    return () => window.clearTimeout(t);
+  }, [loaded]);
   const preloadCycles = useCallback(() => { loadPlanSheet(); }, []);
 
   const insights = useMemo(() => sleepInsights(entries, target, todayIso || isoLocal(new Date())), [entries, target, todayIso]);
@@ -167,6 +187,8 @@ export function SleepHub() {
           onLog={() => openDate(todayIso || isoLocal(new Date()))}
           onWakeUp={wakeUp}
           onEditGoal={() => setPlanTab("goal")}
+          onTrackStart={openNight}
+          onOpenFocus={openNight}
           latency={latency}
           onOpenCycles={openCycles}
           onPreloadCycles={preloadCycles}
@@ -184,6 +206,15 @@ export function SleepHub() {
           )}
         </div>
       </div>
+
+      {nightMounted && (
+        <SleepNightFocus
+          open={nightOpen} tracking={lastTracking.current} target={target}
+          getSource={() => document.querySelector(".slp-page .sld-dial")} getMoonSource={() => document.querySelector(".slp-page .sld-moon")}
+          onClose={() => setNightOpen(false)} onClosed={() => { setNightMounted(false); setNightOpen(false); }}
+          onWakeUp={() => { setNightOpen(false); wakeUp(); }} onCancel={() => stopTracking()}
+        />
+      )}
 
       {planTab && (
         <SleepPlanSheet

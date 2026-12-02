@@ -1,0 +1,51 @@
+/* نمای تمرکز جلسه‌ی تمرین (components/ExerciseFocus.tsx روی FocusStage). فقط ویژگی‌های منطقی؛ حرکت فقط transform/opacity. */
+
+/* پنجره‌های روی نما (ردیاب ست، تایید پایان) باید بالاتر از صحنه‌ی تمام‌صفحه بنشینن */
+html[data-focus="1"]:has(.wf-stage) .modal-overlay.open{ z-index:95; }
+html[data-focus="1"]:has(.wf-stage) .modal-panel.open{ z-index:96; }
+
+.wf-col{ inline-size:100%; max-inline-size:560px; margin-block:auto; display:flex; flex-direction:column; align-items:center; gap:clamp(12px, 2.6vh, 22px); }
+.wf-bar{ inline-size:100%; display:flex; align-items:center; justify-content:space-between; gap:12px; }
+.wf-tag{ display:inline-flex; align-items:center; gap:8px; font-size:13px; font-weight:700; color:var(--muted); }
+.wf-tag i{ inline-size:8px; block-size:8px; border-radius:50%; background:var(--accent); animation:wf-dot 1.8s ease-in-out infinite; }
+@keyframes wf-dot{ 0%,100%{ opacity:1; transform:scale(1); } 50%{ opacity:.4; transform:scale(.75); } }
+html[data-ambient="paused"] .wf-tag i{ animation-play-state:paused !important; }
+html[data-perf-weak] .wf-tag i{ animation:none; }
+@media (prefers-reduced-motion:reduce){ .wf-tag i{ animation:none; } }
+
+.wf-title{ margin:0; font-size:clamp(17px, 2.2vw, 22px); font-weight:800; line-height:1.4; text-align:center; overflow-wrap:anywhere; }
+
+.wf-clockwrap{ inline-size:fit-content; max-inline-size:100%; }
+.wf-clock{ display:block; font-size:clamp(64px, 19vw, 132px); font-weight:800; letter-spacing:-.03em; line-height:1.05; font-variant-numeric:tabular-nums; text-align:center; color:var(--accent); }
+
+.wf-progress{ inline-size:100%; display:flex; align-items:center; gap:12px; }
+.wf-meter{ flex:1; block-size:6px; border-radius:9999px; background:color-mix(in srgb, var(--text) 10%, transparent); overflow:hidden; }
+.wf-meter i{ display:block; inline-size:100%; block-size:100%; border-radius:inherit; background:var(--accent); transform-origin:left center; transition:transform .5s var(--m-ease-out, ease-out); }
+html[dir="rtl"] .wf-meter i{ transform-origin:right center; }
+html[data-perf-weak] .wf-meter i{ transition:none; }
+@media (prefers-reduced-motion:reduce){ .wf-meter i{ transition:none; } }
+.wf-count{ font-size:13px; font-weight:700; color:var(--muted); white-space:nowrap; }
+
+.wf-next{
+  inline-size:100%; display:flex; flex-direction:column; align-items:center; gap:6px; text-align:center;
+  padding:clamp(14px, 2.4vh, 22px) 16px; border-radius:var(--radius-card, 22px);
+  border:1px solid color-mix(in srgb, var(--accent) 40%, transparent);
+}
+.wf-next.is-all{ flex-direction:row; justify-content:center; gap:10px; color:var(--accent); }
+.wf-next-k{ font-size:12px; font-weight:700; color:var(--muted); }
+.wf-next-name{ font-size:clamp(20px, 2.8vw, 26px); font-weight:800; line-height:1.35; overflow-wrap:anywhere; }
+.wf-next-spec{ font-size:14px; font-weight:700; color:var(--muted); }
+.wf-next-go{ margin-block-start:8px; min-inline-size:200px; }
+
+.wf-list{ inline-size:100%; margin:0; padding:0; list-style:none; display:flex; flex-direction:column; }
+.wf-list li{ display:flex; align-items:center; gap:12px; padding-block:9px; border-block-end:1px solid color-mix(in srgb, var(--text) 8%, transparent); font-size:14px; }
+.wf-list li:last-child{ border-block-end:0; }
+.wf-li-name{ flex:1; min-inline-size:0; overflow-wrap:anywhere; }
+.wf-li-spec{ font-size:12.5px; font-weight:700; color:var(--muted); white-space:nowrap; }
+.wf-list li.is-done .wf-li-name{ color:var(--muted); text-decoration:line-through; text-decoration-color:color-mix(in srgb, var(--muted) 60%, transparent); }
+.wf-list li.is-next .wf-li-name{ font-weight:800; }
+
+.wf-act{ inline-size:100%; display:flex; }
+.wf-act .btn{ inline-size:100%; }
+@media (min-width:640px){ .wf-act{ justify-content:center; } .wf-act .btn{ inline-size:auto; min-inline-size:220px; } }
+@media (max-height:640px){ .wf-list{ display:none; } }
