@@ -144,5 +144,9 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     priority: 0.5,
   }));
 
-  return [...apexStatic, ...blogIndex, ...categoryPages, ...posts, ...coaches];
+  // با زیردامنه‌ها، صفحه‌ی اصلی، درباره و فهرست بلاگ دامنه‌ی اصلی کپی بخش موثرن و canonicalشون روی
+  // زیردامنه‌ست؛ آدرس غیرکانونیکال در نقشه‌ی سایت نمیاد
+  const apexDupes = new Set([SITE_URL, absoluteUrl("/about"), absoluteUrl("/blog")]);
+  const apexOwn = (list: MetadataRoute.Sitemap) => (hosting ? list.filter((e) => !apexDupes.has(e.url)) : list);
+  return [...apexOwn(apexStatic), ...apexOwn(blogIndex), ...categoryPages, ...posts, ...coaches];
 }

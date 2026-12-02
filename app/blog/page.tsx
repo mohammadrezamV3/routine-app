@@ -53,8 +53,9 @@ export function generateMetadata(): Metadata {
   return blogMetadata({
     title: titles(section).meta,
     description: blogIntro(section),
-    canonical: blogIndexCanonical(host),
-    section: host,
+    // دامنه‌ی اصلی همون فهرست بخش موثر رو نشون می‌ده؛ canonical به زیردامنه‌ی همون بخش (کپی دوم نه)
+    canonical: blogIndexCanonical(host ?? section),
+    section: host ?? section,
     keywords: blogKeywords(section),
   });
 }
@@ -63,7 +64,7 @@ export default function BlogIndexPage() {
   const section = getSection();
   const posts = filterPostsForSection(sortedPosts(), section);
   const brand = brandName();
-  const origin = blogIndexCanonical(getHostSection()).replace(/\/blog$/, "");
+  const origin = blogIndexCanonical(getHostSection() ?? section).replace(/\/blog$/, "");
   const introText = blogIntro(section);
   const t = titles(section);
   const crumb = (path: string) => `${origin}${path === "/" ? "" : path}`;
@@ -95,7 +96,7 @@ export default function BlogIndexPage() {
     "@type": "CollectionPage",
     name: section ? t.meta : tr(`مقاله‌های ${BRAND_FA}`, `${brand} articles`),
     description: introText,
-    url: blogIndexCanonical(getHostSection()),
+    url: blogIndexCanonical(getHostSection() ?? section),
     inLanguage: "fa-IR",
   };
 

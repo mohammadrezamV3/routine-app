@@ -15,7 +15,7 @@ export function generateMetadata(): Metadata {
       `Forex economic calendar in Iran time | today and this week | ${brand}`,
     ),
     description: tr(
-      `تقویم اقتصادی فارکس به وقت ایران، زنده و رایگان: اخبار امروز و این هفته با تاریخ شمسی، فیلتر ارز و میزان تاثیر، اخبار مهم و Actual/Forecast/Previous و یادآوری قبل از انتشار در ${BRAND_FA}.`,
+      `تقویم اقتصادی فارکس به وقت ایران، زنده و رایگان: اخبار امروز و این هفته با تاریخ شمسی، میزان تاثیر و Actual، Forecast و Previous.`,
       `A forex economic calendar in Iran time with Jalali dates, currency and impact filters, major news, Actual/Forecast/Previous and reminders before release in ${brand}.`,
     ),
     path: "/economic-calendar",

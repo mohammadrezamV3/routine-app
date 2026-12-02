@@ -28,7 +28,7 @@ export function generateMetadata(): Metadata {
   const category = categoryName();
   return pageMetadata({
     title: tr(
-      `روتین اپ (روتین آپ) چیست؟ برنامه روتین روزانه با تقویم شمسی | ${BRAND_FA}`,
+      `روتین اپ (روتین آپ) چیست؟ برنامه روتین روزانه | ${BRAND_FA}`,
       `Routine app: build a daily routine with a Jalali calendar | ${brand}`,
     ),
     description: tr(
