@@ -88,6 +88,7 @@ function Today() {
   const routine = useDashboardRoutine("full");
   const [rBusy, setRBusy] = useState<string | null>(null);
   const [rErr, setRErr] = useState<string | null>(null);
+  const [focusReq, setFocusReq] = useState(0);
   // ثبت‌هایی که از فهرست رفتن: چند لحظه با انیمیشن جمع‌شدن نگه داشته می‌شن و بعد برداشته می‌شن
   const [leaving, setLeaving] = useState<{ e: TsEntry; at: number }[]>([]);
   const prevRef = useRef<TodayData | null>(null);
@@ -128,7 +129,7 @@ function Today() {
 
   async function startRoutine(id: string, name: string) {
     setRBusy(id); setRErr(null);
-    try { await tsApi.start({ title: name, routineKey: id, routineTitle: name }); load(); } catch (e) { setRErr(errMsg(e)); }
+    try { await tsApi.start({ title: name, routineKey: id, routineTitle: name }); load(); setFocusReq((n) => n + 1); } catch (e) { setRErr(errMsg(e)); }
     setRBusy(null);
   }
   async function stopRun() {
@@ -155,7 +156,7 @@ function Today() {
     <>
       <TsHead sub={dayTitle(data.day)} />
       {!data.canWrite && <Lock />}
-      <TsTimerCard today={data} tasks={tasks} onChanged={load} />
+      <TsTimerCard today={data} tasks={tasks} onChanged={load} focusRequest={focusReq} />
       <div className="th-boxes">
         <TsBox
           className="th-box"

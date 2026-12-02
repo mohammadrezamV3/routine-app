@@ -24,6 +24,7 @@
 .btn.btn-ghost.btn-icon.th-goalbtn:not(#_):hover, .btn.btn-ghost.btn-icon.th-goalbtn:not(#_):active, .btn.btn-ghost.btn-icon.th-goalbtn:not(#_):focus{
   color:var(--accent); background:transparent; border-color:transparent; box-shadow:none;
 }
+.btn.btn-ghost.btn-icon.th-goalbtn.th-focusbtn:not(#_){ inset-inline-end:54px; }
 .th-clock{
   contain:layout style;
   font-family:var(--font-latin), var(--font-vazir), sans-serif; font-weight:800; font-variant-numeric:tabular-nums; letter-spacing:-.03em;

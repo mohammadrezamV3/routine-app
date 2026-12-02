@@ -1,5 +1,5 @@
 /* تایم‌شیت: رنگ گروه/پروژه (TS_COLORS) در هر دو تم؛ تیره روشن‌تر، روشن عمیق‌تر برای کنتراست */
-.ts-page, .modal-panel.ts-sheet{
+.ts-page, .modal-panel.ts-sheet, .tf-stage{
   --ts-c-green:#4ADE80; --ts-c-blue:#60A5FA; --ts-c-orange:#FB923C; --ts-c-pink:#F472B6;
   --ts-c-purple:#A78BFA; --ts-c-teal:#2DD4BF; --ts-c-red:#FB7185; --ts-c-gray:#94A3B8;
   --ts-now:#FF4D6D;
@@ -11,7 +11,7 @@
 }
 @media (max-width:639px){ .ts-page{ --ts-radius:20px; --ts-radius-sm:16px; } }
 @media (min-width:1024px){ .ts-page{ --ts-pad:20px; --ts-gap:20px; } }
-body[data-theme="light"] .ts-page, body[data-theme="light"] .modal-panel.ts-sheet{
+body[data-theme="light"] .ts-page, body[data-theme="light"] .modal-panel.ts-sheet, body[data-theme="light"] .tf-stage{
   --ts-c-green:#167A3D; --ts-c-blue:#1D5FD1; --ts-c-orange:#C2410C; --ts-c-pink:#BE185D;
   --ts-c-purple:#6D4AE0; --ts-c-teal:#0B7F72; --ts-c-red:#BE123C; --ts-c-gray:#475569;
   --ts-now:#E11D48;
