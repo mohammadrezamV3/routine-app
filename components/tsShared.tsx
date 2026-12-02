@@ -1,12 +1,26 @@
 "use client";
 
 // ابزارهای مشترک رابط تایم‌شیت: رنگ، زمان زنده، قالب ساعت، پیام خطا، پوسته‌ی گروه‌ها
+import { useEffect, useState } from "react";
 import { useSession } from "next-auth/react";
 import { SmartLink } from "@/components/SmartLink";
 import { tr } from "@/lib/i18n";
 export { useNow, elapsedSec } from "@/components/tsClock";
 import { TsApiError } from "@/lib/timesheet/client";
 import type { TsColor } from "@/lib/timesheet/types";
+
+/** مچ‌شدن media query روی کلاینت (اول false تا هیدریشن هم‌خوان بمونه) */
+export function useMq(query: string): boolean {
+  const [on, setOn] = useState(false);
+  useEffect(() => {
+    const mq = window.matchMedia(query);
+    const apply = () => setOn(mq.matches);
+    apply();
+    mq.addEventListener("change", apply);
+    return () => mq.removeEventListener("change", apply);
+  }, [query]);
+  return on;
+}
 
 export const colorVar = (c: TsColor | null | undefined) => `var(--ts-c-${c || "gray"})`;
 

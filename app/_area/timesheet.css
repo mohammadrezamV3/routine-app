@@ -257,8 +257,8 @@ html[data-perf-weak] .ts-pulse > i:first-child{ animation:none; opacity:0; }
 .ts-glow{ inline-size:9px; block-size:9px; border-radius:50%; background:var(--c); box-shadow:0 0 10px var(--c); flex:none; }
 .ts-entry{ gap:10px; }
 .btn.ts-fab{
-  position:fixed; inset-inline-end:18px; inset-block-end:calc(86px + env(safe-area-inset-bottom)); z-index:30;
-  inline-size:58px; block-size:58px; border-radius:20px; box-shadow:0 14px 34px rgba(0,0,0,.4);
+  position:fixed; inset-inline-end:max(14px, env(safe-area-inset-right)); inset-block-end:calc(14px + env(safe-area-inset-bottom)); z-index:30;
+  inline-size:52px; block-size:52px; border-radius:50%; box-shadow:0 14px 34px rgba(0,0,0,.4);
   background:var(--box-glass); backdrop-filter:var(--box-blur); -webkit-backdrop-filter:var(--box-blur);
 }
 @media (min-width:1024px){ .btn.ts-fab{ inset-block-end:28px; } }
@@ -594,3 +594,34 @@ html[data-perf="low"] .ts-tick{ animation:none; }
 .ts-empty2-ico{ display:grid; place-items:center; inline-size:48px; block-size:48px; border-radius:50%; color:var(--accent); border:1px dashed color-mix(in srgb, var(--accent) 40%, transparent); }
 .ts-empty2-ico svg{ inline-size:22px; block-size:22px; }
 .ts-empty2-text{ margin:0; max-inline-size:32ch; font-size:13px; line-height:1.6; color:var(--muted); }
+
+
+/* ═══ موبایل (زیر 640px): سرتیتر، فاصله‌ها، هدف لمس، بدون سرریز افقی ═══ */
+@media (max-width:639px){
+  .ts-page{ --ts-pad:14px; --ts-gap:12px; max-inline-size:100%; overflow-x:clip; }
+  .ts-head{ gap:10px; }
+  .ts-head h1{ font-size:22px; }
+  .ts-head-sub{ font-size:12.5px; }
+  .ts-tabs .auth-tab{ block-size:36px; font-size:13px; }
+  .ts-page textarea{ resize:none; }
+  .ts-sec-head h2, .ts-box-title{ min-inline-size:0; }
+  .ts-box-head{ min-block-size:30px; }
+  .ts-box-ico{ inline-size:28px; block-size:28px; border-radius:9px; }
+  /* برنامه‌ی کاربر روی موبایل پایین صفحه جا برای دکمه‌ی شناور می‌ذاره تا هیچ ردیفی زیرش گم نشه */
+  .ts-page:has(.ts-fab){ padding-block-end:calc(84px + env(safe-area-inset-bottom)); }
+  .ts-card.ts-hero{ gap:var(--ts-s3); }
+  .ts-bigtotal{ font-size:clamp(34px, 11vw, 42px); }
+  .ts-barcol > em{ font-size:9.5px; }
+  .ts-kpis, .ts-stats3{ gap:var(--ts-s2); }
+  .ts-kpi b{ font-size:18px; }
+  .ts-lb{ --ts-card-pad:var(--ts-s3) var(--ts-s3); gap:var(--ts-s2); }
+  .ts-lb-top b{ flex:none; }
+  .ts-lb-top .ts-row-title{ min-inline-size:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .ts-invite-field .ts-code{ font-size:22px; letter-spacing:.16em; }
+  .ts-actions > .btn{ min-block-size:44px; }
+  .ts-entry{ min-block-size:48px; }
+  .ts-table{ min-inline-size:380px; }
+  .ts-plist li{ min-block-size:44px; }
+  .ts-colorsw{ display:grid; grid-template-columns:repeat(4, minmax(0,1fr)); justify-items:center; gap:var(--ts-s2); }
+  .ts-colorsw button{ inline-size:36px; block-size:36px; }
+}

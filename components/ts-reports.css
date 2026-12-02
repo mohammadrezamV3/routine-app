@@ -134,3 +134,16 @@
 .ts-hero .ts-barcol > .ts-track > i.is-empty{ opacity:0; }
 .ts-hero .ts-goalline::before{ border-block-start-color:color-mix(in srgb, var(--ring-1a) 75%, transparent); }
 .ts-hero .ts-goalline > span{ color:var(--ring-1a); }
+
+/* ═══ موبایل: هیرو گزارش کنار هم (جمع + حلقه‌ی کوچک)، فاصله‌ها فشرده ═══ */
+@media (max-width:639px){
+  .ts-hero .ts-rhero{ flex-direction:row; align-items:center; justify-content:space-between; gap:var(--ts-s3); }
+  .ts-rhero .ts-hero-total{ flex:1 1 0; }
+  .ts-rhero .tsr{ flex:none; gap:6px; }
+  .ts-rhero .tsr-line{ font-size:11px; }
+  .ts-rhero .tsr-pct{ font-size:20px; }
+  .ts-rhero .ts-bigtotal{ font-size:clamp(34px, 11vw, 42px); }
+  .ts-page .ts-rctl{ --ts-card-pad:var(--ts-s3); }
+  .ts-hero .ts-chart{ padding:0; }
+  .ts-hero .ts-barcol > em{ font-size:10px; }
+}

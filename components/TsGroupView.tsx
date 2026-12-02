@@ -9,7 +9,7 @@ import { TsRing } from "@/components/TsRings";
 import { TsBox } from "@/components/TsBox";
 import { TsHead } from "@/components/TsHead";
 import "@/components/ts-groups.css";
-import { TsGuestPrompt, colorVar, errMsg, initialOf, relTime, roleLabel, useTsAuth } from "@/components/tsShared";
+import { TsGuestPrompt, colorVar, errMsg, initialOf, relTime, roleLabel, useMq, useTsAuth } from "@/components/tsShared";
 import { faNum } from "@/lib/jalali";
 import { tr } from "@/lib/i18n";
 import { tsApi } from "@/lib/timesheet/client";
@@ -41,6 +41,7 @@ function View({ id }: { id: string }) {
   const [g, setG] = useState<TsGroupDetail | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [who, setWho] = useState<string | null>(null);
+  const desk = useMq("(min-width:1024px)");
 
   const load = useCallback(() => { tsApi.group(id).then((r) => { setG(r.group); setError(null); }).catch((e) => setError(errMsg(e))); }, [id]);
   useEffect(() => { load(); }, [load]);
@@ -71,7 +72,7 @@ function View({ id }: { id: string }) {
         </div>
         <div className="tgh-main">
           <div className="tgh-id">
-            <TsGroupAvatar name={g.name} color={g.color} icon={g.icon} photoUrl={g.photoUrl} size={112} orbit={{ total: g.memberCount, live }} className="tgh-av" />
+            <TsGroupAvatar name={g.name} color={g.color} icon={g.icon} photoUrl={g.photoUrl} size={desk ? 112 : 84} orbit={{ total: g.memberCount, live }} className="tgh-av" />
             <div className="tgh-title">
               <h2 className="ts-h2">{g.name}</h2>
               <div className="tgh-meta">{tr(`${faNum(g.memberCount)} عضو`, `${g.memberCount} members`)}<span className="ts-rolepill">{roleLabel(g.role)}</span></div>
@@ -90,7 +91,7 @@ function View({ id }: { id: string }) {
           <div className="tgh-side">
             <TsRing
               value={activeN / n}
-              size={184}
+              size={desk ? 184 : 116}
               center={<b className="tsr-pct">{faNum(activeN)}/{faNum(n)}</b>}
               caption={tr("فعال این هفته", "Active this week")}
               ariaLabel={tr("اعضای فعال این هفته", "Members active this week")}

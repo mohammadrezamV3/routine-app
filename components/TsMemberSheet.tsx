@@ -56,7 +56,7 @@ export function TsMemberSheet({ groupId, userId, name, color, onClose }: { group
           ) : (
             <div className="tgm-days">
               {days.map((x) => (
-                <section key={x.day} className="tgm-day">
+                <div key={x.day} className="tgm-day">
                   <h3>{dayLabel(x.day)}</h3>
                   <ul>
                     {x.items.map((e) => (
@@ -73,7 +73,7 @@ export function TsMemberSheet({ groupId, userId, name, color, onClose }: { group
                       </li>
                     ))}
                   </ul>
-                </section>
+                </div>
               ))}
             </div>
           )}

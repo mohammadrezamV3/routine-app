@@ -1,12 +1,12 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Play, Square, Target } from "lucide-react";
 import { Spinner } from "@/components/Spinner";
 import { LiveClock, LiveRing } from "@/components/TsLive";
 import type { StartRoutineTask } from "@/components/TsStartSheet";
-import { colorVar, errMsg } from "@/components/tsShared";
+import { colorVar, errMsg, useMq } from "@/components/tsShared";
 import { tr } from "@/lib/i18n";
 import { tsApi } from "@/lib/timesheet/client";
 import type { TsToday } from "@/lib/timesheet/types";
@@ -21,15 +21,10 @@ export function TsTimerCard({ today, tasks, onChanged }: { today: TsToday; tasks
   const [err, setErr] = useState<string | null>(null);
   const [goalOpen, setGoalOpen] = useState(false);
   const [startOpen, setStartOpen] = useState(false);
-  // اندازه‌ی حلقه: موبایل جمع‌وجور، دسکتاپ هم‌اندازه‌ی حلقه‌ی هیرو داشبورد
-  const [ringSize, setRingSize] = useState(120);
-  useEffect(() => {
-    const mq = window.matchMedia("(min-width:1024px)");
-    const apply = () => setRingSize(mq.matches ? 176 : 120);
-    apply();
-    mq.addEventListener("change", apply);
-    return () => mq.removeEventListener("change", apply);
-  }, []);
+  // اندازه‌ی حلقه: موبایل جمع‌وجور (کوچک‌تر زیر 400px)، دسکتاپ هم‌اندازه‌ی حلقه‌ی هیرو داشبورد
+  const desk = useMq("(min-width:1024px)");
+  const tiny = useMq("(max-width:399px)");
+  const ringSize = desk ? 176 : tiny ? 104 : 120;
 
   const groupColor = run?.groupId ? today.groups.find((g) => g.id === run.groupId)?.color ?? null : null;
 

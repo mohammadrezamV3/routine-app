@@ -10,7 +10,7 @@ import { TsBox, TsEmpty } from "@/components/TsBox";
 import { TsHead } from "@/components/TsHead";
 import { Spinner } from "@/components/Spinner";
 import { TsRing } from "@/components/TsRings";
-import { TsGuestPrompt, clockHM, colorVar, errMsg, initialOf, useTsAuth } from "@/components/tsShared";
+import { TsGuestPrompt, clockHM, colorVar, errMsg, initialOf, useMq, useTsAuth } from "@/components/tsShared";
 import { faNum, isoLocal, jMonthName, jalaliToIso, weekdayShort } from "@/lib/jalali";
 import { tr } from "@/lib/i18n";
 import { tsApi } from "@/lib/timesheet/client";
@@ -257,14 +257,9 @@ function HM({ min }: { min: number }) {
 function Body({ r, groupColor, nav, meId, onEdit }: { r: TsReport; groupColor: TsColor; nav: React.ReactNode; meId: string | null; onEdit: (e: TsEntry) => void }) {
   const [splitKey, setSplitKey] = useState("project");
   const [showAll, setShowAll] = useState(false);
-  const [ringSize, setRingSize] = useState(152);
-  useEffect(() => {
-    const mq = window.matchMedia("(min-width:1024px)");
-    const apply = () => setRingSize(mq.matches ? 176 : 152);
-    apply();
-    mq.addEventListener("change", apply);
-    return () => mq.removeEventListener("change", apply);
-  }, []);
+  const desk = useMq("(min-width:1024px)");
+  const phone = useMq("(max-width:639px)");
+  const ringSize = desk ? 176 : phone ? 112 : 152;
   const goal = r.scope === "me" ? r.goalMinutes : null;
   const max = Math.max(1, goal ?? 0, ...r.days.map((d) => d.minutes));
   const elapsedDays = Math.max(1, r.days.filter((d) => d.day <= isoLocal(new Date())).length);

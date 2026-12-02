@@ -10,7 +10,7 @@ import { TsGroupAvatar } from "@/components/TsGroupAvatar";
 import { TsBox, TsEmpty } from "@/components/TsBox";
 import { TsHead } from "@/components/TsHead";
 import "@/components/ts-groups.css";
-import { TsGuestPrompt, colorVar, errMsg, roleLabel, useTsAuth } from "@/components/tsShared";
+import { TsGuestPrompt, colorVar, errMsg, roleLabel, useMq, useTsAuth } from "@/components/tsShared";
 import { faNum } from "@/lib/jalali";
 import { tr } from "@/lib/i18n";
 import { tsApi } from "@/lib/timesheet/client";
@@ -33,6 +33,7 @@ function List() {
   const [groups, setGroups] = useState<TsGroupSummary[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [sheet, setSheet] = useState<"create" | "join" | null>(null);
+  const compact = useMq("(max-width:639px)");
 
   const load = useCallback(() => { tsApi.groups().then((r) => { setGroups(r.groups); setError(null); }).catch((e) => setError(errMsg(e))); }, []);
   useEffect(() => { load(); }, [load]);
@@ -67,13 +68,13 @@ function List() {
                 const share = totalMin > 0 ? g.weekMinutes / totalMin : 0;
                 return (
                   <SmartLink key={g.id} href={`/timesheet/groups/${g.id}`} className="tg-row">
-                    <TsGroupAvatar name={g.name} color={g.color} icon={g.icon} photoUrl={g.photoUrl} size={52} className="tg-av" />
+                    <TsGroupAvatar name={g.name} color={g.color} icon={g.icon} photoUrl={g.photoUrl} size={compact ? 44 : 52} className="tg-av" />
                     <span className="tg-main">
                       <span className="ts-row-title">{g.name}</span>
                       <span className="ts-row-sub">{tr(`${faNum(g.memberCount)} عضو`, `${g.memberCount} members`)} · {roleLabel(g.role)}</span>
                     </span>
                     <span className="tg-ring" title={tr("سهم از زمان گروه‌هات", "Share of your group time")}>
-                      <GradientRing value={share} size={52} stroke={6} grad={RING_GREEN} delay={0.1}>
+                      <GradientRing value={share} size={compact ? 40 : 52} stroke={compact ? 5 : 6} grad={RING_GREEN} delay={0.1}>
                         <b className="ts-num">{faNum(Math.round(share * 100))}%</b>
                       </GradientRing>
                     </span>

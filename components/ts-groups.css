@@ -179,7 +179,7 @@ html[data-perf-weak] .tgh-livepill .ts-live-dot{ animation:none; }
 
 /* هیرو: نشان بزرگ‌تر */
 .tgh-av{ margin-inline-start:calc(var(--ts-s2) * -1); }
-@media (max-width:479px){ .tgh-id{ gap:var(--ts-s3); } .tgh-av{ inline-size:88px !important; block-size:88px !important; } }
+@media (max-width:479px){ .tgh-id{ gap:var(--ts-s3); } }
 
 /* ═══ تنظیمات گروه ═══ */
 .tgs-bar{ display:flex; align-items:center; gap:var(--ts-s3); margin-block-end:var(--ts-s3); }
@@ -229,3 +229,62 @@ html[data-perf-weak] .tgh-livepill .ts-live-dot{ animation:none; }
 .tgm-d{ flex:none; font-size:13px; }
 .tgs-info{ min-inline-size:0; flex:1 1 0; display:flex; flex-direction:column; gap:var(--ts-s1); }
 .tgs-info .ts-h2{ margin:0; font-size:18px; overflow-wrap:anywhere; }
+
+/* ═══ موبایل (زیر 640px): ردیف گروه فشرده، پروژه‌ها، هیرو و تنظیمات ═══ */
+@media (max-width:639px){
+  .tg-box .ts-box-action{ gap:var(--ts-s2); }
+  .tg-box .ts-box-action > .btn{ min-block-size:40px; }
+  .tg-list{ gap:var(--ts-s2); }
+  /* آواتار | نام + (متا) + زمان هفته | حلقه‌ی کوچک؛ همه در یک ردیف */
+  .tg-row{
+    grid-template-columns:44px minmax(0,1fr) auto; grid-template-areas:"av main ring" "av stats ring";
+    column-gap:var(--ts-s3); row-gap:2px; padding:var(--ts-s2) var(--ts-s3); min-block-size:64px;
+  }
+  .tg-stats{ border-block-start:0; padding-block-start:0; gap:var(--ts-s1) var(--ts-s3); flex-wrap:wrap; }
+  .tg-week{ gap:var(--ts-s2); }
+  .tg-week b{ font-size:15px; }
+  .tg-week small{ font-size:11px; }
+  .tg-main .ts-row-title{ font-size:14px; -webkit-line-clamp:1; line-clamp:1; }
+  .tg-main .ts-row-sub{ font-size:11.5px; margin:0; }
+  .tg-ring .gring-center{ font-size:10px; }
+  .tg-stats .tg-unread{ margin-inline-start:auto; }
+  .tg-stats .ts-livecount{ white-space:nowrap; }
+
+  /* پروژه‌ها: نام تا سه‌نقطه، دکمه‌ها سمت پایان با فاصله‌ی کم */
+  .tg-plist li{ gap:var(--ts-s2); min-block-size:52px; padding:var(--ts-s1) var(--ts-s2) var(--ts-s1) var(--ts-s3); }
+  html[dir="rtl"] .tg-plist li{ padding:var(--ts-s1) var(--ts-s3) var(--ts-s1) var(--ts-s2); }
+  .tg-plist .btn-icon{ min-inline-size:40px; min-block-size:40px; }
+  .tg-plist li .tg-pmain{ margin-inline-end:var(--ts-s1); }
+  .tg-projects .ts-plist li{ padding-inline:var(--ts-s3) var(--ts-s2); }
+
+  /* هیرو گروه */
+  .ts-page .ts-card.tgh-hero{ --ts-card-pad:14px; row-gap:16px; }
+  .tgh-main{ gap:14px; }
+  .tgh-num{ font-size:clamp(44px, 14vw, 56px); }
+  .tgh-title .ts-h2{ font-size:20px; }
+  .tgh-actions > .btn{ min-block-size:44px; }
+  .tgh-side{ gap:var(--ts-s3); }
+  .tgh-side .tsr-pct{ font-size:22px; }
+
+  /* جدول هفته و اعضا */
+  .ts-page .ts-box .ts-lb.ts-card{ min-block-size:60px; }
+  .ts-gv-grid .ts-card{ --ts-card-pad:var(--ts-s3); }
+  .tg-livelist li{ min-block-size:44px; }
+
+  /* تنظیمات گروه */
+  .tgs-title{ font-size:18px; min-inline-size:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .tgs-photo{ gap:var(--ts-s3); }
+  .tgs-icons{ grid-template-columns:repeat(5, minmax(0,1fr)); }
+  .tgs-icons .btn-icon{ min-block-size:44px; }
+  .tgs-mlist li{ gap:var(--ts-s2); padding:var(--ts-s2); min-block-size:52px; }
+  .tgs-code{ font-size:24px; letter-spacing:.14em; padding-inline-start:.14em; }
+  .tgs-codebox{ min-block-size:60px; }
+  .tgs-save > .btn{ inline-size:100%; min-block-size:44px; }
+  .tgs-invite-acts > .btn{ flex:1 1 100%; }
+
+  /* پیوستن با لینک */
+  .ts-page .ts-card.tj-box{ --ts-card-pad:20px; }
+  .tj-ico{ inline-size:60px; block-size:60px; border-radius:20px; }
+  .tj-code{ font-size:clamp(32px, 10vw, 44px); letter-spacing:.1em; padding-inline-start:.1em; }
+  .tj-cta{ max-inline-size:none; }
+}

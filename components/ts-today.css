@@ -53,13 +53,13 @@
 
 /* ردیف‌های برنامه */
 .th-prows{
-  display:flex; flex-direction:column; gap:var(--ts-s2); max-block-size:calc(5 * 64px + 4 * var(--ts-s2) + 8px); overflow-y:auto; overscroll-behavior:contain;
+  display:flex; flex-direction:column; gap:var(--ts-s2); max-block-size:calc(5 * var(--th-row, 64px) + 4 * var(--ts-s2) + 8px); overflow-y:auto; overscroll-behavior:contain;
   scrollbar-width:none; padding-block-end:2px;
 }
 .th-prows::-webkit-scrollbar{ display:none; }
 .th-prows.is-more{ -webkit-mask-image:linear-gradient(to bottom, #000 calc(100% - 40px), transparent); mask-image:linear-gradient(to bottom, #000 calc(100% - 40px), transparent); }
 .th-prow{
-  position:relative; display:flex; align-items:center; gap:var(--ts-s3); min-block-size:64px; padding:var(--ts-s2) var(--ts-s3);
+  position:relative; display:flex; align-items:center; gap:var(--ts-s3); min-block-size:var(--th-row, 64px); padding:var(--ts-s2) var(--ts-s3);
   border:1px solid var(--ts-line); border-radius:var(--ts-radius-sm);
 }
 .th-prow[data-run]{ border-color:color-mix(in srgb, var(--accent) 60%, transparent); }
@@ -115,13 +115,14 @@ button.th-tl-btn:not(#_):focus-visible{ outline:2px solid var(--accent); outline
 
 /* ───────── دکمه‌ی شناور ثبت دستی: دایره‌ی کامل ───────── */
 .ts-page .btn.btn-icon.ts-fab, .btn.btn-icon.ts-fab{
-  inline-size:56px; block-size:56px; min-inline-size:56px; min-block-size:56px; max-inline-size:56px; max-block-size:56px;
+  inline-size:52px; block-size:52px; min-inline-size:52px; min-block-size:52px; max-inline-size:52px; max-block-size:52px;
   aspect-ratio:1; padding:0; border-radius:50%;
   place-items:center; flex:none;
 }
 @media (max-width:1023px){ .ts-page .btn.btn-icon.ts-fab, .btn.btn-icon.ts-fab{ display:grid; } }
 .btn.btn-icon.ts-fab > svg{ margin:0; }
 .btn.btn-icon.ts-fab{ transition:transform var(--m-dur-3, .24s) var(--m-ease-out, ease), opacity var(--m-dur-3, .24s) var(--m-ease-out, ease); }
+.btn.btn-icon.ts-fab, .ts-page .btn.btn-icon.ts-fab{ box-shadow:0 8px 22px rgba(0,0,0,.32); background:color-mix(in srgb, var(--bg, #0E1011) 84%, var(--accent) 16%); border-color:color-mix(in srgb, var(--accent) 45%, transparent); color:var(--accent); backdrop-filter:none; -webkit-backdrop-filter:none; }
 .btn.btn-icon.ts-fab[data-hidden]{ transform:translateY(calc(100% + 120px)); opacity:0; pointer-events:none; }
 
 /* ───────── خاموش‌کردن‌ها ───────── */
@@ -134,3 +135,28 @@ html[data-ambient="paused"] .th-livedot, html[data-ambient="paused"] .th-node.is
 html[data-perf-weak] html[data-perf-weak] .th-livedot, html[data-perf-weak] .th-node.is-live::after, html[data-perf-weak] .th-pbar2 > i{ animation:none; transition:none; }
 html[data-perf-weak] .th-node.is-live::after{ opacity:0; }
 html[data-perf-weak] .btn.btn-icon.ts-fab{ transition:opacity .15s linear; }
+
+/* ───────── موبایل: هیرو و ردیف‌های برنامه جمع‌وجور ───────── */
+@media (max-width:639px){
+  .ts-page .ts-card.th-hero{ --ts-card-pad:14px; }
+  .th-top{ column-gap:14px; row-gap:14px; padding-block-start:10px; }
+  .th-ring{ padding-inline-start:0; }
+  .btn.btn-ghost.btn-icon.th-goalbtn:not(#_){ inset-inline-start:auto; inset-inline-end:8px; inset-block-start:8px; }
+  .th-main{ gap:8px; }
+  .th-clock{ font-size:clamp(30px, 10.4vw, 44px); }
+  .th-title{ font-size:15px; }
+  .th-prow{ --th-row:58px; gap:10px; padding:6px 10px; }
+  .th-prows{ --th-row:58px; }
+  .btn.th-round{ inline-size:38px; block-size:38px; min-inline-size:38px; min-block-size:38px; }
+  .th-pmain{ gap:4px; }
+  .th-ptitle{ font-size:13.5px; }
+  .th-pmeta{ column-gap:10px; row-gap:5px; font-size:11.5px; }
+  .th-tl-btn{ column-gap:8px; grid-template-columns:40px 12px minmax(0,1fr) auto; }
+  .th-tl-title{ font-size:13.5px; }
+  .th-dur{ padding:2px 8px; font-size:12px; }
+  .th-box .ts-box-total{ font-size:15px; }
+}
+@media (max-width:399px){
+  .th-top{ column-gap:10px; }
+  .th-clock{ font-size:clamp(28px, 9.6vw, 40px); }
+}

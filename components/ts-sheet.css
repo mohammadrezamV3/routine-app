@@ -50,3 +50,17 @@ button.tss-row:not(#_)[data-on]{ border-color:var(--accent); color:var(--accent)
 button.tss-row:not(#_):focus-visible{ outline:2px solid var(--accent); outline-offset:2px; }
 .tss-name{ min-inline-size:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 .tss-time{ flex:none; font-size:12px; font-weight:500; color:var(--muted); }
+
+/* موبایل: ردیف تاریخ و ساعت‌ها (تاریخ تمام‌عرض، شروع و پایان کنار هم)، حاشیه‌ی امن و فاصله‌ی فشرده */
+@media (max-width:479px){
+  .ts-sheet .ts-field-row{ display:grid; grid-template-columns:repeat(2, minmax(0,1fr)); gap:var(--ts-s3); }
+  .ts-sheet .ts-field-row > .ts-field:first-child:nth-last-child(3){ grid-column:1 / -1; }
+  .ts-sheet .ts-field-row > .ts-field{ flex:none; }
+  .ts-sheet-body{ gap:var(--ts-s3); padding-inline:var(--ts-s4); overscroll-behavior:contain; }
+  .ts-sheet-foot{ padding-block:var(--ts-s3) calc(var(--ts-s3) + env(safe-area-inset-bottom) * 0); }
+  .ts-sheet-foot > .btn{ min-block-size:44px; }
+  .tss-list{ max-block-size:min(220px, 32dvh); }
+}
+
+/* روی لمسی بلور پنجره خاموشه؛ سطح پنجره باید تقریبا توپر باشه تا صفحه‌ی پشتش دیده نشه */
+html[data-perf="low"] body[data-theme] .modal-panel.ts-sheet{ background:color-mix(in srgb, rgb(var(--bg-rgb)) 94%, var(--accent) 6%); }
