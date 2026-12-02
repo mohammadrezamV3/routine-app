@@ -1,5 +1,6 @@
 "use client";
 
+import type { ReactNode } from "react";
 import { SmartLink as Link } from "@/components/SmartLink";
 import { ArrowLeft, ChevronLeft } from "lucide-react";
 import { useThemeTokens } from "@/components/useThemeTokens";
