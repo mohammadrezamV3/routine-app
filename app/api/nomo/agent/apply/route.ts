@@ -1,4 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
+import { getSection } from "@/lib/sectionServer";
+import { nomoAvailableIn, nomoSectionMessage } from "@/lib/nomoSection";
 import { ModuleKey } from "@prisma/client";
 import { requireModule } from "@/lib/moduleAccess";
 import { featureBlocked } from "@/lib/featureFlagsServer";
@@ -19,6 +21,8 @@ import { NOMO_APPLY_BODY_MAX, NOMO_MODULES, normalizeTzOffset, parseOps } from "
 export const dynamic = "force-dynamic";
 
 export async function POST(req: NextRequest) {
+  // نومو فقط در بخش روتین است؛ سمت سرور هم سنجیده می‌شود (نه فقط UI)
+  if (!nomoAvailableIn(getSection())) return NextResponse.json({ error: nomoSectionMessage() }, { status: 403 });
   const guard = await requireModule(ModuleKey.ROUTINE);
   if (!guard.ok) return guard.response;
   { const off = await featureBlocked("routineAssistant", guard.userId); if (off) return off; }

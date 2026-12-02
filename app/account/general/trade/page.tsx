@@ -1,15 +1,6 @@
-"use client";
+import { redirect } from "next/navigation";
 
-import { AccountPageHead } from "@/components/AccountUI";
-import { TradeSettings } from "@/components/TradeSettings";
-import { tr } from "@/lib/i18n";
-
-// «تنظیمات › ترید» — هر بخش صفحه‌ی خودش؛ فهرست بخش‌ها در /account/general
-export default function TradeSettingsPage() {
-  return (
-    <section>
-      <AccountPageHead title={tr("ترید", "Trading")} backHref="/account/general" backLabel={tr("تنظیمات", "Settings")} />
-      <TradeSettings />
-    </section>
-  );
+// تنظیمات حالا یک صفحه‌ست؛ این مسیر فقط برای لینک‌های قدیمی مونده.
+export default function LegacySettingsRedirect() {
+  redirect("/account/general#trade");
 }

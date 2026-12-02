@@ -1,52 +1,122 @@
-/* گفت‌وگوی تیم تایم‌شیت (کنار app/_area/timesheet.css) — فقط ویژگی‌های منطقی، حرکت فقط transform/opacity */
+/* گفت‌وگوی تیم تایم‌شیت (کنار app/_area/timesheet.css): صفحه‌ی ثابت تمام‌صفحه زیر هدر اپ.
+   حرکت فقط transform/opacity. چیدمان پیام‌ها عمدا فیزیکیه: پیام من همیشه راست، دیگران چپ (در هر دو زبان). */
 
-.ts-page .tsc-shell.ts-card{
-  --tsc-h: calc(100dvh - 128px);
-  padding:0; display:flex; flex-direction:column; overflow:hidden;
-  inline-size:100%; max-inline-size:760px; margin-inline:auto;
-  block-size:var(--tsc-h); min-block-size:420px;
+/* قفل صفحه: فقط لیست پیام‌ها اسکرول می‌خوره */
+html.tsc-lock, body.tsc-lock{ overflow:hidden; overscroll-behavior:none; }
+body.tsc-lock{ position:fixed; inset:0; inline-size:100%; }
+html.tsc-lock .ts-page{ transform:none; animation:none; padding:0; gap:0; min-block-size:0; }
+
+.ts-page .tsc-shell{
+  position:fixed; inset-inline:0; z-index:30; inset-block-start:var(--tsc-top, 0px);
+  block-size:var(--tsc-h, 100dvh);
+  --tsc-bar:calc(52px + env(safe-area-inset-top));
+  display:flex; flex-direction:column; overflow:hidden; isolation:isolate; overscroll-behavior:none;
+  background:var(--box-glass); backdrop-filter:var(--box-blur); -webkit-backdrop-filter:var(--box-blur);
 }
-@media (max-width:639px){
-  .ts-page .tsc-shell.ts-card{ --tsc-h: calc(100dvh - 140px); border-radius:var(--ts-radius); }
-}
+.tsc-plain{ min-block-size:50dvh; display:grid; place-items:center; }
 .tsc-center{ flex:1 1 auto; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:var(--ts-s3); padding:var(--ts-s5); min-block-size:100%; text-align:center; }
 
-.tsc-head{ display:flex; align-items:center; gap:var(--ts-s3); padding:var(--ts-s3) var(--ts-s4); border-block-end:1px solid var(--ts-line); flex:none; }
-.tsc-head-av{ inline-size:38px; block-size:38px; border-radius:13px; font-size:16px; }
-.tsc-head-t{ min-inline-size:0; display:flex; flex-direction:column; }
-.tsc-head-t h1{ margin:0; font-size:15px; font-weight:800; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-.tsc-head-t span{ font-size:12px; color:var(--muted); }
+/* پس‌زمینه‌های انتخابی (روی سطح مات خود صفحه) */
+.tsc-bgfx{ position:absolute; inset:0; z-index:0; pointer-events:none; }
+.tsc-bgfx[data-bg="dots"]{ background-image:radial-gradient(color-mix(in srgb, var(--text) 15%, transparent) 1.3px, transparent 1.7px); background-size:22px 22px; }
+.tsc-bgfx[data-bg="grid"]{
+  background-image:linear-gradient(color-mix(in srgb, var(--text) 8%, transparent) 1px, transparent 1px), linear-gradient(90deg, color-mix(in srgb, var(--text) 8%, transparent) 1px, transparent 1px);
+  background-size:28px 28px;
+}
+.tsc-bgfx[data-bg="waves"]{
+  background-image:
+    repeating-radial-gradient(circle at 18% 118%, transparent 0 26px, color-mix(in srgb, var(--accent) 14%, transparent) 26px 28px),
+    repeating-radial-gradient(circle at 88% -18%, transparent 0 34px, color-mix(in srgb, var(--secondary, var(--accent)) 12%, transparent) 34px 36px);
+}
+.tsc-bgfx[data-bg="aurora"]{
+  background-image:
+    radial-gradient(60% 50% at 14% 8%, color-mix(in srgb, var(--accent) 46%, transparent), transparent 72%),
+    radial-gradient(55% 45% at 92% 32%, color-mix(in srgb, var(--secondary, var(--accent)) 40%, transparent), transparent 72%),
+    radial-gradient(70% 50% at 50% 112%, color-mix(in srgb, var(--accent) 36%, transparent), transparent 72%);
+}
+.tsc-bgfx[data-bg="plain"]{ background:color-mix(in srgb, var(--bg, #0E1011) 94%, transparent); }
 
-.tsc-listwrap{ position:relative; flex:1 1 0; min-block-size:0; display:flex; flex-direction:column; }
-.tsc-list{ flex:1 1 0; min-block-size:0; overflow-y:auto; overscroll-behavior:contain; padding:var(--ts-s3) var(--ts-s4); display:flex; flex-direction:column; }
+/* بالا: نوار فشرده‌ی مات با خط پایین؛ پیام‌ها زیرش می‌رن و هیچ‌وقت روی متن‌هاش نمی‌افتن */
+.tsc-top{
+  position:absolute; z-index:6; inset-block-start:0; inset-inline:0; box-sizing:border-box; block-size:var(--tsc-bar); display:flex; align-items:center; gap:var(--ts-s2);
+  padding:env(safe-area-inset-top) max(8px, calc((100% - 760px) / 2)) 0; pointer-events:auto;
+  background:color-mix(in srgb, var(--bg, #0E1011) 92%, transparent); border-block-end:1px solid var(--ts-line);
+  backdrop-filter:blur(14px) saturate(1.2); -webkit-backdrop-filter:blur(14px) saturate(1.2);
+}
+html[data-perf="low"] .tsc-top{ backdrop-filter:none; -webkit-backdrop-filter:none; background:color-mix(in srgb, var(--bg, #0E1011) 97%, transparent); }
+.tsc-top .chat-back, .tsc-top .tsc-bgpick{ pointer-events:auto; }
+.ts-page .tsc-top .btn, .ts-page .tsc-top .btn:hover, .ts-page .tsc-top .btn:active, .ts-page .tsc-top .btn:focus{ background:none; border-color:transparent; box-shadow:none; backdrop-filter:none; -webkit-backdrop-filter:none; }
+.tsc-head-av{ inline-size:32px; block-size:32px; border-radius:11px; font-size:14px; flex:none; }
+.tsc-head-t{ min-inline-size:0; flex:1 1 auto; display:flex; flex-direction:column; }
+.tsc-head-t h1{ margin:0; font-size:14.5px; font-weight:800; line-height:1.3; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.tsc-head-t span{ font-size:11.5px; color:var(--muted); line-height:1.2; }
+.tsc-bgpick{ position:relative; margin-inline-start:auto; flex:none; }
+.tsc-top .chat-back, .tsc-top .btn-icon{ flex:none; min-inline-size:40px; min-block-size:40px; }
+.tsc-bgmenu{
+  position:absolute; z-index:9; inset-block-start:100%; inset-inline-end:0; inline-size:max-content; display:grid; grid-template-columns:repeat(3, 64px); gap:6px; padding:8px;
+  border-radius:16px; border:1px solid var(--ts-line-strong); background:color-mix(in srgb, var(--bg, #0E1011) 90%, var(--text) 4%);
+  box-shadow:0 14px 36px rgba(0,0,0,.38); animation:tscMenuIn .2s cubic-bezier(.34,1.56,.64,1) both; transform-origin:top right;
+}
+html[dir="rtl"] .tsc-bgmenu{ transform-origin:top left; }
+.ts-page .tsc-bgchip.btn{ flex-direction:column; gap:4px; block-size:auto; padding:5px 3px; min-block-size:0; font-size:11px; border-radius:12px; }
+.tsc-bgchip.is-on{ outline:2px solid var(--accent); outline-offset:-2px; }
+.tsc-bgprev{ position:relative !important; inset:auto; display:block; inline-size:44px; block-size:34px; border-radius:9px; border:1px solid var(--ts-line-strong); background-color:color-mix(in srgb, var(--bg, #0E1011) 70%, var(--text) 8%); overflow:hidden; }
+.tsc-bgprev[data-bg="dots"]{ background-size:9px 9px; }
+.tsc-bgprev[data-bg="grid"]{ background-size:11px 11px; }
+.tsc-bgprev[data-bg="default"]{ background-image:linear-gradient(135deg, color-mix(in srgb, var(--text) 12%, transparent), transparent 60%); }
+
+/* نوار سنجاق */
+.ts-page .tsc-pinbar.btn{
+  position:absolute; z-index:5; inset-block-start:calc(var(--tsc-bar) + 6px); inset-inline:max(10px, calc((100% - 740px) / 2)); inline-size:auto; justify-content:flex-start; gap:10px;
+  min-block-size:44px; block-size:auto; padding:6px 12px; border-radius:14px; text-align:start; font-weight:400;
+  border:1px solid var(--ts-line); background:var(--box-glass); backdrop-filter:var(--box-blur); -webkit-backdrop-filter:var(--box-blur); color:var(--text);
+  animation:tscDrop .22s ease-out both;
+}
+.tsc-pinbar svg{ color:var(--accent); flex:none; }
+.tsc-pinbar-t{ display:flex; flex-direction:column; min-inline-size:0; flex:1 1 auto; align-items:flex-start; line-height:1.35; }
+.tsc-pinbar-t b{ font-size:11.5px; color:var(--accent); font-weight:800; }
+.tsc-pinbar-t span{ font-size:13px; max-inline-size:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:var(--text); }
+
+/* لیست پیام‌ها */
+.tsc-listwrap{ position:relative; flex:1 1 0; min-block-size:0; display:flex; flex-direction:column; z-index:1; }
+.tsc-list{
+  flex:1 1 0; min-block-size:0; overflow-y:auto; overflow-x:hidden; overscroll-behavior:none; -webkit-overflow-scrolling:touch;
+  padding:calc(var(--tsc-bar) + 8px) max(12px, calc((100% - 760px) / 2)) 12px; display:flex; flex-direction:column; scrollbar-width:thin;
+}
+.tsc-shell.has-pin .tsc-list{ padding-block-start:calc(var(--tsc-bar) + 64px); }
+/* پیام‌ها زیر نوار بالا (و نوار سنجاق) کامل محو می‌شن؛ ماسک روی خود اسکرولر، با اسکرول جابه‌جا نمی‌شه */
+.tsc-list{ -webkit-mask-image:linear-gradient(to bottom, transparent 0, transparent var(--tsc-bar), #000 calc(var(--tsc-bar) + 10px)); mask-image:linear-gradient(to bottom, transparent 0, transparent var(--tsc-bar), #000 calc(var(--tsc-bar) + 10px)); }
+.tsc-shell.has-pin .tsc-list{ -webkit-mask-image:linear-gradient(to bottom, transparent 0, transparent calc(var(--tsc-bar) + 54px), #000 calc(var(--tsc-bar) + 64px)); mask-image:linear-gradient(to bottom, transparent 0, transparent calc(var(--tsc-bar) + 54px), #000 calc(var(--tsc-bar) + 64px)); }
 .tsc-list > .tsc-center{ margin-block:auto; }
 .tsc-older{ display:flex; justify-content:center; padding-block-end:var(--ts-s3); }
-.tsc-err{ padding-inline:var(--ts-s4); padding-block-end:var(--ts-s2); }
+.tsc-err{ padding-inline:var(--ts-s2); }
 
 .tsc-day{ display:flex; justify-content:center; padding-block:var(--ts-s3); }
-.tsc-day span{ font-size:11.5px; color:var(--muted); padding:3px 12px; border-radius:999px; border:1px solid var(--ts-line); }
+.tsc-day span{ font-size:11.5px; color:var(--muted); padding:3px 12px; border-radius:999px; border:1px solid var(--ts-line); background:color-mix(in srgb, var(--bg, #0E1011) 60%, transparent); }
 
-.tsc-msg{ display:flex; align-items:flex-end; gap:var(--ts-s2); max-inline-size:100%; margin-block-start:2px; }
+.tsc-row-wrap{ position:relative; }
+.tsc-rowbox{ position:relative; }
+.tsc-msg{ direction:ltr; display:flex; align-items:flex-end; gap:8px; margin-block-start:2px; position:relative; z-index:1; touch-action:pan-y; -webkit-tap-highlight-color:transparent; }
 .tsc-msg.is-first{ margin-block-start:var(--ts-s3); }
 .tsc-msg.is-me{ justify-content:flex-end; }
 .tsc-av-slot{ inline-size:30px; flex:none; }
 .tsc-av{ inline-size:30px; block-size:30px; font-size:13px; }
-.tsc-col{ display:flex; flex-direction:column; min-inline-size:0; max-inline-size:min(78%, 520px); }
+.tsc-col{ display:flex; flex-direction:column; align-items:flex-start; min-inline-size:0; max-inline-size:min(78%, 520px); }
 .tsc-msg.is-me .tsc-col{ align-items:flex-end; }
+html[dir="rtl"] .tsc-name, html[dir="rtl"] .tsc-bubble{ direction:rtl; }
+html[dir="ltr"] .tsc-name, html[dir="ltr"] .tsc-bubble{ direction:ltr; }
 .tsc-name{ font-size:11.5px; font-weight:700; color:var(--muted); padding-inline:var(--ts-s2); margin-block-end:2px; }
-
-.tsc-bwrap{ display:flex; align-items:flex-start; gap:2px; max-inline-size:100%; position:relative; }
-.tsc-msg.is-me .tsc-bwrap{ flex-direction:row-reverse; }
-html[dir="ltr"] .tsc-msg.is-me .tsc-bwrap{ flex-direction:row-reverse; }
+.tsc-bwrap{ display:flex; max-inline-size:100%; }
 .tsc-bubble{
-  min-inline-size:0; padding:8px 12px; border-radius:18px; border:1px solid var(--ts-line);
-  background:color-mix(in srgb, var(--muted2) 14%, transparent);
-  overflow-wrap:anywhere; line-height:1.8; font-size:14px;
+  position:relative; min-inline-size:0; padding:7px 12px; border-radius:18px; border:1px solid var(--ts-line);
+  background:color-mix(in srgb, var(--text) 9%, color-mix(in srgb, var(--bg, #0E1011) 66%, transparent));
+  overflow-wrap:anywhere; line-height:1.75; font-size:14px; text-align:start;
 }
-.tsc-msg.is-me .tsc-bubble{ background:color-mix(in srgb, var(--accent) 20%, transparent); border-color:color-mix(in srgb, var(--accent) 34%, transparent); }
-/* گوشه‌ی دم: سمت شروع برای دیگران، سمت پایان برای من، روی آخرین حباب هر ردیف */
-.tsc-msg:not(.is-me).is-last .tsc-bubble{ border-end-start-radius:6px; }
-.tsc-msg.is-me.is-last .tsc-bubble{ border-end-end-radius:6px; }
+.tsc-msg.is-me .tsc-bubble{ background:color-mix(in srgb, var(--accent) 26%, color-mix(in srgb, var(--bg, #0E1011) 60%, transparent)); border-color:color-mix(in srgb, var(--accent) 36%, transparent); }
+/* دم حباب: پایین‌چپ برای دیگران، پایین‌راست برای من */
+.tsc-msg:not(.is-me).is-last .tsc-bubble{ border-bottom-left-radius:6px; }
+.tsc-msg.is-me.is-last .tsc-bubble{ border-bottom-right-radius:6px; }
+.tsc-msg.is-lifted .tsc-bubble{ visibility:hidden; }
 .tsc-bubble.is-sending{ opacity:.65; }
 .tsc-bubble.is-failed{ border-color:var(--ring-over, #FF3D6E); }
 .tsc-bubble.is-deleted{ background:transparent; border-style:dashed; }
@@ -54,57 +124,127 @@ html[dir="ltr"] .tsc-msg.is-me .tsc-bwrap{ flex-direction:row-reverse; }
 .tsc-text{ margin:0; white-space:pre-wrap; }
 .tsc-meta{ display:flex; align-items:center; gap:var(--ts-s1); min-block-size:18px; padding-inline:var(--ts-s2); font-size:10.5px; color:var(--muted2); }
 .tsc-meta time{ font-variant-numeric:tabular-nums; direction:ltr; unicode-bidi:isolate; }
+.tsc-meta svg{ color:var(--accent); }
+.tsc-edited{ font-style:italic; }
 .tsc-meta .tg-spinner{ inline-size:11px; block-size:11px; }
 .tsc-fail{ color:var(--ring-over, #FF3D6E); font-weight:600; }
 .tsc-meta .btn-icon{ min-inline-size:28px; min-block-size:28px; }
 
-.tsc-menu{ position:relative; flex:none; }
-.tsc-more{ opacity:.55; min-inline-size:32px; min-block-size:32px; }
-@media (hover:hover) and (pointer:fine){
-  .tsc-more{ opacity:0; }
-  .tsc-bwrap:hover .tsc-more, .tsc-more:focus-visible, .tsc-more[aria-expanded="true"]{ opacity:1; }
+/* نقل‌قول */
+.tsc-quote{
+  display:flex; flex-direction:column; gap:1px; min-inline-size:96px; max-inline-size:100%; padding:4px 9px; margin-block-end:5px; border-radius:8px; cursor:pointer;
+  border-inline-start:3px solid var(--accent); background:color-mix(in srgb, var(--accent) 13%, transparent);
 }
-.tsc-pop{
-  position:absolute; inset-block-end:100%; inset-inline-end:0; z-index:5; margin-block-end:4px; min-inline-size:140px; padding:4px;
-  border-radius:14px; border:1px solid var(--ts-line-strong); background:var(--surface, var(--bg, #0E1011));
-  box-shadow:0 12px 32px rgba(0,0,0,.35);
+.tsc-quote b{ font-size:12px; font-weight:800; color:var(--accent); line-height:1.5; }
+.tsc-quote span{ unicode-bidi:plaintext; text-align:start; font-size:12.5px; color:var(--muted); line-height:1.5; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; max-inline-size:240px; }
+.tsc-quote.is-gone{ cursor:default; }
+.tsc-quote.is-gone span{ font-style:italic; }
+.tsc-quote:focus-visible{ outline:2px solid var(--accent); outline-offset:1px; }
+
+/* هایلایت بعد از پرش */
+.tsc-row-wrap.is-hl .tsc-rowbox::after{
+  content:""; position:absolute; inset:0 -8px; border-radius:14px; background:color-mix(in srgb, var(--accent) 30%, transparent);
+  pointer-events:none; z-index:0; animation:tscHl 1.4s ease-out both;
 }
-.tsc-msg.is-me .tsc-pop{ inset-inline-end:auto; inset-inline-start:0; }
-.tsc-del{ inline-size:100%; justify-content:flex-start; gap:var(--ts-s2); color:var(--ring-over, #FF3D6E); }
+@keyframes tscHl{ 0%{ opacity:0; } 18%{ opacity:1; } 100%{ opacity:0; } }
+
+/* آیکون پاسخ پشت حباب هنگام کشیدن */
+.tsc-swipe-ic{
+  position:absolute; right:6px; top:50%; margin-top:-16px; z-index:0; inline-size:32px; block-size:32px; border-radius:50%;
+  display:grid; place-items:center; opacity:0; transform:scale(.5); pointer-events:none;
+  background:color-mix(in srgb, var(--accent) 24%, transparent); color:var(--accent);
+}
+
+/* لمسی: انتخاب متن و منوی سیستم خاموش (منوی خود برنامه جاشو می‌گیره) */
+@media (pointer:coarse){
+  .tsc-bubble{ -webkit-touch-callout:none; -webkit-user-select:none; user-select:none; }
+}
 
 /* پیام صوتی */
-.tsc-voice{ display:flex; align-items:center; gap:var(--ts-s3); min-inline-size:200px; }
+.tsc-voice{ display:flex; align-items:center; gap:var(--ts-s3); min-inline-size:200px; direction:ltr; }
 .tsc-voice .tsc-play.btn{ border-radius:50%; }
 .tsc-play{ flex:none; inline-size:36px; block-size:36px; min-inline-size:36px; min-block-size:36px; padding:0; border-radius:50%; }
 .tsc-track{ flex:1 1 0; min-inline-size:60px; block-size:4px; border-radius:99px; overflow:hidden; background:color-mix(in srgb, var(--text) 16%, transparent); }
 .tsc-track i{ display:block; inline-size:100%; block-size:100%; background:var(--accent); transform-origin:left center; }
-html[dir="rtl"] .tsc-track i{ transform-origin:right center; }
 .tsc-dur{ font-size:12px; font-variant-numeric:tabular-nums; direction:ltr; unicode-bidi:isolate; color:var(--muted); flex:none; min-inline-size:34px; text-align:end; }
 
 .tsc-pill{
-  position:absolute; inset-block-end:var(--ts-s3); inset-inline:0; margin-inline:auto; inline-size:max-content;
+  position:absolute; inset-block-end:var(--ts-s3); inset-inline:0; margin-inline:auto; inline-size:max-content; z-index:4;
   padding:6px 14px; border-radius:999px; border:1px solid color-mix(in srgb, var(--accent) 50%, transparent);
   background:color-mix(in srgb, var(--accent) 22%, var(--bg, #0E1011)); color:var(--text); font:inherit; font-size:12.5px; font-weight:700; cursor:pointer;
   animation:tscPill .22s ease-out both;
 }
+.tsc-toast{
+  position:absolute; inset-block-start:calc(var(--tsc-bar) + 8px); inset-inline:0; margin-inline:auto; inline-size:max-content; max-inline-size:88%; z-index:7; margin-block:0;
+  padding:7px 14px; border-radius:999px; font-size:13px; line-height:1.6; text-align:center;
+  border:1px solid var(--ts-line-strong); background:color-mix(in srgb, var(--bg, #0E1011) 86%, var(--text) 8%); color:var(--text);
+  animation:tscPill .2s ease-out both; pointer-events:none;
+}
+.tsc-shell.has-pin .tsc-toast{ inset-block-start:calc(var(--tsc-bar) + 64px); }
+.tsc-toast.is-bad{ border-color:var(--ring-over, #FF3D6E); }
 @keyframes tscPill{ from{ opacity:0; transform:translateY(8px); } to{ opacity:1; transform:none; } }
+@keyframes tscDrop{ from{ opacity:0; transform:translateY(-8px); } to{ opacity:1; transform:none; } }
 
-/* نوار نوشتن: دکمه‌ی ارسال/میکروفون انتهای ورودی (inline-end) با ترتیب طبیعی flex */
-.tsc-composer{ flex:none; display:flex; flex-direction:column; gap:var(--ts-s1); padding:var(--ts-s3) var(--ts-s4) calc(var(--ts-s3) + env(safe-area-inset-bottom)); border-block-start:1px solid var(--ts-line); }
+/* نوار نوشتن: چسبیده به پایین، فقط safe-area؛ دکمه‌ی ارسال انتهای ورودی (inline-end) */
+.tsc-composer{
+  flex:none; position:relative; z-index:6; display:flex; flex-direction:column; gap:6px;
+  padding:8px max(10px, calc((100% - 760px) / 2 + 10px)) calc(8px + env(safe-area-inset-bottom));
+  border-block-start:1px solid var(--ts-line);
+}
+.tsc-shell[data-kb="1"] .tsc-composer{ padding-block-end:8px; }
 .tsc-inputrow{ display:flex; flex-direction:row; align-items:flex-end; gap:var(--ts-s2); }
 .tsc-composer textarea.tsc-input{ resize:none; }
 .tsc-input{ flex:1 1 0; min-inline-size:0; resize:none; max-block-size:128px; line-height:1.8; overflow-y:auto; }
+@media (pointer:coarse){ .tsc-input{ font-size:16px; } }
 .tsc-send, .tsc-mic{ flex:none; min-inline-size:44px; min-block-size:44px; }
 .tsc-count{ align-self:flex-end; font-size:11px; color:var(--muted2); font-variant-numeric:tabular-nums; }
+.tsc-banner{
+  display:flex; align-items:center; gap:10px; padding:4px 4px 4px 10px; border-radius:10px; color:var(--accent);
+  border-inline-start:3px solid var(--accent); background:color-mix(in srgb, var(--accent) 11%, transparent);
+  animation:tscPill .18s ease-out both;
+}
+.tsc-banner > svg{ flex:none; }
+.tsc-banner-t{ flex:1 1 auto; min-inline-size:0; display:flex; flex-direction:column; line-height:1.45; }
+.tsc-banner-t b{ font-size:12.5px; font-weight:800; }
+.tsc-banner-t span{ font-size:13px; color:var(--muted); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 .tsc-rec{ display:flex; flex-direction:row; align-items:center; gap:var(--ts-s3); min-block-size:48px; }
 .tsc-rec-dot{ inline-size:10px; block-size:10px; border-radius:50%; background:var(--ts-now); animation:tscRec 1.2s ease-in-out infinite; flex:none; }
 @keyframes tscRec{ 0%,100%{ opacity:1; transform:scale(1); } 50%{ opacity:.35; transform:scale(.7); } }
 .tsc-rec-time{ flex:1 1 auto; font-size:15px; font-weight:700; font-variant-numeric:tabular-nums; direction:ltr; unicode-bidi:isolate; text-align:start; }
 .tsc-rec-time small{ font-weight:500; color:var(--muted); font-size:12px; }
 
-.tsc-lock{ flex:none; display:flex; flex-direction:column; gap:var(--ts-s3); align-items:flex-start; padding:var(--ts-s4); border-block-start:1px solid var(--ts-line); padding-block-end:calc(var(--ts-s4) + env(safe-area-inset-bottom)); }
-.tsc-lock .btn{ align-self:stretch; }
-.tsc-lock p{ margin:0; line-height:1.8; font-size:13.5px; }
+.tsc-locked{ flex:none; display:flex; flex-direction:column; gap:var(--ts-s3); align-items:flex-start; padding:var(--ts-s4); border-block-start:1px solid var(--ts-line); padding-block-end:calc(var(--ts-s4) + env(safe-area-inset-bottom)); position:relative; z-index:6; }
+.tsc-locked .btn{ align-self:stretch; }
+.tsc-locked p{ margin:0; line-height:1.8; font-size:13.5px; }
 
-@media (prefers-reduced-motion:reduce){ .tsc-rec-dot, .tsc-pill{ animation:none; } }
+/* منوی زمینه‌ی پیام: پرده‌ی تیره + حباب بلندشده + منو بالای حباب */
+.tsc-ctx{ position:absolute; inset:0; z-index:40; touch-action:none; overscroll-behavior:none; }
+.tsc-ctx-dim{ position:absolute; inset:0; background:rgba(0,0,0,.5); animation:tscFade .18s ease-out both; }
+.tsc-ctx-clone{ position:absolute; pointer-events:none; transform-origin:50% 50%; animation:tscLift .24s cubic-bezier(.34,1.56,.64,1) both; }
+.tsc-ctx-clone .tsc-msg{ margin:0; touch-action:none; }
+.tsc-ctx-clone .tsc-col{ max-inline-size:none; inline-size:100%; }
+.tsc-ctx-clone .tsc-bwrap, .tsc-ctx-clone .tsc-bubble{ inline-size:100%; }
+.tsc-ctx-clone .tsc-bubble{ box-shadow:0 14px 36px rgba(0,0,0,.42); }
+.tsc-ctx-menu{
+  position:absolute; z-index:2; padding:6px; border-radius:16px; border:1px solid var(--ts-line-strong);
+  background:color-mix(in srgb, var(--bg, #0E1011) 90%, var(--text) 5%); box-shadow:0 18px 44px rgba(0,0,0,.45);
+  animation:tscMenuIn .24s cubic-bezier(.34,1.56,.64,1) both;
+}
+.ts-page .tsc-ctx-item.btn, .tsc-ctx .tsc-ctx-item.btn{ display:flex; justify-content:space-between; gap:10px; inline-size:100%; block-size:46px; min-block-size:46px; padding:0 12px; border-radius:11px; font-size:14.5px; font-weight:600; text-align:start; }
+.tsc-ctx-item.is-danger{ color:var(--ring-over, #FF3D6E); }
+.tsc-ctx.is-closing .tsc-ctx-dim{ animation:tscFadeOut .13s ease-in both; }
+.tsc-ctx.is-closing .tsc-ctx-clone{ animation:tscLiftOut .13s ease-in both; }
+.tsc-ctx.is-closing .tsc-ctx-menu{ animation:tscMenuOut .12s ease-in both; }
+@keyframes tscFade{ from{ opacity:0; } to{ opacity:1; } }
+@keyframes tscFadeOut{ from{ opacity:1; } to{ opacity:0; } }
+@keyframes tscLift{ from{ transform:scale(1); } to{ transform:scale(1.035); } }
+@keyframes tscLiftOut{ from{ transform:scale(1.035); } to{ transform:scale(1); } }
+@keyframes tscMenuIn{ from{ opacity:0; transform:scale(.82); } to{ opacity:1; transform:scale(1); } }
+@keyframes tscMenuOut{ from{ opacity:1; transform:scale(1); } to{ opacity:0; transform:scale(.9); } }
+
+@media (prefers-reduced-motion:reduce){
+  .tsc-rec-dot, .tsc-pill, .tsc-toast, .tsc-banner, .tsc-pinbar, .tsc-bgmenu, .tsc-ctx-dim, .tsc-ctx-clone, .tsc-ctx-menu,
+  .tsc-ctx.is-closing .tsc-ctx-dim, .tsc-ctx.is-closing .tsc-ctx-clone, .tsc-ctx.is-closing .tsc-ctx-menu{ animation:none; }
+  .tsc-row-wrap.is-hl .tsc-rowbox::after{ animation-duration:.01s; opacity:.9; }
+}
 html[data-ambient="paused"] .tsc-rec-dot{ animation-play-state:paused; }

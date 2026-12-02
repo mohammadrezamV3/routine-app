@@ -23,6 +23,10 @@ vi.mock("@/lib/moduleAccess", () => ({
   requireModule: vi.fn(async () => ({ ok: true, userId: currentUserId, isSuperAdmin: currentIsSuper })),
 }));
 
+// بخش موثر درخواست: فقط روتین مجاز است (lib/nomoSection.ts)
+let currentSection = "routine";
+vi.mock("@/lib/sectionServer", () => ({ getSection: () => currentSection }));
+
 import { POST, GET } from "@/app/api/routine/assistant/route";
 import { prisma } from "@/lib/prisma";
 import { SETTING_KEYS, ROUTINE_ASSISTANT_USES_KEY } from "@/lib/userSettingKeys";
@@ -101,10 +105,25 @@ beforeEach(() => {
   planShouldThrow = false;
   nextPlan = { offTopic: false, reply: "", ops: [], ask: null };
   currentIsSuper = false;
+  currentSection = "routine";
 });
 
 afterAll(async () => {
   if (createdUsers.length) await prisma.user.deleteMany({ where: { id: { in: createdUsers } } });
+});
+
+describe("POST /api/routine/assistant — بخش", () => {
+  it("در بخش ورزش و ترید 403 می‌دهد و هیچ کاری نمی‌کند", async () => {
+    const userId = await makeUser();
+    for (const section of ["workout", "trade"] as const) {
+      currentSection = section;
+      const res = await POST(post({ message: "برنامه‌ام را عوض کن" }));
+      expect(res.status).toBe(403);
+      expect((await res.json()).error).toBeTruthy();
+    }
+    currentSection = "routine";
+    expect(await readOccurrences(userId)).toEqual([]);
+  });
 });
 
 describe("POST /api/routine/assistant — اعتبارسنجی ورودی", () => {

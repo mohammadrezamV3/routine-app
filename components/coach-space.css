@@ -219,3 +219,32 @@
 .cs-side-card{ border-radius:24px; }
 .cs-student-row{ border-radius:20px; }
 .cs-composer .cs-input{ backdrop-filter:none; -webkit-backdrop-filter:none; }
+
+/* ============================================================
+   حالت گفت‌وگو (ChatShell، components/ChatScreen.tsx): فضای همکاری تمام‌صفحه، بدون هدر اپ؛
+   فقط دکمه‌ی برگشت + آواتار و نام. اسکرول صفحه قفله، فقط .cs-thread اسکرول می‌خوره.
+   ============================================================ */
+html .ch-page.cs-page.is-chat{
+  max-inline-size:none; margin:0; padding:env(safe-area-inset-top) 0 0; gap:0; position:fixed;
+}
+html .cs-page.is-chat > *{ animation:none; }
+.cs-page.is-chat .ch-header{
+  position:relative; inset:auto; flex:none; border:0; border-radius:0; background:none; backdrop-filter:none; -webkit-backdrop-filter:none;
+  min-block-size:56px; padding-block:0; padding-inline:max(8px, calc((100% - 760px) / 2));
+}
+.cs-page.is-chat .cs-subbar{ flex:none; padding-inline:max(14px, calc((100% - 760px) / 2)); padding-block-end:6px; }
+.cs-page.is-chat .ch-space-grid{ display:flex; flex-direction:column; flex:1 1 0; min-block-size:0; inline-size:100%; margin-inline:auto; }
+.cs-page.is-chat .cs-col-main{ flex:1 1 0; min-block-size:0; padding-inline:0; border:0; border-radius:0; }
+.cs-page.is-chat .cs-chat{ flex:1 1 0; min-block-size:0; padding-inline:max(12px, calc((100% - 760px) / 2)); }
+.cs-page.is-chat .cs-thread{ flex:1 1 0; min-block-size:0; overflow-y:auto; overflow-x:hidden; overscroll-behavior:none; -webkit-overflow-scrolling:touch; scrollbar-width:thin; }
+.cs-page.is-chat .cs-dock{ position:relative; flex:none; background:none; padding-block-end:calc(10px + env(safe-area-inset-bottom)); }
+@media (min-width:1024px){
+  html .ch-page.cs-page.is-chat{ padding-inline:0; }
+  .cs-page.is-chat .ch-header{ padding-inline:max(24px, calc((100% - 1440px) / 2 + 24px)); }
+  .cs-page.is-chat .cs-subbar{ padding-inline:max(24px, calc((100% - 1440px) / 2 + 24px)); margin-block-start:0; }
+  .cs-page.is-chat .ch-space-grid{ display:grid; grid-template-rows:minmax(0, 1fr); max-inline-size:1440px; padding:0 24px 16px; align-items:stretch; }
+  .cs-page.is-chat .ch-space-grid.cs-grid-2{ grid-template-columns:minmax(0, 1fr) 360px; }
+  .cs-page.is-chat .cs-col-main{ border:1px solid var(--surface-line); border-radius:28px; padding-inline:16px; min-block-size:0; }
+  .cs-page.is-chat .cs-chat{ min-block-size:0; padding-inline:0; }
+  .cs-page.is-chat .cs-col-start, .cs-page.is-chat .ch-space-side{ position:static; max-block-size:100%; min-block-size:0; overflow-y:auto; }
+}

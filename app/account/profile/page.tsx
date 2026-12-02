@@ -63,7 +63,7 @@ const draftKey = (d: Draft) => JSON.stringify([
 
 /**
  * صفحه‌ی پروفایل (طرح «پنل کاربری، پروفایل»):
- *   کارت بنر + آواتار (دکمه‌ی خطی «تغییر بنر» روی بنر، دکمه‌ی آیکونی اصلی دوربین روی آواتار)
+ *   کارت بنر + آواتار (خود بنر دکمه‌ی تغییره، آیکون کوچک حذف گوشه‌ی بنر، دکمه‌ی آیکونی دوربین روی آواتار)
  *   ← «اطلاعات حساب» (دو ستون): نام | نام خانوادگی · شماره (تایید شده) | یوزرنیم ·
  *       تاریخ تولد | جنسیت (SegmentedTabs) · بیوگرافی
  *   ← «پروفایل ورزشی»: سن | قد | وزن با واحد داخل فیلد
@@ -414,6 +414,7 @@ export default function AccountProfilePage() {
     );
   }
 
+  const bannerLabel = bannerUrl ? tr("تغییر بنر", "Change banner") : tr("افزودن بنر", "Add banner");
   const fullName = [firstName, lastName].filter(Boolean).join(" ") || tr("کاربر آریون", "Arion user");
   const genderOptions: { value: Gender; label: string }[] = [
     { value: "male", label: tr("مرد", "Male") },
@@ -428,22 +429,23 @@ export default function AccountProfilePage() {
       {/* ── بنر + آواتار ── */}
       <div className="ap-cover account-card ap-card m-rise">
         <div className={`ap-cover-banner${bannerUrl ? "" : " is-empty"}`}>
-          {bannerUrl && <img src={bannerUrl} alt="" className="ap-cover-img" />}
-          <div className="ap-cover-actions">
-            {bannerUrl && (
-              <button type="button" className="btn btn-icon btn-sm btn-danger btn-on-media" onClick={removeBanner} disabled={bannerSaving} aria-label={tr("حذف بنر", "Remove banner")}>
-                <Trash2 size={15} aria-hidden="true" />
-              </button>
-            )}
-            <button
-              type="button" className={`btn btn-outline btn-sm btn-on-media${bannerSaving ? " is-loading" : ""}`}
-              onClick={guardOnline(() => bannerInputRef.current?.click())} title={offline ? offlineMsg : undefined} disabled={bannerSaving} aria-busy={bannerSaving || undefined}
-            >
-              {bannerSaving && <Spinner className="btn-spinner" size={15} label={null} />}
-              <Camera size={16} aria-hidden="true" />
-              {bannerUrl ? tr("تغییر بنر", "Change banner") : tr("افزودن بنر", "Add banner")}
+          {/* خود بنر دکمه‌ی تغییره (بدون دکمه‌ی جدا)؛ برچسب و راهنما برای کیبورد و صفحه‌خوان */}
+          <button
+            type="button" className={`ap-cover-hit${bannerSaving ? " is-busy" : ""}`}
+            onClick={guardOnline(() => bannerInputRef.current?.click())} title={offline ? offlineMsg : bannerLabel} disabled={bannerSaving}
+            aria-label={bannerLabel} aria-busy={bannerSaving || undefined}
+          >
+            {bannerUrl && <img src={bannerUrl} alt="" className="ap-cover-img" />}
+            <span className="ap-cover-hint" aria-hidden="true">
+              {bannerSaving ? <Spinner className="btn-spinner" size={15} label={null} /> : <Camera size={15} />}
+              {bannerLabel}
+            </span>
+          </button>
+          {bannerUrl && (
+            <button type="button" className="btn btn-icon btn-sm btn-danger btn-on-media ap-cover-del" onClick={removeBanner} disabled={bannerSaving} aria-label={tr("حذف بنر", "Remove banner")} title={tr("حذف بنر", "Remove banner")}>
+              <Trash2 size={15} aria-hidden="true" />
             </button>
-          </div>
+          )}
           <input
             ref={bannerInputRef} type="file" accept="image/*" style={{ display: "none" }}
             onChange={(e) => { const f = e.target.files?.[0]; if (f) pickBannerFile(f); e.target.value = ""; }}

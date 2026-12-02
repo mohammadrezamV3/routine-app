@@ -56,7 +56,20 @@ export type TsEntry = {
   userName?: string;
 };
 
-export type TsGroupLite = { id: string; name: string; color: TsColor };
+/** آیکون‌های قابل انتخاب گروه (کلید = اسم آیکون lucide در فهرست ثابت سمت کلاینت) */
+export const TS_GROUP_ICONS = ["users", "briefcase", "code", "palette", "book", "rocket", "music", "camera", "heart", "coffee", "dumbbell", "leaf"] as const;
+export type TsGroupIcon = (typeof TS_GROUP_ICONS)[number];
+export const TS_GROUP_BIO_MAX = 160;
+/** عکس گروه: سقف حجم بعد از فشرده‌سازی سمت کلاینت */
+export const TS_GROUP_PHOTO_MAX_BYTES = 300 * 1024;
+
+export type TsGroupLite = {
+  id: string; name: string; color: TsColor;
+  /** آیکون انتخابی یا null */
+  icon?: TsGroupIcon | null;
+  /** آدرس عکس گروه (GET، فقط عضو) یا null */
+  photoUrl?: string | null;
+};
 
 export type TsGroupSummary = TsGroupLite & {
   role: TsRole;
@@ -89,6 +102,21 @@ export type TsGroupDetail = TsGroupSummary & {
   canManage: boolean;
   /** فقط برای canManage؛ بقیه null */
   inviteCode: string | null;
+  bio?: string | null;
+};
+
+/** GET /api/timesheet/groups/[id]/members/[userId] — فقط ثبت‌های همین گروه در هفته‌ی جاری (ثبت شخصی هیچ‌وقت) */
+export type TsMemberDetail = {
+  userId: string;
+  name: string;
+  avatar: string | null;
+  role: TsRole;
+  isMe: boolean;
+  weekMinutes: number;
+  /** تعداد روزهای هفته که ثبت داشته */
+  activeDays: number;
+  running: { title: string; startedAt: string } | null;
+  entries: TsEntry[];
 };
 
 /** GET /api/timesheet/today?day= */
@@ -170,7 +198,7 @@ export type TsEntryCreateBody = TsTimerStartBody & {
 export type TsEntryPatchBody = Partial<TsEntryCreateBody>;
 
 export type TsProjectBody = { name: string; color: TsColor; groupId?: string | null };
-export type TsGroupBody = { name: string; color: TsColor };
+export type TsGroupBody = { name: string; color: TsColor; bio?: string | null; icon?: TsGroupIcon | null };
 
 /** PUT /api/timesheet/goal — minutes: null = حذف هدف */
 export type TsGoalBody = { minutes: number | null };
@@ -203,7 +231,17 @@ export type TsChatMessage = {
   deleted: boolean;
   /** فرستنده یا مدیر گروه می‌تونه حذف کنه */
   canDelete: boolean;
+  /** فقط فرستنده و فقط پیام متنی */
+  canEdit?: boolean;
+  editedAt?: string | null;
+  pinnedAt?: string | null;
+  /** پیش‌نمایش پیامی که بهش جواب داده شده */
+  replyTo?: { id: string; userName: string; kind: TsChatKind; text: string | null; deleted: boolean } | null;
 };
+
+/** پس‌زمینه‌های گفت‌وگو (کلید؛ ظاهر در CSS) */
+export const TS_CHAT_BACKGROUNDS = ["default", "dots", "waves", "aurora", "grid", "plain"] as const;
+export type TsChatBackground = (typeof TS_CHAT_BACKGROUNDS)[number];
 
 /** GET /api/timesheet/groups/[id]/messages?after=<id>|before=<id> — جدیدترین آخر */
 export type TsChatPage = {
@@ -212,4 +250,8 @@ export type TsChatPage = {
   hasMore: boolean;
   /** فرستادن مجازه (ماژول TASKS) */
   canPost: boolean;
+  /** پیام‌های سنجاق‌شده (جدیدترین اول، حداکثر 5) — فقط در صفحه‌ی آخر (بدون after/before) */
+  pinned?: TsChatMessage[];
+  /** پس‌زمینه‌ی انتخابی همین عضو */
+  background?: TsChatBackground;
 };

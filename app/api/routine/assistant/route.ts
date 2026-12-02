@@ -20,6 +20,8 @@ import type { CustomOccurrence } from "@/lib/storage";
 import { tr, isEn } from "@/lib/i18n";
 import { publishDataChanged, clientTabId } from "@/lib/realtime";
 import { withGuard } from "@/lib/requestGuard";
+import { getSection } from "@/lib/sectionServer";
+import { nomoAvailableIn, nomoSectionMessage } from "@/lib/nomoSection";
 
 // دستیار «مدیر برنامه» — تنها نقطه‌ای که مدل زبانی اجازه دارد برنامه‌های
 // کاربر را عوض کند.
@@ -80,6 +82,8 @@ function parseHistory(raw: unknown): RoutineChatTurn[] {
 }
 
 async function handlePOST(req: NextRequest) {
+  // نومو فقط در بخش روتین است؛ سمت سرور هم سنجیده می‌شود (نه فقط UI)
+  if (!nomoAvailableIn(getSection())) return NextResponse.json({ error: nomoSectionMessage() }, { status: 403 });
   // ROUTINE ماژول پایه و همیشه رایگان است؛ این نگهبان این‌جا برای دسترسی
   // نیست، برای همان سه کار دیگری است که می‌کند: ۴۰۱ برای مهمان، بلاک
   // کاربر مسدودشده، و بیرون‌دادن userId/isSuperAdmin. خود «نومو» جزو
@@ -296,6 +300,8 @@ async function handlePOST(req: NextRequest) {
 // GET — فقط وضعیت سهمیه، برای این‌که UI بتواند قبل از تایپ‌کردن بگوید
 // چند بار مانده (و دکمه را برای کاربر تمام‌شده غیرفعال کند).
 export async function GET() {
+  // نومو فقط در بخش روتین است؛ سمت سرور هم سنجیده می‌شود (نه فقط UI)
+  if (!nomoAvailableIn(getSection())) return NextResponse.json({ error: nomoSectionMessage() }, { status: 403 });
   const guard = await requireModule(ModuleKey.ROUTINE);
   if (!guard.ok) return guard.response;
   { const off = await featureBlocked("routineAssistant", guard.userId); if (off) return off; }

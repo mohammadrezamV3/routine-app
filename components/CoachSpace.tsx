@@ -25,6 +25,7 @@ import { CoachChat, CoachSavedReplies, type CoachChatApi, type CoachChatSheet } 
 import { CoachEmpty } from "./CoachEmpty";
 import { CoachGoalPill } from "./CoachGoalPill";
 import { CoachHeader } from "./CoachHeader";
+import { ChatBackButton, ChatScreen, ChatShell } from "./ChatScreen";
 import { CoachNomoLine } from "./CoachNomoLine";
 import { CoachPress } from "./CoachPress";
 import { CoachProgramCard } from "./CoachProgramCard";
@@ -68,8 +69,8 @@ type SheetName = "goal" | "goalNew" | "share" | "notes" | "labels" | "sees" | "m
 
 export function CoachSpace({ role, mentorshipId }: { role: "MENTOR" | "STUDENT"; mentorshipId: string }) {
   const { status } = useSession();
-  if (status === "loading") return <div className="ch-page cs-page"><LoadingBlock /></div>;
-  if (status === "unauthenticated") return <div className="ch-page cs-page"><AuthGate message={tr("برای استفاده از بخش مربی‌ها وارد شو", "Sign in to use the mentors section")} /></div>;
+  if (status === "loading") return <ChatShell className="ch-page cs-page is-chat"><LoadingBlock /></ChatShell>;
+  if (status === "unauthenticated") return <div className="ch-page cs-page"><ChatScreen active={false} /><AuthGate message={tr("برای استفاده از بخش مربی‌ها وارد شو", "Sign in to use the mentors section")} /></div>;
   return <SpaceBody role={role} mentorshipId={mentorshipId} />;
 }
 
@@ -129,13 +130,14 @@ function SpaceBody({ role, mentorshipId }: { role: "MENTOR" | "STUDENT"; mentors
     if (error.status === 404 || error.status === 403) {
       return (
         <div className="ch-page cs-page">
+          <ChatScreen active={false} />
           <CoachEmpty text={tr("این همکاری پیدا نشد یا به آن دسترسی نداری", "This mentorship wasn't found or you don't have access to it")} action={<SmartLink href={isMentor ? "/mentor/students" : "/mentors"} className="btn btn-primary">{tr("برگشت", "Back")}</SmartLink>} />
         </div>
       );
     }
-    return <div className="ch-page cs-page"><MentorErrorState message={error.msg} onRetry={load} /></div>;
+    return <div className="ch-page cs-page"><ChatScreen active={false} /><MentorErrorState message={error.msg} onRetry={load} /></div>;
   }
-  if (!data) return <div className="ch-page cs-page"><span className="ch-halo" aria-hidden="true" /><CoachSkeleton variant="chat" /></div>;
+  if (!data) return <ChatShell className="ch-page cs-page is-chat"><span className="ch-halo" aria-hidden="true" /><CoachSkeleton variant="chat" /></ChatShell>;
 
   const d = data;
   const peer = d.counterpart;
@@ -272,8 +274,7 @@ function SpaceBody({ role, mentorshipId }: { role: "MENTOR" | "STUDENT"; mentors
 
   const header = (
     <CoachHeader
-      back={{ href: backHref, label: isMentor ? tr("شاگردها", "Students") : tr("مربی من", "My mentor") }}
-      leading={<CoachAvatar user={peer} size={40} />}
+      leading={<><ChatBackButton fallback={backHref} label={isMentor ? tr("شاگردها", "Students") : tr("مربی من", "My mentor")} /><CoachAvatar user={peer} size={40} /></>}
       title={<GoldenName golden={peer.golden} staff={peer.staff}>{name}</GoldenName>}
       action={<MentorKebabMenu actions={actions} label={tr("گزینه‌های همکاری", "Mentorship options")} iconSize={18} />}
     />
@@ -286,6 +287,7 @@ function SpaceBody({ role, mentorshipId }: { role: "MENTOR" | "STUDENT"; mentors
       : tr("این درخواست قبول نشد", "This request was declined");
     return (
       <div className="ch-page cs-page">
+        <ChatScreen active={false} />
         <span className="ch-halo" aria-hidden="true" />
         {header}
         <CoachEmpty text={text} action={<SmartLink href={isMentor ? "/mentor" : "/mentors"} className="btn btn-primary">{isMentor ? tr("برگشت", "Back") : tr("پیدا کردن مربی", "Find a mentor")}</SmartLink>} />
@@ -312,7 +314,7 @@ function SpaceBody({ role, mentorshipId }: { role: "MENTOR" | "STUDENT"; mentors
   }
 
   return (
-    <div className={`ch-page cs-page${desktop ? " is-wide" : ""}`}>
+    <ChatShell className={`ch-page cs-page is-chat${desktop ? " is-wide" : ""}`}>
       <span className="ch-halo" aria-hidden="true" />
       <CoachFx />
       {header}
@@ -397,7 +399,7 @@ function SpaceBody({ role, mentorshipId }: { role: "MENTOR" | "STUDENT"; mentors
       )}
       {respond && <ProgramRespondModal programId={respond.id} action={respond.action} onClose={() => setRespond(null)} onDone={() => { setRespond(null); load(); }} />}
       {confirmDialog()}
-    </div>
+    </ChatShell>
   );
 }
 

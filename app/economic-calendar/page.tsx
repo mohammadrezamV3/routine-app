@@ -1,3 +1,5 @@
+import { getSection } from "@/lib/sectionServer";
+import { nomoAvailableIn } from "@/lib/nomoSection";
 import type { Metadata } from "next";
 import { SeoLanding, type SeoFaq } from "@/components/SeoLanding";
 import { BRAND_FA, brandName } from "@/lib/brand";
@@ -224,11 +226,11 @@ export default function EconomicCalendarPage() {
             label: tr("ژورنال معاملاتی آریون", `${brand} trading journal`),
             note: tr("ثبت معاملات و دیدن آمار عملکرد، در همان بخش ترید.", "Log trades and see your performance stats, in the same trading section."),
           },
-          {
+          ...(nomoAvailableIn(getSection()) ? [{
             href: "/ai-planner",
             label: tr("برنامه‌ریزی با هوش مصنوعی", "Planning with AI"),
             note: tr("هماهنگ‌کردن برنامه‌ی روزانه با ساعت‌های حساس بازار.", "Fit your daily plan around the market's sensitive hours."),
-          },
+          }] : []),
           {
             href: "/blog",
             label: tr("مقاله‌های آریون", `${brand} articles`),

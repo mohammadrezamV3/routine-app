@@ -134,7 +134,8 @@ type Row =
   | { kind: "event"; key: string; ev: CoachTimelineEvent }
   | { kind: "msg"; key: string; mine: boolean; createdAt: string; tight: boolean; animate: boolean; m?: ChatMessage; p?: Pending };
 
-const distFromBottom = () => document.documentElement.scrollHeight - window.scrollY - window.innerHeight;
+// صفحه‌ی گفت‌وگو قفله و فقط «.cs-thread» اسکرول می‌خوره (حالت گفت‌وگو، components/ChatScreen.tsx)
+const distFromBottom = (el: HTMLElement) => el.scrollHeight - el.scrollTop - el.clientHeight;
 
 function ChatBody({
   identity, persistent, mentorshipId, peerName, role, events, renderEvent, sheet = null, onSheetClose, onOpenSheet, onReady, renderPlus, renderAbove, prefill, readOnly,
@@ -158,6 +159,7 @@ function ChatBody({
   const [atBottom, setAtBottom] = useState(true);
   const [copied, setCopied] = useState(false);
   const inputRef = useRef<HTMLTextAreaElement>(null);
+  const threadRef = useRef<HTMLDivElement>(null);
   const stickToBottom = useRef(true);
   const preserveFrom = useRef<number | null>(null);
   const inflight = useRef(false);
@@ -316,34 +318,38 @@ function ChatBody({
 
   // ── اسکرول صفحه: ماندن در پایین، حفظ جا هنگام بار قدیمی‌ترها ──
   useEffect(() => {
+    const el = threadRef.current;
+    if (!el) return;
     const onScroll = () => {
-      const d = distFromBottom();
+      const d = distFromBottom(el);
       stickToBottom.current = d < 100;
       setAtBottom(d < 260);
     };
-    window.addEventListener("scroll", onScroll, { passive: true });
-    return () => window.removeEventListener("scroll", onScroll);
-  }, []);
+    el.addEventListener("scroll", onScroll, { passive: true });
+    return () => el.removeEventListener("scroll", onScroll);
+  }, [!!messages && !!keys]);
 
   const total = (messages?.length ?? 0) + pending.length + events.length;
   useLayoutEffect(() => {
     const grew = total > lastCount.current;
     lastCount.current = total;
+    const th = threadRef.current;
+    if (!th) return;
     if (preserveFrom.current !== null) {
-      window.scrollTo(0, document.documentElement.scrollHeight - preserveFrom.current);
+      th.scrollTop = th.scrollHeight - preserveFrom.current;
       preserveFrom.current = null;
       return;
     }
     if (stickToBottom.current && messages) {
       const smooth = smoothNext.current && grew;
       smoothNext.current = true;
-      window.scrollTo({ top: document.documentElement.scrollHeight, behavior: smooth ? "smooth" : "auto" });
+      th.scrollTo({ top: th.scrollHeight, behavior: smooth ? "smooth" : "auto" });
     }
-  }, [total, opened, messages]);
+  }, [total, opened, messages, keys]);
 
   function jumpToBottom() {
     stickToBottom.current = true;
-    window.scrollTo({ top: document.documentElement.scrollHeight, behavior: "smooth" });
+    threadRef.current?.scrollTo({ top: threadRef.current.scrollHeight, behavior: "smooth" });
   }
 
   async function loadOlder() {
@@ -354,7 +360,7 @@ function ChatBody({
       const res = await fetch(`/api/mentorships/${mentorshipId}/messages?before=${encodeURIComponent(messages[0].createdAt)}`, { cache: "no-store" });
       if (!res.ok) { setOlderError(await readApiError(res, tr("پیام‌های قبلی دریافت نشد؛ دوباره تلاش کن", "Couldn't load earlier messages. Try again"))); return; }
       const data: MessagesResponse = await res.json();
-      preserveFrom.current = document.documentElement.scrollHeight - window.scrollY;
+      preserveFrom.current = threadRef.current ? threadRef.current.scrollHeight - threadRef.current.scrollTop : 0;
       for (const m of data.messages || []) settled.current?.add(m.id);
       setHasMore(!!data.hasMore);
       merge(data.messages || []);
@@ -522,7 +528,7 @@ function ChatBody({
 
   return (
     <div className="cs-chat">
-      <div className="cs-thread" role="log" aria-live="polite" aria-label={tr(`گفت‌وگو با ${peerLabel}`, `Chat with ${iso(peerLabel)}`)}>
+      <div ref={threadRef} className="cs-thread" role="log" aria-live="polite" aria-label={tr(`گفت‌وگو با ${peerLabel}`, `Chat with ${iso(peerLabel)}`)}>
         {hasMore && (
           <div className="cs-older">
             {olderError ? (

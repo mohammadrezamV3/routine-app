@@ -924,6 +924,14 @@ model TsGroup {
   ownerId    String
   owner      User     @relation("TsGroupOwner", fields: [ownerId], references: [id], onDelete: Cascade)
   inviteCode String   @unique
+  /// توضیح کوتاه گروه (اختیاری، حداکثر TS_GROUP_BIO_MAX)
+  bio        String?
+  /// کلید آیکون انتخابی از فهرست ثابت TS_GROUP_ICONS (null = حرف اول اسم)
+  icon       String?
+  /// عکس گروه (Postgres، نه دیسک)؛ null = آیکون/حرف
+  photo      Bytes?
+  photoMime  String?
+  photoAt    DateTime?
   archived   Boolean  @default(false)
   createdAt  DateTime @default(now())
   updatedAt  DateTime @updatedAt
@@ -944,6 +952,8 @@ model TsGroupMember {
   joinedAt   DateTime    @default(now())
   /// آخرین باری که گفت‌وگوی تیم رو دیده (خوانده‌نشده‌ها از این به بعد)
   lastReadAt DateTime?
+  /// پس‌زمینه‌ی گفت‌وگوی تیم برای همین عضو (کلید از TS_CHAT_BACKGROUNDS؛ null = پیش‌فرض)
+  chatBg     String?
 
   @@unique([groupId, userId])
   @@index([userId])
@@ -966,10 +976,17 @@ model TsGroupMessage {
   audio       Bytes?
   audioMime   String?
   durationSec Int?
+  /// پاسخ به پیام دیگه‌ی همین گروه
+  replyToId   String?
+  editedAt    DateTime?
+  /// سنجاق‌شده در بالای گفت‌وگو
+  pinnedAt    DateTime?
+  pinnedById  String?
   deletedAt   DateTime?
   createdAt   DateTime   @default(now())
 
   @@index([groupId, createdAt])
+  @@index([groupId, pinnedAt])
 }
 
 model TsProject {

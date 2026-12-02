@@ -3,7 +3,6 @@
 // اجزای زنده‌ی صفحه‌ی امروز: هرکدوم فقط خودش رو رندر می‌کنه (ساعت هر ثانیه، بقیه هر 15 ثانیه)
 // تا خود صفحه هیچ‌وقت با تیک ساعت دوباره رندر نشه. تب مخفی = تایمر خاموش (useTickDate).
 import { useEffect, useRef, useState } from "react";
-import { Check } from "lucide-react";
 import { TsRing } from "@/components/TsRings";
 import { useTickDate } from "@/lib/useTick";
 import { tr } from "@/lib/i18n";
@@ -40,8 +39,8 @@ export function LiveClock({ run }: { run: TsEntry | null }) {
   );
 }
 
-/** حلقه‌ی تکی هیرو: زمان امروز نسبت به هدف روزانه. هر 15 ثانیه (فقط با تایمر روشن) */
-export function LiveRing({ today, size, onGoal }: { today: TsToday; size: number; onGoal: () => void }) {
+/** حلقه‌ی تکی هیرو: زمان امروز نسبت به هدف روزانه (وسطش درصد). هر 15 ثانیه (فقط با تایمر روشن) */
+export function LiveRing({ today, size }: { today: TsToday; size: number }) {
   const now = useLiveNow(15000, !!today.running);
   const goal = today.goalMinutes;
   const todayMin = Math.floor(totalSecToday(today, now) / 60);
@@ -62,16 +61,10 @@ export function LiveRing({ today, size, onGoal }: { today: TsToday; size: number
   }, [met]);
 
   const pct = Math.min(999, Math.round(raw * 100));
-  const center = goal ? (
-    <button type="button" className="btn btn-ghost tsr-centerbtn" disabled={!today.canWrite} onClick={onGoal} aria-label={tr(`${pct}% از هدف امروز. ویرایش هدف`, `${pct}% of today's goal. Edit goal`)}>
-      {met ? <Check size={Math.round(size * 0.3)} strokeWidth={3} className="tsr-check" aria-hidden /> : <span className="tsr-pct">{pct}%</span>}
-    </button>
-  ) : today.canWrite ? (
-    <button type="button" className="btn btn-ghost btn-sm tsr-set" onClick={onGoal}>{tr("هدف بذار", "Set goal")}</button>
-  ) : null;
-  const caption = goal ? (met ? tr("به هدفت رسیدی", "You hit your goal") : <><bdi>{fmtHM(todayMin)}</bdi> <u>{tr("از", "of")}</u> <bdi>{fmtHM(goal)}</bdi></>) : null;
-
-  return <TsRing value={raw} size={size} center={center} caption={caption} pop={pop} ariaLabel={tr("حلقه‌ی هدف امروز", "Today's goal ring")} />;
+  // بدون هدف: به‌جای درصد، زمان امروز
+  const center = goal ? <span className="tsr-pct">{pct}<u>%</u></span> : <span className="tsr-pct is-time">{fmtHM(todayMin)}</span>;
+  const label = goal ? tr(`${pct}% از هدف امروز`, `${pct}% of today's goal`) : tr(`امروز ${fmtHM(todayMin)}`, `Today ${fmtHM(todayMin)}`);
+  return <TsRing value={raw} size={size} center={center} pop={pop} ariaLabel={label} />;
 }
 
 /** مدت زنده‌ی یک ثبت در حال اجرا (دقیقه‌ای) */

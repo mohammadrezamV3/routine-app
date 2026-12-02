@@ -1,0 +1,22 @@
+/* دکمه‌ی برگشت مشترک گفت‌وگوها (components/ChatScreen.tsx): بی‌بک‌گراند در همه‌ی حالت‌ها (hover/active/focus)،
+   ناحیه‌ی لمس 44px. هیچ قاعده‌ی دیگه‌ای نباید بهش بک‌گراند بده. */
+.chat-back.btn, .chat-back.btn:hover, .chat-back.btn:active, .chat-back.btn:focus, .chat-back.btn:focus-visible{
+  background:none; border-color:transparent; box-shadow:none; backdrop-filter:none; -webkit-backdrop-filter:none;
+}
+.chat-back.btn{
+  inline-size:44px; block-size:44px; min-inline-size:44px; min-block-size:44px; padding:0; flex:none; border-radius:50%;
+  margin-inline-start:-6px; color:var(--text); -webkit-tap-highlight-color:transparent;
+  transition:transform .16s cubic-bezier(.22,1,.36,1), opacity .16s ease;
+}
+.chat-back.btn:active{ transform:scale(.9); }
+.chat-back.btn:focus-visible{ outline:2px solid var(--accent); outline-offset:-2px; }
+@media (prefers-reduced-motion:reduce){ .chat-back.btn{ transition:none; } }
+
+/* سطح تمام‌صفحه‌ی شیشه‌ای گفت‌وگو (ChatShell): از بالای viewport تا پایین، هدر اپ نیست. ارتفاع و جا از
+   useChatViewport (کیبورد موبایل). همون شیشه‌ی سراسری باکس‌ها (--box-glass/--box-blur)، نه رنگ تازه. */
+.chat-shell{
+  position:fixed; inset-inline:0; inset-block-start:var(--tsc-top, 0px); block-size:var(--tsc-h, 100dvh); z-index:30;
+  display:flex; flex-direction:column; overflow:hidden; isolation:isolate; overscroll-behavior:none;
+  padding-block-start:env(safe-area-inset-top);
+  background:var(--box-glass); backdrop-filter:var(--box-blur); -webkit-backdrop-filter:var(--box-blur);
+}

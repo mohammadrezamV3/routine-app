@@ -20,6 +20,7 @@ import { EventThemeCssPreview } from "@/components/EventThemeCssPreview";
 import { ThemeProvider } from "@/components/ThemeProvider";
 import { PaletteProvider } from "@/components/PaletteProvider";
 import { NavDrawer } from "@/components/NavDrawer";
+import { isChatPath } from "@/lib/chatScreen";
 import { BackgroundCanvasLoader } from "@/components/BackgroundCanvasLoader";
 import { SvgFilters } from "@/components/SvgFilters";
 import { AuthSessionProvider } from "@/components/AuthSessionProvider";
@@ -350,6 +351,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
       data-theme-src={fromAccount ? "account" : undefined}
       data-event-theme={eventThemeId ?? undefined}
       data-lg-tier="static"
+      data-chat={isChatPath(reqPath) ? "1" : undefined}
       data-section={section ?? undefined}
       data-palette={palette}
       data-palette-set={paletteSetting !== "auto" ? "1" : undefined}

@@ -1,3 +1,5 @@
+import { getSection } from "@/lib/sectionServer";
+import { nomoAvailableIn } from "@/lib/nomoSection";
 import type { Metadata } from "next";
 import { SeoLanding, type SeoFaq } from "@/components/SeoLanding";
 import { BRAND_FA, brandName } from "@/lib/brand";
@@ -201,11 +203,11 @@ export default function ForexSessionsPage() {
             label: tr("ژورنال معاملاتی آریون", `${brand} trading journal`),
             note: tr("هر معامله با برچسب سشن معاملاتی‌اش ثبت می‌شود.", "Each trade is logged with its trading session label."),
           },
-          {
+          ...(nomoAvailableIn(getSection()) ? [{
             href: "/ai-planner",
             label: tr("برنامه‌ریزی با هوش مصنوعی", "Planning with AI"),
             note: tr("هماهنگ‌کردن برنامه‌ی روزانه با ساعت‌های فعال بازار.", "Fit your daily plan around the market's active hours."),
-          },
+          }] : []),
           {
             href: "/blog",
             label: tr("مقاله‌های آریون", `${brand} articles`),

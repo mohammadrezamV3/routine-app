@@ -68,7 +68,7 @@ export function MentorChatHistorySettings({ index = 0, showEmpty = false }: { in
     }
   }
 
-  // در صفحه‌ی خودش (/account/general/chats) به‌جای صفحه‌ی خالی یک پیام کوتاه
+  // showEmpty: به‌جای حذف کامل بلوک، یک پیام کوتاه
   if (!on) return showEmpty ? <MentorEmpty>{tr("بخش مربی‌ها فعلا در دسترس نیست", "The mentors section isn't available right now")}</MentorEmpty> : null;
   if (list !== null && list.length === 0 && !loadError) return showEmpty ? <MentorEmpty>{tr("هنوز گفت‌وگویی با مربی یا شاگردی نداری", "You have no chats with a mentor or student yet")}</MentorEmpty> : null;
 

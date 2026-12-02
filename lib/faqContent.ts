@@ -135,7 +135,8 @@ const FAQS_EN: { q: string; a: string }[] = [
 
 // پرسش‌های مخصوص یک بخش (اندیس در FAQS/FAQS_EN، هر دو یک ترتیب)؛ بقیه عمومی‌ان.
 // روی زیردامنه‌ی یک بخش فقط پرسش‌های همون بخش و عمومی‌ها میان (جداسازی بخش‌ها).
-const FAQ_SECTION: Record<number, SectionKey> = { 7: "routine", 8: "trade", 9: "workout", 10: "workout", 11: "routine" };
+// index 2: پرسش نومو و نامحدودبودن آن؛ فقط روی روتین (lib/nomoSection.ts)
+const FAQ_SECTION: Record<number, SectionKey> = { 2: "routine", 7: "routine", 8: "trade", 9: "workout", 10: "workout", 11: "routine" };
 
 export function getFaqs(section: SectionKey | null = null): { q: string; a: string }[] {
   const all = isEn() ? FAQS_EN : FAQS;

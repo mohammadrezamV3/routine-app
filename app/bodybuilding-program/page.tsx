@@ -1,3 +1,5 @@
+import { getSection } from "@/lib/sectionServer";
+import { nomoAvailableIn } from "@/lib/nomoSection";
 import type { Metadata } from "next";
 import { SeoLanding, type SeoFaq } from "@/components/SeoLanding";
 import { BRAND_FA, brandName } from "@/lib/brand";
@@ -226,11 +228,11 @@ export default async function BodybuildingProgramPage() {
             label: tr("کالری‌شمار آریون", `${brand} calorie counter`),
             note: tr("محاسبه‌ی کالری روزانه و ثبت غذا و درشت‌مغذی‌ها، برای هماهنگی تغذیه با تمرین.", "Daily calorie calculation and logging of food and macros, to match your nutrition to your training."),
           },
-          {
+          ...(nomoAvailableIn(getSection()) ? [{
             href: "/ai-planner",
             label: tr("برنامه‌ریزی با هوش مصنوعی", "Planning with AI"),
             note: tr("دستیار هوشمند برنامه‌ی هفتگی و آنالیز هفتگی روتین.", "The smart assistant for your weekly plan and the routine's weekly review."),
-          },
+          }] : []),
           {
             href: "/routine",
             label: tr("روتین آریون", `${brand} routine`),

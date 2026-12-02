@@ -22,14 +22,14 @@ function needsOnline(pathname: string): string | null {
 //   /account/profile            → پروفایل (بنر و عکس، پروفایل عمومی، کد دعوت،
 //                                  پروفایل ورزشی، همه با یک دکمه‌ی ذخیره)
 //   /account/sport-profile      → فقط ریدایرکت به /account/profile (مسیر قدیمی)
-//   /account/general            → «تنظیمات» — فهرست گروه‌بندی‌شده: داشبورد، زبان،
-//                                  اعلان‌ها، روتین، بدنسازی، ترید، بازخورد لمسی،
-//                                  دسترسی مربی‌ها، سابقه‌ی گفت‌وگو (هر کدام صفحه‌ی خودش)
+//   /account/general            → «تنظیمات»: یک صفحه با همه‌ی گزینه‌ها (ظاهر، زبان، داشبورد،
+//                                  اعلان‌ها، روتین/بدنسازی/ترید، لمس، حریم مربی، خروجی داده‌ها)؛
+//                                  مسیرهای قدیمی /account/general/<بخش> به لنگرش ریدایرکت می‌شن
 //   /account/referral           → دعوت دوستان و کیف اعتبار
 //   /account/security           → امنیت و حریم خصوصی
 //   /account/support            → پشتیبانی (تیکت)
 //   /account/subscription       → ریدایرکت به /subscription
-//   /account/notifications      → ریدایرکت به /account/general/notifications
+//   /account/notifications      → ریدایرکت به /account/general#notifications
 //
 // چیدمان: دسکتاپ = سایدبار چسبان + ستون محتوا؛ موبایل = فقط محتوا (صفحه‌ی اول
 // فهرست بخش‌هاست و هر زیرصفحه نان‌ریز بازگشت داره). ورود صفحه با کلاس مشترک

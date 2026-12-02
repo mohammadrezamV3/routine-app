@@ -1,0 +1,376 @@
+/* Arion Mission Control: لایه‌ی ظاهری پنل ادمین (ریل، نوار نبض، پنل‌های ابزاری، جدول‌های متراکم).
+   فقط توکن‌های سایت (--accent، --adm-*، --ring-*) استفاده شده تا تم روشن/تیره، پالت بخش‌ها و تم نوآر
+   خودکار کار کنن. حرکت: فقط transform/opacity/clip-path و همه با حرکت‌کاهی و دستگاه ضعیف خاموش. */
+
+.mc-root{
+  --mc-strip-h:40px; --mc-rail-w:68px; --mc-sub-w:236px;
+  --mc-line:color-mix(in srgb, var(--text) 13%, transparent);
+  --mc-hair:color-mix(in srgb, var(--text) 7%, transparent);
+  --mc-tick:rgba(var(--accent-rgb), .6);
+  --mc-fade-dir:to right;
+  --mc-ease:cubic-bezier(.22,1,.36,1);
+  --mc-win:var(--pnl-win, #34c78b); --mc-loss:var(--pnl-loss, #E05252);
+}
+.mc-root[dir="rtl"]{ --mc-fade-dir:to left; }
+.mc-sec-routine{ --mc-sec:var(--accent); }
+.mc-sec-trade{ --mc-sec:#4c8dff; }
+.mc-sec-workout{ --mc-sec:#e5484d; }
+html[data-admin-theme="noir"] .mc-sec-routine, html[data-admin-theme="noir"] .mc-sec-trade, html[data-admin-theme="noir"] .mc-sec-workout{ --mc-sec:#fff; }
+
+.admin-root.mc-root{ flex-direction:column; min-height:100vh; }
+.mc-body{ display:flex; flex:1; min-width:0; align-items:flex-start; }
+.mc-root .admin-main{ position:relative; align-self:stretch; }
+.mc-root .admin-main::before{
+  content:""; position:absolute; inset-inline:0; top:0; height:460px; pointer-events:none; z-index:0;
+  background-image:
+    radial-gradient(ellipse 60% 100% at 85% 0%, rgba(var(--accent-rgb), .09), transparent 70%),
+    radial-gradient(circle at 1px 1px, color-mix(in srgb, var(--text) 10%, transparent) 1px, transparent 1.3px);
+  background-size:auto, 24px 24px;
+  -webkit-mask-image:linear-gradient(to bottom, #000 0%, transparent 100%); mask-image:linear-gradient(to bottom, #000 0%, transparent 100%);
+}
+.mc-root .admin-main > *{ position:relative; z-index:1; }
+
+/* ============ نوار نبض ============ */
+.mc-pulse{
+  position:sticky; top:0; z-index:30; height:var(--mc-strip-h); display:flex; align-items:center; gap:10px; padding-inline:16px;
+  background:color-mix(in srgb, var(--adm-bg) 84%, transparent); backdrop-filter:blur(14px) saturate(150%); -webkit-backdrop-filter:blur(14px) saturate(150%);
+  border-bottom:1px solid var(--mc-line); font-family:var(--font-latin), var(--font-vazir), sans-serif;
+  animation:mc-strip-in var(--m-dur-4, 420ms) var(--mc-ease) backwards;
+}
+.mc-pulse::after{ /* خط اسکن باریک زیر نوار */
+  content:""; position:absolute; inset-inline:0; bottom:-1px; height:1px;
+  background:linear-gradient(var(--mc-fade-dir), transparent, rgba(var(--accent-rgb), .55) 30%, transparent 75%); opacity:.7; pointer-events:none;
+}
+.mc-live{ position:relative; width:8px; height:8px; flex:none; }
+.mc-live i{ position:absolute; inset:0; border-radius:50%; background:var(--accent); }
+.mc-live::after{ content:""; position:absolute; inset:0; border-radius:50%; background:var(--accent); animation:mc-live 2.6s ease-out infinite; }
+.mc-live.off i{ background:var(--muted2, #888); } .mc-live.off::after{ display:none; }
+.mc-pulse-tag{ font-size:11.5px; font-weight:700; color:var(--adm-muted); flex:none; }
+.mc-pulse-cells{ display:flex; align-items:stretch; min-width:0; flex:1; overflow-x:auto; scrollbar-width:none; margin-inline-start:6px; }
+.mc-pulse-cells::-webkit-scrollbar{ display:none; }
+.mc-pulse-cell{
+  display:flex; align-items:baseline; gap:8px; padding:0 16px; flex:none; text-decoration:none; color:var(--adm-text); white-space:nowrap;
+  border-inline-start:1px solid var(--mc-hair); transition:color .15s ease;
+}
+.mc-pulse-label{ font-size:11.5px; color:var(--adm-muted); }
+.mc-pulse-val{ font:700 14px var(--font-latin), var(--font-vazir), sans-serif; font-variant-numeric:tabular-nums; direction:ltr; }
+.mc-pulse-cell.warn .mc-pulse-val{ color:var(--ring-3a); }
+@media (hover:hover){ a.mc-pulse-cell:hover .mc-pulse-val{ color:var(--accent); } }
+@keyframes mc-strip-in{ from{ opacity:0; transform:translateY(-100%); } }
+@keyframes mc-live{ from{ transform:scale(1); opacity:.55; } to{ transform:scale(3); opacity:0; } }
+
+/* ============ ریل + ستون دوم ============ */
+.mc-root .mc-side{
+  position:sticky; top:var(--mc-strip-h); height:calc(100vh - var(--mc-strip-h)); width:auto; display:flex; flex-direction:row; flex:none;
+  background:transparent; backdrop-filter:none; -webkit-backdrop-filter:none; overflow:visible; border-inline-end:0; z-index:25;
+}
+.mc-rail{
+  width:var(--mc-rail-w); display:flex; flex-direction:column; align-items:center; padding:10px 0 12px; gap:6px; flex:none;
+  border-inline-end:1px solid var(--mc-line); background:color-mix(in srgb, var(--adm-bg) 70%, transparent);
+}
+.mc-rail-logo{ display:flex; justify-content:center; margin-bottom:6px; padding-bottom:10px; width:44px; border-bottom:1px solid var(--mc-hair); text-decoration:none; }
+.mc-rail-logo .admin-brand{ padding:0; }
+.mc-rail-groups{ display:flex; flex-direction:column; gap:6px; align-items:center; flex:1; }
+.mc-rail-foot{ display:flex; flex-direction:column; gap:6px; align-items:center; padding-top:10px; border-top:1px solid var(--mc-hair); width:44px; }
+body[data-theme] .mc-rail-btn{
+  position:relative; display:inline-flex; align-items:center; justify-content:center; width:44px; height:44px; padding:0; flex:none;
+  border-radius:14px; border:1px solid transparent; background:transparent; box-shadow:none; backdrop-filter:none; -webkit-backdrop-filter:none;
+  color:var(--adm-muted); cursor:pointer; text-decoration:none; transition:color .16s ease, border-color .16s ease, transform .16s var(--mc-ease);
+}
+body[data-theme] .mc-rail-btn:active{ transform:scale(.94); }
+@media (hover:hover){
+  body[data-theme] .mc-rail-btn:hover{ background:transparent; color:var(--adm-text); border-color:var(--mc-line); }
+}
+body[data-theme] .mc-rail-btn.is-active{ color:var(--accent); border-color:rgba(var(--accent-rgb), .35); }
+body[data-theme] .mc-rail-btn.is-open{ color:var(--accent); }
+.mc-rail-btn.is-active::before{
+  content:""; position:absolute; inset-inline-start:-12px; top:50%; width:3px; height:22px; margin-top:-11px; border-radius:3px;
+  background:var(--accent); transform-origin:50% 50%; animation:mc-mark var(--m-dur-3, 300ms) var(--mc-ease) backwards;
+}
+.mc-rail-n{
+  position:absolute; top:-5px; inset-inline-end:-5px; min-width:17px; height:17px; padding:0 4px; border-radius:999px; box-sizing:border-box;
+  font:700 10px/15px var(--font-latin), var(--font-vazir), sans-serif; text-align:center; color:var(--ring-3a);
+  background:var(--adm-bg); border:1px solid color-mix(in srgb, var(--ring-3a) 60%, var(--mc-line));
+}
+body[data-theme] .mc-rail-out{ color:var(--adm-muted); }
+@media (hover:hover){ body[data-theme] .mc-rail-out:hover{ color:var(--adm-red); border-color:var(--adm-red); } }
+.mc-rail-btn::after{
+  content:attr(data-tip); position:absolute; inset-inline-start:calc(100% + 12px); top:50%; white-space:nowrap; pointer-events:none; z-index:60;
+  padding:6px 11px; border-radius:9px; font:600 12px var(--font-latin), var(--font-vazir), sans-serif; color:var(--adm-text);
+  background:var(--adm-bg); border:1px solid var(--mc-line); box-shadow:0 8px 24px rgba(0,0,0,.28);
+  opacity:0; transform:translate(calc(var(--m-dir, 1) * 6px), -50%); transition:opacity .14s ease, transform .18s var(--mc-ease);
+}
+@media (hover:hover){ .mc-rail-btn:hover::after{ opacity:1; transform:translate(0, -50%); transition-delay:.25s; } }
+.mc-rail-btn:focus-visible::after{ opacity:1; transform:translate(0, -50%); }
+.mc-rail-btn:focus-visible{ outline:2px solid var(--accent); outline-offset:2px; }
+
+.mc-sub{
+  width:var(--mc-sub-w); overflow:hidden auto; flex:none; display:flex; flex-direction:column; border-inline-end:1px solid var(--mc-line);
+  background:color-mix(in srgb, var(--adm-bg) 55%, transparent); backdrop-filter:blur(14px) saturate(150%); -webkit-backdrop-filter:blur(14px) saturate(150%);
+  transition:width .24s var(--mc-ease), opacity .18s ease; scrollbar-width:thin;
+}
+.mc-side[data-sub="0"] .mc-sub{ width:0; opacity:0; border-inline-end-color:transparent; pointer-events:none; }
+.mc-sub-head{ display:flex; align-items:center; justify-content:space-between; gap:8px; padding:16px 12px 8px 16px; padding-inline:18px 10px; min-width:var(--mc-sub-w); }
+.mc-sub-title{ font-size:16px; font-weight:800; color:var(--adm-text); animation:m-fade var(--m-dur-3, 300ms) var(--mc-ease) backwards; }
+.mc-sub .ads-nav{ min-width:var(--mc-sub-w); padding:4px 10px 18px; }
+.mc-sub .ads-group{ margin-bottom:0; }
+.mc-sub .ads-item-dot{ display:none; }
+.mc-sub a.ads-item{ border-radius:10px; padding:9px 12px; font-size:13.5px; border-color:transparent; border-inline-start:2px solid transparent; border-start-start-radius:3px; border-end-start-radius:3px; }
+.mc-sub .ads-item-wrap{ animation:m-rise var(--m-dur-3, 300ms) var(--mc-ease) backwards; }
+.mc-sub .ads-item-wrap:nth-child(2){ animation-delay:40ms; } .mc-sub .ads-item-wrap:nth-child(3){ animation-delay:80ms; }
+.mc-sub .ads-item-wrap:nth-child(4){ animation-delay:120ms; } .mc-sub .ads-item-wrap:nth-child(5){ animation-delay:160ms; }
+.mc-sub .ads-item-wrap:nth-child(n+6){ animation-delay:200ms; }
+body .mc-sub a.ads-item.active{ border-color:transparent; border-inline-start-color:var(--accent); color:var(--accent); background:linear-gradient(var(--mc-fade-dir), rgba(var(--accent-rgb), .08), transparent); }
+@media (hover:hover){ body .mc-sub a.ads-item:hover{ background:color-mix(in srgb, var(--text) 4%, transparent); } }
+.mc-sub .ads-children{ margin-inline-start:14px; }
+.mc-sub .ads-count{ margin-inline-start:auto; }
+.ads-collapse{ flex:none; }
+
+@keyframes mc-mark{ from{ transform:scaleY(0); opacity:0; } }
+
+/* ============ سرتیتر صفحه ============ */
+.mc-root .mc-head{
+  position:static; display:flex; align-items:flex-end; gap:16px; padding:26px 32px 18px; border-bottom:0; background:transparent;
+  backdrop-filter:none; -webkit-backdrop-filter:none; flex-wrap:wrap;
+}
+.mc-titles{ flex:1 1 280px; min-width:0; display:flex; flex-direction:column; gap:8px; }
+.mc-crumb{ display:flex; align-items:center; gap:9px; font-size:12px; color:var(--adm-muted-2); min-width:0; animation:m-fade var(--m-dur-4, 420ms) var(--mc-ease) .1s backwards; }
+.mc-crumb span{ white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.mc-crumb i{ width:1px; height:11px; background:var(--mc-line); transform:rotate(18deg); flex:none; }
+.mc-crumb .cur{ color:var(--adm-muted); }
+.mc-root .mc-head .mc-title{
+  font-size:clamp(30px, 3.4vw, 46px); font-weight:800; line-height:1.15; letter-spacing:-.02em; margin:0; white-space:normal; color:var(--adm-text);
+  animation:mc-title-in var(--m-dur-5, 700ms) var(--mc-ease) backwards;
+}
+@keyframes mc-title-in{ from{ clip-path:inset(0 0 100% 0); opacity:0; transform:translateY(10px); } to{ clip-path:inset(-4px -4px -12px -4px); opacity:1; transform:none; } }
+
+body[data-theme] button.mc-cmd{
+  flex:0 1 400px; max-width:440px; min-width:0; height:46px; margin:0; display:flex; align-items:center; gap:10px; padding:0 12px 0 16px; padding-inline:16px 10px;
+  border-radius:14px; border:1px solid var(--mc-line); background:transparent; color:var(--adm-muted); font-size:13px; text-align:start; cursor:pointer;
+  transition:border-color .16s ease, box-shadow .2s ease, color .16s ease;
+}
+@media (hover:hover){ body[data-theme] button.mc-cmd:hover{ background:transparent; border-color:rgba(var(--accent-rgb), .55); color:var(--adm-text); box-shadow:0 0 0 4px rgba(var(--accent-rgb), .08); } }
+.mc-cmd .ads-kbd{ border-bottom-width:2px; border-radius:7px; padding:3px 9px; }
+.mc-head .ads-actions{ align-self:flex-end; margin-bottom:1px; }
+body[data-theme] button.mc-head-btn{ width:44px; height:44px; border-radius:14px; }
+
+.mc-root .ads-content{ padding:6px 32px 56px; max-width:1520px; }
+
+/* ============ پنل‌های ابزاری (امضا) ============ */
+.mc-root :is(.admin-card, .admin-kpi-tile, .admin-chart-card, .adb-card, .adb-kpi, .ads-alert-card){
+  position:relative; border-radius:18px; border-color:var(--mc-line);
+  box-shadow:inset 0 1px 0 color-mix(in srgb, var(--text) 5%, transparent);
+}
+.mc-root :is(.admin-card, .admin-kpi-tile, .admin-chart-card, .adb-card, .adb-kpi, .ads-alert-card)::after{
+  content:""; position:absolute; inset:7px; border-radius:2px; pointer-events:none; border:1px solid var(--mc-hair);
+  background-image:
+    linear-gradient(var(--mc-tick), var(--mc-tick)), linear-gradient(var(--mc-tick), var(--mc-tick)),
+    linear-gradient(var(--mc-tick), var(--mc-tick)), linear-gradient(var(--mc-tick), var(--mc-tick)),
+    linear-gradient(var(--mc-tick), var(--mc-tick)), linear-gradient(var(--mc-tick), var(--mc-tick)),
+    linear-gradient(var(--mc-tick), var(--mc-tick)), linear-gradient(var(--mc-tick), var(--mc-tick));
+  background-repeat:no-repeat; background-origin:border-box; background-clip:border-box;
+  background-size:7px 1px, 1px 7px, 7px 1px, 1px 7px, 7px 1px, 1px 7px, 7px 1px, 1px 7px;
+  background-position:left top, left top, right top, right top, left bottom, left bottom, right bottom, right bottom;
+  opacity:.8; transition:opacity .2s ease, transform .35s var(--mc-ease);
+}
+@media (hover:hover) and (pointer:fine){
+  .mc-root :is(.admin-card, .admin-kpi-tile, .admin-chart-card, .adb-card, .adb-kpi, .ads-alert-card):hover::after{ opacity:1; transform:scale(1.018); }
+}
+.mc-root .admin-card{ padding:22px; }
+
+/* ورود هماهنگ: پنل‌ها یک بار باز می‌شن */
+.mc-root .ads-content :is(.admin-card, .admin-kpi-tile, .admin-chart-card, .adb-card, .adb-kpi, .ads-alert-card){
+  animation:mc-unfold var(--m-dur-4, 420ms) var(--mc-ease) backwards;
+  animation-delay:calc(60ms + min(var(--i, 0), 8) * var(--m-step, 42ms));
+}
+.mc-root .ads-content :is(.adb-grid, .admin-kpi-grid, .ads-alerts) > :nth-child(2){ --i:1; }
+.mc-root .ads-content :is(.adb-grid, .admin-kpi-grid, .ads-alerts) > :nth-child(3){ --i:2; }
+.mc-root .ads-content :is(.adb-grid, .admin-kpi-grid, .ads-alerts) > :nth-child(4){ --i:3; }
+.mc-root .ads-content :is(.adb-grid, .admin-kpi-grid, .ads-alerts) > :nth-child(5){ --i:4; }
+.mc-root .ads-content :is(.adb-grid, .admin-kpi-grid, .ads-alerts) > :nth-child(n+6){ --i:5; }
+@keyframes mc-unfold{ from{ opacity:0; clip-path:inset(0 0 100% 0 round 18px); transform:translateY(10px); } to{ opacity:1; clip-path:inset(0 0 0 0 round 18px); transform:none; } }
+.mc-root .ads-content :is(.adb-card, .adb-kpi, .admin-card){ animation-fill-mode:backwards; }
+
+/* تیتر بخش: خط نازک با عنوان روی اون */
+.mc-root :is(.admin-section-title, .adb-card-title){ display:flex; align-items:center; gap:12px; letter-spacing:0; }
+.mc-root :is(.admin-section-title, .adb-card-title)::after{
+  content:""; flex:1; height:1px; min-width:16px; background:linear-gradient(var(--mc-fade-dir), var(--mc-line), transparent);
+}
+.mc-root .adb-card-title{ font-size:15px; }
+.mc-root .admin-section-hint{ color:var(--adm-muted); }
+
+/* ============ داشبورد ============ */
+.mc-root .adb{ gap:22px; }
+.mc-root .adb-head{ align-items:center; padding-bottom:2px; }
+.mc-root .adb-title{ font-size:18px; font-weight:700; color:var(--adm-muted); }
+.mc-root .adb-sub{ font-size:13px; color:var(--adm-muted-2); }
+.mc-root .adb-kpi{ padding:20px 20px 16px; gap:8px; overflow:hidden; }
+.mc-root .adb-kpi-label{ font-size:12.5px; font-weight:600; color:var(--adm-muted); }
+.mc-root .adb-kpi-value{
+  font-family:var(--font-latin), var(--font-vazir), sans-serif; font-size:clamp(28px, 2.5vw, 38px); font-weight:800; letter-spacing:-.03em; line-height:1.1;
+  font-variant-numeric:tabular-nums; text-align:start; overflow:visible; text-overflow:clip;
+}
+.mc-root .adb-kpi-unit{ font-size:11px; font-weight:600; letter-spacing:0; }
+.mc-root .adb-kpi-foot{ align-items:center; margin-top:4px; }
+.mc-root .adb-delta{
+  display:inline-flex; align-items:center; gap:5px; padding:3px 9px; border-radius:999px; font:700 11.5px var(--font-latin), sans-serif;
+  border:1px solid var(--mc-line); font-variant-numeric:tabular-nums;
+}
+.mc-root .adb-delta.up{ border-color:color-mix(in srgb, var(--mc-win) 40%, transparent); }
+.mc-root .adb-delta.down{ border-color:color-mix(in srgb, var(--mc-loss) 40%, transparent); }
+.mc-root .adb-spark{ width:96px; height:34px; overflow:visible; }
+.mc-root .adb-spark-line{ --m-len:1; }
+.mc-root .adb-spark-area{ animation:m-fade var(--m-dur-5, 700ms) var(--mc-ease) .2s backwards; }
+.mc-root .adb-spark-dot{ animation:m-pop var(--m-dur-3, 300ms) var(--m-ease-spring, var(--mc-ease)) .7s backwards; transform-box:fill-box; transform-origin:center; }
+.mc-root .adb-q-item{ border-color:var(--mc-hair); border-radius:12px; transition:border-color .16s ease, transform .2s var(--mc-ease); }
+@media (hover:hover){ .mc-root .adb-q-item:hover{ border-color:rgba(var(--accent-rgb), .5); transform:translateX(calc(var(--m-dir, 1) * -3px)); } }
+.mc-root .adb-q-n{ font-family:var(--font-latin), sans-serif; font-size:20px; font-variant-numeric:tabular-nums; }
+.mc-root .adb-fill{ position:relative; }
+.mc-root .adb-track{ background:color-mix(in srgb, var(--text) 8%, transparent); border-radius:3px; height:6px; }
+.mc-root .adb-fill{ border-radius:3px; }
+.adb-rings{ display:grid; grid-template-columns:repeat(auto-fit, minmax(74px, 1fr)); gap:16px 8px; padding-top:6px; }
+.adb-ring-cell{ display:flex; flex-direction:column; align-items:center; gap:8px; }
+.adb-ring-n{ font:700 14px var(--font-latin), sans-serif; font-variant-numeric:tabular-nums; }
+.adb-ring-l{ font-size:12px; color:var(--adm-muted); display:flex; align-items:center; gap:6px; }
+.adb-ring-l::before{ content:""; width:6px; height:6px; border-radius:50%; background:var(--mc-sec, var(--accent)); }
+.mc-root .adb-health-row, .mc-root .adb-feed-item{ border-color:var(--mc-hair); }
+.mc-root .adb-feed-dot{ box-shadow:0 0 0 3px color-mix(in srgb, currentColor 0%, transparent); }
+.mc-root .adb-tx td, .mc-root .adb-tx th{ border-color:var(--mc-hair); }
+.mc-root .adb-tx td{ padding:12px 0; }
+
+/* ============ جدول‌های متراکم ============ */
+.mc-root .admin-table-wrap{ border-color:var(--mc-line); border-radius:16px; background:var(--adm-panel); }
+@media (min-width:901px){ .mc-root .admin-table-wrap{ max-height:min(72vh, 820px); overflow:auto; } }
+.mc-root .admin-table thead th{
+  position:sticky; top:0; z-index:2; font-size:11.5px; font-weight:700; color:var(--adm-muted); letter-spacing:0; text-transform:none;
+  background:color-mix(in srgb, var(--adm-bg) 92%, transparent); backdrop-filter:blur(10px); -webkit-backdrop-filter:blur(10px);
+  border-bottom:1px solid var(--mc-line); padding-block:12px;
+}
+.mc-root .admin-table td{ border-bottom:1px solid var(--mc-hair); }
+.mc-root .admin-table tbody td:first-child{ border-inline-start:2px solid transparent; }
+.mc-root .admin-table tbody tr{ transition:background .14s ease; }
+@media (hover:hover){
+  .mc-root .admin-table tbody tr:hover{ background:linear-gradient(var(--mc-fade-dir), rgba(var(--accent-rgb), .08), rgba(var(--accent-rgb), .02)); }
+  .mc-root .admin-table tbody tr:hover td:first-child{ border-inline-start-color:var(--accent); }
+}
+.mc-root .admin-table tr.is-selected td:first-child{ border-inline-start-color:var(--accent); }
+
+/* عنوان صفحه حالا در سرتیتر قاب میاد؛ کیکر تکراری صفحه‌ها پنهان می‌شه (موضوع تیکت می‌مونه) */
+.mc-root .admin-page-kicker:not(.admin-support-subject){ display:none; }
+.mc-root .admin-page-head:has(> div > .admin-page-kicker:only-child){ margin-bottom:0; }
+
+/* لیست کاربران: عنوان تکراری پنهان، فیلترها هم‌خط با کنسول */
+.mc-root .au-list > .admin-page-head .au-kicker, .mc-root .au-list > .admin-page-head .au-title{ display:none; }
+.mc-root .au-list > .admin-page-head{ justify-content:flex-end; margin-bottom:12px; }
+.mc-root .au-pill{ border-radius:12px; }
+.mc-root .au-row-tr.is-open td{ background:rgba(var(--accent-rgb), .07); }
+
+/* ============ جزئیات ابزارها ============ */
+.mc-root .admin-badge::before{ content:""; width:5px; height:5px; border-radius:50%; background:currentColor; flex:none; }
+.mc-root .admin-badge{ letter-spacing:0; }
+.mc-root .admin-btn{ border-radius:12px; }
+.mc-root .admin-btn:active:not(:disabled){ transform:scale(.97); }
+.mc-root .admin-input{ border-radius:12px; }
+.mc-root .admin-empty{ padding:52px 16px; gap:14px; color:var(--adm-muted); }
+.mc-root .admin-empty svg{
+  box-sizing:content-box; padding:16px; border-radius:50%; color:var(--adm-muted-2); stroke-width:1.4;
+  border:1px dashed color-mix(in srgb, var(--text) 22%, transparent);
+}
+.mc-root .admin-empty-error svg{ border-color:color-mix(in srgb, var(--adm-red) 45%, transparent); color:var(--adm-red); }
+.mc-root .admin-kpi-tile{ padding:18px 18px 16px; }
+.mc-root .admin-kpi-value{ font-family:var(--font-latin), sans-serif; font-size:clamp(26px, 2.3vw, 34px); font-weight:800; letter-spacing:-.03em; }
+.mc-root .admin-kpi-delta{ display:inline-flex; align-items:center; gap:6px; border-radius:999px; padding:2px 9px; border:1px solid var(--mc-line); width:fit-content; }
+.mc-root .admin-kpi-delta.up{ border-color:color-mix(in srgb, var(--mc-win) 40%, transparent); }
+.mc-root .admin-kpi-delta.down{ border-color:color-mix(in srgb, var(--mc-loss) 40%, transparent); }
+
+/* هشدارها */
+.mc-root .ads-alerts{ max-width:880px; }
+.mc-root .ads-alert-card{ padding:20px 22px; gap:18px; }
+.mc-root .ads-alert-n{ font:800 36px/1 var(--font-latin), sans-serif; letter-spacing:-.03em; font-variant-numeric:tabular-nums; }
+.mc-root .ads-alert-card::before{ content:none; }
+
+/* ============ موبایل ============ */
+@media (max-width:900px){
+  .mc-pulse{ padding-inline:12px; gap:8px; }
+  .mc-pulse-tag{ display:none; }
+  .mc-pulse-cell{ padding:0 12px; }
+  .mc-root .mc-head{ padding:16px 16px 10px; gap:12px; align-items:center; flex-wrap:wrap; }
+  .mc-root .mc-head .ads-title{ display:block; }
+  .mc-root .mc-head .mc-title{ font-size:28px; }
+  .mc-root .mc-head .admin-mobile-toggle{ order:0; }
+  .mc-titles{ order:1; flex:1 1 0; }
+  .mc-head .ads-actions{ order:2; align-self:center; margin:0; }
+  body[data-theme] button.mc-cmd{ order:3; flex:1 1 100%; max-width:none; height:44px; }
+  .mc-root .ads-content{ padding:4px 16px 110px; }
+  .mc-body{ display:block; }
+  .mc-root .mc-side{ display:none; }
+  .mc-root .admin-main::before{ height:320px; }
+
+  /* نوار پایین: داک شناور با همان امضای گوشه‌ها */
+  .mc-root .ads-bottom{
+    inset-inline:12px; bottom:calc(10px + env(safe-area-inset-bottom)); height:62px; border:1px solid var(--mc-line); border-radius:20px;
+    background:color-mix(in srgb, var(--adm-bg) 82%, transparent); backdrop-filter:blur(18px) saturate(160%); -webkit-backdrop-filter:blur(18px) saturate(160%);
+    padding-bottom:0; box-shadow:0 14px 34px rgba(0,0,0,.28); animation:mc-dock-in var(--m-dur-4, 420ms) var(--mc-ease) .15s backwards;
+  }
+  .mc-root .ads-bottom::after{
+    content:""; position:absolute; inset:5px; border-radius:2px; pointer-events:none; border:1px solid var(--mc-hair);
+    background-image:linear-gradient(var(--mc-tick), var(--mc-tick)), linear-gradient(var(--mc-tick), var(--mc-tick)), linear-gradient(var(--mc-tick), var(--mc-tick)), linear-gradient(var(--mc-tick), var(--mc-tick)), linear-gradient(var(--mc-tick), var(--mc-tick)), linear-gradient(var(--mc-tick), var(--mc-tick)), linear-gradient(var(--mc-tick), var(--mc-tick)), linear-gradient(var(--mc-tick), var(--mc-tick));
+    background-repeat:no-repeat; background-origin:border-box; background-size:6px 1px, 1px 6px, 6px 1px, 1px 6px, 6px 1px, 1px 6px, 6px 1px, 1px 6px;
+    background-position:left top, left top, right top, right top, left bottom, left bottom, right bottom, right bottom; opacity:.7;
+  }
+  .mc-root .ads-tab-dot{ display:block; position:absolute; top:7px; width:16px; height:2px; border-radius:2px; margin:0; background:var(--accent); transform:scaleX(0); transition:transform .24s var(--mc-ease); }
+  .mc-root .ads-tab.on .ads-tab-dot{ transform:scaleX(1); width:16px; height:2px; margin-top:0; }
+  .mc-root .ads-tab{ font-size:11px; }
+}
+@keyframes mc-dock-in{ from{ opacity:0; transform:translateY(30px); } }
+@media (max-width:1280px) and (min-width:901px){
+  .mc-root{ --mc-sub-w:212px; }
+  .mc-root .ads-content{ padding-inline:22px; }
+  .mc-root .mc-head{ padding-inline:22px; }
+}
+@media (max-height:660px) and (min-width:901px){
+  .mc-rail{ gap:2px; } .mc-rail-groups{ gap:2px; }
+  body[data-theme] .mc-rail-btn{ height:38px; }
+}
+
+/* حرکت: خاموش با حرکت‌کاهی، دستگاه ضعیف؛ تزئینی بی‌پایان با توقف محیطی */
+html[data-ambient="paused"] .mc-live::after{ animation-play-state:paused; }
+html[data-perf-weak] .mc-live::after{ animation:none; opacity:0; }
+html[data-perf-weak] .mc-pulse, html[data-perf-weak] .mc-crumb, html[data-perf-weak] .mc-title, html[data-perf-weak] .mc-sub-title,
+html[data-perf-weak] .mc-sub .ads-item-wrap, html[data-perf-weak] .mc-rail-btn.is-active::before, html[data-perf-weak] .mc-root .ads-bottom,
+html[data-perf-weak] .mc-root .ads-content :is(.admin-card, .admin-kpi-tile, .admin-chart-card, .adb-card, .adb-kpi, .ads-alert-card){ animation:none; }
+@media (prefers-reduced-motion:reduce){
+  .mc-live::after{ animation:none; opacity:0; }
+  .mc-pulse, .mc-crumb, .mc-title, .mc-sub-title, .mc-sub .ads-item-wrap, .mc-rail-btn.is-active::before, .mc-root .ads-bottom,
+  .mc-root .ads-content :is(.admin-card, .admin-kpi-tile, .admin-chart-card, .adb-card, .adb-kpi, .ads-alert-card){ animation:none; }
+  .mc-sub, .mc-rail-btn::after{ transition:none; }
+}
+
+/* پالت Ctrl K (پورتال بیرون از ریشه): همان امضای گوشه‌ها */
+.ads-pal{ position:relative; border-radius:18px; }
+.ads-pal::after{
+  content:""; position:absolute; inset:6px; border-radius:2px; pointer-events:none; border:1px solid color-mix(in srgb, var(--text) 7%, transparent);
+  background-image:linear-gradient(rgba(var(--accent-rgb), .6), rgba(var(--accent-rgb), .6)), linear-gradient(rgba(var(--accent-rgb), .6), rgba(var(--accent-rgb), .6)), linear-gradient(rgba(var(--accent-rgb), .6), rgba(var(--accent-rgb), .6)), linear-gradient(rgba(var(--accent-rgb), .6), rgba(var(--accent-rgb), .6)), linear-gradient(rgba(var(--accent-rgb), .6), rgba(var(--accent-rgb), .6)), linear-gradient(rgba(var(--accent-rgb), .6), rgba(var(--accent-rgb), .6)), linear-gradient(rgba(var(--accent-rgb), .6), rgba(var(--accent-rgb), .6)), linear-gradient(rgba(var(--accent-rgb), .6), rgba(var(--accent-rgb), .6));
+  background-repeat:no-repeat; background-origin:border-box; background-size:7px 1px, 1px 7px, 7px 1px, 1px 7px, 7px 1px, 1px 7px, 7px 1px, 1px 7px;
+  background-position:left top, left top, right top, right top, left bottom, left bottom, right bottom, right bottom;
+}
+.ads-bell-pop{ border-radius:16px; }
+
+/* ============ موبایل باریک (360px): شاخص‌ها توی دو ستون جا بشن، بدون اسکرول افقی ============ */
+@media (max-width:640px){
+  .mc-root .adb-kpi{ padding:16px 14px 12px; }
+  .mc-root .adb-kpi-value{ font-size:clamp(20px, 6.4vw, 26px); flex-wrap:wrap; display:flex; align-items:baseline; gap:4px; }
+  .mc-root .adb-kpi-foot{ flex-wrap:wrap; gap:6px; }
+  .mc-root .adb-spark{ width:60px; height:28px; }
+  .mc-root .admin-card{ padding:16px; }
+  .mc-root .ads-alert-n{ font-size:30px; }
+}
+
+/* ============ تم نوآر ادمین: خط سفید نئونی روی پنل‌های ابزاری و نوارها ============ */
+html[data-admin-theme="noir"] body:not([data-theme="light"]) .mc-root{ --mc-line:rgba(255,255,255,.28); --mc-hair:rgba(255,255,255,.12); --mc-tick:rgba(255,255,255,.85); }
+html[data-admin-theme="noir"] body:not([data-theme="light"]) .mc-root :is(.admin-card, .admin-kpi-tile, .admin-chart-card, .adb-card, .adb-kpi, .ads-alert-card){
+  border-color:rgba(255,255,255,.78); box-shadow:0 0 0 1px rgba(255,255,255,.06), 0 0 16px rgba(255,255,255,.14);
+}
+html[data-admin-theme="noir"] body:not([data-theme="light"]) .mc-root :is(.mc-pulse, .mc-rail, .mc-sub, .ads-bottom){ border-color:rgba(255,255,255,.4); }
+html[data-admin-theme="noir"] body:not([data-theme="light"]) .mc-root .mc-pulse::after{ background:linear-gradient(var(--mc-fade-dir), transparent, rgba(255,255,255,.8) 30%, transparent 75%); }
+html[data-admin-theme="noir"] body:not([data-theme="light"]) .ads-pal{ border-color:rgba(255,255,255,.78); }

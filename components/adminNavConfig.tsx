@@ -1,7 +1,7 @@
 import {
   LayoutGrid, Bell, Users, ShieldCheck, Coins, Receipt, CreditCard, BadgeDollarSign, Tag, LineChart, Boxes, Sparkles,
   Megaphone, ArrowUp, PartyPopper, CalendarClock, Dumbbell, UsersRound, Headset, Flag, GraduationCap, ServerCog, ToggleRight,
-  Settings, History, FlaskConical,
+  Settings, History, FlaskConical, Radio, Library, LifeBuoy,
 } from "lucide-react";
 import type { AdminPermission } from "@/lib/adminPermissions";
 import { tr } from "@/lib/i18n";
@@ -13,7 +13,7 @@ export type NavItem = {
   label: string; href: string; icon: React.ReactNode; perm?: AdminPermission; ownerOnly?: boolean;
   badge?: "alerts" | "tickets" | "chat" | "mentors"; children?: NavLeaf[];
 };
-export type NavGroup = { title: string; items: NavItem[] };
+export type NavGroup = { title: string; icon: React.ReactNode; items: NavItem[] };
 
 const I = 16;
 
@@ -21,21 +21,21 @@ const I = 16;
 export function navGroups(): NavGroup[] {
   return [
     {
-      title: tr("نمای کلی", "Overview"),
+      title: tr("نمای کلی", "Overview"), icon: <LayoutGrid size={20} />,
       items: [
         { label: tr("داشبورد", "Dashboard"), href: "/admin", icon: <LayoutGrid size={I} /> },
         { label: tr("هشدارها", "Alerts"), href: "/admin/alerts", icon: <Bell size={I} />, badge: "alerts" },
       ],
     },
     {
-      title: tr("کاربران", "Users"),
+      title: tr("کاربران", "Users"), icon: <Users size={20} />,
       items: [
         { label: tr("همه‌ی کاربران", "All users"), href: "/admin/users", icon: <Users size={I} />, perm: "users.view" },
         { label: tr("ادمین‌ها و نقش‌ها", "Admins and roles"), href: "/admin/admins", icon: <ShieldCheck size={I} />, perm: "admins.manage" },
       ],
     },
     {
-      title: tr("فروش و درآمد", "Sales and revenue"),
+      title: tr("فروش و درآمد", "Sales and revenue"), icon: <Coins size={20} />,
       items: [
         { label: tr("درآمد", "Revenue"), href: "/admin/revenue", icon: <Coins size={I} />, perm: "finance" },
         { label: tr("تراکنش‌ها و بازپرداخت", "Transactions and refunds"), href: "/admin/transactions", icon: <Receipt size={I} />, perm: "finance" },
@@ -45,7 +45,7 @@ export function navGroups(): NavGroup[] {
       ],
     },
     {
-      title: tr("رشد و تحلیل", "Growth and analytics"),
+      title: tr("رشد و تحلیل", "Growth and analytics"), icon: <LineChart size={20} />,
       items: [
         {
           label: tr("رشد و ماندگاری", "Growth and retention"), href: "/admin/analytics/retention", icon: <LineChart size={I} />, perm: "analytics",
@@ -70,7 +70,7 @@ export function navGroups(): NavGroup[] {
       ],
     },
     {
-      title: tr("ارتباطات", "Communication"),
+      title: tr("ارتباطات", "Communication"), icon: <Radio size={20} />,
       items: [
         { label: tr("پیام همگانی", "Broadcast"), href: "/admin/broadcast", icon: <ArrowUp size={I} />, perm: "content" },
         { label: tr("اطلاعیه‌ها", "Announcements"), href: "/admin/announcements", icon: <Megaphone size={I} />, perm: "content" },
@@ -78,7 +78,7 @@ export function navGroups(): NavGroup[] {
       ],
     },
     {
-      title: tr("محتوا", "Content"),
+      title: tr("محتوا", "Content"), icon: <Library size={20} />,
       items: [
         { label: tr("تقویم اقتصادی", "Economic calendar"), href: "/admin/economic-calendar", icon: <CalendarClock size={I} />, perm: "content" },
         { label: tr("عکس حرکات", "Exercise photos"), href: "/admin/exercise-media", icon: <Dumbbell size={I} />, perm: "content" },
@@ -86,7 +86,7 @@ export function navGroups(): NavGroup[] {
       ],
     },
     {
-      title: tr("پشتیبانی و نظارت", "Support and moderation"),
+      title: tr("پشتیبانی و نظارت", "Support and moderation"), icon: <LifeBuoy size={20} />,
       items: [
         { label: tr("تیکت‌ها", "Tickets"), href: "/admin/support", icon: <Headset size={I} />, perm: "support", badge: "tickets" },
         { label: tr("گزارش‌های چت", "Chat reports"), href: "/admin/chat-reports", icon: <Flag size={I} />, perm: "chat", badge: "chat" },
@@ -102,7 +102,7 @@ export function navGroups(): NavGroup[] {
       ],
     },
     {
-      title: tr("سیستم", "System"),
+      title: tr("سیستم", "System"), icon: <ServerCog size={20} />,
       items: [
         {
           label: tr("وضعیت و خطاها", "Status and errors"), href: "/admin/system/status", icon: <ServerCog size={I} />, perm: "system",

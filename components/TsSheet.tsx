@@ -14,14 +14,27 @@ export function TsSheet({ onClose, title, icon, children, footer }: { onClose: (
   return createPortal(<Body onClose={onClose} title={title} icon={icon} footer={footer}>{children}</Body>, document.body);
 }
 
+const openSheets: object[] = [];
+
 function Body({ onClose, title, icon, children, footer }: Parameters<typeof TsSheet>[0]) {
   useLockBodyScroll();
   const ref = useRef<HTMLDivElement>(null);
   useSheetFocus(ref);
   useEffect(() => {
-    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") { e.stopPropagation(); onClose(); } };
+    // فقط بالاترین پنجره با Escape بسته می‌شه (پنجره‌ی روی پنجره)
+    const token = {};
+    openSheets.push(token);
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "Escape" || openSheets[openSheets.length - 1] !== token) return;
+      e.stopPropagation();
+      onClose();
+    };
     window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      const i = openSheets.indexOf(token);
+      if (i >= 0) openSheets.splice(i, 1);
+    };
   }, [onClose]);
   return (
     <>

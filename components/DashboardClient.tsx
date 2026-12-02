@@ -36,6 +36,7 @@ import { DashboardTimesheet } from "./DashboardTimesheet";
 import { useDashboardPrefs } from "@/lib/dashboardPrefs";
 import { DashboardModuleLock } from "./DashboardModuleLock";
 import { useSection } from "./SectionProvider";
+import { nomoAvailableIn } from "@/lib/nomoSection";
 import { dashboardBlocks, sectionAreas, type DashArea } from "@/lib/dashboardSection";
 import { DashboardTrade } from "./DashboardTrade";
 import { DashboardMarket } from "./DashboardMarket";
@@ -226,7 +227,7 @@ function DashboardBody({ initial }: { initial: { key: string; data: DashboardDat
   const routineLocked = !!modules && !modules.has("ROUTINE");
   // نومو روی داشبورد روتین (و دامنه‌ی اصلی): همان گیت /weekly (فلگ routineAssistant)؛ با قفل
   // روتین (پایان دوره‌ی آزمایشی) نمایش داده نمی‌شه، سرور هم ROUTINE رو می‌سنجه
-  const assistantOn = (!section || section === "routine") && on("routineAssistant") && !!modules && !routineLocked;
+  const assistantOn = nomoAvailableIn(section) && on("routineAssistant") && !!modules && !routineLocked;
 
   if (status === "forbidden" && !data) {
     return <div className="db-error"><DashIcon name="lock" /> {tr("این بخش موقتا غیرفعال است", "This section is temporarily disabled")}</div>;
