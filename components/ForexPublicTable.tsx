@@ -30,8 +30,8 @@ export function ForexPublicTable() {
               <th>{tr("سشن", "Session")}</th>
               <th>{tr("باز شدن (ایران)", "Opens (Iran)")}</th>
               <th>{tr("بسته شدن (ایران)", "Closes (Iran)")}</th>
-              <th>{tr("باز شدن (UTC)", "Opens (UTC)")}</th>
-              <th>{tr("بسته شدن (UTC)", "Closes (UTC)")}</th>
+              <th className="fxp-utc">{tr("باز شدن (UTC)", "Opens (UTC)")}</th>
+              <th className="fxp-utc">{tr("بسته شدن (UTC)", "Closes (UTC)")}</th>
             </tr>
           </thead>
           <tbody>
@@ -40,17 +40,17 @@ export function ForexPublicTable() {
                 <th scope="row">{r.flag} {r.label}</th>
                 <td className="fxp-num">{r.iranOpen}{note(r.iranOpenNote)}</td>
                 <td className="fxp-num">{r.iranClose}{note(r.iranCloseNote)}</td>
-                <td className="fxp-num">{r.utcOpen}{note(r.utcOpenNote)}</td>
-                <td className="fxp-num">{r.utcClose}{note(r.utcCloseNote)}</td>
+                <td className="fxp-num fxp-utc">{r.utcOpen}{note(r.utcOpenNote)}</td>
+                <td className="fxp-num fxp-utc">{r.utcClose}{note(r.utcCloseNote)}</td>
               </tr>
             ))}
             {overlaps.map((o) => (
               <tr key={o.label} className="fxp-overlap">
-                <th scope="row">{tr("هم‌پوشانی", "Overlap")} {o.label}</th>
+                <th scope="row" className="fxp-ovl-name">{tr("هم‌پوشانی", "Overlap")} {o.label}</th>
                 <td className="fxp-num">{o.iranStart}{note(o.startNote)}</td>
                 <td className="fxp-num">{o.iranEnd}{note(o.endNote)}</td>
-                <td className="fxp-num">{o.utcStart}</td>
-                <td className="fxp-num">{o.utcEnd}</td>
+                <td className="fxp-num fxp-utc">{o.utcStart}</td>
+                <td className="fxp-num fxp-utc">{o.utcEnd}</td>
               </tr>
             ))}
           </tbody>

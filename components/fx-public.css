@@ -37,7 +37,17 @@
 .fxp-conv-grid b{ display:block; font-size:1.1rem; font-weight:800; }
 
 .fxp-scroll{ margin-block-start:18px; overflow-x:auto; }
-.fxp-table{ width:100%; border-collapse:collapse; font-size:12.5px; min-width:480px; }
+.fxp-table{ width:100%; border-collapse:collapse; font-size:12.5px; }
 .fxp-table th, .fxp-table td{ padding:9px 8px; border-block-end:1px solid var(--line); text-align:start; white-space:nowrap; }
 .fxp-table thead th{ font-size:11.5px; color:var(--muted2); font-weight:700; }
 .fxp-overlap th, .fxp-overlap td{ color:var(--accent); }
+
+/* موبایل: جدول بدون اسکرول افقی؛ تیترها می‌شکنن و فاصله‌ها کمتره */
+@media (max-width: 639px){
+  .fxp-table{ font-size:11.5px; }
+  .fxp-table th, .fxp-table td{ padding:8px 4px; }
+  .fxp-table thead th{ white-space:normal; line-height:1.4; }
+  /* ساعت UTC روی موبایل فقط در مبدل زمان بالای جدول */
+  .fxp-table .fxp-utc{ display:none; }
+  .fxp-table .fxp-ovl-name{ white-space:normal; }
+}
