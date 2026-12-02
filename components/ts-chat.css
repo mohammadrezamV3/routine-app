@@ -337,3 +337,4 @@ html[data-ambient="paused"] .tsc-rec-dot{ animation-play-state:paused; }
   }
 }
 @media (prefers-reduced-motion:reduce){ .tsc-side, .tsc-side-scrim, .tsc-hact{ animation:none; transition:none; } }
+@media (min-width:1024px){ .tsc-hact .btn, .tsc-hact .btn:hover{ border-color:transparent; } }

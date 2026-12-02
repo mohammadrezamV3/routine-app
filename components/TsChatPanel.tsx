@@ -2,6 +2,7 @@
 
 // پنل اطلاعات گروه کنار گفت‌وگو (فقط دسکتاپ): نشان، نام، بیو، مشغول‌ها، اعضا، سنجاق‌ها و لینک‌ها.
 import { Pin, Settings, Users, X } from "lucide-react";
+import "@/components/ts-groups.css";
 import { SmartLink } from "@/components/SmartLink";
 import { TsGroupAvatar } from "@/components/TsGroupAvatar";
 import { colorOf } from "@/components/TsChatParts";
