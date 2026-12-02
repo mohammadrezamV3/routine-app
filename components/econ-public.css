@@ -1,0 +1,27 @@
+/* تقویم اقتصادی عمومی: ردیف‌های فشرده‌ی موبایل‌محور، فقط ویژگی‌های منطقی */
+.ecp-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
+.ecp-tools { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.ecp-day { margin-block-start: 18px; scroll-margin-block-start: 80px; }
+.ecp-day-title { display: flex; align-items: center; gap: 8px; font-size: 13.5px; font-weight: 800; padding-block-end: 6px; border-block-end: 1px solid color-mix(in srgb, currentColor 14%, transparent); }
+.ecp-today { font-size: 11px; font-weight: 700; }
+.ecp-list { list-style: none; margin: 0; padding: 0; }
+.ecp-row { padding-block: 9px; border-block-end: 1px solid color-mix(in srgb, currentColor 8%, transparent); }
+.ecp-row:last-child { border-block-end: 0; }
+.ecp-row.is-past { opacity: .72; }
+.ecp-line1 { display: flex; align-items: center; gap: 8px; min-inline-size: 0; direction: ltr; }
+.ecp-time { font-size: 12.5px; font-weight: 700; min-inline-size: 38px; }
+.ecp-dot { inline-size: 9px; block-size: 9px; border-radius: 999px; flex: none; }
+.ecp-cur { font-size: 12px; white-space: nowrap; }
+.ecp-title { font-size: 12.5px; min-inline-size: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; text-align: start; }
+.ecp-line2 { display: flex; gap: 14px; flex-wrap: wrap; margin-block-start: 3px; padding-inline-start: 46px; font-size: 11.5px; direction: ltr; }
+.ecp-stat { display: inline-flex; align-items: center; gap: 4px; }
+.ecp-stat i { font-style: normal; opacity: .7; }
+.ecp-stat b { display: inline-flex; align-items: center; gap: 2px; font-weight: 700; }
+.ecp-cta { margin-block-start: 18px; display: flex; }
+.ecp-cta .btn { white-space: normal; text-align: start; }
+@media (min-width: 640px) {
+  .ecp-row { display: flex; align-items: center; gap: 12px; }
+  .ecp-line1 { flex: 1; }
+  .ecp-line2 { margin-block-start: 0; padding-inline-start: 0; flex: none; }
+  .ecp-stat { min-inline-size: 92px; }
+}
