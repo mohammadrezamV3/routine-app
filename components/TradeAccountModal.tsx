@@ -15,6 +15,7 @@ import { readTyped, type LimitKey } from "@/lib/numberLimits";
 import { Spinner } from "./Spinner";
 import { PropChallengeFields, configToForm, emptyPropForm, formToConfig, type PropForm } from "./PropChallengeFields";
 import { tr } from "@/lib/i18n";
+import { useExpandFrom } from "@/lib/useExpandFrom";
 
 // ساخت/ویرایش حساب معاملاتی. همان یک فرم برای هر دو حالت است — تفاوتشان
 // فقط در متد درخواست (POST یا PATCH) و عنوان پاپ‌آپ است.
@@ -31,6 +32,7 @@ export function TradeAccountModal({
   onClose: () => void;
   onSaved: () => void;
 }) {
+  const { panelRef, backdropRef, close } = useExpandFrom({ onClose, mode: "fit" });
   const [name, setName] = useState(account?.name || "");
   const [broker, setBroker] = useState(account?.broker || "");
   const [type, setType] = useState<TradeAccountType>(account?.type || "REAL");
@@ -113,11 +115,11 @@ export function TradeAccountModal({
   return createPortal(
     <>
       <LockBodyScroll />
-      <div className="modal-overlay open" onClick={onClose} />
-      <div className="modal-panel open" role="dialog" aria-modal="true">
+      <div ref={backdropRef} className="modal-overlay open" onClick={() => close()} />
+      <div ref={panelRef} className="modal-panel open" role="dialog" aria-modal="true">
         <div className="modal-head">
           <div className="modal-title">{account ? tr("ویرایش حساب", "Edit account") : tr("حساب جدید", "New account")}</div>
-          <button type="button" className="trade-icon-btn" onClick={onClose} aria-label={tr("بستن", "Close")}><X size={16} /></button>
+          <button type="button" className="trade-icon-btn" onClick={() => close()} aria-label={tr("بستن", "Close")}><X size={16} /></button>
         </div>
 
         <label className="exercise-form-label">{tr("نام حساب", "Account name")}</label>
@@ -189,7 +191,7 @@ export function TradeAccountModal({
         {error && <div className="trade-form-error">{error}</div>}
 
         <div className="trade-modal-actions">
-          <button type="button" className="account-outline-btn" onClick={onClose}>{tr("لغو", "Cancel")}</button>
+          <button type="button" className="account-outline-btn" onClick={() => close()}>{tr("لغو", "Cancel")}</button>
           <button type="button" className="trade-primary-btn" onClick={save} disabled={!name.trim() || saving}>
             {saving ? <Spinner size={14} /> : account ? tr("ذخیره", "Save") : tr("ایجاد حساب", "Create account")}
           </button>

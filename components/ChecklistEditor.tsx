@@ -9,6 +9,7 @@ import { LockBodyScroll } from "./LockBodyScroll";
 import { MAX_CHECKLIST_ITEMS, MIN_CHECKLIST_ITEMS, TAG_COLORS } from "@/lib/tradeTypes";
 import { Spinner } from "./Spinner";
 import { tr } from "@/lib/i18n";
+import { useExpandFrom } from "@/lib/useExpandFrom";
 
 type Item = { id: string; text: string; order: number };
 type Checklist = { id: string; name: string; color: string; required: boolean; archived: boolean; order: number; note: string | null; items: Item[] };
@@ -25,6 +26,7 @@ export function ChecklistEditor({
   onClose: () => void;
   onSaved: () => void;
 }) {
+  const { panelRef, backdropRef, close } = useExpandFrom({ onClose, mode: "fit" });
   const [name, setName] = useState(checklist?.name || "");
   const [color, setColor] = useState(checklist?.color || TAG_COLORS[3]);
   const [required, setRequired] = useState(checklist?.required || false);
@@ -71,11 +73,11 @@ export function ChecklistEditor({
   return (
     <>
       <LockBodyScroll />
-      <div className="modal-overlay open" onClick={onClose} />
-      <div className="modal-panel open modal-panel-notransform" role="dialog" aria-modal="true">
+      <div ref={backdropRef} className="modal-overlay open" onClick={() => close()} />
+      <div ref={panelRef} className="modal-panel open modal-panel-notransform" role="dialog" aria-modal="true">
         <div className="modal-head">
           <div className="modal-title">{checklist ? tr("ویرایش چک‌لیست", "Edit checklist") : tr("چک‌لیست جدید", "New checklist")}</div>
-          <button type="button" className="trade-icon-btn" onClick={onClose} aria-label={tr("بستن", "Close")}><X size={16} /></button>
+          <button type="button" className="trade-icon-btn" onClick={() => close()} aria-label={tr("بستن", "Close")}><X size={16} /></button>
         </div>
 
         <label className="exercise-form-label">{tr("نام چک‌لیست", "Checklist name")}</label>
@@ -152,7 +154,7 @@ export function ChecklistEditor({
         {error && <div className="trade-form-error">{error}</div>}
 
         <div className="trade-modal-actions">
-          <button type="button" className="account-outline-btn" onClick={onClose}>{tr("لغو", "Cancel")}</button>
+          <button type="button" className="account-outline-btn" onClick={() => close()}>{tr("لغو", "Cancel")}</button>
           <button type="button" className="trade-primary-btn" onClick={save} disabled={saving || items.length < MIN_CHECKLIST_ITEMS}>
             {saving ? <Spinner size={14} /> : tr("ذخیره", "Save")}
           </button>

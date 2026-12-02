@@ -22,6 +22,7 @@ import {
   LATENCY_PRESETS, CYCLE_MIN, analyzeNight, bedOptions, normalizeLatency, wakeOptions, type WakeVerdict,
 } from "@/lib/sleepCycles";
 import { GOAL_PRESETS_MIN, bedForDuration, clockMin, hoursShort, spanMin } from "@/lib/sleepSheetHelpers";
+import { useExpandFrom } from "@/lib/useExpandFrom";
 
 // پنجره‌ی «برنامه خواب»: یک پنجره برای چرخه‌های خواب و هدف خواب. پنج بخش با
 // SegmentedTabs: همین الان، بیدارشدن در ساعت X، خوابیدن در ساعت X، هدف (ویرایش) و
@@ -89,7 +90,8 @@ function Body({
 }: Omit<Parameters<typeof SleepPlanSheet>[0], "open">) {
   useLockBodyScroll();
   const reduce = useReducedMotion();
-  const panelRef = useRef<HTMLDivElement>(null);
+  // از دکمه‌ای که باز کرده رشد می‌کنه و به همون برمی‌گرده (lib/sharedExpand.ts)
+  const { panelRef, backdropRef, close } = useExpandFrom<HTMLDivElement>({ onClose, mode: "fit" });
   useSheetFocus(panelRef);
   const [mode, setMode] = useState<Mode>(initialTab ?? "now");
   const [wakeAt, setWakeAt] = useState(target.wake);
@@ -103,10 +105,10 @@ function Body({
   const [err, setErr] = useState<string | null>(null);
 
   useEffect(() => {
-    const k = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); };
+    const k = (e: KeyboardEvent) => { if (e.key === "Escape") close(); };
     window.addEventListener("keydown", k);
     return () => window.removeEventListener("keydown", k);
-  }, [onClose]);
+  }, [close]);
 
   useEffect(() => {
     const t = setInterval(() => setNowMin((p) => { const n = minuteNow(); return n === p ? p : n; }), 20_000);
@@ -154,7 +156,7 @@ function Body({
     try {
       await setSleepGoal({ wake: goalWake, sleep: goalBed });
       onGoalSaved();
-      onClose();
+      close();
     } catch {
       setErr(tr("ذخیره نشد. دوباره امتحان کن.", "Couldn't save. Please try again."));
       setBusy(false);
@@ -168,11 +170,11 @@ function Body({
 
   return (
     <>
-      <div className="modal-overlay open sleep-ov" onClick={onClose} />
+      <div ref={backdropRef} className="modal-overlay open sleep-ov" onClick={() => close()} />
       <div ref={panelRef} tabIndex={-1} className="modal-panel liquid-glass-panel open sleep-scope slg-panel slc-panel" role="dialog" aria-modal="true" aria-label={tr("برنامه خواب", "Sleep plan")} dir={isEn() ? "ltr" : "rtl"}>
         <div className="modal-head">
           <div className="modal-title">{tr("برنامه خواب", "Sleep plan")}</div>
-          <button type="button" className="btn btn-ghost btn-icon btn-bare" onClick={onClose} aria-label={tr("بستن", "Close")}><X aria-hidden /></button>
+          <button type="button" className="btn btn-ghost btn-icon btn-bare" onClick={() => close()} aria-label={tr("بستن", "Close")}><X aria-hidden /></button>
         </div>
 
         <div className="slg-body slc-body">

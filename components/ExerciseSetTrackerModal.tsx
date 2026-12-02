@@ -12,6 +12,7 @@ import { ProgressRing } from "./ProgressRing";
 import { useLockBodyScroll } from "@/lib/useLockBodyScroll";
 import { tr } from "@/lib/i18n";
 import { exerciseDisplayName, useExerciseEn } from "@/lib/exerciseI18n";
+import { useExpandFrom } from "@/lib/useExpandFrom";
 
 const REST_SECONDS = 90;
 
@@ -52,6 +53,7 @@ export function ExerciseSetTrackerModal({
   onComplete: () => void;
 }) {
   useLockBodyScroll();
+  const { panelRef, backdropRef, close } = useExpandFrom({ onClose, mode: "fit" });
   useExerciseEn();
   const spec = parseExerciseItem(item);
   const { baseName, sets: setCount, isTimed, seconds } = spec;
@@ -170,11 +172,11 @@ export function ExerciseSetTrackerModal({
 
   return (
     <>
-      <div className="modal-overlay open" onClick={onClose} />
-      <div className="modal-panel liquid-glass-panel dash-scope open exercise-set-tracker-panel">
+      <div ref={backdropRef} className="modal-overlay open" onClick={() => close()} />
+      <div ref={panelRef} className="modal-panel liquid-glass-panel dash-scope open exercise-set-tracker-panel">
         <div className="modal-head">
           <div className="modal-title">{exerciseDisplayName(baseName)}</div>
-          <button className="nav-close" onClick={onClose} aria-label={tr("بستن", "Close")}>×</button>
+          <button className="nav-close" onClick={() => close()} aria-label={tr("بستن", "Close")}>×</button>
         </div>
 
         <div className="modal-body">
@@ -259,7 +261,7 @@ export function ExerciseSetTrackerModal({
                   </div>
                   <button
                     type="button"
-                    onClick={onClose}
+                    onClick={() => close()}
                     className="mt-1 rounded-2xl px-8 py-2.5 text-[13px] font-bold"
                     style={{ borderColor: "var(--accent)", color: "var(--accent)" }}
                   >

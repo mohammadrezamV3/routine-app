@@ -261,6 +261,16 @@ export function TradeFormModal({
   // گرفتن عکس از چارت انجام می‌دهد
   // پنجره از دکمه‌ی «ثبت معامله» (یا ویرایش) باز می‌شود و به همان برمی‌گردد (lib/sharedExpand.ts)
   const { panelRef, backdropRef, close } = useExpandFrom({ onClose });
+  // Escape بستن (با انیمیشن جمع‌شدن)؛ وقتی انتخابگر تاریخ یا نمای بزرگ عکس بالای فرم است همان بسته می‌شود
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "Escape" || e.defaultPrevented) return;
+      if (document.querySelector(".jdate-popup, .jdate-overlay.open, .trade-lightbox, .photo-lightbox")) return;
+      close();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [close]);
   useEffect(() => {
     function onPaste(e: ClipboardEvent) {
       const files = Array.from(e.clipboardData?.files || []).filter((f) => f.type.startsWith("image/"));

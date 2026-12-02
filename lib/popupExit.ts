@@ -65,6 +65,13 @@ function isFadedOut(el: HTMLElement) {
   return o !== "" && parseFloat(o) < 0.05;
 }
 
+/** پاپ‌آپی که با useExpandFrom (lib/sharedExpand.ts) خودش به دکمه‌ی بازکننده جمع شده؛ هوک موقع باز شدن
+ *  `animation:none` اینلاین روی پنل و پرده می‌ذاره. کپی خروجی این‌جا یک لحظه پنل و پرده‌ی کامل رو دوباره
+ *  نشون می‌داد (چون انیمیشن‌های WAAPI به کپی نمی‌رسن). */
+function expandHandled(el: HTMLElement) {
+  return el.style.animationName === "none";
+}
+
 function isIgnorableChild(el: Element) {
   if (el.tagName === "STYLE" || el.tagName === "SCRIPT" || el.tagName === "TEMPLATE") return true;
   return el.children.length === 0 && !(el.textContent || "").trim();
@@ -88,7 +95,7 @@ function collectRoots(node: Node, out: HTMLElement[]) {
   if (!(node instanceof HTMLElement)) return;
   if (node.matches(EXCLUDE_SEL)) return;
   if (node.matches(ANY_SEL)) {
-    if (!isFadedOut(node)) out.push(node);
+    if (!isFadedOut(node) && !expandHandled(node)) out.push(node);
     return;
   }
   if (!node.querySelector(ANY_SEL)) return;

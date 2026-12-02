@@ -16,6 +16,7 @@ import {
   breathProgress, normalizeMinutes, normalizePattern, scaleAt, sessionSec, stateAt, targetScale, totalRounds,
   type BreathPatternId, type BreathPhaseKind,
 } from "@/lib/sleepBreath";
+import { useExpandFrom } from "@/lib/useExpandFrom";
 
 // تنفس آرام: دایره‌ی بزرگ با دم/نگه‌دار/بازدم، شمارش ثانیه‌ی فاز و پیشرفت جلسه با حلقه.
 
@@ -44,15 +45,16 @@ function SheetBody({ onClose }: SleepBreathSheetProps) {
   const [elapsed, setElapsed] = useState(0); // ثانیه
   const accRef = useRef(0); // میلی‌ثانیه‌ی جمع‌شده تا آخرین مکث
   const t0Ref = useRef(0);
-  const panelRef = useRef<HTMLDivElement>(null);
+  // از دکمه‌ای که باز کرده رشد می‌کنه و به همون برمی‌گرده (lib/sharedExpand.ts)
+  const { panelRef, backdropRef, close } = useExpandFrom<HTMLDivElement>({ onClose, mode: "fit" });
   const lastPhaseRef = useRef("");
   useSheetFocus(panelRef);
 
   useEffect(() => {
-    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); };
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") close(); };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [onClose]);
+  }, [close]);
 
   const total = sessionSec(patternId, minutes);
   const rounds = totalRounds(patternId, minutes);
@@ -124,11 +126,11 @@ function SheetBody({ onClose }: SleepBreathSheetProps) {
 
   return (
     <>
-      <div className="modal-overlay open sleep-ov" onClick={onClose} />
+      <div ref={backdropRef} className="modal-overlay open sleep-ov" onClick={() => close()} />
       <div ref={panelRef} tabIndex={-1} className="modal-panel liquid-glass-panel open sleep-scope slg-panel" role="dialog" aria-modal="true" aria-label={tr("تنفس آرام", "Calm breathing")} dir={isEn() ? "ltr" : "rtl"}>
         <div className="modal-head">
           <div className="modal-title">{tr("تنفس آرام", "Calm breathing")}</div>
-          <button className="nav-close" onClick={onClose} aria-label={tr("بستن", "Close")}>×</button>
+          <button className="nav-close" onClick={() => close()} aria-label={tr("بستن", "Close")}>×</button>
         </div>
 
         <div className="slg-body stl-body">

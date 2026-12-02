@@ -15,6 +15,7 @@ import { CAL_SYSTEM_KEY, CalSystem, TAG_COLORS, TradeTag } from "@/lib/tradeType
 import { useLiveRefresh } from "@/lib/liveSync";
 import { Spinner } from "./Spinner";
 import { tr, iso } from "@/lib/i18n";
+import { useExpandFrom } from "@/lib/useExpandFrom";
 
 type Note = {
   id: string; title: string; content: string; color: string; pinned: boolean;
@@ -208,17 +209,18 @@ function NoteViewer({
   note: Note;
   onClose: () => void;
 }) {
+  const { panelRef, backdropRef, close } = useExpandFrom({ onClose, mode: "fit" });
   return (
     <>
       <LockBodyScroll />
-      <div className="modal-overlay open" onClick={onClose} />
-      <div className="modal-panel open" role="dialog" aria-modal="true">
+      <div ref={backdropRef} className="modal-overlay open" onClick={() => close()} />
+      <div ref={panelRef} className="modal-panel open" role="dialog" aria-modal="true">
         <div className="modal-head">
           <div className="modal-title">
             <span className="trade-note-view-dot" style={{ background: note.color }} />
             {note.title}
           </div>
-          <button type="button" className="trade-icon-btn" onClick={onClose} aria-label={tr("بستن", "Close")}><X size={16} /></button>
+          <button type="button" className="trade-icon-btn" onClick={() => close()} aria-label={tr("بستن", "Close")}><X size={16} /></button>
         </div>
 
         {!!note.tags.length && (
@@ -248,6 +250,7 @@ function NoteEditor({
   onClose: () => void;
   onSaved: () => void;
 }) {
+  const { panelRef, backdropRef, close } = useExpandFrom({ onClose, mode: "fit" });
   const [title, setTitle] = useState(note?.title || "");
   const [content, setContent] = useState(note?.content || "");
   const [color, setColor] = useState(note?.color || TAG_COLORS[9]);
@@ -277,11 +280,11 @@ function NoteEditor({
   return (
     <>
       <LockBodyScroll />
-      <div className="modal-overlay open" onClick={onClose} />
-      <div className="modal-panel open" role="dialog" aria-modal="true">
+      <div ref={backdropRef} className="modal-overlay open" onClick={() => close()} />
+      <div ref={panelRef} className="modal-panel open" role="dialog" aria-modal="true">
         <div className="modal-head">
           <div className="modal-title">{note ? tr("ویرایش یادداشت", "Edit note") : tr("یادداشت جدید", "New note")}</div>
-          <button type="button" className="trade-icon-btn" onClick={onClose} aria-label={tr("بستن", "Close")}><X size={16} /></button>
+          <button type="button" className="trade-icon-btn" onClick={() => close()} aria-label={tr("بستن", "Close")}><X size={16} /></button>
         </div>
 
         <label className="exercise-form-label">{tr("عنوان", "Title")}</label>
@@ -303,7 +306,7 @@ function NoteEditor({
         {error && <div className="trade-form-error">{error}</div>}
 
         <div className="trade-modal-actions">
-          <button type="button" className="account-outline-btn" onClick={onClose}>{tr("لغو", "Cancel")}</button>
+          <button type="button" className="account-outline-btn" onClick={() => close()}>{tr("لغو", "Cancel")}</button>
           <button type="button" className="trade-primary-btn" onClick={save} disabled={saving}>
             {saving ? <Spinner size={14} /> : tr("ذخیره", "Save")}
           </button>

@@ -13,6 +13,7 @@ import { Spinner } from "./Spinner";
 import { isEn, tr } from "@/lib/i18n";
 import { limitError, NUMBER_LIMITS, readTyped } from "@/lib/numberLimits";
 import { foodNameDisplay } from "@/lib/foodNameDisplay";
+import { useExpandFrom } from "@/lib/useExpandFrom";
 
 const LAST_UNIT_KEY = "arion-calorie-last-unit";
 
@@ -38,6 +39,7 @@ export function CalorieAddEntryModal({
   onAdded: () => void;
 }) {
   useLockBodyScroll();
+  const { panelRef, backdropRef, close } = useExpandFrom({ onClose, mode: "fit" });
   const [query, setQuery] = useState("");
   // جستجوی غذا (فارسی و لاتین) کامل سمت سرور؛ هر نتیجه nameEn داره. آفلاین و بدون کش:
   // پیشنهادی نیست و ثبت دستی (کالری هر 100 گرم) کار می‌کنه. یک حرف هم مجازه (فهرست پیشوندی ارزان)
@@ -112,7 +114,7 @@ export function CalorieAddEntryModal({
     if (res.ok) {
       onAdded();
       setSubmitted(true);
-      setTimeout(onClose, 850);
+      setTimeout(() => close(), 850);
     } else {
       // پیام سرور (مثلا عدد خارج از بازه) داخل همین فرم نشون داده می‌شه
       const data = await res.json().catch(() => ({}));
@@ -125,11 +127,11 @@ export function CalorieAddEntryModal({
 
   return (
     <>
-      <div className="modal-overlay open" onClick={onClose} />
-      <div className="modal-panel liquid-glass-panel dash-scope open">
+      <div ref={backdropRef} className="modal-overlay open" onClick={() => close()} />
+      <div ref={panelRef} className="modal-panel liquid-glass-panel dash-scope open">
         <div className="modal-head">
           <div className="modal-title">{tr("افزودن غذا", "Add food")}</div>
-          <button className="nav-close" onClick={onClose} aria-label={tr("بستن", "Close")}>×</button>
+          <button className="nav-close" onClick={() => close()} aria-label={tr("بستن", "Close")}>×</button>
         </div>
         <div className="modal-body" style={{ position: "relative" }}>
           <motion.div animate={{ filter: submitted ? "blur(6px)" : "blur(0px)", opacity: submitted ? 0.35 : 1 }} transition={{ duration: 0.3 }}>

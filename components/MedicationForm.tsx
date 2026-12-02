@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { formatJalali, isoLocal, jalaliToGregorianApprox, toJalali, JalaliDate } from "@/lib/jalali";
 import { toEnDigits } from "@/lib/schedule";
 import { JalaliDatePicker } from "./JalaliDatePicker";
@@ -39,6 +39,13 @@ export function MedicationForm({
   // از دکمه‌ی «+» (یا ویرایش) باز می‌شه و به همون برمی‌گرده (lib/sharedExpand.ts)
   const { panelRef, backdropRef, close } = useExpandFrom({ onClose, mode: "fit" });
   const formRef = useRef<HTMLDivElement>(null);
+  // Escape بستن (با انیمیشن جمع‌شدن)؛ وقتی انتخابگر تاریخ باز است همان را می‌بندد نه فرم
+  const pickerOpenRef = useRef(false);
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape" && !e.defaultPrevented && !pickerOpenRef.current) close(); };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [close]);
 
   const [name, setName] = useState(initial?.name ?? "");
   const [timesPerDay, setTimesPerDay] = useState(String(initial?.timesPerDay ?? 3));
@@ -49,6 +56,7 @@ export function MedicationForm({
     initial ? isoToJalali(initial.startDate) : toJalali(now.getFullYear(), now.getMonth() + 1, now.getDate())
   );
   const [pickerOpen, setPickerOpen] = useState(false);
+  pickerOpenRef.current = pickerOpen;
   // طبق درخواست صریح، هر خطا زیر همون فیلدش نشان داده می‌شه (نه یک پیام
   // کلی مشترک ته فرم) — تا مشخص باشه دقیقا کدوم مقدار مشکل داره.
   const [nameError, setNameError] = useState<string | null>(null);

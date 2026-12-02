@@ -23,6 +23,7 @@ const ExerciseSetTutorial = dynamic(() => import("./ExerciseSetTutorial").then((
 const loadExerciseFocus = () => import("./ExerciseFocus").then((m) => m.ExerciseFocus);
 const ExerciseFocus = dynamic(loadExerciseFocus, { ssr: false });
 import { Spinner } from "./Spinner";
+import { useExpandFrom } from "@/lib/useExpandFrom";
 import { isEn, tr } from "@/lib/i18n";
 import { exerciseDisplayName, focusDisplay, useExerciseEn } from "@/lib/exerciseI18n";
 
@@ -467,12 +468,12 @@ export function ExerciseTaskList({
       )}
 
       {confirmEnd && createPortal(
-        <>
-          <div className="modal-overlay open" onClick={() => setConfirmEnd(false)} />
-          <div className="modal-panel liquid-glass-panel dash-scope open">
+        <EndConfirmShell onClose={() => setConfirmEnd(false)}>
+          {(close) => (
+          <>
             <div className="modal-head">
               <div className="modal-title">{tr("هنوز تمرین مونده", "Workout not finished")}</div>
-              <button className="nav-close" onClick={() => setConfirmEnd(false)} aria-label={tr("بستن", "Close")}>×</button>
+              <button className="nav-close" onClick={() => close()} aria-label={tr("بستن", "Close")}>×</button>
             </div>
             <div className="modal-body">
               <div className="text-[12.5px] leading-relaxed text-dash-text sm:text-[13.5px]">
@@ -482,7 +483,7 @@ export function ExerciseTaskList({
               <div className="mt-4 flex flex-col gap-2.5">
                 <button
                   type="button"
-                  onClick={() => setConfirmEnd(false)}
+                  onClick={() => close()}
                   className="flex w-full items-center justify-center gap-2 rounded-2xl py-3 text-[13px] font-bold sm:text-[14px]"
                   style={{ background: "var(--accent)", color: "var(--sec-on-accent, var(--bg))", boxShadow: "0 8px 22px rgba(var(--accent-rgb),.3)" }}
                 >
@@ -499,8 +500,9 @@ export function ExerciseTaskList({
                 </button>
               </div>
             </div>
-          </div>
-        </>,
+          </>
+          )}
+        </EndConfirmShell>,
         document.body
       )}
 
@@ -525,5 +527,19 @@ export function ExerciseTaskList({
         document.body
       )}
     </DashCard>
+  );
+}
+
+// پنجره‌ی تایید پایان تمرین: از دکمه‌ی «پایان» باز می‌شه و به همون برمی‌گرده (lib/sharedExpand.ts).
+// کلاس‌های modal-overlay/modal-panel + open بمونن تا z-index روی نمای تمرکز (exercise-focus.css) برقرار باشه.
+function EndConfirmShell({ onClose, children }: { onClose: () => void; children: (close: () => void) => React.ReactNode }) {
+  const { panelRef, backdropRef, close } = useExpandFrom({ onClose, mode: "fit" });
+  return (
+    <>
+      <div ref={backdropRef} className="modal-overlay open" onClick={() => close()} />
+      <div ref={panelRef} className="modal-panel liquid-glass-panel dash-scope open">
+        {children(() => close())}
+      </div>
+    </>
   );
 }

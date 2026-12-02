@@ -17,6 +17,7 @@ import { useSheetFocus } from "@/lib/useSheetFocus";
 import type { sleepInsights, SleepRecord } from "@/lib/sleep";
 import { sleepMinutes } from "@/lib/sleep";
 import { isEn, tr } from "@/lib/i18n";
+import { useExpandFrom } from "@/lib/useExpandFrom";
 
 // پنجره‌ی آمار خواب: تقویم، روند و تحلیل با SegmentedTabs. انتخاب یک شب پنجره
 // رو می‌بنده و ویرایش همون شب باز می‌شه (onPick).
@@ -48,13 +49,14 @@ function Body({ onClose, entries, insights, target, todayIso, onPick }: SleepSta
     if (entries.some((e) => e.date === iso && sleepMinutes(e) > 0)) setDetailIso(iso);
     else onPick(iso);
   };
-  const panelRef = useRef<HTMLDivElement>(null);
+  // از دکمه‌ای که باز کرده رشد می‌کنه و به همون برمی‌گرده (lib/sharedExpand.ts)
+  const { panelRef, backdropRef, close } = useExpandFrom<HTMLDivElement>({ onClose, mode: "fit" });
   useSheetFocus(panelRef);
   useEffect(() => {
-    const k = (e: KeyboardEvent) => { if (e.key === "Escape") { if (detailIso) setDetailIso(null); else onClose(); } };
+    const k = (e: KeyboardEvent) => { if (e.key === "Escape") { if (detailIso) setDetailIso(null); else close(); } };
     window.addEventListener("keydown", k);
     return () => window.removeEventListener("keydown", k);
-  }, [onClose, detailIso]);
+  }, [close, detailIso]);
 
   const options: { value: Tab; label: string }[] = [
     { value: "calendar", label: tr("تقویم", "Calendar") },
@@ -65,11 +67,11 @@ function Body({ onClose, entries, insights, target, todayIso, onPick }: SleepSta
 
   return (
     <>
-      <div className="modal-overlay open sleep-ov" onClick={onClose} />
+      <div ref={backdropRef} className="modal-overlay open sleep-ov" onClick={() => close()} />
       <div ref={panelRef} tabIndex={-1} className="modal-panel liquid-glass-panel open sleep-scope slg-panel slg-stats" role="dialog" aria-modal="true" aria-label={tr("آمار خواب", "Sleep stats")} dir={isEn() ? "ltr" : "rtl"}>
         <div className="modal-head">
           <div className="modal-title">{tr("آمار خواب", "Sleep stats")}</div>
-          <button type="button" className="nav-close" onClick={onClose} aria-label={tr("بستن", "Close")}>×</button>
+          <button type="button" className="nav-close" onClick={() => close()} aria-label={tr("بستن", "Close")}>×</button>
         </div>
         <div className="slg-body">
           {detailRec ? (
