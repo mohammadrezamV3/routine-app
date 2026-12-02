@@ -14,7 +14,7 @@ export function generateMetadata(): Metadata {
     title: tr("سوالات متداول آریون", "Arion FAQ"),
     description: tr(
       "جواب 15 سوال رایج درباره آریون: رایگان است؟ تقویم شمسی دارد؟ روتین روزانه چطور بسازم، ژورنال ترید چیست و اطلاعاتم امن است؟",
-      "Answers to 15 common questions about Arion: is it free, does it have a Jalali calendar, how to build a daily routine, what a trading journal is and whether your data is safe.",
+      "Answers to 15 common questions about Arion: is it free, Jalali calendar, building a daily routine, trading journal and data safety.",
     ),
     path: "/faq",
     keywords: tr(
