@@ -3,8 +3,7 @@
 import dynamic from "next/dynamic";
 import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Archive, FolderKanban, FolderPlus, KeyRound, MessageCircle, Pencil, Plus, Users, UsersRound } from "lucide-react";
-import { GradientRing, RING_GREEN } from "@/components/GradientRing";
+import { Archive, ChevronLeft, FolderKanban, FolderPlus, KeyRound, Pencil, Plus, Users, UsersRound } from "lucide-react";
 import { SmartLink } from "@/components/SmartLink";
 import { TsGroupAvatar } from "@/components/TsGroupAvatar";
 import { TsBox, TsEmpty } from "@/components/TsBox";
@@ -38,7 +37,6 @@ function List() {
   const load = useCallback(() => { tsApi.groups().then((r) => { setGroups(r.groups); setError(null); }).catch((e) => setError(errMsg(e))); }, []);
   useEffect(() => { load(); }, [load]);
 
-  const totalMin = (groups ?? []).reduce((a, g) => a + g.weekMinutes, 0);
   return (
     <>
       <TsHead />
@@ -65,7 +63,6 @@ function List() {
           ) : (
             <div className="tg-list m-stagger">
               {groups.map((g) => {
-                const share = totalMin > 0 ? g.weekMinutes / totalMin : 0;
                 return (
                   <SmartLink key={g.id} href={`/timesheet/groups/${g.id}`} className="tg-row">
                     <TsGroupAvatar name={g.name} color={g.color} icon={g.icon} photoUrl={g.photoUrl} size={compact ? 44 : 52} className="tg-av" />
@@ -73,10 +70,11 @@ function List() {
                       <span className="ts-row-title">{g.name}</span>
                       <span className="ts-row-sub">{tr(`${faNum(g.memberCount)} عضو`, `${g.memberCount} members`)} · {roleLabel(g.role)}</span>
                     </span>
-                    <span className="tg-ring" title={tr("سهم از زمان گروه‌هات", "Share of your group time")}>
-                      <GradientRing value={share} size={compact ? 40 : 52} stroke={compact ? 5 : 6} grad={RING_GREEN} delay={0.1}>
-                        <b className="ts-num">{faNum(Math.round(share * 100))}%</b>
-                      </GradientRing>
+                    <span className="tg-end">
+                      {(g.unreadCount ?? 0) > 0 && (
+                        <span className="tg-unread ts-num" aria-label={tr(`${faNum(g.unreadCount ?? 0)} پیام خوانده‌نشده`, `${g.unreadCount} unread messages`)}>{(g.unreadCount ?? 0) > 99 ? "99+" : faNum(g.unreadCount ?? 0)}</span>
+                      )}
+                      <ChevronLeft size={20} className="tg-go dir-flip" aria-hidden />
                     </span>
                     <span className="tg-stats">
                       <span className="tg-week">
@@ -84,9 +82,6 @@ function List() {
                         <small>{tr("این هفته", "This week")}</small>
                       </span>
                       {g.liveCount > 0 && <span className="ts-livecount"><i className="ts-live-dot" aria-hidden />{tr(`${faNum(g.liveCount)} مشغول`, `${g.liveCount} live`)}</span>}
-                      {(g.unreadCount ?? 0) > 0 && (
-                        <span className="tg-unread ts-num" aria-label={tr("پیام خوانده‌نشده", "Unread messages")}><MessageCircle size={12} aria-hidden />{(g.unreadCount ?? 0) > 99 ? "99+" : g.unreadCount}</span>
-                      )}
                     </span>
                   </SmartLink>
                 );

@@ -123,16 +123,16 @@ html[dir="rtl"] .tgh-num{ justify-content:flex-end; }
 .tg-row .tg-av{ grid-area:av; }
 .tg-main{ grid-area:main; min-inline-size:0; display:flex; flex-direction:column; gap:2px; }
 .tg-main .ts-row-sub{ margin:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-.tg-ring{ grid-area:ring; position:relative; display:inline-grid; align-self:center; }
-.tg-ring .gring-center{ font-size:11px; font-weight:800; }
+/* انتهای ردیف: عدد پیام خوانده‌نشده (دایره‌ی قرمز) + فلش ورود */
+.tg-end{ grid-area:ring; display:inline-flex; align-items:center; gap:var(--ts-s2); align-self:center; }
+.tg-go{ flex:none; color:var(--muted2); }
 .tg-stats{ grid-area:stats; display:flex; align-items:center; flex-wrap:wrap; gap:var(--ts-s2) var(--ts-s4); min-inline-size:0; padding-block-start:var(--ts-s3); border-block-start:1px solid var(--ts-line); }
 .tg-week{ display:flex; align-items:baseline; gap:var(--ts-s2); white-space:nowrap; }
 .tg-week b{ font-size:20px; font-weight:800; letter-spacing:-.02em; line-height:1; }
 .tg-week small{ font-size:11.5px; color:var(--muted2); }
 .tg-stats .ts-livecount{ gap:var(--ts-s2); font-weight:700; color:var(--accent); }
-.tg-stats .tg-unread{ margin-inline-start:auto; }
 .tg-main .ts-row-title{ margin:0; display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; line-clamp:2; overflow:hidden; overflow-wrap:anywhere; }
-.tg-unread{ display:inline-flex; align-items:center; gap:4px; min-block-size:20px; padding-inline:8px; border-radius:99px; font-size:11px; font-weight:800; line-height:1; color:#07090A; background:var(--accent); }
+.tg-unread{ display:inline-grid; place-items:center; min-inline-size:22px; block-size:22px; padding-inline:6px; box-sizing:border-box; border-radius:99px; font-size:11.5px; font-weight:800; line-height:1; color:#fff; background:#E5484D; }
 .tg-pbox{ margin-block-start:var(--ts-gap); }
 
 /* پروژه‌ها (فهرست گروه‌ها و تنظیمات) */
@@ -246,8 +246,6 @@ html[data-perf-weak] .tgh-livepill .ts-live-dot{ animation:none; }
   .tg-week small{ font-size:11px; }
   .tg-main .ts-row-title{ font-size:14px; -webkit-line-clamp:1; line-clamp:1; }
   .tg-main .ts-row-sub{ font-size:11.5px; margin:0; }
-  .tg-ring .gring-center{ font-size:10px; }
-  .tg-stats .tg-unread{ margin-inline-start:auto; }
   .tg-stats .ts-livecount{ white-space:nowrap; }
 
   /* پروژه‌ها: نام تا سه‌نقطه، دکمه‌ها سمت پایان با فاصله‌ی کم */

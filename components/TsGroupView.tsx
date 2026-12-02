@@ -2,7 +2,7 @@
 
 import dynamic from "next/dynamic";
 import { useCallback, useEffect, useState } from "react";
-import { ChevronRight, FolderKanban, MessageCircle, Radio, Settings, Trophy } from "lucide-react";
+import { ChevronRight, FolderKanban, Radio, Settings, Trophy } from "lucide-react";
 import { SmartLink } from "@/components/SmartLink";
 import { TsGroupAvatar } from "@/components/TsGroupAvatar";
 import { TsRing } from "@/components/TsRings";
@@ -67,7 +67,7 @@ function View({ id }: { id: string }) {
         <div className="tgh-bar">
           <SmartLink href="/timesheet/groups" className="btn btn-ghost btn-icon ts-back" aria-label={tr("برگشت به گروه‌ها", "Back to groups")}><ChevronRight size={18} className="dir-flip" aria-hidden /></SmartLink>
           <span className="ts-spacer" />
-          {unread > 0 && <span className="tg-unread tgh-unread ts-num" aria-label={tr("پیام خوانده‌نشده", "Unread messages")}><MessageCircle size={13} aria-hidden />{unread > 99 ? "99+" : unread}</span>}
+          {unread > 0 && <span className="tg-unread tgh-unread ts-num" aria-label={tr("پیام خوانده‌نشده", "Unread messages")}>{unread > 99 ? "99+" : faNum(unread)}</span>}
           <SmartLink href={`/timesheet/groups/${g.id}/settings`} className="btn btn-ghost btn-icon" aria-label={tr("تنظیمات گروه", "Group settings")} title={tr("تنظیمات گروه", "Group settings")}><Settings size={18} aria-hidden /></SmartLink>
         </div>
         <div className="tgh-main">
