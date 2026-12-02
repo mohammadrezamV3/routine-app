@@ -42,8 +42,21 @@ export function sectionHomeUrl(section: SectionKey): string {
 
 /** مقدار canonical متادیتا: مسیر نسبی (با metadataBase) یا آدرس مطلق زیردامنه برای مسیرهای مال یک بخش */
 function canonicalFor(path: string): string {
+  // آدرس مطلق از قبل کانونیکاله. قبلا pageMetadata خروجی مطلق رو دوباره به pageAlternates می‌داد و
+  // این‌جا مسیر حسابش می‌کرد؛ نتیجه canonical خرابی مثل https://arionapp.ir/https:/routine.arionapp.ir/x بود.
+  if (/^https?:\/\//i.test(path)) return path;
   const rel = path === "/" ? "/" : `/${path.replace(/^\/+/, "").replace(/\/+$/, "")}`;
   return rel !== "/" && canonicalSectionFor(rel) ? absoluteUrl(rel) : rel;
+}
+
+/**
+ * OG_BASE بدون کلید images. نکست تصویر فایل opengraph-image.tsx رو فقط وقتی تزریق می‌کنه که
+ * openGraph اصلا کلید images نداشته باشه (hasOwnProperty)؛ `images: undefined` هم حساب می‌شه و
+ * صفحه بی og:image می‌موند.
+ */
+export function withoutImages<T extends { images?: unknown }>(og: T): Omit<T, "images"> {
+  const { images: _drop, ...rest } = og;
+  return rest;
 }
 
 /**
@@ -82,7 +95,7 @@ export function pageMetadata({
 }): Metadata {
   const canonical = canonicalFor(path);
   const openGraph = ownOgImage
-    ? { ...OG_BASE, images: undefined, url: canonical, title: ogTitle || title, description }
+    ? { ...withoutImages(OG_BASE), url: canonical, title: ogTitle || title, description }
     : { ...OG_BASE, url: canonical, title: ogTitle || title, description };
   return {
     title: { absolute: title },
