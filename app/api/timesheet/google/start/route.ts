@@ -14,7 +14,7 @@ const fail = (origin: string) => NextResponse.redirect(`${origin}/timesheet/repo
 async function handleGET(req: NextRequest) {
   const origin = requestOrigin(req.headers, process.env.NEXTAUTH_URL ?? req.nextUrl.origin);
   const g = await readCtx();
-  if (!g.ok) return g.response;
+  if (!g.ok) return NextResponse.redirect(`${origin}/auth/login?callbackUrl=${encodeURIComponent("/timesheet/reports")}`, 302);
   const sp = req.nextUrl.searchParams;
   const target = sp.get("target");
   const q = parseReportQuery(sp);
