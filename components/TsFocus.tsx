@@ -107,7 +107,8 @@ export function TsFocus({ open, today, getSource, getClockSource, onClose, onClo
   // تایمر جای دیگه بسته شد
   useEffect(() => { if (open && !today.running && !stopping.current) onClose(); }, [open, today.running, onClose]);
 
-  const minimize = useCallback(async () => { await flush(); onClose(); }, [flush, onClose]);
+  // بستن فوری؛ ذخیره‌ی آخرین نوشته پشت صحنه می‌ره و ریلود والد منتظرش می‌مونه
+  const minimize = useCallback(() => { void flush(); onClose(); }, [flush, onClose]);
 
   async function stop() {
     setBusy(true); setErr(null); stopping.current = true;
@@ -123,7 +124,7 @@ export function TsFocus({ open, today, getSource, getClockSource, onClose, onClo
   const near = note.length >= Math.floor(TS_NOTE_MAX * 0.8);
 
   return (
-    <FocusStage open={open} label={tr("حالت تمرکز", "Focus mode")} getSource={getSource} onClose={minimize} onClosed={onClosed} flies={{ clock: getClockSource }} className="tf-stage">
+    <FocusStage open={open} label={tr("حالت تمرکز", "Focus mode")} getSource={getSource} onClose={minimize} onClosed={() => { void chain.current.then(onClosed); }} flies={{ clock: getClockSource }} className="tf-stage">
       <div className="tf-col">
         <div className="tf-bar" data-fx>
           <span className="tf-tag"><i aria-hidden />{tr("حالت تمرکز", "Focus mode")}</span>

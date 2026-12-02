@@ -13,11 +13,11 @@ html[data-focus="1"], html[data-focus="1"] body{ overscroll-behavior:none; }
 /* frosted full-bleed surface (the shared element) */
 .fs-panel{
   position:absolute; inset:0; overflow:hidden; will-change:transform;
-  background:linear-gradient(var(--box-glass), var(--box-glass)), color-mix(in srgb, var(--bg) 72%, transparent);
+  background:linear-gradient(var(--box-glass), var(--box-glass)), color-mix(in srgb, var(--bg) 88%, transparent);
   backdrop-filter:var(--box-blur); -webkit-backdrop-filter:var(--box-blur);
 }
 /* touch / low tier: no blur, so the page behind must not show through */
-html[data-perf="low"] .fs-panel{ background:color-mix(in srgb, var(--box-bg) 97%, transparent); backdrop-filter:none; -webkit-backdrop-filter:none; }
+html[data-perf="low"] .fs-panel{ background:var(--box-bg); backdrop-filter:none; -webkit-backdrop-filter:none; }
 
 /* slow ambient aurora: gradients moved with transform only */
 .fs-aurora{ position:absolute; inset:0; overflow:hidden; pointer-events:none; }
