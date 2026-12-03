@@ -1,14 +1,22 @@
-import { PrismaClient } from "@prisma/client";
-import { tuneDatabaseUrl } from "@/lib/dbUrl";
+import { PrismaClient } from "@/lib/generated/prisma/client";
+import { PrismaPg } from "@prisma/adapter-pg";
+import { poolSettingsFromUrl } from "@/lib/dbUrl";
 
 // جلوگیری از ساخت چندباره PrismaClient در حالت dev به‌خاطر hot-reload نکست
 const globalForPrisma = globalThis as unknown as { prisma?: PrismaClient };
 
-const tunedUrl = tuneDatabaseUrl(process.env.DATABASE_URL);
+// Prisma 7: موتور Rust نیست؛ اتصال از طریق آداپتور pg. پول (حداکثر کانکشن و
+// تایم‌اوت) همون بودجه‌ی lib/dbUrl.ts ـه و به گزینه‌های pg.Pool ترجمه می‌شه.
+function createClient(): PrismaClient {
+  // بدون DATABASE_URL (مثلا موقع next build داخل Docker) اتصال ساخته نمی‌شه؛
+  // pg تنبل وصل می‌شه و فقط اولین کوئری واقعی خطا می‌ده.
+  const raw = process.env.DATABASE_URL ?? "";
+  const { schema, ...pool } = poolSettingsFromUrl(raw);
+  const adapter = new PrismaPg(pool, schema ? { schema } : undefined);
+  return new PrismaClient({ adapter });
+}
 
-export const prisma =
-  globalForPrisma.prisma ??
-  new PrismaClient(tunedUrl ? { datasources: { db: { url: tunedUrl } } } : undefined);
+export const prisma = globalForPrisma.prisma ?? createClient();
 
 if (process.env.NODE_ENV !== "production") globalForPrisma.prisma = prisma;
 

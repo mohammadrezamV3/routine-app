@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { AiFeatureKey } from "@prisma/client";
+import { AiFeatureKey } from "@/lib/generated/prisma/client";
 import { prisma } from "@/lib/prisma";
 import { requireMentorsUser, getActiveMentorProfile } from "@/lib/mentorGuard";
 import { callAiChat, parseJsonResponse, recordAiUsage } from "@/lib/aiClient";

@@ -2,7 +2,7 @@ import { tr } from "@/lib/i18n";
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireModule } from "@/lib/moduleAccess";
-import { ModuleKey } from "@prisma/client";
+import { ModuleKey } from "@/lib/generated/prisma/client";
 import { isoLocal } from "@/lib/jalali";
 import { parseDateRange } from "@/lib/validate";
 import { foldSessions, rowToSession, SessionEntry, DayEntry } from "@/lib/exerciseSessions";

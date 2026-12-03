@@ -1,6 +1,6 @@
 import { featureBlocked } from "@/lib/featureFlagsServer";
 import { NextRequest, NextResponse } from "next/server";
-import { ModuleKey, Prisma } from "@prisma/client";
+import { ModuleKey, Prisma } from "@/lib/generated/prisma/client";
 import { prisma } from "@/lib/prisma";
 import { NAME_STYLE_SELECT, isStaffUser } from "@/lib/nameStyle";
 import { requireModule } from "@/lib/moduleAccess";

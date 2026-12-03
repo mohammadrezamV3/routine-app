@@ -3,7 +3,7 @@
 // هر دو از همین‌جا استفاده می‌کنن تا قاعده‌ی «یک تصویر خودکار برای هر نوع، تصویر
 // دستی کاربر هیچ‌وقت جایگزین نمی‌شه، سقف MAX_IMAGES_PER_TRADE» یک جا بمونه.
 
-import type { Prisma } from "@prisma/client";
+import type { Prisma } from "@/lib/generated/prisma/client";
 import { prisma } from "./prisma";
 import { MT_SHOT_CAPTION } from "./metatrader";
 import { MAX_IMAGE_DATA_URL_LEN } from "./tradeServer";

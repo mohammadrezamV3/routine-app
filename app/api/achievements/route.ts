@@ -1,6 +1,6 @@
 import { tr } from "@/lib/i18n";
 import { NextResponse } from "next/server";
-import { ModuleKey } from "@prisma/client";
+import { ModuleKey } from "@/lib/generated/prisma/client";
 import { requireModule } from "@/lib/moduleAccess";
 import { checkRateLimit } from "@/lib/rateLimit";
 import { computeUserAchievements } from "@/lib/achievementsServer";

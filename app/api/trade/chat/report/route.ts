@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { ModuleKey, TradeChatReportReason } from "@prisma/client";
+import { ModuleKey, TradeChatReportReason } from "@/lib/generated/prisma/client";
 import { prisma } from "@/lib/prisma";
 import { requireModule } from "@/lib/moduleAccess";
 import { checkRateLimit } from "@/lib/rateLimit";

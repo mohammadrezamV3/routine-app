@@ -1,7 +1,7 @@
 import { tr } from "@/lib/i18n";
 import { featureBlocked } from "@/lib/featureFlagsServer";
 import { NextRequest, NextResponse } from "next/server";
-import { AiFeatureKey, ModuleKey } from "@prisma/client";
+import { AiFeatureKey, ModuleKey } from "@/lib/generated/prisma/client";
 import { checkAndConsumeAiQuota } from "@/lib/aiQuota";
 import { prisma } from "@/lib/prisma";
 import { requireModule } from "@/lib/moduleAccess";

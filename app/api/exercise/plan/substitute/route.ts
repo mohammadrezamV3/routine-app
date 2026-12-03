@@ -6,7 +6,7 @@ import { getCatalogSubstitutes } from "@/lib/exerciseCatalogUtils";
 import { stripSetSuffix } from "@/lib/exerciseSets";
 import { checkRateLimit } from "@/lib/rateLimit";
 import { requireModule } from "@/lib/moduleAccess";
-import { ModuleKey } from "@prisma/client";
+import { ModuleKey } from "@/lib/generated/prisma/client";
 import { withLiveSync } from "@/lib/realtime";
 import { sessionFeatureBlocked } from "@/lib/featureFlagsServer";
 import { withGuard } from "@/lib/requestGuard";

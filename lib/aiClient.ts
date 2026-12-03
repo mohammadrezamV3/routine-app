@@ -15,7 +15,7 @@
 
 import { conformExercisesToCatalog, commonCatalogNamesFor } from "@/lib/exerciseNameGuard";
 import { MUSCLE_LABELS, sameSplit, splitRuleIssues, toKeyedSplit, type SplitRuleOptions, type UserSplitDay } from "@/lib/exerciseSplit";
-import { AiFeatureKey } from "@prisma/client";
+import { AiFeatureKey } from "@/lib/generated/prisma/client";
 import { prisma } from "@/lib/prisma";
 import { logError } from "@/lib/errorLog";
 import { guardedFetch } from "@/lib/guard/fetchGuard";

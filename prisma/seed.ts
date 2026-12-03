@@ -1,7 +1,7 @@
-import { PrismaClient, Market, Currency, ModuleKey } from "@prisma/client";
+import "dotenv/config";
+import { Market, Currency, ModuleKey } from "../lib/generated/prisma/client";
 import bcrypt from "bcryptjs";
-
-const prisma = new PrismaClient();
+import { prisma } from "../lib/prisma";
 
 // جدول قیمت‌گذاری دقیقا همان چیزی‌ست که در طراحی مدل کسب‌وکار توافق شد.
 // واحدها: ایران به ریال (تومان × ۱۰)، بین‌المللی به سنت (دلار × ۱۰۰) —

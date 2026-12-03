@@ -1,5 +1,5 @@
 import { prisma } from "@/lib/prisma";
-import { AiFeatureKey } from "@prisma/client";
+import { AiFeatureKey } from "@/lib/generated/prisma/client";
 import { getAppSetting } from "@/lib/appSettings";
 import {
   TRIAL_AI_FEATURES, TRIAL_AI_LIMITS_SETTING_KEY,

@@ -1,4 +1,4 @@
-import type { MentorProgramTemplate, Prisma } from "@prisma/client";
+import type { MentorProgramTemplate, Prisma } from "@/lib/generated/prisma/client";
 import { validateProgramInput, type ItemData } from "@/lib/mentorValidate";
 import { rangeDuration } from "@/lib/mentorProgramCopy";
 import { isoDate } from "@/lib/mentorServer";

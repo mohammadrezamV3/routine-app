@@ -1,5 +1,5 @@
 // خلاصه‌ی تایم‌شیت برای کارت داشبورد روتین (فقط روی GET /api/dashboard؛ سه کوئری ارزان).
-import type { PrismaClient } from "@prisma/client";
+import type { PrismaClient } from "@/lib/generated/prisma/client";
 import type { DashTimesheet } from "../dashboardTypes";
 import { weekRange } from "./days";
 import { entryMinutes } from "./report";

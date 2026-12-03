@@ -13,7 +13,7 @@ import {
   bucketCounts, bucketSums, dashRangeDays, deltaPercent, healthSummary, lastDayKeys, mergeFeed, queueTotal,
   rialToToman, safeRate, type DashRange, type FeedItem, type QueueItem,
 } from "@/lib/adminOverview";
-import type { ModuleKey } from "@prisma/client";
+import type { ModuleKey } from "@/lib/generated/prisma/client";
 
 type Access = { isSuperAdmin: boolean; permissions: readonly string[] };
 

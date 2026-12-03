@@ -1,4 +1,4 @@
-import { ModuleKey } from "@prisma/client";
+import { ModuleKey } from "@/lib/generated/prisma/client";
 import { tr } from "@/lib/i18n";
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";

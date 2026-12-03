@@ -1,4 +1,4 @@
-import type { Prisma, PrismaClient } from "@prisma/client";
+import type { Prisma, PrismaClient } from "@/lib/generated/prisma/client";
 
 // داده‌ی آزمایشی ابزارهای منتور (قالب برنامه، پاسخ آماده، هشدار پایبندی)
 // روی پروفایل منتوری Owner — جدا از lib/demoData.ts تا با حذف این گزینه‌ها

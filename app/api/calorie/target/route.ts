@@ -2,7 +2,7 @@ import { tr } from "@/lib/i18n";
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireModule } from "@/lib/moduleAccess";
-import { ModuleKey } from "@prisma/client";
+import { ModuleKey } from "@/lib/generated/prisma/client";
 import { calcAge, calcDailyTargetKcal, splitMeals, CalorieGoal, Sex } from "@/lib/calorieCalc";
 import { clampText, readJsonBody } from "@/lib/validate";
 import { checkNumber, checkOptionalNumber, clampDisplay, clampToLimit, hasNumberValue, limitError } from "@/lib/numberLimits";

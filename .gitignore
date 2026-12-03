@@ -18,3 +18,6 @@ tsconfig.tsbuildinfo
 
 # خروجی build موازی ایجنت‌ها/تحلیل حجم (NEXT_DIST_DIR=.next-<tag>)
 .next-*/
+
+# Prisma 7: کلاینت تولیدشده (prisma generate)
+lib/generated/

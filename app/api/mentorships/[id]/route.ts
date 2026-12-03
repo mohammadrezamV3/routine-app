@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import type { MentorshipStatus, Prisma } from "@prisma/client";
+import type { MentorshipStatus, Prisma } from "@/lib/generated/prisma/client";
 import { prisma } from "@/lib/prisma";
 import { requireMentorsUser, getMentorshipForUser, roleIn, notFound, forbidden, conflict, badRequest } from "@/lib/mentorGuard";
 import { readJsonBody } from "@/lib/validate";

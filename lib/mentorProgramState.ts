@@ -1,4 +1,4 @@
-import type { MentorProgramStatus } from "@prisma/client";
+import type { MentorProgramStatus } from "@/lib/generated/prisma/client";
 import { tr } from "@/lib/i18n";
 
 // ماشین حالت برنامه‌ی منتور — تک‌منبع تصمیم «کی می‌تونه کدوم انتقال رو بزنه».

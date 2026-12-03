@@ -4,7 +4,7 @@
 // exerciseLogWrite، tradeCreate) و برای هر عملیات جدا، ماژول و فلگ ادمین سنجیده
 // می‌شود. هیچ متنی از پیام کاربر یا پاسخ مدل لاگ نمی‌شود.
 
-import { ModuleKey } from "@prisma/client";
+import { ModuleKey } from "@/lib/generated/prisma/client";
 import { prisma } from "@/lib/prisma";
 import { requireModule } from "@/lib/moduleAccess";
 import { featureBlocked, resolveFeaturesFor } from "@/lib/featureFlagsServer";

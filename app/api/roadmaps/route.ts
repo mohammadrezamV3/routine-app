@@ -3,7 +3,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireFeature } from "@/lib/featureFlagsServer";
 import { requireModule } from "@/lib/moduleAccess";
-import { AiFeatureKey, ModuleKey } from "@prisma/client";
+import { AiFeatureKey, ModuleKey } from "@/lib/generated/prisma/client";
 import { checkAndConsumeAiQuota } from "@/lib/aiQuota";
 import { startRoadmapBuild, buildStatusOf } from "@/lib/roadmapBuilder";
 import { countRowProgress, parseHours, parseLevel } from "@/lib/roadmapPlan";

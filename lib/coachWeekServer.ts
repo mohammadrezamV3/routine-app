@@ -1,4 +1,4 @@
-import type { Mentorship, Prisma } from "@prisma/client";
+import type { Mentorship, Prisma } from "@/lib/generated/prisma/client";
 import { prisma } from "@/lib/prisma";
 import { canSeeScope, projectRoutineForMentor } from "@/lib/mentorPrivacy";
 import { syncProgramProgress, windowFor } from "@/lib/mentorProgress";

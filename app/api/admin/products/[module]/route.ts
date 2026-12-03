@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { ModuleKey } from "@prisma/client";
+import { ModuleKey } from "@/lib/generated/prisma/client";
 import { requireAdmin } from "@/lib/requireAdmin";
 import { parseAdminRange } from "@/lib/adminRangeParams";
 import { getProductAnalytics } from "@/lib/adminAnalytics";

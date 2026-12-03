@@ -1,4 +1,4 @@
-import type { MentorProgramStatus, ProgramLogStatus } from "@prisma/client";
+import type { MentorProgramStatus, ProgramLogStatus } from "@/lib/generated/prisma/client";
 import { prisma } from "@/lib/prisma";
 import { SETTING_KEYS } from "@/lib/userSettingKeys";
 import {

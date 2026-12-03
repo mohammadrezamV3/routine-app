@@ -1,6 +1,6 @@
 // لایه‌ی سروری تایم‌شیت: گیت‌ها، عضویت گروه، serializerها و بارگذاری داده. منطق خالص در فایل‌های هم‌پوشه است.
 import { NextResponse } from "next/server";
-import { ModuleKey, type Prisma, type TsGroupRole } from "@prisma/client";
+import { ModuleKey, type Prisma, type TsGroupRole } from "@/lib/generated/prisma/client";
 import { prisma } from "@/lib/prisma";
 import { requireModule } from "@/lib/moduleAccess";
 import { featureBlocked, requireFeature } from "@/lib/featureFlagsServer";

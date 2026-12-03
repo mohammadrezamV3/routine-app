@@ -2,7 +2,7 @@ import type { NextAuthOptions } from "next-auth";
 import { encode as encodeJwt } from "next-auth/jwt";
 import CredentialsProvider from "next-auth/providers/credentials";
 import bcrypt from "bcryptjs";
-import { Market } from "@prisma/client";
+import { Market } from "@/lib/generated/prisma/client";
 import { prisma } from "@/lib/prisma";
 import { provisionTrialAccess } from "@/lib/trialAccess";
 import { checkRateLimit, getClientIp } from "@/lib/rateLimit";

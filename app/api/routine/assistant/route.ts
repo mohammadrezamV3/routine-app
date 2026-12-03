@@ -1,6 +1,6 @@
 import { featureBlocked } from "@/lib/featureFlagsServer";
 import { NextRequest, NextResponse } from "next/server";
-import { ModuleKey } from "@prisma/client";
+import { ModuleKey } from "@/lib/generated/prisma/client";
 import { prisma } from "@/lib/prisma";
 import { assistantAccess, readUses, writeUses, resolveToday, jalaliLabel } from "@/lib/nomoShared";
 import { requireModule } from "@/lib/moduleAccess";

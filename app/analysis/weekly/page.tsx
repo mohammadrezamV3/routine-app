@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { ModuleKey } from "@prisma/client";
+import { ModuleKey } from "@/lib/generated/prisma/client";
 import { getSessionFast } from "@/lib/serverSession";
 import { prisma } from "@/lib/prisma";
 import { isFeatureEnabled } from "@/lib/featureFlagsServer";

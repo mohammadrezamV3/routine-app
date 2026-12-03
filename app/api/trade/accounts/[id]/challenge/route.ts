@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { ModuleKey, Prisma } from "@prisma/client";
+import { ModuleKey, Prisma } from "@/lib/generated/prisma/client";
 import { prisma } from "@/lib/prisma";
 import { requireModule } from "@/lib/moduleAccess";
 import { sessionFeatureBlocked } from "@/lib/featureFlagsServer";

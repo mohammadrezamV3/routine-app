@@ -4,7 +4,7 @@ import { prisma } from "@/lib/prisma";
 import { NAME_SELECT, displayName, isManagerRole, safeAvatar } from "./server";
 import { TS_CHAT_PAGE, TS_CHAT_VOICE_KEEP_DAYS, type TsChatMessage, type TsChatPage } from "./types";
 import { CHAT_PIN_MAX, normalizeChatBackground, replyPreviewText } from "./chat";
-import type { TsGroupRole } from "@prisma/client";
+import type { TsGroupRole } from "@/lib/generated/prisma/client";
 
 export const CHAT_SELECT = {
   id: true, groupId: true, userId: true, kind: true, text: true, audioMime: true, durationSec: true, deletedAt: true, createdAt: true,

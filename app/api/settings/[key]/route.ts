@@ -5,7 +5,7 @@ import { prisma } from "@/lib/prisma";
 import { readJsonBody } from "@/lib/validate";
 import { isUserSettingKey, MAX_SETTING_VALUE_BYTES, validateSettingValue } from "@/lib/userSettingKeys";
 import { withLiveSync } from "@/lib/realtime";
-import { ModuleKey } from "@prisma/client";
+import { ModuleKey } from "@/lib/generated/prisma/client";
 import { requireModule } from "@/lib/moduleAccess";
 import { featureBlocked } from "@/lib/featureFlagsServer";
 import { validateSettingNumbers } from "@/lib/settingValueLimits";

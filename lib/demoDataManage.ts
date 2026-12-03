@@ -1,4 +1,4 @@
-import type { Prisma } from "@prisma/client";
+import type { Prisma } from "@/lib/generated/prisma/client";
 import { addDaysIso } from "@/lib/mentorServer";
 import { sealAtRest } from "@/lib/e2ee/server";
 import { intakeAad } from "@/lib/mentorManageServer";

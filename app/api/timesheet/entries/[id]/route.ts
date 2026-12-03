@@ -4,7 +4,7 @@ import { withGuard } from "@/lib/requestGuard";
 import { dayInTz } from "@/lib/timesheet/days";
 import { checkSpan, parseEntryPatch } from "@/lib/timesheet/input";
 import { badRequest, ENTRY_INCLUDE, entryToTs, err, idParamOk, jsonBody, notFound, resolveEntryRefs, writeCtx } from "@/lib/timesheet/server";
-import type { Prisma } from "@prisma/client";
+import type { Prisma } from "@/lib/generated/prisma/client";
 
 export const dynamic = "force-dynamic";
 type Ctx = { params: Promise<{ id: string }> };

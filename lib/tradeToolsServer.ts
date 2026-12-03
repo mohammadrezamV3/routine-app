@@ -4,7 +4,7 @@
 // این فایل عمدا dashboardServer رو import نمی‌کنه (وابستگی حلقوی).
 // هر کوئری با userId محدود می‌شه؛ متن معامله/عکس/یادداشت خصوصی منتور select نمی‌شن.
 
-import { Prisma } from "@prisma/client";
+import { Prisma } from "@/lib/generated/prisma/client";
 import { prisma } from "./prisma";
 import { SETTING_KEYS } from "./userSettingKeys";
 import type { FeatureKey } from "./featureFlags";

@@ -2,7 +2,7 @@
 // جدا نگه داشته شده تا روت‌های accounts/entries/checklists هرکدام دوباره
 // همین قواعد را ننویسند و به‌مرور زمان از هم دریفت نکنند.
 
-import { Prisma } from "@prisma/client";
+import { Prisma } from "@/lib/generated/prisma/client";
 import { clampText } from "./validate";
 import { sessionsAt } from "./forexSessions";
 import { computeR } from "./tradeSymbols";

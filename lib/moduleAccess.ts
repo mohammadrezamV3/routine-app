@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { ModuleKey } from "@prisma/client";
+import { ModuleKey } from "@/lib/generated/prisma/client";
 import { getSessionFast } from "@/lib/serverSession";
 import { prisma } from "@/lib/prisma";
 

@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { ModuleKey } from "@prisma/client";
+import { ModuleKey } from "@/lib/generated/prisma/client";
 import { promises as fs } from "fs";
 import path from "path";
 import { requireModule } from "@/lib/moduleAccess";

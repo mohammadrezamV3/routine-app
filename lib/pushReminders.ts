@@ -1,4 +1,4 @@
-import { ModuleKey } from "@prisma/client";
+import { ModuleKey } from "@/lib/generated/prisma/client";
 import { prisma } from "@/lib/prisma";
 import { isPushConfigured, sendPushToUser, PushPayload } from "@/lib/webPush";
 import { DEFAULT_NOTIF_PREFS, NotifPrefs } from "@/lib/notifPrefs";

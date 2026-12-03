@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireFeature } from "@/lib/featureFlagsServer";
 import { requireModule } from "@/lib/moduleAccess";
-import { ModuleKey } from "@prisma/client";
+import { ModuleKey } from "@/lib/generated/prisma/client";
 import { computePlanProgress, normalizePlan, sanitizeStepProgress } from "@/lib/roadmapPlan";
 import { buildStatusOf } from "@/lib/roadmapBuilder";
 import { withLiveSync } from "@/lib/realtime";

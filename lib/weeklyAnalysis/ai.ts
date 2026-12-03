@@ -8,7 +8,7 @@
 // withAiBudget/recordAiUsage/parseJsonResponse صادرشده از همون‌جا) تا
 // تایم‌اوت/بودجه/ثبت مصرف دوباره تکرار نشه.
 
-import { AiFeatureKey } from "@prisma/client";
+import { AiFeatureKey } from "@/lib/generated/prisma/client";
 import {
   callAiChat,
   withAiBudget,

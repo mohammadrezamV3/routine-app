@@ -1,4 +1,4 @@
-import type { Mentorship, Prisma } from "@prisma/client";
+import type { Mentorship, Prisma } from "@/lib/generated/prisma/client";
 import { NextResponse } from "next/server";
 import { tr, iso } from "@/lib/i18n";
 import { prisma } from "@/lib/prisma";
