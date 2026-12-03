@@ -25,11 +25,12 @@ ENV NEXT_PUBLIC_VAPID_PUBLIC_KEY=$NEXT_PUBLIC_VAPID_PUBLIC_KEY
 # دامنه‌ی پایه‌ی زیردامنه‌های بخش‌ها (docs/sections.md) — خالی = زیردامنه‌ها خاموش
 ARG NEXT_PUBLIC_SECTION_BASE_DOMAIN
 ENV NEXT_PUBLIC_SECTION_BASE_DOMAIN=$NEXT_PUBLIC_SECTION_BASE_DOMAIN
-# Prisma Client باید قبل از build ساخته بشه وگرنه import هاش fail می‌شن.
-# generate اگه موتور Prisma توی node_modules نباشه از binaries.prisma.sh
-# دانلودش می‌کنه؛ روی سرور ایران این اتصال گاهی وسط کار قطع می‌شه
-# (ECONNRESET) و کل build می‌افته. پس چند بار با فاصله‌ی بیشتر تلاش می‌کنه.
-# اگه اون دامنه کلا در دسترس نبود، PRISMA_ENGINES_MIRROR رو در .env بذار.
+# Prisma Client (نسخه 7، تولید در lib/generated/prisma و خارج از git) باید قبل
+# از build ساخته بشه وگرنه import هاش fail می‌شن. موتور Rust دیگه نیست و
+# generate چیزی دانلود نمی‌کنه، ولی موتور migrate (schema-engine) موقع نصب
+# پکیج prisma از binaries.prisma.sh میاد؛ همون retry رو نگه داشتیم تا اگه
+# اتصال قطع شد build نیفته. اگه اون دامنه در دسترس نبود PRISMA_ENGINES_MIRROR
+# رو در .env بذار. prisma.config.ts (آدرس دیتابیس و seed) با COPY . . میاد.
 ARG PRISMA_ENGINES_MIRROR
 ENV CHECKPOINT_DISABLE=1
 RUN --mount=type=cache,target=/root/.cache/prisma \
@@ -54,10 +55,10 @@ RUN addgroup --system --gid 1001 nodejs && adduser --system --uid 1001 nextjs
 COPY --from=builder /app/public ./public
 COPY --from=builder --chown=nextjs:nodejs /app/.next/standalone ./
 COPY --from=builder --chown=nextjs:nodejs /app/.next/static ./.next/static
-# برای اجرای migrate/seed داخل کانتینر لازمه
+# پوشه‌ی prisma (مایگریشن‌ها). کلاینت Prisma 7 داخل باندل سرور و ردیابی
+# standalone میاد (node_modules/@prisma/client/runtime)، پس .prisma و کل
+# @prisma دیگه کپی نمی‌شن. migrate/seed از کانتینر `migrate` (استیج builder) اجرا می‌شه.
 COPY --from=builder /app/prisma ./prisma
-COPY --from=builder /app/node_modules/.prisma ./node_modules/.prisma
-COPY --from=builder /app/node_modules/@prisma ./node_modules/@prisma
 # ورودیِ کلاستر (فورکِ چند worker از همین server.js) — جزوِ خروجیِ standalone
 # نکست نیست چون هیچ فایلی importش نمی‌کنه، پس جدا کپی می‌شه.
 COPY --from=builder /app/cluster.js ./cluster.js

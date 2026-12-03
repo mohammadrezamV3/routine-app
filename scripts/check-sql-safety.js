@@ -30,7 +30,7 @@ function walk(dir) {
   for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
     const p = path.join(dir, entry.name);
     if (entry.isDirectory()) {
-      if (entry.name === "node_modules" || entry.name === ".next") continue;
+      if (entry.name === "node_modules" || entry.name === ".next" || entry.name === "generated") continue;
       walk(p);
     } else if (/\.(ts|tsx|js)$/.test(entry.name)) {
       const lines = fs.readFileSync(p, "utf8").split("\n");

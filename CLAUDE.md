@@ -1,11 +1,12 @@
 # روتین من — پروژه (Arion)
 
 ## Stack واقعی این ریپو
-Next.js 16 (App Router، بیلد با webpack) + React 19 + TypeScript + Tailwind CSS | Prisma + PostgreSQL (db) | NextAuth.js (credentials + Google OAuth، JWT session) | گیت‌وی AI آروان‌کلود، GPT-4o-mini با API سازگار OpenAI (`lib/aiClient.ts`، رودمپ/برنامه‌ی ورزشی/دستیار) | ملی‌پیامک (OTP فراموشی رمز) | Docker + Nginx (deploy — هنوز راه‌اندازی نشده)
+Next.js 16 (App Router، بیلد با webpack) + React 19 + TypeScript + Tailwind CSS | Prisma 7 (generator `prisma-client`، کلاینت تولیدشده در `lib/generated/prisma` و خارج از git، آداپتور `@prisma/adapter-pg`، آدرس دیتابیس و seed در `prisma.config.ts`) + PostgreSQL (db) | NextAuth.js (credentials + Google OAuth، JWT session) | گیت‌وی AI آروان‌کلود، GPT-4o-mini با API سازگار OpenAI (`lib/aiClient.ts`، رودمپ/برنامه‌ی ورزشی/دستیار) | ملی‌پیامک (OTP فراموشی رمز) | Docker + Nginx (deploy — هنوز راه‌اندازی نشده)
 
 > توجه: این پروژه از یک نسخه‌ی اولیه‌ی Vite+React (SPA با `window.storage`) به یک اپ کامل Next.js با بک‌اند/دیتابیس واقعی مهاجرت کرده. اگر جایی توضیحات قدیمی دیدی که می‌گفت "بک‌اند و auth واقعی هنوز نیست"، دیگه درست نیست — همون‌هاست که پایین آپدیت شده.
 
 ## قوانین ثابت
+- **Prisma 7**: هیچ‌وقت از `@prisma/client` import نکن؛ همه‌چیز (`Prisma`، enumها، تایپ‌ها) از `@/lib/generated/prisma/client` (در seed نسبی). بعد از clone/تغییر schema `npm run prisma:generate` لازمه (Dockerfile خودش می‌زنه). نمونه‌ی کلاینت فقط `lib/prisma.ts` (آداپتور pg؛ بودجه‌ی `connection_limit`/`pool_timeout` در `lib/dbUrl.ts` به گزینه‌های `pg.Pool` ترجمه می‌شه). فیلدهای `Bytes` در خروجی `Uint8Array` ان نه `Buffer`. `.env` را CLI خودکار نمی‌خونه (`prisma.config.ts` خودش dotenv می‌خونه).
 - **دیگه به `README.md` ورودی نسخه اضافه نکن** (درخواست صریح کاربر). قانون قبلی «هر تغییر قابل توجه یک خط جدید بالای README می‌گیره» لغو شد — نه ورودی جدید، نه شماره‌ی نسخه‌ی جدید. شرح تغییرات فقط توی پیام کامیت و بدنه‌ی PR می‌ره.
 - **روش کار با ایجنت‌ها (درخواست صریح و همیشگی صاحب محصول):** رهبری و همه‌ی ایده‌ها/طراحی با مدل اصلی همین جلسه‌ست؛ اجرای کار بین ایجنت‌های دیگه (sonnet برای کار اصلی‌تر، haiku برای کار سبک) پخش می‌شه و مدل اصلی فقط بررسی، تقسیم، ادغام و تست نهایی رو انجام می‌ده. هیچ‌وقت از Fable استفاده نکن.
 - هر بخش جدید رو بساز و تحویل بده، بدون توقف برای اجازه گرفتن — فقط تغییر رو بده و برو مرحله بعد.
