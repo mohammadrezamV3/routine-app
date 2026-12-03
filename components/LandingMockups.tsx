@@ -21,7 +21,7 @@ import { tr } from "@/lib/i18n";
 // در رندر نیست (بدون hydration mismatch). هیچ <button>ی نیست: کل ماکت
 // تزئینی و aria-hidden است و نباید فوکوس بگیرد.
 
-export const INERT = { inert: "" } as object;
+export const INERT = { inert: true } as object;
 
 // ارقام در کل سایت انگلیسی‌اند (مثل faNum  lib/jalali.ts)
 export function fa(n: number | string) {

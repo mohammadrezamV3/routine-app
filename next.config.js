@@ -154,6 +154,8 @@ function canonicalHostRedirects() {
 
 const nextConfig = {
   reactStrictMode: true,
+  // Next 16 به‌طور پیش‌فرض AGENTS.md می‌سازه؛ این ریپو قوانین خودش رو در CLAUDE.md داره
+  agentRules: false,
   // پوشه‌ی خروجی build قابل‌تنظیمه تا چند build موازی (تحلیل حجم/اندازه‌گیری) همدیگه رو خراب نکنن
   distDir: process.env.NEXT_DIST_DIR || ".next",
   // فقط برای تحلیل حجم باندل (SOURCEMAPS=1 next build، بعد source-map-explorer) — روی production عادی خاموشه
@@ -174,6 +176,7 @@ const nextConfig = {
   outputFileTracingIncludes: { "/api/trade/money/ea": ["./ea-src/**"] },
   experimental: {
     // ایمپورت‌های barrel رو به ماژول‌های تکی می‌شکنه تا فقط چیزی که استفاده شده وارد باندل بشه
+    agentUpgrade: false,
     optimizePackageImports: ["lucide-react", "framer-motion"],
   },
   output: "standalone", // برای ایمیج داکر سبک — فقط فایل‌های لازم اجرا رو کپی می‌کنه، نه کل node_modules
