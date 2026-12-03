@@ -180,7 +180,7 @@ export function useMounted(): boolean {
  * ورود کارت‌های پایین صفحه (پر شدن ستون‌ها، موج نقشه) که باید هنگام دیده‌شدن
  * پخش بشن، نه موقع لود وقتی هنوز بیرون از صفحه‌ان.
  */
-export function useSeen<T extends Element>(margin = "0px 0px -80px 0px"): [React.RefObject<T>, boolean] {
+export function useSeen<T extends Element>(margin = "0px 0px -80px 0px"): [React.RefObject<T | null>, boolean] {
   const ref = useRef<T>(null);
   const inView = useInView(ref, { once: true, margin: margin as never });
   const mounted = useMounted();

@@ -186,7 +186,7 @@ export function useDayStrip(activeIso: string, recenterKey: number = 0) {
  * ماوس بیشتر از چند پیکسل جابه‌جا شد، کلیک بعدی (روی پیل روز) خنثی می‌شود.
  * جابه‌جایی نسبی است (نه startScroll - dx) تا اضافه‌شدن روز وسط کشیدن پرش نسازد.
  */
-export function useDragScroll(ref: React.RefObject<HTMLElement>, enabled: boolean = true) {
+export function useDragScroll(ref: React.RefObject<HTMLElement | null>, enabled: boolean = true) {
   useEffect(() => {
     const el = ref.current;
     if (!el || !enabled) return;

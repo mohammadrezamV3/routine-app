@@ -26,8 +26,8 @@ afterAll(async () => {
   await cleanupUsers();
 });
 
-const save = (viewer: string, mentorId: string) => { as(viewer); return putSaved(req("PUT", `/api/mentors/${mentorId}/saved`), { params: { mentorId } }); };
-const unsave = (viewer: string, mentorId: string) => { as(viewer); return deleteSaved(req("DELETE", `/api/mentors/${mentorId}/saved`), { params: { mentorId } }); };
+const save = (viewer: string, mentorId: string) => { as(viewer); return putSaved(req("PUT", `/api/mentors/${mentorId}/saved`), { params: Promise.resolve({ mentorId }) }); };
+const unsave = (viewer: string, mentorId: string) => { as(viewer); return deleteSaved(req("DELETE", `/api/mentors/${mentorId}/saved`), { params: Promise.resolve({ mentorId }) }); };
 const saved = async (viewer: string) => { as(viewer); return j(await listSaved()); };
 const search = async (viewer: string, qs: string) => { as(viewer); const r = await discover(req("GET", `/api/mentors?${qs}`)); expect(r.status).toBe(200); return (await j(r)).mentors.map((c: any) => c.userId) as string[]; };
 
@@ -40,8 +40,8 @@ describe("احراز هویت اجباری منتور", () => {
     const viewer = await makeUser();
     expect(await search(viewer, `q=${tag}&sort=new`)).toEqual([verified]);
     as(viewer);
-    expect((await mentorProfile(req("GET", `/api/mentors/${pending}`), { params: { mentorId: pending } })).status).toBe(404);
-    expect((await mentorProfile(req("GET", `/api/mentors/${verified}`), { params: { mentorId: verified } })).status).toBe(200);
+    expect((await mentorProfile(req("GET", `/api/mentors/${pending}`), { params: Promise.resolve({ mentorId: pending }) })).status).toBe(404);
+    expect((await mentorProfile(req("GET", `/api/mentors/${verified}`), { params: Promise.resolve({ mentorId: verified }) })).status).toBe(200);
   });
 
   it("درخواست شاگرد به منتور تاییدنشده ۴۰۴؛ دعوت منتور تاییدنشده ۴۰۳", async () => {
@@ -76,7 +76,7 @@ describe("منتورهای ذخیره‌شده", () => {
     const list = await saved(v);
     expect(list.mentors.map((c: any) => c.userId)).toEqual([m]);
     as(v);
-    expect((await j(await mentorProfile(req("GET", `/api/mentors/${m}`), { params: { mentorId: m } }))).saved).toBe(true);
+    expect((await j(await mentorProfile(req("GET", `/api/mentors/${m}`), { params: Promise.resolve({ mentorId: m }) }))).saved).toBe(true);
     const d = await unsave(v, m);
     expect(await j(d)).toMatchObject({ saved: false, count: 0 });
     expect((await saved(v)).mentors).toEqual([]);

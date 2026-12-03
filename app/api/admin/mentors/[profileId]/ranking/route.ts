@@ -8,7 +8,8 @@ import { tr } from "@/lib/i18n";
 // GET /api/admin/mentors/:profileId/ranking — جزئیات امتیاز شایستگی یک منتور
 // (هر مؤلفه، ضریب‌ها، نمونه‌ها و دلیل ماندن بیرون «منتورهای محبوب») برای
 // هر دامنه. همین لحظه بازمحاسبه می‌شه تا ادمین عدد کهنه نبینه. فقط ادمین.
-export async function GET(_req: NextRequest, { params }: { params: { profileId: string } }) {
+export async function GET(_req: NextRequest, props: { params: Promise<{ profileId: string }> }) {
+  const params = await props.params;
   const g = await requireAdmin("mentors");
   if (!g.ok) return g.response;
 

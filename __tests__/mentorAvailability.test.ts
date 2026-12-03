@@ -191,7 +191,7 @@ describe("پذیرش، ظرفیت و عدم حضور — اعمال سمت سر�
     expect(row.mentorAway).toEqual({ until, message: "در سفرم" });
 
     as(s);
-    const detail = await j(await mentorDetail(req("GET", `/api/mentors/${m}`), { params: { mentorId: m } }));
+    const detail = await j(await mentorDetail(req("GET", `/api/mentors/${m}`), { params: Promise.resolve({ mentorId: m }) }));
     expect(detail.mentor).toMatchObject({ availability: "OPEN", awayUntil: until, awayMessage: "در سفرم" });
   });
 });
@@ -230,7 +230,7 @@ describe("یادداشت خصوصی و برچسب", () => {
     const other = await makeMentor();
     const s = await makeUser();
     await connect(s, m);
-    const ctx = { params: { studentId: s } };
+    const ctx = { params: Promise.resolve({ studentId: s }) };
 
     // یادداشت رمزگذاری سرتاسری «فقط برای خودم» دارد (agent D): متن ساده رد، پاکت رمزشده ذخیره
     const mk = await giveKey(m);
@@ -247,13 +247,13 @@ describe("یادداشت خصوصی و برچسب", () => {
     // منتور دیگر و خود شاگرد دسترسی ندارند (۴۰۴)
     as(other);
     expect((await getNotes(req("GET", "/x"), ctx)).status).toBe(404);
-    expect((await patchNote(req("PATCH", "/x", { body: await seal("هک") }), { params: { studentId: s, noteId } })).status).toBe(404);
+    expect((await patchNote(req("PATCH", "/x", { body: await seal("هک") }), { params: Promise.resolve({ studentId: s, noteId }) })).status).toBe(404);
     as(s);
-    expect((await getNotes(req("GET", "/x"), { params: { studentId: m } })).status).toBe(404);
+    expect((await getNotes(req("GET", "/x"), { params: Promise.resolve({ studentId: m }) })).status).toBe(404);
 
     as(m);
-    expect((await patchNote(req("PATCH", "/x", { body: "شیمی و فیزیک" }), { params: { studentId: s, noteId } })).status).toBe(400);
-    const edited = await j(await patchNote(req("PATCH", "/x", { body: await seal("شیمی و فیزیک") }), { params: { studentId: s, noteId } }));
+    expect((await patchNote(req("PATCH", "/x", { body: "شیمی و فیزیک" }), { params: Promise.resolve({ studentId: s, noteId }) })).status).toBe(400);
+    const edited = await j(await patchNote(req("PATCH", "/x", { body: await seal("شیمی و فیزیک") }), { params: Promise.resolve({ studentId: s, noteId }) }));
     expect(await open(edited.note.body)).toBe("شیمی و فیزیک");
     expect((await j(await getNotes(req("GET", "/x"), ctx))).notes).toHaveLength(1);
 
@@ -262,8 +262,8 @@ describe("یادداشت خصوصی و برچسب", () => {
     expect(JSON.stringify(sRow)).not.toContain("شیمی");
 
     as(m);
-    expect((await deleteNote(req("DELETE", "/x"), { params: { studentId: s, noteId } })).status).toBe(200);
-    expect((await deleteNote(req("DELETE", "/x"), { params: { studentId: s, noteId } })).status).toBe(404);
+    expect((await deleteNote(req("DELETE", "/x"), { params: Promise.resolve({ studentId: s, noteId }) })).status).toBe(200);
+    expect((await deleteNote(req("DELETE", "/x"), { params: Promise.resolve({ studentId: s, noteId }) })).status).toBe(404);
   });
 
   it("برچسب: ساخت، تکراری ۴۰۹، اختصاص فقط برچسب خود، حذف از روی شاگرد برداشته می‌شود", async () => {
@@ -280,25 +280,25 @@ describe("یادداشت خصوصی و برچسب", () => {
 
     as(other);
     const foreign = (await j(await postLabel(req("POST", "/x", { name: "مال دیگری" })))).label;
-    expect((await patchLabel(req("PATCH", "/x", { name: "x" }), { params: { labelId: a.id } })).status).toBe(404);
-    expect((await deleteLabel(req("DELETE", "/x"), { params: { labelId: a.id } })).status).toBe(404);
+    expect((await patchLabel(req("PATCH", "/x", { name: "x" }), { params: Promise.resolve({ labelId: a.id }) })).status).toBe(404);
+    expect((await deleteLabel(req("DELETE", "/x"), { params: Promise.resolve({ labelId: a.id }) })).status).toBe(404);
 
     as(m);
-    expect((await putStudentLabels(req("PUT", "/x", { labelIds: [a.id, foreign.id] }), { params: { studentId: s } })).status).toBe(400);
-    expect((await putStudentLabels(req("PUT", "/x", { labelIds: [a.id, b.id] }), { params: { studentId: s } })).status).toBe(200);
+    expect((await putStudentLabels(req("PUT", "/x", { labelIds: [a.id, foreign.id] }), { params: Promise.resolve({ studentId: s }) })).status).toBe(400);
+    expect((await putStudentLabels(req("PUT", "/x", { labelIds: [a.id, b.id] }), { params: Promise.resolve({ studentId: s }) })).status).toBe(200);
 
     let idx = await j(await studentsIndex());
     const row = idx.students.find((r: any) => r.student.id === s);
     expect(row.labelIds.sort()).toEqual([a.id, b.id].sort());
     expect(idx.labels.map((l: any) => l.name)).toEqual(["کنکور ۱۴۰۶", "پیگیری"]);
 
-    expect((await patchLabel(req("PATCH", "/x", { name: "کنکور تجربی" }), { params: { labelId: a.id } })).status).toBe(200);
-    expect((await deleteLabel(req("DELETE", "/x"), { params: { labelId: b.id } })).status).toBe(200);
+    expect((await patchLabel(req("PATCH", "/x", { name: "کنکور تجربی" }), { params: Promise.resolve({ labelId: a.id }) })).status).toBe(200);
+    expect((await deleteLabel(req("DELETE", "/x"), { params: Promise.resolve({ labelId: b.id }) })).status).toBe(200);
     const ms = await prisma.mentorship.findFirst({ where: { mentorId: m, studentId: s }, select: { mentorLabelIds: true } });
     expect(ms!.mentorLabelIds).toEqual([a.id]);
     expect((await j(await listLabels())).labels.map((l: any) => l.name)).toEqual(["کنکور تجربی"]);
 
-    const man = await j(await manage(req("GET", "/x"), { params: { studentId: s } }));
+    const man = await j(await manage(req("GET", "/x"), { params: Promise.resolve({ studentId: s }) }));
     expect(man.labelIds).toEqual([a.id]);
     idx = await j(await studentsIndex());
     expect(idx.students).toHaveLength(1);
@@ -310,10 +310,10 @@ describe("توقف و پایان رابطه", () => {
     const m = await makeMentor();
     const s = await makeUser();
     const id = await connect(s, m);
-    const ctx = { params: { studentId: s } };
+    const ctx = { params: Promise.resolve({ studentId: s }) };
 
     as(s);
-    expect((await pause(req("POST", "/x", {}), { params: { studentId: m } })).status).toBe(404);
+    expect((await pause(req("POST", "/x", {}), { params: Promise.resolve({ studentId: m }) })).status).toBe(404);
 
     as(m);
     expect((await pause(req("POST", "/x", { reason: "x".repeat(301) }), ctx)).status).toBe(400);
@@ -340,8 +340,8 @@ describe("توقف و پایان رابطه", () => {
 
     as(m);
     const { PATCH } = await import("@/app/api/mentorships/[id]/route");
-    expect((await PATCH(req("PATCH", "/x", { action: "end", reason: "x".repeat(301) }), { params: { id } })).status).toBe(400);
-    expect((await PATCH(req("PATCH", "/x", { action: "end", reason: "دوره تمام شد" }), { params: { id } })).status).toBe(200);
+    expect((await PATCH(req("PATCH", "/x", { action: "end", reason: "x".repeat(301) }), { params: Promise.resolve({ id }) })).status).toBe(400);
+    expect((await PATCH(req("PATCH", "/x", { action: "end", reason: "دوره تمام شد" }), { params: Promise.resolve({ id }) })).status).toBe(200);
 
     const row = await rowAs(s, "student", id);
     expect(row).toMatchObject({ status: "ENDED", endReason: "دوره تمام شد", endedBy: "MENTOR" });

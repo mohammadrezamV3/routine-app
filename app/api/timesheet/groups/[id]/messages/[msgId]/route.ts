@@ -6,10 +6,11 @@ import { withGuard } from "@/lib/requestGuard";
 import { badRequest, forbidden, idParamOk, isManagerRole, jsonBody, notFound, requireMember, writeCtx } from "@/lib/timesheet/server";
 
 export const dynamic = "force-dynamic";
-type Ctx = { params: { id: string; msgId: string } };
+type Ctx = { params: Promise<{ id: string; msgId: string }> };
 
 // DELETE: حذف نرم (متن و صدا پاک می‌شن)، فقط فرستنده یا مدیر گروه
-async function handleDELETE(_req: NextRequest, { params }: Ctx) {
+async function handleDELETE(_req: NextRequest, props: Ctx) {
+  const params = await props.params;
   if (!idParamOk(params.id) || !idParamOk(params.msgId)) return notFound();
   const g = await writeCtx();
   if (!g.ok) return g.response;
@@ -29,7 +30,8 @@ async function handleDELETE(_req: NextRequest, { params }: Ctx) {
 }
 
 // PATCH { text }: ویرایش متن، فقط فرستنده و فقط پیام متنی حذف‌نشده
-async function handlePATCH(req: NextRequest, { params }: Ctx) {
+async function handlePATCH(req: NextRequest, props: Ctx) {
+  const params = await props.params;
   if (!idParamOk(params.id) || !idParamOk(params.msgId)) return notFound();
   const g = await writeCtx();
   if (!g.ok) return g.response;

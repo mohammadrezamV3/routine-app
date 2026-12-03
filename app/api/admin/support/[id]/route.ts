@@ -5,7 +5,8 @@ import { writeAuditLog } from "@/lib/adminAnalytics";
 import { tr } from "@/lib/i18n";
 
 // GET /api/admin/support/:id — جزئیات یک تیکت (هر تیکتی، نه فقط تیکت خود ادمین).
-export async function GET(_req: NextRequest, { params }: { params: { id: string } }) {
+export async function GET(_req: NextRequest, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const guard = await requireAdmin("support");
   if (!guard.ok) return guard.response;
 
@@ -30,7 +31,8 @@ export async function GET(_req: NextRequest, { params }: { params: { id: string 
 }
 
 // PATCH /api/admin/support/:id — فقط برای بستن دستی تیکت.
-export async function PATCH(req: NextRequest, { params }: { params: { id: string } }) {
+export async function PATCH(req: NextRequest, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const guard = await requireAdmin("support");
   if (!guard.ok) return guard.response;
 

@@ -18,7 +18,8 @@ type Action = (typeof ACTIONS)[number];
 
 class Conflict extends Error {}
 
-export async function PATCH(req: NextRequest, { params }: { params: { id: string } }) {
+export async function PATCH(req: NextRequest, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const g = await requireAdmin("mentors");
   if (!g.ok) return g.response;
 

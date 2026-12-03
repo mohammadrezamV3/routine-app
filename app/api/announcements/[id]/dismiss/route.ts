@@ -8,7 +8,8 @@ import { checkRateLimit } from "@/lib/rateLimit";
 // POST /api/announcements/:id/dismiss → بستن پاپ‌آپ/بنر (یا ثبت «یک بار
 // دیده‌شده») برای کاربر لاگین‌کرده. مهمان این روت رو صدا نمی‌زنه
 // (localStorage). تکراری بی‌اثره (کلید یکتای announcementId+userId).
-export async function POST(_req: NextRequest, { params }: { params: { id: string } }) {
+export async function POST(_req: NextRequest, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const session = await getServerSession(authOptions);
   const userId = (session?.user as { id?: string } | undefined)?.id;
   if (!userId) return NextResponse.json({ error: tr("ابتدا وارد شوید", "Please sign in first") }, { status: 401 });

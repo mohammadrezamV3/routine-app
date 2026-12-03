@@ -4,10 +4,11 @@ import { requireMentorsUser, badRequest, notFound } from "@/lib/mentorGuard";
 import { readJsonBody } from "@/lib/validate";
 import { tr } from "@/lib/i18n";
 
-type Ctx = { params: { id: string } };
+type Ctx = { params: Promise<{ id: string }> };
 
 // POST /api/e2ee/link/:id { action: "done", moved } | { action: "decline" }
-export async function POST(req: Request, { params }: Ctx) {
+export async function POST(req: Request, props: Ctx) {
+  const params = await props.params;
   const g = await requireMentorsUser();
   if (!g.ok) return g.response;
   const me = g.userId;

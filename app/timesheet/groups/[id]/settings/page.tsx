@@ -6,6 +6,7 @@ export function generateMetadata(): Metadata {
   return { title: tr("تنظیمات گروه | تایم‌شیت", "Group settings | Timesheet") };
 }
 
-export default function Page({ params }: { params: { id: string } }) {
+export default async function Page(props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   return <TsGroupSettings id={params.id} />;
 }

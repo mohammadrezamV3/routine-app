@@ -6,7 +6,7 @@ import { listStudentScopes, sanitizeSharedPrograms, type PrivacySettings } from 
 import { publishToUsers } from "@/lib/realtime";
 import { tr } from "@/lib/i18n";
 
-type Ctx = { params: { id: string } };
+type Ctx = { params: Promise<{ id: string }> };
 
 const PRIVACY_SELECT = {
   shareAllPrograms: true,
@@ -27,7 +27,8 @@ function validId(id: unknown): id is string {
 
 // GET /api/mentorships/:id/privacy → فقط شاگرد همین رابطه. تنظیمات هر رابطه
 // جداست؛ تغییر دسترسی منتور A هیچ اثری روی منتور B نداره.
-export async function GET(_req: Request, { params }: Ctx) {
+export async function GET(_req: Request, props: Ctx) {
+  const params = await props.params;
   const g = await requireMentorsUser();
   if (!g.ok) return g.response;
   if (!validId(params.id)) return notFound();
@@ -38,7 +39,8 @@ export async function GET(_req: Request, { params }: Ctx) {
 }
 
 // PUT /api/mentorships/:id/privacy → زیرمجموعه‌ای از فیلدها؛ فقط شاگرد.
-export async function PUT(req: Request, { params }: Ctx) {
+export async function PUT(req: Request, props: Ctx) {
+  const params = await props.params;
   const g = await requireMentorsUser();
   if (!g.ok) return g.response;
   if (!validId(params.id)) return notFound();

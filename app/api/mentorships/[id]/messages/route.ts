@@ -10,7 +10,7 @@ import { MESSAGE_SELECT, checkSendKeys, encryptedMessageData, notifyNewMessage, 
 import { publishToUsers } from "@/lib/realtime";
 import { tr } from "@/lib/i18n";
 
-type Ctx = { params: { id: string } };
+type Ctx = { params: Promise<{ id: string }> };
 const PAGE_SIZE = 50;
 
 // گفت‌وگوی منتور با رمزگذاری سرتاسری (docs/mentor-e2ee.md): سرور فقط متن
@@ -18,7 +18,8 @@ const PAGE_SIZE = 50;
 
 // GET /api/mentorships/:id/messages?before=<ISO> → ۵۰ پیام قبل از before (صعودی).
 // رابطه‌ی ENDED فقط‌خواندنیه؛ PENDING/REJECTED/BLOCKED چتی ندارن.
-export async function GET(req: NextRequest, { params }: Ctx) {
+export async function GET(req: NextRequest, props: Ctx) {
+  const params = await props.params;
   const g = await requireMentorsUser();
   if (!g.ok) return g.response;
   const me = g.userId;
@@ -77,7 +78,8 @@ export async function GET(req: NextRequest, { params }: Ctx) {
 
 // POST /api/mentorships/:id/messages { clientId, ciphertext, iv, senderKeyVersion, recipientKeyVersion, commitment }
 // فقط رابطه‌ی ACTIVE. متن ساده (body) رد می‌شود.
-export async function POST(req: Request, { params }: Ctx) {
+export async function POST(req: Request, props: Ctx) {
+  const params = await props.params;
   const g = await requireMentorsUser();
   if (!g.ok) return g.response;
   const me = g.userId;

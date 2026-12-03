@@ -58,7 +58,7 @@ export function ChatBackButton({ fallback, label }: { fallback: string; label?: 
  * ارتفاع و جای سطح گفت‌وگو (کیبورد موبایل، visualViewport) و قفل اسکرول صفحه. هدر اپ در حالت گفت‌وگو
  * نیست، پس بالا = بالای viewport. متغیرهای --tsc-top/--tsc-h روی خود سطح نوشته می‌شن.
  */
-export function useChatViewport(shellRef: React.RefObject<HTMLElement>) {
+export function useChatViewport(shellRef: React.RefObject<HTMLElement | null>) {
   useIsoLayoutEffect(() => {
     const html = document.documentElement;
     html.classList.add("tsc-lock");

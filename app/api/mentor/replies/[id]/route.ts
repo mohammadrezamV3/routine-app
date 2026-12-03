@@ -5,10 +5,11 @@ import { readJsonBody } from "@/lib/validate";
 import { requireMentorTools, validId } from "@/lib/mentorToolsGuard";
 import { toReplyRow, validateReply } from "@/lib/mentorReplies";
 
-type Ctx = { params: { id: string } };
+type Ctx = { params: Promise<{ id: string }> };
 
 // PATCH /api/mentor/replies/:id { title?, body? } — فقط پاسخ خود منتور
-export async function PATCH(req: Request, { params }: Ctx) {
+export async function PATCH(req: Request, props: Ctx) {
+  const params = await props.params;
   const g = await requireMentorTools({ write: true });
   if (!g.ok) return g.response;
   if (!validId(params.id)) return notFound();
@@ -24,7 +25,8 @@ export async function PATCH(req: Request, { params }: Ctx) {
 }
 
 // DELETE /api/mentor/replies/:id
-export async function DELETE(_req: Request, { params }: Ctx) {
+export async function DELETE(_req: Request, props: Ctx) {
+  const params = await props.params;
   const g = await requireMentorTools();
   if (!g.ok) return g.response;
   if (!validId(params.id)) return notFound();

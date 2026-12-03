@@ -21,7 +21,8 @@ function rejectUnknownKey(key: string) {
 }
 
 // GET /api/settings/theme  →  { value: ... }  (یا null اگه ذخیره نشده)
-export async function GET(req: NextRequest, { params }: { params: { key: string } }) {
+export async function GET(req: NextRequest, props: { params: Promise<{ key: string }> }) {
+  const params = await props.params;
   const session = await getSessionFast();
   const userId = (session?.user as any)?.id;
   if (!userId) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
@@ -34,7 +35,8 @@ export async function GET(req: NextRequest, { params }: { params: { key: string 
 }
 
 // POST /api/settings/theme  { value }
-async function handlePOST(req: NextRequest, { params }: { params: { key: string } }) {
+async function handlePOST(req: NextRequest, props: { params: Promise<{ key: string }> }) {
+  const params = await props.params;
   const session = await getSessionFast();
   const userId = (session?.user as any)?.id;
   if (!userId) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
@@ -80,4 +82,4 @@ async function handlePOST(req: NextRequest, { params }: { params: { key: string 
 }
 
 // بعد از هر نوشتن موفق، بقیه‌ی دستگاه‌ها/تب‌های همین کاربر با WebSocket خبردار می‌شن (lib/realtime.ts)
-export const POST = withLiveSync((_req, { params }) => [params.key], handlePOST);
+export const POST = withLiveSync(async (_req, { params }) => [(await params).key], handlePOST);

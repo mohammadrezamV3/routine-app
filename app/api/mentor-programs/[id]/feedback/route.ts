@@ -9,7 +9,7 @@ import { sealAtRest } from "@/lib/e2ee/server";
 import { publishToUsers } from "@/lib/realtime";
 import { tr, iso } from "@/lib/i18n";
 
-type Ctx = { params: { id: string } };
+type Ctx = { params: Promise<{ id: string }> };
 const BODY_MAX = 2000;
 
 function optId(v: unknown): string | null | "bad" {
@@ -20,7 +20,8 @@ function optId(v: unknown): string | null | "bad" {
 // POST /api/mentor-programs/:id/feedback { body, itemId?, logId? } → فقط منتور
 // همین برنامه، برنامه‌ی غیر DRAFT. آیتم/لاگ باید مال همین برنامه باشن تا
 // فیدبک به داده‌ی برنامه‌ی دیگه‌ای (یا منتور دیگه‌ای) وصل نشه.
-export async function POST(req: Request, { params }: Ctx) {
+export async function POST(req: Request, props: Ctx) {
+  const params = await props.params;
   const g = await requireMentorsUser();
   if (!g.ok) return g.response;
   const me = g.userId;

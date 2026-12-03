@@ -6,9 +6,10 @@ import { parseGroupBody } from "@/lib/timesheet/input";
 import { badRequest, idParamOk, jsonBody, loadGroupDetail, notFound, readCtx, requireManager, requireMember, writeCtx } from "@/lib/timesheet/server";
 
 export const dynamic = "force-dynamic";
-type Ctx = { params: { id: string } };
+type Ctx = { params: Promise<{ id: string }> };
 
-async function handleGET(_req: NextRequest, { params }: Ctx) {
+async function handleGET(_req: NextRequest, props: Ctx) {
+  const params = await props.params;
   if (!idParamOk(params.id)) return notFound();
   const g = await readCtx();
   if (!g.ok) return g.response;
@@ -17,7 +18,8 @@ async function handleGET(_req: NextRequest, { params }: Ctx) {
 }
 
 // PATCH: نام/رنگ/کد جدید دعوت — فقط مدیرها
-async function handlePATCH(req: NextRequest, { params }: Ctx) {
+async function handlePATCH(req: NextRequest, props: Ctx) {
+  const params = await props.params;
   if (!idParamOk(params.id)) return notFound();
   const g = await writeCtx();
   if (!g.ok) return g.response;
@@ -37,7 +39,8 @@ async function handlePATCH(req: NextRequest, { params }: Ctx) {
 }
 
 // DELETE: OWNER = آرشیو گروه (ثبت‌ها می‌مونن)، بقیه = ترک گروه
-async function handleDELETE(_req: NextRequest, { params }: Ctx) {
+async function handleDELETE(_req: NextRequest, props: Ctx) {
+  const params = await props.params;
   if (!idParamOk(params.id)) return notFound();
   const g = await writeCtx();
   if (!g.ok) return g.response;

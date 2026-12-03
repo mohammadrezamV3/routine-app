@@ -6,6 +6,7 @@ export function generateMetadata(): Metadata {
   return { title: tr("گفت‌وگوی تیم | تایم‌شیت", "Team chat | Timesheet") };
 }
 
-export default function Page({ params }: { params: { id: string } }) {
+export default async function Page(props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   return <TsGroupChat id={params.id} />;
 }

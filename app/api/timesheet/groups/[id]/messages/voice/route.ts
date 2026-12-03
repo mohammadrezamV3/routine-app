@@ -8,7 +8,7 @@ import { CHAT_VOICE_MAX_BYTES, checkVoiceSize, normalizeAudioMime, parseVoiceDur
 import { CHAT_SELECT, pruneOldVoice, toChatMessage } from "@/lib/timesheet/chatServer";
 
 export const dynamic = "force-dynamic";
-type Ctx = { params: { id: string } };
+type Ctx = { params: Promise<{ id: string }> };
 
 // بدنه با شمارنده‌ی بایت خونده می‌شه (Content-Length قابل جعله و chunked اصلا نداره)
 async function readBodyCapped(req: Request, max: number): Promise<Uint8Array<ArrayBuffer> | "too_large"> {
@@ -35,7 +35,8 @@ async function readBodyCapped(req: Request, max: number): Promise<Uint8Array<Arr
 const tooBig = () => err(413, "حجم پیام صوتی حداکثر 1 مگابایت است", "A voice message can be at most 1 MB");
 
 // POST multipart: audio (فایل) + durationSec
-async function handlePOST(req: NextRequest, { params }: Ctx) {
+async function handlePOST(req: NextRequest, props: Ctx) {
+  const params = await props.params;
   if (!idParamOk(params.id)) return notFound();
   const g = await writeCtx();
   if (!g.ok) return g.response;

@@ -7,12 +7,13 @@ import { PUBLIC_USER_SELECT } from "@/lib/mentorServer";
 import { publicKeysFor } from "@/lib/e2ee/server";
 import { tr, iso } from "@/lib/i18n";
 
-type Ctx = { params: { id: string } };
+type Ctx = { params: Promise<{ id: string }> };
 const NUDGE_THROTTLE_MS = 24 * 60 * 60 * 1000;
 
 // GET /api/mentorships/:id/messages/keys → کلیدهای عمومی هر دو طرف (همه‌ی نسخه‌ها)
 //   { mentorId, studentId, keys: { [userId]: { version, publicKey, current }[] } }
-export async function GET(_req: Request, { params }: Ctx) {
+export async function GET(_req: Request, props: Ctx) {
+  const params = await props.params;
   const g = await requireMentorsUser();
   if (!g.ok) return g.response;
   const m = await getMentorshipForUser(params.id, g.userId);
@@ -25,7 +26,8 @@ export async function GET(_req: Request, { params }: Ctx) {
 // POST /api/mentorships/:id/messages/keys → به طرف مقابل اطلاع بده که پیام دارد. کلید
 // رمزگذاری با اولین ورود/بازدیدش خودکار ساخته می‌شود (بدون کلید او پیامی قابل ارسال نیست).
 // حداکثر یک اعلان در ۲۴ ساعت برای هر رابطه.
-export async function POST(_req: Request, { params }: Ctx) {
+export async function POST(_req: Request, props: Ctx) {
+  const params = await props.params;
   const g = await requireMentorsUser();
   if (!g.ok) return g.response;
   const me = g.userId;

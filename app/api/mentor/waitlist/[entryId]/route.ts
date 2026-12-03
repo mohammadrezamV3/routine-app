@@ -9,7 +9,8 @@ import { tr, iso } from "@/lib/i18n";
 
 // DELETE /api/mentor/waitlist/:entryId → منتور یک نفر را از صفش بیرون می‌برد.
 // where همیشه {id, mentorId: من} (ضد IDOR)؛ «وجود ندارد» و «مال تو نیست» هر دو ۴۰۴.
-export async function DELETE(_req: Request, { params }: { params: { entryId: string } }) {
+export async function DELETE(_req: Request, props: { params: Promise<{ entryId: string }> }) {
+  const params = await props.params;
   const g = await requireMentorsUser();
   if (!g.ok) return g.response;
   const me = g.userId;

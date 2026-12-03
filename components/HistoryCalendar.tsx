@@ -102,7 +102,7 @@ export function HistoryCalendar({
   const firstG = jalaliToGregorianApprox(calYear, calMonth, 1);
   const startCol = (firstG.getDay() + 1) % 7;
 
-  const cells: JSX.Element[] = [];
+  const cells: React.JSX.Element[] = [];
   for (let i = 0; i < startCol; i++) cells.push(<div key={"e" + i} className="cal-cell empty" />);
   for (let d = 1; d <= monthLen; d++) {
     const gd = jalaliToGregorianApprox(calYear, calMonth, d);

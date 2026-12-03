@@ -48,7 +48,7 @@ async function mentorTarget(opts: { adminPermissions?: string[]; owner?: boolean
   const s = await makeUser();
   await connect(s, userId);
   as(s);
-  const r = await postReview(req("POST", "/x", { rating: 4, body: "خوب" }), { params: { mentorId: userId } });
+  const r = await postReview(req("POST", "/x", { rating: 4, body: "خوب" }), { params: Promise.resolve({ mentorId: userId }) });
   if (r.status !== 200) throw new Error("review " + r.status);
   const review = (await prisma.mentorReview.findFirst({ where: { mentorId: userId } }))!;
   return { userId, profileId: profile.id, docId: doc.id, reviewId: review.id };
@@ -59,12 +59,12 @@ const act = {
   // هدف پیش از هر بار به «ارسال نشده» برمی‌گردد
   verify: async (t: Target) => {
     await prisma.mentorProfile.update({ where: { id: t.profileId }, data: { identityStatus: "NOT_PROVIDED" } });
-    return verify(req("POST", "/x", { kind: "IDENTITY", status: "VERIFIED" }) as any, { params: { profileId: t.profileId } });
+    return verify(req("POST", "/x", { kind: "IDENTITY", status: "VERIFIED" }) as any, { params: Promise.resolve({ profileId: t.profileId }) });
   },
-  suspend: (t: Target) => suspend(req("POST", "/x", { suspend: true, reason: "تست" }) as any, { params: { profileId: t.profileId } }),
-  unsuspend: (t: Target) => suspend(req("POST", "/x", { suspend: false }) as any, { params: { profileId: t.profileId } }),
-  doc: (t: Target) => adminDoc(req("GET", "/x") as any, { params: { docId: t.docId } }),
-  hide: (t: Target) => patchReview(req("PATCH", "/x", { status: "HIDDEN", reason: "توهین" }) as any, { params: { id: t.reviewId } }),
+  suspend: (t: Target) => suspend(req("POST", "/x", { suspend: true, reason: "تست" }) as any, { params: Promise.resolve({ profileId: t.profileId }) }),
+  unsuspend: (t: Target) => suspend(req("POST", "/x", { suspend: false }) as any, { params: Promise.resolve({ profileId: t.profileId }) }),
+  doc: (t: Target) => adminDoc(req("GET", "/x") as any, { params: Promise.resolve({ docId: t.docId }) }),
+  hide: (t: Target) => patchReview(req("PATCH", "/x", { status: "HIDDEN", reason: "توهین" }) as any, { params: Promise.resolve({ id: t.reviewId }) }),
 };
 
 async function statusesAs(actor: string, t: Target, withSuspended = true) {
@@ -91,10 +91,10 @@ describe("ادمین — احراز هویت خود درخواست", () => {
     for (const who of [null, await makeUser(), t.userId]) {
       as(who);
       expect((await adminList(req("GET", "/api/admin/mentors") as any)).status).toBe(401);
-      expect((await adminDetail(req("GET", "/x") as any, { params: { profileId: t.profileId } })).status).toBe(401);
+      expect((await adminDetail(req("GET", "/x") as any, { params: Promise.resolve({ profileId: t.profileId }) })).status).toBe(401);
       expect((await adminReviews(req("GET", "/x") as any)).status).toBe(401);
       expect((await adminReports(req("GET", "/x") as any)).status).toBe(401);
-      expect((await patchReport(req("PATCH", "/x", { status: "DISMISSED" }) as any, { params: { id: "x" } })).status).toBe(401);
+      expect((await patchReport(req("PATCH", "/x", { status: "DISMISSED" }) as any, { params: Promise.resolve({ id: "x" }) })).status).toBe(401);
       as(who);
       const s = await statusesAs(who as any, t, false);
       expect(s).toEqual({ verify: 401, suspend: 401, doc: 401, hide: 401 });
@@ -107,7 +107,7 @@ describe("ادمین — احراز هویت خود درخواست", () => {
     const support = await makeUser({ adminPermissions: ["support", "users.view"] });
     as(support);
     expect((await adminList(req("GET", "/api/admin/mentors") as any)).status).toBe(403);
-    expect((await adminDetail(req("GET", "/x") as any, { params: { profileId: t.profileId } })).status).toBe(403);
+    expect((await adminDetail(req("GET", "/x") as any, { params: Promise.resolve({ profileId: t.profileId }) })).status).toBe(403);
     expect(await statusesAs(support, t, false)).toEqual({ verify: 403, suspend: 403, doc: 403, hide: 403 });
   });
 
@@ -182,7 +182,7 @@ describe("ادمین — تعلیق", () => {
 
     as(viewer);
     expect((await j(await discover(req("GET", `/api/mentors?q=${tag}`)))).mentors).toEqual([]);
-    expect((await mentorPage(req("GET", "/x"), { params: { mentorId: t.userId } })).status).toBe(404);
+    expect((await mentorPage(req("GET", "/x"), { params: Promise.resolve({ mentorId: t.userId }) })).status).toBe(404);
 
     as(admin);
     const l = await j(await adminList(req("GET", "/api/admin/mentors?tab=suspended&q=" + t.userId) as any));
@@ -193,8 +193,8 @@ describe("ادمین — تعلیق", () => {
     as(viewer);
     expect((await j(await discover(req("GET", `/api/mentors?q=${tag}`)))).mentors.map((c: any) => c.userId)).toEqual([t.userId]);
     as(admin);
-    expect((await suspend(req("POST", "/x", { suspend: "yes" }) as any, { params: { profileId: t.profileId } })).status).toBe(400);
-    expect((await suspend(req("POST", "/x", { suspend: true }) as any, { params: { profileId: "nope" } })).status).toBe(404);
+    expect((await suspend(req("POST", "/x", { suspend: "yes" }) as any, { params: Promise.resolve({ profileId: t.profileId }) })).status).toBe(400);
+    expect((await suspend(req("POST", "/x", { suspend: true }) as any, { params: Promise.resolve({ profileId: "nope" }) })).status).toBe(404);
   });
 });
 
@@ -205,16 +205,16 @@ describe("ادمین — نظرها", () => {
     const s2 = await makeUser();
     await connect(s2, t.userId);
     as(s2);
-    await postReview(req("POST", "/x", { rating: 2 }), { params: { mentorId: t.userId } });
+    await postReview(req("POST", "/x", { rating: 2 }), { params: Promise.resolve({ mentorId: t.userId }) });
     let prof = (await prisma.mentorProfile.findUnique({ where: { userId: t.userId } }))!;
     expect(prof.ratingAvg).toBeCloseTo(3);
     expect(prof.ratingCount).toBe(2);
 
     const admin = await makeUser({ adminPermissions: ["mentors"] });
     as(admin);
-    expect((await patchReview(req("PATCH", "/x", { status: "HIDDEN" }) as any, { params: { id: t.reviewId } })).status).toBe(400);
-    expect((await patchReview(req("PATCH", "/x", { status: "DELETED" }) as any, { params: { id: t.reviewId } })).status).toBe(400);
-    expect((await patchReview(req("PATCH", "/x", { status: "HIDDEN", reason: "x" }) as any, { params: { id: "nope" } })).status).toBe(404);
+    expect((await patchReview(req("PATCH", "/x", { status: "HIDDEN" }) as any, { params: Promise.resolve({ id: t.reviewId }) })).status).toBe(400);
+    expect((await patchReview(req("PATCH", "/x", { status: "DELETED" }) as any, { params: Promise.resolve({ id: t.reviewId }) })).status).toBe(400);
+    expect((await patchReview(req("PATCH", "/x", { status: "HIDDEN", reason: "x" }) as any, { params: Promise.resolve({ id: "nope" }) })).status).toBe(404);
     expect((await act.hide(t)).status).toBe(200);
     expect((await act.hide(t)).status).toBe(409);
 
@@ -224,7 +224,7 @@ describe("ادمین — نظرها", () => {
 
     const viewer = await makeUser();
     as(viewer);
-    const pg = await j(await mentorPage(req("GET", "/x"), { params: { mentorId: t.userId } }));
+    const pg = await j(await mentorPage(req("GET", "/x"), { params: Promise.resolve({ mentorId: t.userId }) }));
     expect(pg.reviews.map((r: any) => r.id)).not.toContain(t.reviewId);
     expect(pg.reviews).toHaveLength(1);
     expect(pg.mentor.ratingAvg).toBe(2);
@@ -232,7 +232,7 @@ describe("ادمین — نظرها", () => {
     as(admin);
     const hidden = await j(await adminReviews(req("GET", "/x?status=HIDDEN") as any));
     expect(JSON.stringify(hidden)).toContain(t.reviewId);
-    expect((await patchReview(req("PATCH", "/x", { status: "VISIBLE" }) as any, { params: { id: t.reviewId } })).status).toBe(200);
+    expect((await patchReview(req("PATCH", "/x", { status: "VISIBLE" }) as any, { params: Promise.resolve({ id: t.reviewId }) })).status).toBe(200);
     prof = (await prisma.mentorProfile.findUnique({ where: { userId: t.userId } }))!;
     expect(prof.ratingAvg).toBeCloseTo(3);
   });
@@ -247,12 +247,12 @@ describe("ادمین — لیست و جزئیات", () => {
     const l = await j(await adminList(req("GET", "/api/admin/mentors?tab=pending&q=" + t.profileId) as any));
     expect(l.mentors).toHaveLength(1);
     expect(l.mentors[0].pendingCount).toBe(1);
-    const d = await j(await adminDetail(req("GET", "/x") as any, { params: { profileId: t.profileId } }));
+    const d = await j(await adminDetail(req("GET", "/x") as any, { params: Promise.resolve({ profileId: t.profileId }) }));
     expect(d.profile.documents).toHaveLength(2);
     expect(d.profile.documents[0]).not.toHaveProperty("data");
     const txt = JSON.stringify(d);
     expect(txt).not.toMatch(/@example\.com|passwordHash|"phone"|"email"/);
-    expect((await adminDetail(req("GET", "/x") as any, { params: { profileId: "nope" } })).status).toBe(404);
+    expect((await adminDetail(req("GET", "/x") as any, { params: Promise.resolve({ profileId: "nope" }) })).status).toBe(404);
   });
 });
 
@@ -270,12 +270,12 @@ async function report(userId: string, body: Record<string, unknown>) {
 }
 async function resolve(adminId: string, id: string, body: Record<string, unknown>) {
   as(adminId);
-  return patchReport(req("PATCH", "/x", body) as any, { params: { id } });
+  return patchReport(req("PATCH", "/x", body) as any, { params: Promise.resolve({ id }) });
 }
 async function sendMsg(userId: string, msId: string, body: string): Promise<string> {
   const { frankingKey, ...enc } = await encFor(msId, userId, body);
   as(userId);
-  const r = await postMessage(req("POST", "/x", enc), { params: { id: msId } });
+  const r = await postMessage(req("POST", "/x", enc), { params: Promise.resolve({ id: msId }) });
   if (r.status !== 200) throw new Error("msg " + r.status);
   const id = (await j(r)).message.id as string;
   franking.set(id, { text: body, frankingKey });

@@ -1,5 +1,5 @@
 // خواندن زبان درخواست جاری سمت سرور (کوکی arion_lang). فقط سرور.
-import { cookies } from "next/headers";
+import { syncCookies } from "@/lib/requestStore";
 import { AsyncLocalStorage } from "node:async_hooks";
 import { LOCALE_COOKIE, normalizeLocale, registerServerLocaleGetter, type Locale } from "@/lib/i18n";
 
@@ -11,12 +11,9 @@ const localeStore = new AsyncLocalStorage<Locale>();
 function readLocale(): Locale | null {
   const forced = localeStore.getStore();
   if (forced) return forced;
-  try {
-    return normalizeLocale(cookies().get(LOCALE_COOKIE)?.value);
-  } catch {
-    // بیرون از درخواست (زمان‌بند، build): پیش‌فرض
-    return null;
-  }
+  // بیرون از درخواست (زمان‌بند، build): پیش‌فرض
+  const jar = syncCookies();
+  return jar ? normalizeLocale(jar.get(LOCALE_COOKIE)?.value) : null;
 }
 
 registerServerLocaleGetter(readLocale);

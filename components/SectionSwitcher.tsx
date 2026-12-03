@@ -18,7 +18,7 @@ import "./section-switcher.css";
 
 type Props = {
   state: "open" | "closed";
-  anchorRef: React.RefObject<HTMLElement>;
+  anchorRef: React.RefObject<HTMLElement | null>;
   section: SectionKey;
   signedIn: boolean;
   onClose: () => void;

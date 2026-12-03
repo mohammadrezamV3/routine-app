@@ -15,7 +15,8 @@ import { tr } from "@/lib/i18n";
 //
 // resetAll برای شروع یک اجرای تازه (بعد ثبت معامله) است — چک‌لیست همان
 // روز قبل نباید از قبل تیک‌خورده به‌نظر برسد.
-async function handlePATCH(req: NextRequest, { params }: { params: { id: string } }) {
+async function handlePATCH(req: NextRequest, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   { const off = await sessionFeatureBlocked("tradeChecklists"); if (off) return off; }
   const guard = await requireModule(ModuleKey.TRADE);
   if (!guard.ok) return guard.response;

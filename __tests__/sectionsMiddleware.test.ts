@@ -1,13 +1,13 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { NextRequest } from "next/server";
 
-// middleware.ts و lib/authCookies.ts به env NEXT_PUBLIC_SECTION_BASE_DOMAIN وابسته‌ان؛ هر تست ماژول
+// proxy.ts و lib/authCookies.ts به env NEXT_PUBLIC_SECTION_BASE_DOMAIN وابسته‌ان؛ هر تست ماژول
 // رو تازه می‌خونه.
 async function load(base: string | null) {
   vi.resetModules();
   if (base === null) delete process.env.NEXT_PUBLIC_SECTION_BASE_DOMAIN;
   else process.env.NEXT_PUBLIC_SECTION_BASE_DOMAIN = base;
-  return import("@/middleware");
+  return import("@/proxy");
 }
 
 function req(url: string, init: { method?: string; headers?: Record<string, string> } = {}) {
@@ -24,7 +24,7 @@ const cookieOf = (res: Response) => res.headers.get("set-cookie") || "";
 
 describe("middleware: تعویض خودکار بخش بدون عوض‌شدن دامنه", () => {
   it("مسیر مال بخش دیگه روی زیردامنه ریدایرکت نمی‌شه: بخش صاحب مسیر + کوکی host-only", async () => {
-    const { middleware } = await load("arionapp.ir");
+    const { proxy: middleware } = await load("arionapp.ir");
     const res = middleware(req("https://routine.arionapp.ir/trade/journal?x=1", { headers: { host: "routine.arionapp.ir" } }));
     expect(res.status).toBe(200);
     expect(res.headers.get("location")).toBeNull();
@@ -38,14 +38,14 @@ describe("middleware: تعویض خودکار بخش بدون عوض‌شدن د
   });
 
   it("چند صاحب (sleep): اولین صاحب انتخاب می‌شه", async () => {
-    const { middleware } = await load("arionapp.ir");
+    const { proxy: middleware } = await load("arionapp.ir");
     const res = middleware(req("https://trade.arionapp.ir/sleep", { headers: { host: "trade.arionapp.ir" } }));
     expect(sectionHeader(res)).toBe("routine");
     expect(cookieOf(res)).toContain("arion_section=routine");
   });
 
   it("مسیر مشترک و مسیر خود بخش کوکی نمی‌ذاره و بخش همون می‌مونه", async () => {
-    const { middleware } = await load("arionapp.ir");
+    const { proxy: middleware } = await load("arionapp.ir");
     for (const [host, path, sec] of [["trade.arionapp.ir", "/dashboard", "trade"], ["trade.arionapp.ir", "/trade", "trade"], ["workout.arionapp.ir", "/sleep", "workout"]]) {
       const res = middleware(req(`https://${host}${path}`, { headers: { host } }));
       expect(res.status).toBe(200);
@@ -55,20 +55,20 @@ describe("middleware: تعویض خودکار بخش بدون عوض‌شدن د
   });
 
   it("کوکی معتبر روی میزبان غالبه: روی trade. با کوکی workout هدر workout", async () => {
-    const { middleware } = await load("arionapp.ir");
+    const { proxy: middleware } = await load("arionapp.ir");
     const res = middleware(req("https://trade.arionapp.ir/dashboard", { headers: { host: "trade.arionapp.ir", cookie: "arion_section=workout" } }));
     expect(sectionHeader(res)).toBe("workout");
     expect(cookieOf(res)).toBe("");
   });
 
   it("روی دامنه‌ی اصلی هم کوکی بخش اعمال می‌شه", async () => {
-    const { middleware } = await load("arionapp.ir");
+    const { proxy: middleware } = await load("arionapp.ir");
     const res = middleware(req("https://arionapp.ir/dashboard", { headers: { host: "arionapp.ir", cookie: "arion_section=routine" } }));
     expect(sectionHeader(res)).toBe("routine");
   });
 
   it("کوکی نامعتبر نادیده گرفته می‌شه و بخش میزبان می‌مونه", async () => {
-    const { middleware } = await load("arionapp.ir");
+    const { proxy: middleware } = await load("arionapp.ir");
     const res = middleware(req("https://trade.arionapp.ir/dashboard", { headers: { host: "trade.arionapp.ir", cookie: "arion_section=hacker" } }));
     expect(sectionHeader(res)).toBe("trade");
     const apex = middleware(req("https://arionapp.ir/dashboard", { headers: { host: "arionapp.ir", cookie: "arion_section=hacker" } }));
@@ -76,7 +76,7 @@ describe("middleware: تعویض خودکار بخش بدون عوض‌شدن د
   });
 
   it("کوکی بخش بر مسیر بسته اثر می‌ذاره: با کوکی routine، مسیر /exercise به workout سوییچ می‌شه", async () => {
-    const { middleware } = await load("arionapp.ir");
+    const { proxy: middleware } = await load("arionapp.ir");
     const res = middleware(req("https://trade.arionapp.ir/exercise", { headers: { host: "trade.arionapp.ir", cookie: "arion_section=routine" } }));
     expect(res.status).toBe(200);
     expect(sectionHeader(res)).toBe("workout");
@@ -84,14 +84,14 @@ describe("middleware: تعویض خودکار بخش بدون عوض‌شدن د
   });
 
   it("پیش‌واکشی بخش رو عوض نمی‌کنه", async () => {
-    const { middleware } = await load("arionapp.ir");
+    const { proxy: middleware } = await load("arionapp.ir");
     const res = middleware(req("https://routine.arionapp.ir/trade", { headers: { host: "routine.arionapp.ir", "next-router-prefetch": "1" } }));
     expect(sectionHeader(res)).toBe("routine");
     expect(cookieOf(res)).toBe("");
   });
 
   it("هرگز روی API و متدهای غیر GET/HEAD عوض نمی‌کنه، ولی هدر از کوکی ساخته می‌شه", async () => {
-    const { middleware } = await load("arionapp.ir");
+    const { proxy: middleware } = await load("arionapp.ir");
     const api = middleware(req("https://routine.arionapp.ir/api/trade/accounts", { headers: { host: "routine.arionapp.ir", cookie: "arion_section=trade" } }));
     expect(api.status).toBe(200);
     expect(sectionHeader(api)).toBe("trade");
@@ -103,7 +103,7 @@ describe("middleware: تعویض خودکار بخش بدون عوض‌شدن د
   });
 
   it("روی http (تست محلی) Secure نمی‌ذاره و پورت/دامنه دست نمی‌خوره", async () => {
-    const { middleware } = await load("localhost");
+    const { proxy: middleware } = await load("localhost");
     const res = middleware(req("http://routine.localhost:3000/exercise", { headers: { host: "routine.localhost:3000" } }));
     expect(res.status).toBe(200);
     expect(res.headers.get("location")).toBeNull();
@@ -112,7 +112,7 @@ describe("middleware: تعویض خودکار بخش بدون عوض‌شدن د
   });
 
   it("x-forwarded-host و x-forwarded-proto اولویت دارن", async () => {
-    const { middleware } = await load("arionapp.ir");
+    const { proxy: middleware } = await load("arionapp.ir");
     const res = middleware(
       req("http://127.0.0.1:3000/exercise", {
         headers: { host: "127.0.0.1:3000", "x-forwarded-host": "routine.arionapp.ir", "x-forwarded-proto": "https" },
@@ -123,7 +123,7 @@ describe("middleware: تعویض خودکار بخش بدون عوض‌شدن د
   });
 
   it("بدون env: میزبان بخشی نیست، پیش‌فرض روتین و کوکی کار می‌کنه (تعویض روی یک دامنه)", async () => {
-    const { middleware } = await load(null);
+    const { proxy: middleware } = await load(null);
     const plain = middleware(req("https://arionapp.ir/dashboard", { headers: { host: "arionapp.ir" } }));
     expect(sectionHeader(plain)).toBe("routine");
     expect(cookieOf(plain)).toBe("");
@@ -139,7 +139,7 @@ describe("middleware: تعویض خودکار بخش بدون عوض‌شدن د
 
 describe("middleware: ریدایرکت سئوی دامنه‌ی اصلی", () => {
   it("صفحه‌ی فرود سئو روی دامنه‌ی اصلی به زیردامنه می‌ره، مسیرهای دیگه نه", async () => {
-    const { middleware } = await load("arionapp.ir");
+    const { proxy: middleware } = await load("arionapp.ir");
     const a = middleware(req("https://arionapp.ir/trading-journal", { headers: { host: "arionapp.ir" } }));
     expect(a.status).toBe(308);
     expect(a.headers.get("location")).toBe("https://trade.arionapp.ir/trading-journal");
@@ -148,27 +148,27 @@ describe("middleware: ریدایرکت سئوی دامنه‌ی اصلی", () =>
   });
 
   it("روی زیردامنه صفحه‌ی فرود بخش دیگه ریدایرکت نمی‌شه", async () => {
-    const { middleware } = await load("arionapp.ir");
+    const { proxy: middleware } = await load("arionapp.ir");
     const res = middleware(req("https://routine.arionapp.ir/trading-journal", { headers: { host: "routine.arionapp.ir" } }));
     expect(res.status).toBe(200);
     expect(sectionHeader(res)).toBe("trade");
   });
 
   it("پروتکل و پورت حفظ می‌شه (تست محلی)", async () => {
-    const { middleware } = await load("localhost");
+    const { proxy: middleware } = await load("localhost");
     const res = middleware(req("http://localhost:3000/bodybuilding-program", { headers: { host: "localhost:3000" } }));
     expect(res.status).toBe(308);
     expect(res.headers.get("location")).toBe("http://workout.localhost:3000/bodybuilding-program");
   });
 
   it("میزبان ناشناس هیچ‌وقت ریدایرکت نمی‌شه", async () => {
-    const { middleware } = await load("arionapp.ir");
+    const { proxy: middleware } = await load("arionapp.ir");
     const res = middleware(req("http://10.0.0.5:3000/trading-journal", { headers: { host: "10.0.0.5:3000" } }));
     expect(res.status).toBe(200);
   });
 
   it("بدون env هیچ ریدایرکتی نیست", async () => {
-    const { middleware } = await load(null);
+    const { proxy: middleware } = await load(null);
     const res = middleware(req("https://arionapp.ir/trading-journal", { headers: { host: "arionapp.ir" } }));
     expect(res.status).toBe(200);
   });
@@ -176,7 +176,7 @@ describe("middleware: ریدایرکت سئوی دامنه‌ی اصلی", () =>
 
 describe("middleware: هدر بخش و آیکون", () => {
   it("هدر x-arion-section کلاینت پاک و از میزبان ساخته می‌شه", async () => {
-    const { middleware } = await load("arionapp.ir");
+    const { proxy: middleware } = await load("arionapp.ir");
     const res = middleware(req("https://trade.arionapp.ir/dashboard", { headers: { host: "trade.arionapp.ir", "x-arion-section": "workout" } }));
     expect(res.headers.get("x-middleware-request-x-arion-section")).toBe("trade");
     // کوکی هم نمی‌تونه هدر جعلی رو جایگزین کنه: فقط مقدار معتبر کوکی اعمال می‌شه
@@ -186,7 +186,7 @@ describe("middleware: هدر بخش و آیکون", () => {
   });
 
   it("آیکون‌ها همیشه rewrite می‌شن: زیردامنه = بخش میزبان، دامنه‌ی اصلی = بخش موثر (کوکی، وگرنه روتین)", async () => {
-    const { middleware } = await load("arionapp.ir");
+    const { proxy: middleware } = await load("arionapp.ir");
     const icon = middleware(req("https://trade.arionapp.ir/icon.png?abc", { headers: { host: "trade.arionapp.ir" } }));
     expect(icon.headers.get("x-middleware-rewrite")).toContain("/images/sections/app/trade-256.png");
     const apple = middleware(req("https://workout.arionapp.ir/apple-touch-icon-precomposed.png", { headers: { host: "workout.arionapp.ir" } }));
@@ -203,7 +203,7 @@ describe("middleware: هدر بخش و آیکون", () => {
 
 describe("middleware: CSRF روی API", () => {
   it("origin زیردامنه‌ی خودی پذیرفته می‌شه، بیگانه رد می‌شه", async () => {
-    const { middleware } = await load("arionapp.ir");
+    const { proxy: middleware } = await load("arionapp.ir");
     const ok = middleware(req("https://arionapp.ir/api/settings/x", { method: "POST", headers: { host: "arionapp.ir", origin: "https://trade.arionapp.ir" } }));
     expect(ok.status).toBe(200);
     const bad = middleware(req("https://arionapp.ir/api/settings/x", { method: "POST", headers: { host: "arionapp.ir", origin: "https://evil.example" } }));

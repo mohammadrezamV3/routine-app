@@ -161,22 +161,20 @@ const nextConfig = {
   // نسخه‌ی اپ که ته پنل کاربری نشان داده می‌شود. تک‌منبع حقیقت خود
   // package.json است تا هیچ‌وقت با نسخه‌ی واقعی بیلد فرق نکند.
   env: { NEXT_PUBLIC_APP_VERSION: require("./package.json").version },
-  // instrumentation.ts رو فعال می‌کنه — اون‌جا کانکشن‌پول دیتابیس موقع بالا
-  // آمدن سرور گرم می‌شه تا اولین بازدیدکننده‌ی بعد از هر ری‌استارت هزینه‌ی
-  // ساخت کانکشن رو ندهد. (در Next 15 پیش‌فرض شده؛ در 14 هنوز فلگ می‌خواد.)
+  // instrumentation.ts در Next 15+ پیش‌فرض فعاله (فلگ instrumentationHook حذف شد) — اون‌جا کانکشن‌پول
+  // دیتابیس موقع بالا آمدن سرور گرم می‌شه تا اولین بازدیدکننده‌ی بعد از هر ری‌استارت هزینه‌ی
+  // ساخت کانکشن رو ندهد.
   //
   // ws/pg (سرور WebSocket `/ws` و LISTEN Postgres، lib/realtimeServer.ts)
-  // external می‌مونن: باندل‌شدن ws با webpack افزونه‌های اختیاری
-  // bufferutil/utf-8-validate رو خراب می‌کنه، و pg هم require‌های پویا داره.
-  // file-tracing خروجی standalone خودش node_modules/ws و pg رو کنار
-  // server.js کپی می‌کنه (بعد از build: ls .next/standalone/node_modules/{ws,pg}).
+  // external می‌مونن: باندل‌شدن ws افزونه‌های اختیاری bufferutil/utf-8-validate رو خراب
+  // می‌کنه، و pg هم require‌های پویا داره. file-tracing خروجی standalone خودش
+  // node_modules/ws و pg رو کنار server.js کپی می‌کنه.
+  serverExternalPackages: ["ws", "pg"],
+  // فایل‌های اکسپرت مدیریت سرمایه با fs خونده می‌شن (نه import)، پس باید صریح توی خروجی standalone بیان
+  outputFileTracingIncludes: { "/api/trade/money/ea": ["./ea-src/**"] },
   experimental: {
-    instrumentationHook: true,
-    serverComponentsExternalPackages: ["ws", "pg"],
     // ایمپورت‌های barrel رو به ماژول‌های تکی می‌شکنه تا فقط چیزی که استفاده شده وارد باندل بشه
     optimizePackageImports: ["lucide-react", "framer-motion"],
-    // فایل‌های اکسپرت مدیریت سرمایه با fs خونده می‌شن (نه import)، پس باید صریح توی خروجی standalone بیان
-    outputFileTracingIncludes: { "/api/trade/money/ea": ["./ea-src/**"] },
   },
   output: "standalone", // برای ایمیج داکر سبک — فقط فایل‌های لازم اجرا رو کپی می‌کنه، نه کل node_modules
   poweredByHeader: false, // هدر X-Powered-By: Next.js رو حذف می‌کنه تا استک فنی رو لو نده

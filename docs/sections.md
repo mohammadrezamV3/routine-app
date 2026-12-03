@@ -2,7 +2,7 @@
 
 یک اپ Next.js واحد، سه زیردامنه‌ی متمرکز. فقط همین سه بخش وجود دارد: حالت «همه‌ی بخش‌ها» نیست و بخش موثر همیشه یکی از سه بخش است (دامنه‌ی اصلی `arionapp.ir`، `www` بدون کوکی = `DEFAULT_SECTION` = روتین).
 منطق خالص: `lib/sections.ts`؛ سرور: `lib/sectionServer.ts`؛ کلاینت: `components/SectionProvider.tsx`؛
-زیرساخت (این سند): `middleware.ts`، `lib/authCookies.ts`، `lib/clientCookie.ts`، `lib/seo.ts`،
+زیرساخت (این سند): `proxy.ts`، `lib/authCookies.ts`، `lib/clientCookie.ts`، `lib/seo.ts`،
 `app/robots.ts`، `app/sitemap.ts`، `app/manifest.ts`، `next.config.js`، `deploy/`.
 
 **هر سه بخش روی هر میزبان در دسترس‌اند (بدون عوض‌شدن دامنه).** دلیل: اپ نصب‌شده روی صفحه‌ی اصلی گوشی (PWA)
@@ -31,7 +31,7 @@ manifest/robots/sitemap/canonical/CSP نیست)، ولی کوکی `arion_section
 
 - DNS: سه رکورد `routine`, `trade`, `workout` (یا یک `*` wildcard) به همان سرور/Cloudflare که `arionapp.ir` را می‌دهد (proxied).
 - nginx: `deploy/nginx.arionapp.ir.conf` و `deploy/nginx.conf.example` در `server_name` سه زیردامنه را دارند
-  و همه‌ی locationها `proxy_set_header X-Forwarded-Host $host;` می‌گذارند. **این مهم است**: `middleware.ts`
+  و همه‌ی locationها `proxy_set_header X-Forwarded-Host $host;` می‌گذارند. **این مهم است**: `proxy.ts`
   میزبان را از `x-forwarded-host` (و بعد `host`) می‌خواند؛ nginx بدون این خط هدر ارسالی کلاینت را عبور می‌دهد.
 - گواهی: Cloudflare Origin CA با Hostnames `arionapp.ir` و `*.arionapp.ir` از قبل هر سه را پوشش می‌دهد.
   با Let's Encrypt باید `-d routine.… -d trade.… -d workout.…` را اضافه کنی (یا wildcard با DNS-01).
@@ -53,7 +53,7 @@ manifest/robots/sitemap/canonical/CSP نیست)، ولی کوکی `arion_section
 | `/bodybuilding-program`, `/calorie-counter` | workout |
 | بقیه (داشبورد، حساب، ورود، ادمین، منتورها، آنالیز، بلاگ، درباره، قوانین، اشتراک، استریک، API) | مشترک: روی همه‌ی میزبان‌ها باز |
 
-## 4. بخش موثر، تعویض خودکار و ریدایرکت (`middleware.ts`)
+## 4. بخش موثر، تعویض خودکار و ریدایرکت (`proxy.ts`)
 
 **هیچ ریدایرکتی بین زیردامنه‌ها وجود ندارد.** هدر `x-arion-section` همیشه از درخواست ورودی پاک و دوباره ساخته
 می‌شود (کلاینت نمی‌تواند جعل کند): مقدار = بخش موثر (کوکی معتبر `arion_section`، وگرنه بخش میزبان؛ دامنه‌ی اصلی
@@ -119,9 +119,9 @@ matcher: همه‌ی صفحه‌ها و `/api`، به‌جز `_next/static`، `_
 ## 7. اپ نصب‌شده و آیکون رنگی هر بخش
 
 - `app/manifest.ts`: آیکون عمومی/بی‌بخش وجود ندارد؛ بخش آیکون = بخش میزبان، وگرنه (دامنه‌ی اصلی) بخش موثر (کوکی، وگرنه روتین؛ `getIconSection()`). اسم «آریون ترید / Arion Trade» (و routine / workout)، توضیح بخش، میان‌برهای همان بخش و آیکون‌های `public/images/sections/app/<بخش>-{192,512,maskable-512,180}.png` (پس‌زمینه‌ی سرمه‌ای مثل `app/icon.png`، نشان A به رنگ بخش). `start_url` همان `/` قبلی است (کاربر واردشده به داشبورد می‌رود).
-- `middleware.ts` روی همه‌ی میزبان‌ها با rewrite (نه ریدایرکت) `/icon.png` → `<بخش>-256.png` و `/apple-icon.png`، `/apple-touch-icon.png`، `/apple-touch-icon-precomposed.png` → `<بخش>-180.png` را می‌دهد؛ پس favicon تب و آیکون «افزودن به صفحه‌ی اصلی» iOS هم به رنگ بخش است. روی زیردامنه بخش میزبان برنده است؛ روی دامنه‌ی اصلی بخش موثر (کوکی، وگرنه روتین) و پاسخ `Vary: Cookie` دارد تا کش مرورگر/CDN آیکون بخش‌ها را قاطی نکند. آدرس زیردامنه‌ها شامل میزبان است، پس آنجا Vary لازم نیست.
+- `proxy.ts` روی همه‌ی میزبان‌ها با rewrite (نه ریدایرکت) `/icon.png` → `<بخش>-256.png` و `/apple-icon.png`، `/apple-touch-icon.png`، `/apple-touch-icon-precomposed.png` → `<بخش>-180.png` را می‌دهد؛ پس favicon تب و آیکون «افزودن به صفحه‌ی اصلی» iOS هم به رنگ بخش است. روی زیردامنه بخش میزبان برنده است؛ روی دامنه‌ی اصلی بخش موثر (کوکی، وگرنه روتین) و پاسخ `Vary: Cookie` دارد تا کش مرورگر/CDN آیکون بخش‌ها را قاطی نکند. آدرس زیردامنه‌ها شامل میزبان است، پس آنجا Vary لازم نیست.
 
-- **لوگوی هدر از اولین پینت:** `middleware.ts` علاوه بر `x-arion-section` هدر `x-arion-path` (مسیر درخواست) را هم همیشه خودش می‌سازد؛ `app/layout.tsx` با آن و بخش و تم جاری فقط همان تصویرهای هدر را preload می‌کند (`<link rel="preload" as="image" fetchpriority="high">` با media نقطه‌ی شکست 700px: نشان A موبایل `icon-<بخش>-sm.webp`، حروف ARION دسکتاپ `wordmark-{dark,light}-sm.webp`؛ نام‌ها و media در `lib/sectionAssets.ts`). هدر با `<picture>` فقط تصویر جور با عرض صفحه و تم جاری را می‌گیرد؛ روی `/auth` و `/admin` که هدر ندارند preload نیست. تصویر تم مقابل بعد از اولین پینت در بیکاری گرم می‌شود.
+- **لوگوی هدر از اولین پینت:** `proxy.ts` علاوه بر `x-arion-section` هدر `x-arion-path` (مسیر درخواست) را هم همیشه خودش می‌سازد؛ `app/layout.tsx` با آن و بخش و تم جاری فقط همان تصویرهای هدر را preload می‌کند (`<link rel="preload" as="image" fetchpriority="high">` با media نقطه‌ی شکست 700px: نشان A موبایل `icon-<بخش>-sm.webp`، حروف ARION دسکتاپ `wordmark-{dark,light}-sm.webp`؛ نام‌ها و media در `lib/sectionAssets.ts`). هدر با `<picture>` فقط تصویر جور با عرض صفحه و تم جاری را می‌گیرد؛ روی `/auth` و `/admin` که هدر ندارند preload نیست. تصویر تم مقابل بعد از اولین پینت در بیکاری گرم می‌شود.
 
 ## 8. محدودیت‌های شناخته‌شده
 

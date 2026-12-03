@@ -7,7 +7,7 @@ import { verifyCommitment } from "@/lib/e2ee/core";
 import { activeKeysFor, checkWrapTargets, parseEncryptedMessage, serverFrankingTag } from "@/lib/e2ee/server";
 import { tr } from "@/lib/i18n";
 
-type Ctx = { params: { id: string } };
+type Ctx = { params: Promise<{ id: string }> };
 const MAX_ITEMS = 50;
 
 // POST /api/mentorships/:id/messages/legacy { items: [{ id, frankingKey, ...پیام رمزشده }] }
@@ -18,7 +18,8 @@ const MAX_ITEMS = 50;
 // متن ساده را پاک می‌کند. بسته‌بندی‌ها را کلید خود بازرمزکننده (from) می‌سازد و
 // باید همه‌ی کلیدهای فعال دو طرف را پوشش دهند. متن رمزشده را سرور نمی‌تواند چک کند؛ کلاینت گیرنده
 // هنگام خواندن تعهد را با متن رمزگشایی‌شده می‌سنجد و ناهمخوانی را «تاییدنشده» نشان می‌دهد.
-export async function POST(req: Request, { params }: Ctx) {
+export async function POST(req: Request, props: Ctx) {
+  const params = await props.params;
   const g = await requireMentorsUser();
   if (!g.ok) return g.response;
   const me = g.userId;

@@ -4,7 +4,8 @@ import { adminErrorResponse, setAdminRole } from "@/lib/adminUsers";
 import { tr } from "@/lib/i18n";
 
 // PATCH { permissions?, superAdmin? } — ویرایش نقش
-export async function PATCH(req: NextRequest, { params }: { params: { id: string } }) {
+export async function PATCH(req: NextRequest, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const guard = await requireAdmin("admins.manage");
   if (!guard.ok) return guard.response;
   const body = await req.json().catch(() => null);
@@ -18,7 +19,8 @@ export async function PATCH(req: NextRequest, { params }: { params: { id: string
 }
 
 // DELETE — گرفتن کامل نقش ادمین
-export async function DELETE(_req: NextRequest, { params }: { params: { id: string } }) {
+export async function DELETE(_req: NextRequest, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const guard = await requireAdmin("admins.manage");
   if (!guard.ok) return guard.response;
   try {

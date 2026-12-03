@@ -32,8 +32,8 @@ export function escapePopupOpen() { return escStack.length > 0; }
 const ESC_OVER = ".jdate-popup, .jdate-overlay.open, .trade-lightbox, .photo-lightbox";
 
 export type UseExpandFrom<P extends HTMLElement, B extends HTMLElement> = {
-  panelRef: RefObject<P>;
-  backdropRef: RefObject<B>;
+  panelRef: RefObject<P | null>;
+  backdropRef: RefObject<B | null>;
   /** ask to close: plays the collapse, then calls `after` (default onClose). Controlled popups: just calls onClose */
   close: (after?: () => void) => void;
   /** render the popup while true (always true for uncontrolled popups) */

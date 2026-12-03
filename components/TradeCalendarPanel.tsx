@@ -57,7 +57,7 @@ export function TradeCalendarPanel({
   }
 
 
-  const cells: JSX.Element[] = [];
+  const cells: React.JSX.Element[] = [];
   for (let i = 0; i < startCol; i++) cells.push(<div key={`e${i}`} className="cal-cell empty" />);
   for (let d = 1; d <= monthLen; d++) {
     const gd = jalali ? jalaliToGregorianApprox(year, month, d) : new Date(year, month - 1, d);

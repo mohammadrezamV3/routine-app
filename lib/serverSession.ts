@@ -17,7 +17,7 @@ const memo = new Map<string, { at: number; p: Promise<Session | null> }>();
 export async function getSessionFast(): Promise<Session | null> {
   let cookie = "";
   try {
-    cookie = headers().get("cookie") ?? "";
+    cookie = (await headers()).get("cookie") ?? "";
   } catch {
     return getServerSession(authOptions);
   }

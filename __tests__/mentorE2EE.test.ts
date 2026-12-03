@@ -61,7 +61,7 @@ afterAll(async () => {
   await cleanupUsers();
 });
 
-const P = (id: string) => ({ params: { id } });
+const P = (id: string) => ({ params: Promise.resolve({ id }) });
 const CTX = { mentorshipId: "ms1", mentorId: "mentor1", studentId: "student1", mentorKeyVersion: 1, studentKeyVersion: 1 };
 const MCTX = { mentorshipId: "ms1", senderId: "student1", clientId: "c".repeat(22), senderKeyVersion: 1, recipientKeyVersion: 1 };
 

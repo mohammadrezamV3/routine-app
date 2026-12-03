@@ -44,10 +44,10 @@ function route(url: URL, method: string): [Handler | undefined, any] {
   if (p === "/api/e2ee/keys/backup") return [(backupRoute as any)[method], undefined];
   if (p === "/api/e2ee/history") return [(historyRoute as any)[method], undefined];
   if (p === "/api/e2ee/link") return [(linkRoute as any)[method], undefined];
-  if ((m = p.match(/^\/api\/e2ee\/link\/([^/]+)$/))) return [(linkIdRoute as any)[method], { params: { id: decodeURIComponent(m[1]) } }];
-  if ((m = p.match(/^\/api\/mentorships\/([^/]+)\/messages\/keys$/))) return [(convKeysRoute as any)[method], { params: { id: m[1] } }];
-  if ((m = p.match(/^\/api\/mentorships\/([^/]+)\/messages$/))) return [(messagesRoute as any)[method], { params: { id: m[1] } }];
-  if ((m = p.match(/^\/api\/mentor\/students\/([^/]+)\/notes$/))) return [(notesRoute as any)[method], { params: { studentId: decodeURIComponent(m[1]) } }];
+  if ((m = p.match(/^\/api\/e2ee\/link\/([^/]+)$/))) return [(linkIdRoute as any)[method], { params: Promise.resolve({ id: decodeURIComponent(m[1]) }) }];
+  if ((m = p.match(/^\/api\/mentorships\/([^/]+)\/messages\/keys$/))) return [(convKeysRoute as any)[method], { params: Promise.resolve({ id: m[1] }) }];
+  if ((m = p.match(/^\/api\/mentorships\/([^/]+)\/messages$/))) return [(messagesRoute as any)[method], { params: Promise.resolve({ id: m[1] }) }];
+  if ((m = p.match(/^\/api\/mentor\/students\/([^/]+)\/notes$/))) return [(notesRoute as any)[method], { params: Promise.resolve({ studentId: decodeURIComponent(m[1]) }) }];
   return [undefined, undefined];
 }
 

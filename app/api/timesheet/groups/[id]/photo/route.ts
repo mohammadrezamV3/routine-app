@@ -7,7 +7,7 @@ import { badRequest, err, idParamOk, loadGroupDetail, notFound, readCtx, require
 import { TS_GROUP_PHOTO_MAX_BYTES } from "@/lib/timesheet/types";
 
 export const dynamic = "force-dynamic";
-type Ctx = { params: { id: string } };
+type Ctx = { params: Promise<{ id: string }> };
 
 // بدنه با شمارنده‌ی بایت خونده می‌شه (Content-Length قابل جعله)
 async function readCapped(req: Request, max: number): Promise<Uint8Array<ArrayBuffer> | "too_large"> {
@@ -30,7 +30,8 @@ async function readCapped(req: Request, max: number): Promise<Uint8Array<ArrayBu
 const tooBig = () => err(413, "حجم عکس زیاده", "The photo is too large");
 
 // GET: فقط اعضای گروه؛ کش خصوصی (آدرس با ?v= نسخه‌دار)
-async function handleGET(_req: NextRequest, { params }: Ctx) {
+async function handleGET(_req: NextRequest, props: Ctx) {
+  const params = await props.params;
   if (!idParamOk(params.id)) return notFound();
   const g = await readCtx();
   if (!g.ok) return g.response;
@@ -45,7 +46,8 @@ async function handleGET(_req: NextRequest, { params }: Ctx) {
 }
 
 // POST multipart (photo): فقط مدیرها
-async function handlePOST(req: NextRequest, { params }: Ctx) {
+async function handlePOST(req: NextRequest, props: Ctx) {
+  const params = await props.params;
   if (!idParamOk(params.id)) return notFound();
   const g = await writeCtx();
   if (!g.ok) return g.response;
@@ -74,7 +76,8 @@ async function handlePOST(req: NextRequest, { params }: Ctx) {
   return group ? NextResponse.json({ group }) : notFound();
 }
 
-async function handleDELETE(_req: NextRequest, { params }: Ctx) {
+async function handleDELETE(_req: NextRequest, props: Ctx) {
+  const params = await props.params;
   if (!idParamOk(params.id)) return notFound();
   const g = await writeCtx();
   if (!g.ok) return g.response;

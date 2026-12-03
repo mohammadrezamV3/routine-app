@@ -41,7 +41,7 @@ afterAll(async () => {
   await cleanupUsers();
 });
 
-const p = (id: string) => ({ params: { id } });
+const p = (id: string) => ({ params: Promise.resolve({ id }) });
 
 async function getP(userId: string | null, id: string, qs = "") {
   as(userId);

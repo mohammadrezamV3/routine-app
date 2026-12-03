@@ -6,7 +6,8 @@ import { tr } from "@/lib/i18n";
 
 // GET /api/admin/mentors/:profileId — پروفایل + مدارک (فقط متا، هرگز بایت) +
 // تاریخچه‌ی احراز + آمار + گزارش‌های باز علیه همین کاربر.
-export async function GET(_req: NextRequest, { params }: { params: { profileId: string } }) {
+export async function GET(_req: NextRequest, props: { params: Promise<{ profileId: string }> }) {
+  const params = await props.params;
   const g = await requireAdmin("mentors");
   if (!g.ok) return g.response;
 

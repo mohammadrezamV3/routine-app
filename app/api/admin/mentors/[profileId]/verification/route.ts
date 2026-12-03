@@ -21,7 +21,8 @@ class Conflict extends Error {}
 class NoChange extends Error {}
 class Incomplete extends Error {}
 
-export async function POST(req: NextRequest, { params }: { params: { profileId: string } }) {
+export async function POST(req: NextRequest, props: { params: Promise<{ profileId: string }> }) {
+  const params = await props.params;
   const g = await requireAdmin("mentors");
   if (!g.ok) return g.response;
 

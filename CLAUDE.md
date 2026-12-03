@@ -1,7 +1,7 @@
 # روتین من — پروژه (Arion)
 
 ## Stack واقعی این ریپو
-Next.js 14 (App Router) + React 18 + TypeScript + Tailwind CSS | Prisma + PostgreSQL (db) | NextAuth.js (credentials + Google OAuth، JWT session) | گیت‌وی AI آروان‌کلود، GPT-4o-mini با API سازگار OpenAI (`lib/aiClient.ts`، رودمپ/برنامه‌ی ورزشی/دستیار) | ملی‌پیامک (OTP فراموشی رمز) | Docker + Nginx (deploy — هنوز راه‌اندازی نشده)
+Next.js 16 (App Router، بیلد با webpack) + React 19 + TypeScript + Tailwind CSS | Prisma + PostgreSQL (db) | NextAuth.js (credentials + Google OAuth، JWT session) | گیت‌وی AI آروان‌کلود، GPT-4o-mini با API سازگار OpenAI (`lib/aiClient.ts`، رودمپ/برنامه‌ی ورزشی/دستیار) | ملی‌پیامک (OTP فراموشی رمز) | Docker + Nginx (deploy — هنوز راه‌اندازی نشده)
 
 > توجه: این پروژه از یک نسخه‌ی اولیه‌ی Vite+React (SPA با `window.storage`) به یک اپ کامل Next.js با بک‌اند/دیتابیس واقعی مهاجرت کرده. اگر جایی توضیحات قدیمی دیدی که می‌گفت "بک‌اند و auth واقعی هنوز نیست"، دیگه درست نیست — همون‌هاست که پایین آپدیت شده.
 
@@ -80,6 +80,8 @@ Next.js 14 (App Router) + React 18 + TypeScript + Tailwind CSS | Prisma + Postgr
 - **کاتالوگ غذا** (`lib/foodSeed.ts` = آیتم‌های قدیمی + `lib/foodCatalog/*` حدود 2200 آیتم با کالری/پروتئین/کربو/چربی هر 100 گرم، نام انگلیسی و مترادف جستجو؛ هر خط `فارسی|English|kcal|p|c|f|مترادف;..`): داده‌ی ثابت در کد است (نه جدول `FoodItem` و نه سید دیتابیس؛ جستجو `GET /api/calorie/foods` با `normalizeFa`)، پس دیپلوی چیز اضافه‌ای نمی‌خواد. نام آیتم قدیمی هیچ‌وقت عوض/حذف نشه (ثبت‌های کاربر با نام ذخیره می‌شن)، نام تکراری و آیتم بدون نام انگلیسی ممنوع، مقدار کالری در `NUMBER_LIMITS` و ماکروها با قاعده 4/4/9 سازگار (تست `__tests__/foodCatalog.test.ts`). داده‌ی بزرگ فقط با import پویا/سمت سرور.
 - **دکمه‌ی ارسال نومو** (`.nomo-composer` در `components/nomo-agent.css`) انتهای ورودی (inline-end) می‌شینه: rtl سمت چپ، ltr سمت راست، بدون row-reverse. **آیکون ارسال پیام در کل اپ فلش (`ArrowUp`)ه، نه کاغذ موشکی (`Send`)** (درخواست صریح صاحب محصول).
 
+
+- **ارتقای Next 16 / React 19:** `params`/`searchParams`/`cookies()`/`headers()` پرامیس‌اند (در route handler و صفحه `await props.params`). `getSection()`/`getLocale()`/`tr()` سمت سرور همگام می‌مونن و از `lib/requestStore.ts` (ذخیره‌ی داخلی Next، تست‌دار) هدر/کوکی رو همگام می‌خونن، نه `headers()` مستقیم. `middleware.ts` شد `proxy.ts` (تابع `proxy`). اسکریپت‌های `dev`/`build` با `--webpack` اند (ترتیب آبشار CSS و باندل اندازه‌گیری‌شده؛ Turbopack هم بیلد می‌شه ولی باندل بزرگ‌تره). پلاگین PostCSS محلی در `postcss.config.js` با مسیر مطلق. `RefObject` ریاکت 19 `T | null` می‌گیره و `JSX` شد `React.JSX`. `animejs`/`tailwind-merge` حذف شدن؛ `web-push` 4 فقط ایمپورت نام‌دار داره.
 
 ## ساختار واقعی پروژه (Next.js App Router)
 ```

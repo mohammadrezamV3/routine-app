@@ -9,7 +9,8 @@ export const dynamic = "force-dynamic";
 // /trade فقط ریدایرکته و ?share=1 حفظ می‌شه. اگه فلگ داشبورد برای این کاربر خاموشه،
 // هاب قدیمی همین‌جا رندر می‌شه تا کاربر ترید هیچ‌وقت بی‌صفحه نمونه.
 // کوکی بخش (arion_section) رو middleware روی همین پاسخ ست می‌کنه و با ریدایرکت هم می‌مونه.
-export default async function TradePage({ searchParams }: { searchParams?: { share?: string | string[] } }) {
+export default async function TradePage(props: { searchParams?: Promise<{ share?: string | string[] }> }) {
+  const searchParams = await props.searchParams;
   const session = await getSessionFast();
   const userId = (session?.user as { id?: string } | undefined)?.id;
   if (await isFeatureEnabled("dashboard", userId)) {

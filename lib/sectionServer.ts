@@ -2,7 +2,7 @@
 // هدر x-arion-section رو middleware می‌ذاره: کوکی host-only `arion_section` (اگه معتبر) وگرنه بخش
 // میزبان. هدر ورودی کاربر هیچ‌وقت مستقیم اعتماد نمی‌شه (middleware پاکش می‌کنه و دوباره می‌سازه).
 // مهمان و خزنده بدون کوکی بخش میزبان رو می‌گیرن، پس سئو/canonical مثل قبل می‌مونه.
-import { cookies, headers } from "next/headers";
+import { syncCookies, syncHeaders } from "@/lib/requestStore";
 import { PATH_HEADER, SECTION_COOKIE, SECTION_HEADER, DEFAULT_SECTION, isSectionKey, resolveEffectiveSection, sectionFromHost, type SectionKey } from "@/lib/sections";
 
 function hostOf(h: Headers): string | null {
@@ -11,16 +11,13 @@ function hostOf(h: Headers): string | null {
 
 /** بخش موثر (کوکی انتخاب کاربر، وگرنه میزبان، وگرنه DEFAULT_SECTION)؛ همیشه یکی از سه بخش */
 export function getSection(): SectionKey {
-  try {
-    const h = headers();
-    const v = h.get(SECTION_HEADER);
-    if (isSectionKey(v)) return v;
-    // بدون middleware (مثلا تست) — کوکی و بعد میزبان
-    return resolveEffectiveSection(sectionFromHost(hostOf(h)), cookies().get(SECTION_COOKIE)?.value);
-  } catch {
-    // بیرون از درخواست (build، زمان‌بند): بخش پیش‌فرض
-    return DEFAULT_SECTION;
-  }
+  // بیرون از درخواست (build، زمان‌بند): بخش پیش‌فرض
+  const h = syncHeaders();
+  if (!h) return DEFAULT_SECTION;
+  const v = h.get(SECTION_HEADER);
+  if (isSectionKey(v)) return v;
+  // بدون proxy (مثلا تست) — کوکی و بعد میزبان
+  return resolveEffectiveSection(sectionFromHost(hostOf(h)), syncCookies()?.get(SECTION_COOKIE)?.value);
 }
 
 /**
@@ -28,11 +25,8 @@ export function getSection(): SectionKey {
  * عوض بشن: manifest/آیکون اپ نصب‌شده، robots، sitemap، canonical.
  */
 export function getHostSection(): SectionKey | null {
-  try {
-    return sectionFromHost(hostOf(headers()));
-  } catch {
-    return null;
-  }
+  const h = syncHeaders();
+  return h ? sectionFromHost(hostOf(h)) : null;
 }
 
 /**
@@ -45,9 +39,5 @@ export function getIconSection(): SectionKey {
 
 /** مسیر درخواست جاری (از هدر middleware)، یا null بیرون از درخواست / بدون middleware */
 export function getRequestPath(): string | null {
-  try {
-    return headers().get(PATH_HEADER);
-  } catch {
-    return null;
-  }
+  return syncHeaders()?.get(PATH_HEADER) ?? null;
 }

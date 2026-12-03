@@ -22,7 +22,7 @@ afterAll(async () => {
   await cleanupUsers();
 });
 
-const P = (id: string) => ({ params: { id } });
+const P = (id: string) => ({ params: Promise.resolve({ id }) });
 
 async function send(userId: string, msId: string, text: string) {
   const { frankingKey, ...enc } = await encFor(msId, userId, text);

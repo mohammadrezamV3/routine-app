@@ -13,7 +13,8 @@ import type { WeeklyLetterData } from "@/lib/weeklyLetter/types";
 // prev = شماره‌ی قدیمی‌تر، next = جدیدتر (weekStart).
 const WEEK_RE = /^\d{4}-\d{2}-\d{2}$/;
 
-export async function GET(_req: NextRequest, { params }: { params: { week: string } }) {
+export async function GET(_req: NextRequest, props: { params: Promise<{ week: string }> }) {
+  const params = await props.params;
   try {
     const guard = await requireModule(ModuleKey.AI_INSIGHT);
     if (!guard.ok) return guard.response;

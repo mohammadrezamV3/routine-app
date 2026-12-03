@@ -486,7 +486,7 @@ function EconMonthPicker({
   function prevMonth() { if (viewMonth === 0) { setViewMonth(11); setViewYear((y) => y - 1); } else setViewMonth((m) => m - 1); }
   function nextMonth() { if (viewMonth === 11) { setViewMonth(0); setViewYear((y) => y + 1); } else setViewMonth((m) => m + 1); }
 
-  const cells: JSX.Element[] = [];
+  const cells: React.JSX.Element[] = [];
   for (let i = 0; i < startCol; i++) cells.push(<div key={"e" + i} className="cal-cell empty" />);
   for (let d = 1; d <= monthLen; d++) {
     const cellDate = new Date(viewYear, viewMonth, d);

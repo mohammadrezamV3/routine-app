@@ -31,7 +31,8 @@ type SP = { week?: string; offset?: string; story?: string };
  * ادامه می‌ده؛ پس این‌جا فقط «شتاب» اضافه شده و تصمیم امنیتی تازه‌ای نیست
  * (روت API همچنان requireModule + featureBlocked داره).
  */
-export default async function WeeklyAnalysisPage({ searchParams }: { searchParams?: SP }) {
+export default async function WeeklyAnalysisPage(props: { searchParams?: Promise<SP> }) {
+  const searchParams = await props.searchParams;
   const session = await getSessionFast();
   const user = session?.user as { id?: string; isSuperAdmin?: boolean } | undefined;
   const userId = user?.id;

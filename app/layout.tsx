@@ -268,7 +268,7 @@ type InitialAppearance = {
 };
 
 async function resolveInitialAppearance(userId: string | undefined): Promise<InitialAppearance> {
-  const jar = cookies();
+  const jar = await cookies();
   const cookieTheme = jar.get(THEME_COOKIE)?.value;
   // تم رنگی: کوکی مشترک (مهمان و کاربری که هنوز چیزی روی حساب نذاشته)، حساب اگه مقدار داشت مرجعه
   const cookiePalette = jar.get(PALETTE_COOKIE)?.value;

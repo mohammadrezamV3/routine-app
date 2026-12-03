@@ -7,7 +7,8 @@ import { tr } from "@/lib/i18n";
 export const dynamic = "force-dynamic";
 
 // GET ?week=YYYY-MM-DD (هر روزی از هفته) | ?list=1
-export async function GET(req: NextRequest, { params }: { params: { id: string } }) {
+export async function GET(req: NextRequest, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const g = await requireMentorsUser();
   if (!g.ok) return g.response;
   const found = await loadActiveMentorshipFor(params.id, g.userId);

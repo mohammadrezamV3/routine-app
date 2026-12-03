@@ -34,7 +34,7 @@ afterAll(async () => {
 
 async function view(mentorId: string | null, studentId: string, qs = "") {
   as(mentorId);
-  return studentView(req("GET", `/api/mentor/students/${studentId}${qs}`), { params: { studentId } });
+  return studentView(req("GET", `/api/mentor/students/${studentId}${qs}`), { params: Promise.resolve({ studentId }) });
 }
 async function viewJ(mentorId: string, studentId: string) {
   const r = await view(mentorId, studentId);
@@ -91,13 +91,13 @@ describe("حریم خصوصی — تنظیمات", () => {
     expect((await setPrivacy(mA, msA, { shareAllPrograms: true })).status).toBe(404);
     expect((await setPrivacy(await makeUser(), msA, { shareAllPrograms: true })).status).toBe(404);
     as(mA);
-    expect((await getPrivacy(req("GET", "/x"), { params: { id: msA } })).status).toBe(404);
+    expect((await getPrivacy(req("GET", "/x"), { params: Promise.resolve({ id: msA }) })).status).toBe(404);
     as(student);
-    const g = await j(await getPrivacy(req("GET", "/x"), { params: { id: msA } }));
+    const g = await j(await getPrivacy(req("GET", "/x"), { params: Promise.resolve({ id: msA }) }));
     expect(g.privacy.shareAllPrograms).toBe(false);
     const keys = g.scopes.map((s: any) => s.key);
     expect(keys).toEqual(expect.arrayContaining(["routine:Workout", "routine:Study", "routine:نوبت دکتر محرمانه","module:EXERCISE", "module:CALORIE"]));
-    expect((await j(await getPrivacy(req("GET", "/x"), { params: { id: msA } }))).privacy.shareAllPrograms).toBe(false);
+    expect((await j(await getPrivacy(req("GET", "/x"), { params: Promise.resolve({ id: msA }) }))).privacy.shareAllPrograms).toBe(false);
   });
 
   it("کلیدهای نامعتبر دور ریخته می‌شوند؛ مقدار غیر بولین ۴۰۰", async () => {
@@ -208,7 +208,7 @@ describe("حریم خصوصی — پروجکشن", () => {
     expect(va.programs.map((p: any) => p.id)).toContain(pid);
     // و در لیست scopeهای شاگرد نیست
     as(student);
-    const g = await j(await getPrivacy(req("GET", "/x"), { params: { id: msB } }));
+    const g = await j(await getPrivacy(req("GET", "/x"), { params: Promise.resolve({ id: msB }) }));
     expect(g.scopes.map((s: any) => s.key)).not.toContain("routine:برنامه‌ی سری A");
   });
 

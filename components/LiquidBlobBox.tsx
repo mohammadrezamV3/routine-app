@@ -14,7 +14,7 @@ type Blob = {
  * این کامپوننت خودش رندر نمی‌کنه؛ فقط روی children موجود (wbox-liquid/wbox-glow)
  * سوار می‌شه و transform‌شون رو هر فریم آپدیت می‌کنه.
  */
-export function useLiquidBlobPhysics(containerRef: React.RefObject<HTMLElement>) {
+export function useLiquidBlobPhysics(containerRef: React.RefObject<HTMLElement | null>) {
   useEffect(() => {
     // فیزیک هر فریم (rAF) + filter:blur روی چند لایه، روی موبایل سنگینه —
     // خود افکت بصری تزئینیه، پس روی دستگاه‌های لمسی کلا اجرا نمی‌شه

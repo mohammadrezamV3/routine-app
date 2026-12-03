@@ -7,7 +7,7 @@ import type { KeyboardEvent, RefObject } from "react";
 // می‌مونن تا رفتار پیش‌فرض اینترشون (کلیک) خراب نشه.
 export function focusNextOnEnter(
   e: KeyboardEvent<HTMLElement>,
-  containerRef: RefObject<HTMLElement>,
+  containerRef: RefObject<HTMLElement | null>,
   onLastEnter?: () => void
 ) {
   if (e.key !== "Enter") return;

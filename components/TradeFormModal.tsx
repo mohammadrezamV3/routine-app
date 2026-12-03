@@ -31,7 +31,7 @@ type Checklist = { id: string; name: string; color: string; required: boolean; a
 
 type TabKey = "core" | "reasons" | "checklist" | "images" | "tags" | "emotions";
 
-const TABS: { key: TabKey; label: { fa: string; en: string }; icon: JSX.Element }[] = [
+const TABS: { key: TabKey; label: { fa: string; en: string }; icon: React.JSX.Element }[] = [
   { key: "core", label: { fa: "اطلاعات", en: "Information" }, icon: <Info size={14} /> },
   { key: "reasons", label: { fa: "دلایل ورود و خروج", en: "Entry and exit reasons" }, icon: <Wand2 size={14} /> },
   { key: "checklist", label: { fa: "چک‌لیست", en: "Checklist" }, icon: <AlertTriangle size={14} /> },

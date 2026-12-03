@@ -12,7 +12,7 @@ import { fmtDate } from "@/lib/mentorFormat";
 import { publishToUsers } from "@/lib/realtime";
 import { tr, iso } from "@/lib/i18n";
 
-type Ctx = { params: { id: string } };
+type Ctx = { params: Promise<{ id: string }> };
 const NOTE_MAX = 1000;
 const tooLargeMsg = () => tr("روتین شاگرد جای این همه آیتم رو نداره؛ آیتم‌ها یا روزهای برنامه رو کمتر کن", "The student's routine doesn't have room for this many items; reduce the items or the program days");
 
@@ -20,7 +20,8 @@ const tooLargeMsg = () => tr("روتین شاگرد جای این همه آیت�
 // تنها راه تغییر وضعیت برنامه. تصمیم «مجازه یا نه» فقط با canTransition و
 // نوشتن با updateMany({ id, status: from }) — دو کلیک هم‌زمان نمی‌تونن از یک
 // حالت دو انتقال متفاوت بسازن (دومی ۴۰۹ می‌گیره).
-export async function POST(req: Request, { params }: Ctx) {
+export async function POST(req: Request, props: Ctx) {
+  const params = await props.params;
   const g = await requireMentorsUser();
   if (!g.ok) return g.response;
   const me = g.userId;

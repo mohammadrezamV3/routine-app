@@ -8,7 +8,8 @@ import { tr } from "@/lib/i18n";
 
 // PATCH /api/admin/mentors/reviews/:id  بدنه { status: VISIBLE|HIDDEN, reason? }
 // پنهان‌کردن دلیل لازم داره. بعد از هر تغییر خلاصه‌ی امتیاز منتور بازمحاسبه می‌شه.
-export async function PATCH(req: NextRequest, { params }: { params: { id: string } }) {
+export async function PATCH(req: NextRequest, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const g = await requireAdmin("mentors");
   if (!g.ok) return g.response;
 

@@ -17,7 +17,8 @@ export function generateStaticParams() {
   return BLOG_POSTS.map((p) => ({ slug: p.slug }));
 }
 
-export function generateMetadata({ params }: { params: { slug: string } }): Metadata {
+export async function generateMetadata(props: { params: Promise<{ slug: string }> }): Promise<Metadata> {
+  const params = await props.params;
   const post = getPost(params.slug);
   // اسلاگ ناموجود در ادامه به notFound می‌رسد؛ این‌جا فقط باید metadata
   // معتبر (و noindex) برگردد تا صفحه‌ی 404 ایندکس نشود.
@@ -45,7 +46,8 @@ export function generateMetadata({ params }: { params: { slug: string } }): Meta
   } as Metadata;
 }
 
-export default function BlogPostPage({ params }: { params: { slug: string } }) {
+export default async function BlogPostPage(props: { params: Promise<{ slug: string }> }) {
+  const params = await props.params;
   const post = getPost(params.slug);
   if (!post) notFound();
 

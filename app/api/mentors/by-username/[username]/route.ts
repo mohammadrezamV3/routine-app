@@ -4,7 +4,8 @@ import { requireMentorsUser, notFound } from "@/lib/mentorGuard";
 import { DISCOVERABLE_PROFILE_WHERE } from "@/lib/mentorServer";
 
 // GET → { mentorId } فقط برای پروفایل منتشرشده، تاییدشده و غیرتعلیق؛ وگرنه 404
-export async function GET(_req: Request, { params }: { params: { username: string } }) {
+export async function GET(_req: Request, props: { params: Promise<{ username: string }> }) {
+  const params = await props.params;
   const g = await requireMentorsUser();
   if (!g.ok) return g.response;
   const u = typeof params.username === "string" ? params.username.trim() : "";

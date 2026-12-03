@@ -531,7 +531,7 @@ function HeadlineStat({
   label: string;
   value: string;
   tone?: "up" | "down";
-  icon: JSX.Element;
+  icon: React.JSX.Element;
 }) {
   return (
     <div className="trade-headline-stat">

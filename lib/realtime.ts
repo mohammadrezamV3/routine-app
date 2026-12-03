@@ -89,7 +89,9 @@ export async function userIdFromCookieHeader(cookieHeader: string | null | undef
   return null;
 }
 
-type KeysSpec<A extends unknown[]> = string[] | ((req: Request, ...rest: A) => string[] | null | undefined);
+type KeysSpec<A extends unknown[]> =
+  | string[]
+  | ((req: Request, ...rest: A) => string[] | null | undefined | Promise<string[] | null | undefined>);
 
 /**
  * بسته‌بندی یک route handler نوشتنی: اگه پاسخ ۲xx بود، `data.changed` با
@@ -108,7 +110,7 @@ export function withLiveSync<A extends unknown[], R extends Request>(
       // بعد از ساختن پاسخ و بدون await — تاخیری به درخواست اضافه نمی‌شه
       void (async () => {
         try {
-          const list = typeof keys === "function" ? keys(req, ...rest) : keys;
+          const list = typeof keys === "function" ? await keys(req, ...rest) : keys;
           if (!list || !list.length) return;
           const userId = await userIdFromCookieHeader(req.headers.get("cookie"));
           if (userId) await publishDataChanged(userId, list, clientTabId(req));

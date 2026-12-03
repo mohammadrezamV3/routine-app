@@ -5,7 +5,7 @@ import { parseProjectBody } from "@/lib/timesheet/input";
 import { badRequest, idParamOk, jsonBody, notFound, projectToTs, requireManager, writeCtx } from "@/lib/timesheet/server";
 
 export const dynamic = "force-dynamic";
-type Ctx = { params: { id: string } };
+type Ctx = { params: Promise<{ id: string }> };
 
 /** پروژه‌ی شخصی خود کاربر، یا پروژه‌ی گروهی که مدیرشه؛ وگرنه 404/403 */
 async function loadEditable(id: string, userId: string) {
@@ -20,7 +20,8 @@ async function loadEditable(id: string, userId: string) {
   return { ok: true as const, project: p };
 }
 
-async function handlePATCH(req: NextRequest, { params }: Ctx) {
+async function handlePATCH(req: NextRequest, props: Ctx) {
+  const params = await props.params;
   const g = await writeCtx();
   if (!g.ok) return g.response;
   const e = await loadEditable(params.id, g.ctx.userId);
@@ -38,7 +39,8 @@ async function handlePATCH(req: NextRequest, { params }: Ctx) {
 }
 
 // DELETE = آرشیو (ثبت‌های قبلی نگه داشته می‌شن)
-async function handleDELETE(_req: NextRequest, { params }: Ctx) {
+async function handleDELETE(_req: NextRequest, props: Ctx) {
+  const params = await props.params;
   const g = await writeCtx();
   if (!g.ok) return g.response;
   const e = await loadEditable(params.id, g.ctx.userId);

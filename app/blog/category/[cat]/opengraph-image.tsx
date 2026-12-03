@@ -6,6 +6,7 @@ export const runtime = "nodejs";
 export const size = OG_IMAGE_SIZE;
 export const contentType = "image/png";
 
-export default async function Image({ params }: { params: { cat: string } }) {
+export default async function Image(props: { params: Promise<{ cat: string }> }) {
+  const params = await props.params;
   return renderOgImage(isBlogCategory(params.cat) ? BLOG_CATEGORIES[params.cat].title : "مقاله‌های آریون");
 }

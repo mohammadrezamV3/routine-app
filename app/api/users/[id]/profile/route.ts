@@ -10,7 +10,8 @@ import { getFriendProfile } from "@/lib/friendProfile";
 // این‌که دوست شوند. پس این‌جا شرط دوستی نیست، شرط discoverable/بلاک است:
 // - کاربر مقصد discoverable=false باشد و دوست نباشند → دیده نمی‌شود
 // - هرکدام از دو طرف دیگری را بلاک کرده باشد → دیده نمی‌شود
-export async function GET(_req: NextRequest, { params }: { params: { id: string } }) {
+export async function GET(_req: NextRequest, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const session = await getServerSession(authOptions);
   const viewerId = (session?.user as any)?.id;
   if (!viewerId) return NextResponse.json({ error: "unauthorized" }, { status: 401 });

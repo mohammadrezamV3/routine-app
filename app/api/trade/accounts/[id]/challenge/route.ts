@@ -14,7 +14,7 @@ import { tr } from "@/lib/i18n";
 // چالش حساب پراپ. GET: پیکربندی + وضعیت + پیشرفت محاسبه‌شده؛ PUT: ذخیره‌ی
 // پیکربندی؛ POST {action: advance|restart}؛ DELETE: برداشتن چالش (معامله‌ها دست‌نخورده).
 
-type Ctx = { params: { id: string } };
+type Ctx = { params: Promise<{ id: string }> };
 
 async function ownedProp(userId: string, id: string) {
   const account = await prisma.tradeAccount.findFirst({ where: { id, userId }, select: { id: true, type: true, initialBalance: true } });
@@ -24,7 +24,8 @@ async function ownedProp(userId: string, id: string) {
   return { ok: true as const, account, initialSize: propInitialSize(money) };
 }
 
-export async function GET(_req: NextRequest, { params }: Ctx) {
+export async function GET(_req: NextRequest, props: Ctx) {
+  const params = await props.params;
   { const off = await sessionFeatureBlocked("trade"); if (off) return off; }
   const guard = await requireModule(ModuleKey.TRADE);
   if (!guard.ok) return guard.response;
@@ -37,7 +38,8 @@ export async function GET(_req: NextRequest, { params }: Ctx) {
   return NextResponse.json({ challenge: view, initialSize: owned.initialSize });
 }
 
-async function handlePUT(req: NextRequest, { params }: Ctx) {
+async function handlePUT(req: NextRequest, props: Ctx) {
+  const params = await props.params;
   { const off = await sessionFeatureBlocked("tradeJournal"); if (off) return off; }
   const guard = await requireModule(ModuleKey.TRADE);
   if (!guard.ok) return guard.response;
@@ -75,7 +77,8 @@ async function handlePUT(req: NextRequest, { params }: Ctx) {
   return NextResponse.json({ ok: true, challenge: view });
 }
 
-async function handlePOST(req: NextRequest, { params }: Ctx) {
+async function handlePOST(req: NextRequest, props: Ctx) {
+  const params = await props.params;
   { const off = await sessionFeatureBlocked("tradeJournal"); if (off) return off; }
   const guard = await requireModule(ModuleKey.TRADE);
   if (!guard.ok) return guard.response;
@@ -114,7 +117,8 @@ async function handlePOST(req: NextRequest, { params }: Ctx) {
   return NextResponse.json({ ok: true, challenge: view });
 }
 
-async function handleDELETE(_req: NextRequest, { params }: Ctx) {
+async function handleDELETE(_req: NextRequest, props: Ctx) {
+  const params = await props.params;
   { const off = await sessionFeatureBlocked("tradeJournal"); if (off) return off; }
   const guard = await requireModule(ModuleKey.TRADE);
   if (!guard.ok) return guard.response;

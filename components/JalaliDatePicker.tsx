@@ -122,7 +122,7 @@ export function JalaliDatePicker({
   const yearOptions: number[] = [];
   for (let y = jNow[0] + 5; y >= jNow[0] - 100; y--) yearOptions.push(y);
 
-  const cells: JSX.Element[] = [];
+  const cells: React.JSX.Element[] = [];
   for (let i = 0; i < leading; i++) cells.push(<div key={"e" + i} className="jdate-cell empty" />);
   for (let d = 1; d <= monthLen; d++) {
     const isToday = view.jy === jNow[0] && view.jm === jNow[1] && d === jNow[2];

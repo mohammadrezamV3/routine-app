@@ -39,7 +39,7 @@ export type { Duration } from "@/lib/planPricing";
 export type PlanFeature = string | { text: string; section: SectionKey };
 
 type PlanCard = {
-  key: string; nameFa: string; highlight?: boolean; icon: JSX.Element;
+  key: string; nameFa: string; highlight?: boolean; icon: React.JSX.Element;
   free?: boolean; note?: string;
   // فهرست کوتاه امکانات همین پلن، شامل سقف استفاده‌ی ماهانه‌ی فیچرهایی
   // که واقعا سقف دارن (lib/aiQuota.ts) — عددها فقط جایی نوشته می‌شن که یک

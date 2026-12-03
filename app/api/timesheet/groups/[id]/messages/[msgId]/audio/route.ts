@@ -5,10 +5,11 @@ import { idParamOk, notFound, readCtx, requireMember } from "@/lib/timesheet/ser
 import { parseRange } from "@/lib/timesheet/chat";
 
 export const dynamic = "force-dynamic";
-type Ctx = { params: { id: string; msgId: string } };
+type Ctx = { params: Promise<{ id: string; msgId: string }> };
 
 // GET: بایت‌های صدا (فقط عضو)، با Range ساده برای سافاری
-async function handleGET(req: NextRequest, { params }: Ctx) {
+async function handleGET(req: NextRequest, props: Ctx) {
+  const params = await props.params;
   if (!idParamOk(params.id) || !idParamOk(params.msgId)) return notFound();
   const g = await readCtx();
   if (!g.ok) return g.response;

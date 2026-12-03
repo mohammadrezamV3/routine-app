@@ -69,15 +69,12 @@ function currentOrigin(req: NextRequest, host: string): string {
 /** پیش‌واکشی Next/مرورگر (hover روی لینک): نباید بخش کاربر رو عوض کنه */
 function isPrefetch(req: NextRequest): boolean {
   const h = req.headers;
-  return (
-    h.get("next-router-prefetch") === "1" ||
-    h.get("x-middleware-prefetch") === "1" ||
-    /prefetch/i.test(h.get("purpose") || "") ||
-    /prefetch/i.test(h.get("sec-purpose") || "")
-  );
+  return (h.get("next-router-prefetch") === "1" ||
+  h.get("x-middleware-prefetch") === "1" ||
+  /prefetch/i.test(h.get("purpose") || "") || /prefetch/i.test(h.get("sec-purpose") || ""));
 }
 
-export function middleware(req: NextRequest) {
+export function proxy(req: NextRequest) {
   const { pathname } = req.nextUrl;
   const isApi = pathname.startsWith("/api/");
   const enabled = isSectionHostingEnabled();

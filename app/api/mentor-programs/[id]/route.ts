@@ -22,7 +22,7 @@ import { isoAddDays, weekStartIso } from "@/lib/mentorProgressCore";
 import { publishToUsers } from "@/lib/realtime";
 import { tr } from "@/lib/i18n";
 
-type Ctx = { params: { id: string } };
+type Ctx = { params: Promise<{ id: string }> };
 const MAX_LOGS = 1000;
 const MAX_FEEDBACK = 200;
 const MAX_LOG_RANGE_DAYS = 120;
@@ -43,7 +43,8 @@ async function loadVisibleProgram(id: string, me: string) {
 // منتور فقط برنامه‌های *خودش* رو می‌بینه (mentorId در where) — منتور دیگه هرگز.
 // پیشرفت خودکار از تیک‌های روتین شاگرد همگام می‌شه (lib/mentorProgress.ts) و
 // برای منتور فقط وقتی شاگرد «نمایش پیشرفت» رو باز گذاشته برمی‌گرده.
-export async function GET(req: NextRequest, { params }: Ctx) {
+export async function GET(req: NextRequest, props: Ctx) {
+  const params = await props.params;
   const g = await requireMentorsUser();
   if (!g.ok) return g.response;
   const me = g.userId;
@@ -116,7 +117,8 @@ export async function GET(req: NextRequest, { params }: Ctx) {
 }
 
 // PUT /api/mentor-programs/:id → ویرایش پیش‌نویس (فقط منتور، فقط DRAFT). آیتم‌ها کامل جایگزین می‌شن.
-export async function PUT(req: Request, { params }: Ctx) {
+export async function PUT(req: Request, props: Ctx) {
+  const params = await props.params;
   const g = await requireMentorsUser();
   if (!g.ok) return g.response;
   const me = g.userId;
@@ -154,7 +156,8 @@ export async function PUT(req: Request, { params }: Ctx) {
 
 // DELETE /api/mentor-programs/:id → فقط پیش‌نویسی که هرگز برای شاگرد ارسال نشده
 // (برنامه‌ای که شاگرد دیده، با «لغو» بسته می‌شه نه حذف، تا تاریخچه بمونه).
-export async function DELETE(_req: Request, { params }: Ctx) {
+export async function DELETE(_req: Request, props: Ctx) {
+  const params = await props.params;
   const g = await requireMentorsUser();
   if (!g.ok) return g.response;
   const me = g.userId;

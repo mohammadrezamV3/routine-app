@@ -16,7 +16,8 @@ function contentDisposition(kind: "inline" | "attachment", name: string): string
   return `${kind}; filename*=UTF-8''${encoded}`;
 }
 
-export async function GET(_req: NextRequest, { params }: { params: { docId: string } }) {
+export async function GET(_req: NextRequest, props: { params: Promise<{ docId: string }> }) {
+  const params = await props.params;
   const g = await requireAdmin("mentors");
   if (!g.ok) return g.response;
 

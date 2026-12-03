@@ -8,10 +8,11 @@ import { badRequest, displayName, ENTRY_INCLUDE, entryToTs, err, forbidden, idPa
 import type { TsMemberDetail, TsRole } from "@/lib/timesheet/types";
 
 export const dynamic = "force-dynamic";
-type Ctx = { params: { id: string; userId: string } };
+type Ctx = { params: Promise<{ id: string; userId: string }> };
 
 // GET: جزئیات یک عضو در همین گروه، فقط برای اعضا. فقط ثبت‌های groupId همین گروه (هفته‌ی جاری)
-async function handleGET(_req: NextRequest, { params }: Ctx) {
+async function handleGET(_req: NextRequest, props: Ctx) {
+  const params = await props.params;
   if (!idParamOk(params.id) || !idParamOk(params.userId)) return notFound();
   const g = await readCtx();
   if (!g.ok) return g.response;
@@ -41,7 +42,8 @@ async function handleGET(_req: NextRequest, { params }: Ctx) {
 }
 
 // PATCH: تغییر نقش (فقط OWNER؛ نقش‌ها ADMIN/MEMBER، خود OWNER قابل تغییر نیست)
-async function handlePATCH(req: NextRequest, { params }: Ctx) {
+async function handlePATCH(req: NextRequest, props: Ctx) {
+  const params = await props.params;
   if (!idParamOk(params.id) || !idParamOk(params.userId)) return notFound();
   const g = await writeCtx();
   if (!g.ok) return g.response;
@@ -60,7 +62,8 @@ async function handlePATCH(req: NextRequest, { params }: Ctx) {
 }
 
 // DELETE: حذف عضو توسط مدیرها (ADMIN فقط MEMBER؛ OWNER هر ADMIN/MEMBER؛ هیچ‌وقت OWNER)
-async function handleDELETE(_req: NextRequest, { params }: Ctx) {
+async function handleDELETE(_req: NextRequest, props: Ctx) {
+  const params = await props.params;
   if (!idParamOk(params.id) || !idParamOk(params.userId)) return notFound();
   const g = await writeCtx();
   if (!g.ok) return g.response;

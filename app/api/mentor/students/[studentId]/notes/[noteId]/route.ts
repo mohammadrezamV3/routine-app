@@ -5,12 +5,13 @@ import { deleteStudentNote, updateStudentNote } from "@/lib/mentorManageServer";
 import { isSealedNote } from "@/lib/e2ee/notes";
 import { tr } from "@/lib/i18n";
 
-type Ctx = { params: { studentId: string; noteId: string } };
+type Ctx = { params: Promise<{ studentId: string; noteId: string }> };
 
 const validId = (id: unknown) => typeof id === "string" && !!id && id.length <= 64;
 
 // PATCH /api/mentor/students/:studentId/notes/:noteId { body } → { note }
-export async function PATCH(req: Request, { params }: Ctx) {
+export async function PATCH(req: Request, props: Ctx) {
+  const params = await props.params;
   const g = await requireMentorsUser();
   if (!g.ok) return g.response;
   const m = await getActiveMentorshipAsMentor(g.userId, params.studentId);
@@ -28,7 +29,8 @@ export async function PATCH(req: Request, { params }: Ctx) {
 }
 
 // DELETE /api/mentor/students/:studentId/notes/:noteId
-export async function DELETE(_req: Request, { params }: Ctx) {
+export async function DELETE(_req: Request, props: Ctx) {
+  const params = await props.params;
   const g = await requireMentorsUser();
   if (!g.ok) return g.response;
   const m = await getActiveMentorshipAsMentor(g.userId, params.studentId);
