@@ -53,7 +53,7 @@ export function ExerciseSetTrackerModal({
   onComplete: () => void;
 }) {
   useLockBodyScroll();
-  const { panelRef, backdropRef, close } = useExpandFrom({ onClose, mode: "fit" });
+  const { panelRef, backdropRef, close } = useExpandFrom({ onClose, mode: "fit", escape: true });
   useExerciseEn();
   const spec = parseExerciseItem(item);
   const { baseName, sets: setCount, isTimed, seconds } = spec;

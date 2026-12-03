@@ -242,7 +242,7 @@ function NudgeSheet({ mentorshipId, onClose, onPick }: { mentorshipId: string; o
     return () => { dead = true; };
   }, [mentorshipId]);
   return (
-    <CoachSheet open={open} onClose={() => { setOpen(false); setTimeout(onClose, 180); }} title={tr("پیشنهاد نومو", "Nomo suggestions")} size="sm">
+    <CoachSheet open={open} onClose={() => { setOpen(false); setTimeout(onClose, 420); }} title={tr("پیشنهاد نومو", "Nomo suggestions")} size="sm">
       <CoachSheetBody>
         {error ? (
           <div className="form-inline-error" role="alert">{error}</div>

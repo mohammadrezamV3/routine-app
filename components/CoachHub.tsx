@@ -108,7 +108,10 @@ function Hub() {
 
   // ── شروع سریع از روی کارت ──
   const [startingId, setStartingId] = useState<string | null>(null);
-  const [startFor, setStartFor] = useState<{ card: MentorCard; detail: MentorProfileResponse } | null>(null);
+  // شیت درخواست mount می‌مونه تا جمع‌شدنش به دکمه تموم بشه؛ startKey هر بار شیت رو تازه می‌سازه (فرم پاک)
+  const [startFor, setStartFor] = useState<{ card: MentorCard; detail: MentorProfileResponse; key: number } | null>(null);
+  const [startOpen, setStartOpen] = useState(false);
+  const startSeq = useRef(0);
   const [note, setNote] = useState<string | null>(null);
   const onStart = useCallback(async (card: MentorCard) => {
     setNote(null);
@@ -123,7 +126,9 @@ function Hub() {
       const detail: MentorProfileResponse = await res.json();
       const mm = detail.myMentorship;
       if (mm && mm.status !== "ENDED" && mm.status !== "REJECTED") { router.push(`/mentors/${card.userId}`); return; }
-      setStartFor({ card, detail });
+      startSeq.current += 1;
+      setStartFor({ card, detail, key: startSeq.current });
+      setStartOpen(true);
     } catch {
       setNote(tr("اتصال برقرار نشد؛ دوباره تلاش کن", "Couldn't connect. Try again"));
     } finally {
@@ -138,7 +143,7 @@ function Hub() {
     mine.addOptimistic({ id: m.id, mentorId: c.userId, name: c.name, avatarUrl: c.avatarUrl, golden: c.golden, at: new Date().toISOString() });
   };
   const onDone = () => {
-    setStartFor(null);
+    setStartOpen(false);
     try { mineRef.current?.scrollIntoView({ behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" }); } catch { /* مهم نیست */ }
   };
 
@@ -178,12 +183,13 @@ function Hub() {
 
       {startFor && (
         <RequestSheet
-          open
+          key={startFor.key}
+          open={startOpen}
           mentorId={startFor.card.userId}
           mentorName={(startFor.card.name || "").trim().split(/\s+/)[0] || startFor.card.name}
           mentorCategories={startFor.detail.mentor.categories}
           intakeQuestions={startFor.detail.mentor.intakeQuestions ?? []}
-          onClose={() => setStartFor(null)}
+          onClose={() => setStartOpen(false)}
           onSent={onSent}
           onDone={onDone}
           onStale={() => mine.load()}

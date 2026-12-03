@@ -1,5 +1,6 @@
 "use client";
 
+import { escapePopupOpen } from "@/lib/useExpandFrom";
 import "./focus-stage.css";
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
@@ -66,7 +67,7 @@ function Inner({ open, label, getSource, onClose, flies, children, className, on
   }, []);
 
   useEffect(() => {
-    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape" && open) { e.stopPropagation(); live.current.onClose(); } };
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape" && open && !e.defaultPrevented && !escapePopupOpen()) { e.stopPropagation(); live.current.onClose(); } };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [open]);

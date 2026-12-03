@@ -75,7 +75,11 @@ function Profile({ mentorId, initial, username, path }: { mentorId: string; init
   const [error, setError] = useState<{ msg: string; retry: boolean } | null>(null);
   const [report, setReport] = useState<{ type: ReportTargetType; id: string } | null>(null);
   const [requestOpen, setRequestOpen] = useState(false);
+  // شیت‌ها بعد از بسته‌شدن mount می‌مونن تا جمع‌شدنشون به دکمه تموم بشه؛ کلید هر باز شدن فرم رو تازه می‌کنه
+  const reqKey = useRef(0);
+  const openRequest = () => { reqKey.current += 1; setRequestOpen(true); };
   const [reviewOpen, setReviewOpen] = useState(false);
+  const reviewEver = useRef(false);
   const [confirmCancel, setConfirmCancel] = useState(false);
   const [busy, setBusy] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
@@ -113,7 +117,7 @@ function Profile({ mentorId, initial, username, path }: { mentorId: string; init
     if (!want) return;
     startDone.current = true;
     try { window.history.replaceState(null, "", window.location.pathname); } catch { /* مهم نیست */ }
-    if (canRequest) setRequestOpen(true);
+    if (canRequest) openRequest();
   }, [authed, personal, mentor, canRequest]);
 
   const setMine = (m: MyMentorship | null) => setData((d) => (d ? { ...d, myMentorship: m } : d));
@@ -245,7 +249,7 @@ function Profile({ mentorId, initial, username, path }: { mentorId: string; init
             <div className="ch-card">
               {authed && !isSelf && (data.canReview || data.myReview) && (
                 <div className="ch-stack" style={{ paddingBlockEnd: reviews.length ? 8 : 0 }}>
-                  <button type="button" className="btn btn-ghost" onClick={() => setReviewOpen(true)}>
+                  <button type="button" className="btn btn-ghost" onClick={() => { reviewEver.current = true; setReviewOpen(true); }}>
                     {data.myReview ? <><Pencil size={16} aria-hidden="true" /> {tr("ویرایش نظر من", "Edit my review")}</> : tr("نظر بده", "Write a review")}
                   </button>
                 </div>
@@ -280,21 +284,22 @@ function Profile({ mentorId, initial, username, path }: { mentorId: string; init
             mentorId={mentor.userId} mentorName={mentor.name}
             availability={availability} accepting={mentor.acceptingStudents} awayUntil={mentor.awayUntil ?? null}
             waitlist={data.waitlist ?? null} waitlistCount={data.waitlistCount ?? 0}
-            busy={busy} onOpen={() => setRequestOpen(true)} onPatch={patch} onWaitlist={setWaitlist} onStale={load}
+            busy={busy} onOpen={openRequest} onPatch={patch} onWaitlist={setWaitlist} onStale={load}
           />
         </aside>
       </div>
 
-      {requestOpen && (
+      {(requestOpen || reqKey.current > 0) && (
         <RequestSheet
-          open mentorId={mentor.userId} mentorName={first} mentorCategories={mentor.categories} intakeQuestions={mentor.intakeQuestions ?? []}
+          key={reqKey.current}
+          open={requestOpen} mentorId={mentor.userId} mentorName={first} mentorCategories={mentor.categories} intakeQuestions={mentor.intakeQuestions ?? []}
           onClose={() => setRequestOpen(false)} onStale={load}
           onSent={(m) => { setMine(m); rememberRequest({ id: m.id, mentorId: mentor.userId, name: mentor.name, avatarUrl: mentor.avatarUrl, golden: mentor.golden, at: new Date().toISOString() }); }}
           onDone={() => setRequestOpen(false)}
         />
       )}
-      {reviewOpen && (
-        <ReviewSheet open mentorId={mentor.userId} myReview={data.myReview} onClose={() => setReviewOpen(false)} onChanged={load} />
+      {(reviewOpen || reviewEver.current) && (
+        <ReviewSheet open={reviewOpen} mentorId={mentor.userId} myReview={data.myReview} onClose={() => setReviewOpen(false)} onChanged={load} />
       )}
       {confirmCancel && (
         <MentorConfirmDialog

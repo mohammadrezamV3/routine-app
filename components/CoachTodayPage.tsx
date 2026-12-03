@@ -281,7 +281,7 @@ export function CoachTodayPage() {
     <CoachPanelShell title={greet} action={pill} wide badges={{ today: data?.counts.waiting || undefined }}>
       {body}
       <CoachSheet open={availOpen} onClose={() => setAvailOpen(false)} title={tr("وضعیت پذیرش", "Accepting students")} size="sm">
-        {availOpen && <MentorAvailabilityQuick bare onChange={() => load(true)} />}
+        <MentorAvailabilityQuick bare onChange={() => load(true)} />
       </CoachSheet>
       {reqRow && <RequestSheet row={reqRow} onClose={() => setReqRow(null)} suspended={!!profile?.suspended} onChanged={() => load(true)} />}
     </CoachPanelShell>

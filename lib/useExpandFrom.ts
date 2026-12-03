@@ -27,6 +27,8 @@ export type UseExpandFromOpts = {
 
 // open popups that listen for Escape, newest last (only the last one reacts)
 const escStack: object[] = [];
+/** true while an expand popup that listens for Escape is open (a focus stage underneath must not take the key) */
+export function escapePopupOpen() { return escStack.length > 0; }
 const ESC_OVER = ".jdate-popup, .jdate-overlay.open, .trade-lightbox, .photo-lightbox";
 
 export type UseExpandFrom<P extends HTMLElement, B extends HTMLElement> = {

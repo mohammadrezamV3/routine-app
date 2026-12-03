@@ -533,7 +533,7 @@ export function ExerciseTaskList({
 // پنجره‌ی تایید پایان تمرین: از دکمه‌ی «پایان» باز می‌شه و به همون برمی‌گرده (lib/sharedExpand.ts).
 // کلاس‌های modal-overlay/modal-panel + open بمونن تا z-index روی نمای تمرکز (exercise-focus.css) برقرار باشه.
 function EndConfirmShell({ onClose, children }: { onClose: () => void; children: (close: () => void) => React.ReactNode }) {
-  const { panelRef, backdropRef, close } = useExpandFrom({ onClose, mode: "fit" });
+  const { panelRef, backdropRef, close } = useExpandFrom({ onClose, mode: "fit", escape: true });
   return (
     <>
       <div ref={backdropRef} className="modal-overlay open" onClick={() => close()} />
