@@ -3,7 +3,7 @@
 import dynamic from "next/dynamic";
 import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Archive, ChevronLeft, FolderKanban, FolderPlus, KeyRound, Pencil, Plus, Users, UsersRound } from "lucide-react";
+import { Archive, ChevronLeft, FolderKanban, FolderPlus, KeyRound, MessageCircle, Pencil, Plus, Users, UsersRound } from "lucide-react";
 import { SmartLink } from "@/components/SmartLink";
 import { TsGroupAvatar } from "@/components/TsGroupAvatar";
 import { TsBox, TsEmpty } from "@/components/TsBox";
@@ -63,27 +63,26 @@ function List() {
           ) : (
             <div className="tg-list m-stagger">
               {groups.map((g) => {
+                const unread = g.unreadCount ?? 0;
                 return (
-                  <SmartLink key={g.id} href={`/timesheet/groups/${g.id}`} className="tg-row">
-                    <TsGroupAvatar name={g.name} color={g.color} icon={g.icon} photoUrl={g.photoUrl} size={compact ? 44 : 52} className="tg-av" />
+                  <div key={g.id} className="tg-row">
+                    <SmartLink href={`/timesheet/groups/${g.id}`} className="tg-hit" aria-label={g.name} />
+                    <TsGroupAvatar name={g.name} color={g.color} icon={g.icon} photoUrl={g.photoUrl} size={compact ? 40 : 44} className="tg-av" />
                     <span className="tg-main">
                       <span className="ts-row-title">{g.name}</span>
-                      <span className="ts-row-sub">{tr(`${faNum(g.memberCount)} عضو`, `${g.memberCount} members`)} · {roleLabel(g.role)}</span>
+                      <span className="ts-row-sub">
+                        {tr(`${faNum(g.memberCount)} عضو`, `${g.memberCount} members`)} · {roleLabel(g.role)} · <span className="ts-num">{fmtHM(g.weekMinutes)}</span>
+                        {g.liveCount > 0 && <span className="ts-livecount tg-live"><i className="ts-live-dot" aria-hidden />{tr(`${faNum(g.liveCount)} مشغول`, `${g.liveCount} live`)}</span>}
+                      </span>
                     </span>
                     <span className="tg-end">
-                      {(g.unreadCount ?? 0) > 0 && (
-                        <span className="tg-unread ts-num" aria-label={tr(`${faNum(g.unreadCount ?? 0)} پیام خوانده‌نشده`, `${g.unreadCount} unread messages`)}>{(g.unreadCount ?? 0) > 99 ? "99+" : faNum(g.unreadCount ?? 0)}</span>
+                      <SmartLink href={`/timesheet/groups/${g.id}/chat`} className="btn btn-ghost btn-icon btn-sm tg-chat" aria-label={tr("گفت‌وگوی تیم", "Team chat")} title={tr("گفت‌وگوی تیم", "Team chat")}><MessageCircle size={18} aria-hidden /></SmartLink>
+                      {unread > 0 && (
+                        <span className="tg-unread ts-num" aria-label={tr(`${faNum(unread)} پیام خوانده‌نشده`, `${unread} unread messages`)}>{unread > 99 ? "99+" : faNum(unread)}</span>
                       )}
-                      <ChevronLeft size={20} className="tg-go dir-flip" aria-hidden />
+                      <ChevronLeft size={18} className="tg-go dir-flip" aria-hidden />
                     </span>
-                    <span className="tg-stats">
-                      <span className="tg-week">
-                        <b className="ts-num">{fmtHM(g.weekMinutes)}</b>
-                        <small>{tr("این هفته", "This week")}</small>
-                      </span>
-                      {g.liveCount > 0 && <span className="ts-livecount"><i className="ts-live-dot" aria-hidden />{tr(`${faNum(g.liveCount)} مشغول`, `${g.liveCount} live`)}</span>}
-                    </span>
-                  </SmartLink>
+                  </div>
                 );
               })}
             </div>

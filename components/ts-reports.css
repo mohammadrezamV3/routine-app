@@ -1,7 +1,7 @@
 /* گزارش تایم‌شیت: باکس‌بندی و چیدمان (فقط منطقی؛ بعد از timesheet.css لود می‌شه) */
 .ts-page .ts-rgrid > *{ min-inline-size:0; }
 @media (min-width:1024px){
-  .ts-page .ts-rgrid{ align-items:start; grid-template-columns:minmax(0,2fr) minmax(300px,1fr); gap:var(--ts-gap); }
+  .ts-page .ts-rgrid{ align-items:start; grid-template-columns:minmax(300px,1fr) minmax(0,2fr); gap:var(--ts-gap); }
 }
 
 /* ردیف کنترل: یک باکس، موبایل عمودی، دسکتاپ یک ردیف */

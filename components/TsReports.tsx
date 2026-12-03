@@ -152,7 +152,7 @@ function Reports() {
   return (
     <>
       <TsHead sub={rangeLabel(from, to)} />
-      <div className="ts-rgrid">{main}{aside}</div>
+      <div className="ts-rgrid">{aside}{main}</div>
       {editing && (
         <TsEntrySheet
           entry={editing}

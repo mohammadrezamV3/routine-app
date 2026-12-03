@@ -2,7 +2,7 @@
 
 /* ردیف‌های داخل باکس: بدون شیشه‌ی دوم (بلور تو در تو نه)، فقط خط */
 .ts-page .ts-box .ts-lb.ts-card:not(.is-top){ background:transparent; backdrop-filter:none; -webkit-backdrop-filter:none; }
-.ts-page .ts-box .ts-lb.ts-card{ min-block-size:64px; }
+.ts-page .ts-box .ts-lb.ts-card{ min-block-size:56px; }
 
 /* فهرست گروه‌ها: ردیف‌های کارتی؛ جزئیات در بلاک «سبک هیرو» پایین */
 .tg-box .ts-box-action{ flex-wrap:wrap; justify-content:flex-end; }
@@ -54,84 +54,74 @@
 .ts-gv-title .ts-h2{ display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; line-clamp:2; overflow:hidden; }
 
 
-/* ═══ سبک هیرو (هم‌زبان صفحه‌ی امروز): ارقام بزرگ، گردی بزرگ‌تر از باکس‌ها، دو ستون روی دسکتاپ ═══ */
-.ts-page .ts-card.tgh-hero{
-  --ts-card-pad:18px;
-  border-radius:calc(var(--ts-radius) + 6px);
-  display:grid; grid-template-columns:minmax(0,1fr); row-gap:20px;
-}
-.tgh-main{ display:flex; flex-direction:column; gap:16px; min-inline-size:0; }
-.tgh-id{ display:flex; align-items:center; gap:var(--ts-s4); min-inline-size:0; }
-.tgh-bar{ grid-column:1 / -1; display:flex; align-items:center; gap:var(--ts-s2); position:relative; z-index:1; margin-inline:calc(var(--ts-s2) * -1); margin-block-start:calc(var(--ts-s2) * -1); }
-.tgh-bar .ts-spacer{ flex:1; }
-.tgh-hit{ position:absolute; inset:0; border-radius:inherit; z-index:0; }
-.tgh-hit:focus-visible{ outline:2px solid var(--accent); outline-offset:-2px; }
-.tgh-actions, .tgh-bar > *{ position:relative; z-index:1; }
-.tgh-bio{ margin:var(--ts-s1) 0 0; font-size:13px; line-height:1.7; color:var(--muted); overflow-wrap:anywhere; display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:3; line-clamp:3; overflow:hidden; }
-.tgh-unread{ margin-inline-end:var(--ts-s1); }
-.tgh-title{ min-inline-size:0; flex:1 1 0; display:flex; flex-direction:column; gap:var(--ts-s1); }
-.tgh-title .ts-h2{ font-size:22px; font-weight:800; line-height:1.25; display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; line-clamp:2; overflow:hidden; overflow-wrap:anywhere; }
+/* ═══ هدر گروه: جمع‌وجور، اندازه‌ی محتوا ═══ */
+.ts-page .ts-card.tgh-hero{ --ts-card-pad:14px; display:flex; flex-direction:column; gap:var(--ts-s3); }
+.tgh-id{ display:flex; align-items:center; gap:var(--ts-s3); min-inline-size:0; }
+.tgh-id .ts-back{ flex:none; margin-inline-start:calc(var(--ts-s2) * -1); }
+.tgh-set{ flex:none; margin-inline-end:calc(var(--ts-s2) * -1); }
+.tgh-bio{ margin:0; font-size:13px; line-height:1.7; color:var(--muted); overflow-wrap:anywhere; display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; line-clamp:2; overflow:hidden; }
+.tgh-title{ min-inline-size:0; flex:1 1 0; display:flex; flex-direction:column; gap:2px; }
+.tgh-title .ts-h2{ margin:0; font-size:18px; font-weight:800; line-height:1.3; display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; line-clamp:2; overflow:hidden; overflow-wrap:anywhere; }
 .tgh-meta{ display:flex; align-items:center; flex-wrap:wrap; gap:var(--ts-s2); font-size:12.5px; color:var(--muted2); }
-.tgh-total{ display:flex; flex-direction:column; gap:var(--ts-s1); }
-.tgh-cap{ display:flex; align-items:center; flex-wrap:wrap; gap:var(--ts-s2); font-size:13px; font-weight:600; color:var(--muted); }
+.tgh-stats{ display:flex; align-items:flex-end; flex-wrap:wrap; gap:var(--ts-s2) var(--ts-s6, 28px); }
+.tgh-stat{ display:flex; flex-direction:column; gap:4px; }
+.tgh-stat small{ font-size:12px; font-weight:600; color:var(--muted2); }
+.tgh-num{
+  display:flex; align-items:baseline; gap:.08em; margin:0; direction:ltr;
+  font-weight:800; letter-spacing:-.02em; line-height:1; color:var(--text); font-size:28px;
+}
+.tgh-num u{ text-decoration:none; font-size:.5em; font-weight:700; letter-spacing:0; color:var(--muted2); margin-inline-end:.3em; }
+.tgh-num u:last-child{ margin-inline-end:0; }
 .tgh-livepill{
   display:inline-flex; align-items:center; gap:var(--ts-s2); min-block-size:26px; padding-inline:12px; border-radius:999px;
   font-size:12px; font-weight:700; color:var(--accent); border:1px solid color-mix(in srgb, var(--accent) 38%, transparent);
 }
-.tgh-num{
-  display:flex; align-items:baseline; gap:.08em; margin:0; direction:ltr; justify-content:flex-start;
-  font-weight:800; letter-spacing:-.03em; line-height:1; color:var(--text); font-size:clamp(56px, 15vw, 72px);
-}
-html[dir="rtl"] .tgh-num{ justify-content:flex-end; }
-.tgh-num u{ text-decoration:none; font-size:.4em; font-weight:700; letter-spacing:0; color:var(--muted2); margin-inline-end:.3em; }
-.tgh-num u:last-child{ margin-inline-end:0; }
-.tgh-actions{ display:flex; flex-wrap:wrap; gap:var(--ts-s3); }
-.tgh-actions > .btn{ flex:1 1 0; min-inline-size:max-content; min-block-size:48px; }
-
-.tgh-side{ display:flex; flex-direction:column; align-items:flex-end; justify-content:center; gap:var(--ts-s5); min-inline-size:0; position:relative; z-index:0; pointer-events:none; }
-@media (max-width:1023px){ .tgh-side{ align-items:center; } }
-
-@media (min-width:640px){ .tgh-title .ts-h2{ font-size:26px; } }
+.tgh-actions{ display:flex; gap:var(--ts-s2); }
+.tgh-actions > .btn{ flex:1 1 0; min-block-size:44px; }
+.tgh-chat{ position:relative; }
+.tgh-unread{ margin-inline-start:var(--ts-s1); }
+@media (min-width:640px){ .tgh-title .ts-h2{ font-size:20px; } .tgh-num{ font-size:32px; } }
 @media (min-width:1024px){
-  .ts-page .ts-card.tgh-hero{ --ts-card-pad:28px; grid-template-columns:minmax(0,1.1fr) minmax(0,1fr); column-gap:40px; align-items:center; }
-  .ts-page .ts-card.tgh-hero.is-solo{ grid-template-columns:minmax(0,1fr); }
-  .tgh-main{ gap:20px; }
-  .tgh-num{ font-size:clamp(72px, 7.4vw, 104px); }
-  .tgh-actions > .btn{ flex:0 0 auto; min-inline-size:170px; }
+  .ts-page .ts-card.tgh-hero{ --ts-card-pad:18px 20px; display:grid; grid-template-columns:minmax(0,1.2fr) auto auto; align-items:center; column-gap:var(--ts-s6, 28px); row-gap:var(--ts-s2); }
+  .tgh-bio{ grid-column:1; grid-row:2; }
+  .tgh-stats{ grid-column:2; grid-row:1 / span 2; align-items:center; }
+  .tgh-actions{ grid-column:3; grid-row:1 / span 2; }
+  .tgh-actions > .btn{ flex:0 0 auto; min-inline-size:130px; }
 }
+html[data-perf-weak] .tgh-livepill .ts-live-dot{ animation:none; }
 
 /* جدول هفته: نوار نازک با گرادیان حلقه‌ها */
 .tg-board .ts-bar.is-grad{ block-size:4px; }
-.tg-board .ts-bar.is-grad > i{ background:linear-gradient(90deg, var(--ring-1a), var(--ring-1b)); }
-.tg-board .ts-lb.is-top .ts-bar.is-grad > i{ background:linear-gradient(90deg, var(--ring-3a), var(--ring-3b)); }
+.tg-board .ts-bar.is-grad > i{ background:linear-gradient(270deg, var(--ring-1a), var(--ring-1b)); }
+.tg-board .ts-lb.is-top .ts-bar.is-grad > i{ background:linear-gradient(270deg, var(--ring-3a), var(--ring-3b)); }
+html[dir="ltr"] .tg-board .ts-bar.is-grad > i{ background:linear-gradient(90deg, var(--ring-1a), var(--ring-1b)); }
+html[dir="ltr"] .tg-board .ts-lb.is-top .ts-bar.is-grad > i{ background:linear-gradient(90deg, var(--ring-3a), var(--ring-3b)); }
 .tg-board .ts-lb{ border-radius:var(--ts-radius-sm); }
 .tg-box .ts-box-head, .ts-gv-grid .ts-box-head{ min-block-size:34px; }
 .ts-gv-grid .ts-card{ --ts-card-pad:var(--ts-s4); }
 @media (min-width:1024px){ .ts-gv-grid .ts-card{ --ts-card-pad:var(--ts-s5); } }
 
-/* فهرست گروه‌ها: کل کارت لینکه */
-.tg-list{ display:grid; grid-template-columns:minmax(0,1fr); gap:var(--ts-s3); }
+/* فهرست گروه‌ها: ردیف جمع‌وجور؛ لینک روی کل ردیف، دکمه‌ی گفت‌وگو بالاتر از اون */
+.tg-list{ display:grid; grid-template-columns:minmax(0,1fr); gap:var(--ts-s2); }
 @media (min-width:1024px){ .tg-list{ grid-template-columns:repeat(2, minmax(0,1fr)); } }
 .tg-row{
-  display:grid; align-items:center; column-gap:var(--ts-s4); row-gap:var(--ts-s3); min-inline-size:0;
-  grid-template-columns:52px minmax(0,1fr) auto; grid-template-areas:"av main ring" "stats stats stats";
-  padding:var(--ts-s4); color:inherit; text-decoration:none;
-  border:1px solid var(--ts-line); border-radius:var(--ts-radius-sm);
+  position:relative; display:flex; align-items:center; gap:var(--ts-s3); min-inline-size:0; min-block-size:64px;
+  padding:var(--ts-s2) var(--ts-s3); border:1px solid var(--ts-line); border-radius:var(--ts-radius-sm);
 }
+.tg-hit{ position:absolute; inset:0; border-radius:inherit; z-index:0; }
+.tg-hit:focus-visible{ outline:2px solid var(--accent); outline-offset:-2px; }
 @media (hover:hover) and (pointer:fine){ .tg-row:hover{ border-color:var(--ts-line-strong); } }
-.tg-row:active{ opacity:.8; }
-.tg-row .tg-av{ grid-area:av; }
-.tg-main{ grid-area:main; min-inline-size:0; display:flex; flex-direction:column; gap:2px; }
-.tg-main .ts-row-sub{ margin:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-/* انتهای ردیف: عدد پیام خوانده‌نشده (دایره‌ی قرمز) + فلش ورود */
-.tg-end{ grid-area:ring; display:inline-flex; align-items:center; gap:var(--ts-s2); align-self:center; }
-.tg-go{ flex:none; color:var(--muted2); }
-.tg-stats{ grid-area:stats; display:flex; align-items:center; flex-wrap:wrap; gap:var(--ts-s2) var(--ts-s4); min-inline-size:0; padding-block-start:var(--ts-s3); border-block-start:1px solid var(--ts-line); }
-.tg-week{ display:flex; align-items:baseline; gap:var(--ts-s2); white-space:nowrap; }
-.tg-week b{ font-size:20px; font-weight:800; letter-spacing:-.02em; line-height:1; }
-.tg-week small{ font-size:11.5px; color:var(--muted2); }
-.tg-stats .ts-livecount{ gap:var(--ts-s2); font-weight:700; color:var(--accent); }
-.tg-main .ts-row-title{ margin:0; display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; line-clamp:2; overflow:hidden; overflow-wrap:anywhere; }
+.tg-row:active{ opacity:.85; }
+.tg-row .tg-av, .tg-main{ position:relative; z-index:1; pointer-events:none; }
+.tg-row .tg-av{ flex:none; }
+.tg-main{ flex:1 1 0; min-inline-size:0; display:flex; flex-direction:column; gap:2px; }
+.tg-main .ts-row-title{ margin:0; font-size:14.5px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.tg-main .ts-row-sub{ margin:0; display:flex; align-items:center; flex-wrap:wrap; gap:0 var(--ts-s1); font-size:12px; }
+.tg-live{ margin-inline-start:var(--ts-s2); font-weight:700; color:var(--accent); }
+/* انتهای ردیف: گفت‌وگو + دایره‌ی قرمز عدد خوانده‌نشده + فلش ورود */
+.tg-end{ position:relative; z-index:1; flex:none; display:inline-flex; align-items:center; gap:var(--ts-s1); }
+.tg-chat{ color:var(--muted); }
+.tg-go{ flex:none; color:var(--muted2); pointer-events:none; }
 .tg-unread{ display:inline-grid; place-items:center; min-inline-size:22px; block-size:22px; padding-inline:6px; box-sizing:border-box; border-radius:99px; font-size:11.5px; font-weight:800; line-height:1; color:#fff; background:#E5484D; }
 .tg-pbox{ margin-block-start:var(--ts-gap); }
 
@@ -159,10 +149,6 @@ html[dir="rtl"] .tgh-num{ justify-content:flex-end; }
 .tj-title{ font-size:20px; }
 html[data-perf-weak] .tgh-livepill .ts-live-dot{ animation:none; }
 
-/* موبایل: اسم تا دو خط، عدد هفته یک‌خطی */
-.tg-main .ts-row-title{ white-space:normal; display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; line-clamp:2; overflow-wrap:anywhere; }
-.tg-week{ white-space:nowrap; }
-@media (max-width:479px){ .tg-row{ padding:var(--ts-s3) var(--ts-s4); } .tg-week b{ font-size:18px; } }
 
 /* ═══ نشان گروه: کاشی گوشه‌گرد با خط رنگ گروه + مدار اعضا ═══ */
 .tga{ position:relative; display:inline-grid; place-items:center; flex:none; color:var(--c); }
@@ -177,9 +163,6 @@ html[data-perf-weak] .tgh-livepill .ts-live-dot{ animation:none; }
 .tga-dot{ fill:var(--c); fill-opacity:.55; }
 .tga-dot.is-live{ fill:var(--accent); fill-opacity:1; filter:drop-shadow(0 0 3px var(--accent)); }
 
-/* هیرو: نشان بزرگ‌تر */
-.tgh-av{ margin-inline-start:calc(var(--ts-s2) * -1); }
-@media (max-width:479px){ .tgh-id{ gap:var(--ts-s3); } }
 
 /* ═══ تنظیمات گروه ═══ */
 .tgs-bar{ display:flex; align-items:center; gap:var(--ts-s3); margin-block-end:var(--ts-s3); }
@@ -234,20 +217,6 @@ html[data-perf-weak] .tgh-livepill .ts-live-dot{ animation:none; }
 @media (max-width:639px){
   .tg-box .ts-box-action{ gap:var(--ts-s2); }
   .tg-box .ts-box-action > .btn{ min-block-size:40px; }
-  .tg-list{ gap:var(--ts-s2); }
-  /* آواتار | نام + (متا) + زمان هفته | حلقه‌ی کوچک؛ همه در یک ردیف */
-  .tg-row{
-    grid-template-columns:44px minmax(0,1fr) auto; grid-template-areas:"av main ring" "av stats ring";
-    column-gap:var(--ts-s3); row-gap:2px; padding:var(--ts-s2) var(--ts-s3); min-block-size:64px;
-  }
-  .tg-stats{ border-block-start:0; padding-block-start:0; gap:var(--ts-s1) var(--ts-s3); flex-wrap:wrap; }
-  .tg-week{ gap:var(--ts-s2); }
-  .tg-week b{ font-size:15px; }
-  .tg-week small{ font-size:11px; }
-  .tg-main .ts-row-title{ font-size:14px; -webkit-line-clamp:1; line-clamp:1; }
-  .tg-main .ts-row-sub{ font-size:11.5px; margin:0; }
-  .tg-stats .ts-livecount{ white-space:nowrap; }
-
   /* پروژه‌ها: نام تا سه‌نقطه، دکمه‌ها سمت پایان با فاصله‌ی کم */
   .tg-plist li{ gap:var(--ts-s2); min-block-size:52px; padding:var(--ts-s1) var(--ts-s2) var(--ts-s1) var(--ts-s3); }
   html[dir="rtl"] .tg-plist li{ padding:var(--ts-s1) var(--ts-s3) var(--ts-s1) var(--ts-s2); }
@@ -255,17 +224,7 @@ html[data-perf-weak] .tgh-livepill .ts-live-dot{ animation:none; }
   .tg-plist li .tg-pmain{ margin-inline-end:var(--ts-s1); }
   .tg-projects .ts-plist li{ padding-inline:var(--ts-s3) var(--ts-s2); }
 
-  /* هیرو گروه */
-  .ts-page .ts-card.tgh-hero{ --ts-card-pad:14px; row-gap:16px; }
-  .tgh-main{ gap:14px; }
-  .tgh-num{ font-size:clamp(44px, 14vw, 56px); }
-  .tgh-title .ts-h2{ font-size:20px; }
-  .tgh-actions > .btn{ min-block-size:44px; }
-  .tgh-side{ gap:var(--ts-s3); }
-  .tgh-side .tsr-pct{ font-size:22px; }
-
   /* جدول هفته و اعضا */
-  .ts-page .ts-box .ts-lb.ts-card{ min-block-size:60px; }
   .ts-gv-grid .ts-card{ --ts-card-pad:var(--ts-s3); }
   .tg-livelist li{ min-block-size:44px; }
 
