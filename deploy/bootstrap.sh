@@ -143,7 +143,7 @@ else
   HEAP=$(( (RAM_MB / 2) / WORKERS ))
   if [ "$HEAP" -gt 768 ]; then HEAP=768; fi
   if [ "$HEAP" -lt 384 ]; then HEAP=384; fi
-  VAPID_OUT="$(docker run --rm node:20-alpine npx --yes web-push generate-vapid-keys --json 2>/dev/null || true)"
+  VAPID_OUT="$(docker run --rm node:24-alpine npx --yes web-push generate-vapid-keys --json 2>/dev/null || true)"
   VAPID_PUB="$(printf '%s' "$VAPID_OUT" | grep -oE '"publicKey":"[^"]+"' | cut -d'"' -f4 || true)"
   VAPID_PRIV="$(printf '%s' "$VAPID_OUT" | grep -oE '"privateKey":"[^"]+"' | cut -d'"' -f4 || true)"
   [ -n "$VAPID_PUB" ] || warn "کلید VAPID ساخته نشد — بعداً دستی پرش کن (نوتیف تا آن‌وقت خاموش است)."

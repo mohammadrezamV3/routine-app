@@ -112,7 +112,7 @@ services:
         PRISMA_ENGINES_MIRROR: ${PRISMA_ENGINES_MIRROR:-}
     profiles: ["tools"]
     # بدون این خط، `docker compose --profile tools up migrate` کانتینر را با
-    # CMD پیش‌فرض node:20-alpine (یعنی خود `node`) بالا می‌آورد: بدون TTY
+    # CMD پیش‌فرض node:24-alpine (یعنی خود `node`) بالا می‌آورد: بدون TTY
     # فورا با کد ۰ خارج می‌شود و هیچ خروجی‌ای نمی‌دهد — از بیرون دقیقا شبیه
     # «دستور را زدم ولی چیزی نشد و دیتابیس آپدیت نشد».
     #
