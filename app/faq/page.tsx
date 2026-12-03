@@ -10,6 +10,13 @@ import { pathAllowedIn } from "@/lib/sections";
 import { tr } from "@/lib/i18n";
 
 export function generateMetadata(): Metadata {
+  // noindex, follow (درخواست صاحب محصول): سرچ‌کنسول نشون داد جست‌وجوهای روتین به‌جای صفحه‌ی فرود روی همین
+  // صفحه‌ی سوال‌ها فرود میان. صفحه‌ی فرود هر بخش پرسش‌های خودش و FAQPage schema رو داره، پس این صفحه فقط
+  // برای کسی که لینکش رو داره باز می‌مونه و گوگل جست‌وجو رو به صفحه‌ی فرود می‌ده.
+  return { ...faqMeta(), robots: { index: false, follow: true } };
+}
+
+function faqMeta(): Metadata {
   return pageMetadata({
     title: tr("سوالات متداول آریون", "Arion FAQ"),
     description: tr(

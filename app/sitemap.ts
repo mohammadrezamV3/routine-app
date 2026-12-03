@@ -18,6 +18,7 @@ const STATIC_LASTMOD = new Date("2026-10-07");
 // صفحه‌های فرود سئو (مسیرها با seoLandingOwner در lib/sections.ts یکی بمونن) و اولویتشون
 // صفحه‌های تازه‌ی ابزار/هاب که بعد از STATIC_LASTMOD اضافه شدن
 const TOOLS_LASTMOD = new Date("2026-11-27");
+const NEW_LASTMOD = new Date("2026-12-03");
 
 
 const SECTION_LANDING_ENTRIES: { path: string; priority: number; lastmod?: Date }[] = [
@@ -39,6 +40,17 @@ const SECTION_LANDING_ENTRIES: { path: string; priority: number; lastmod?: Date 
   { path: "/todo-list", priority: 0.8, lastmod: TOOLS_LASTMOD },
   { path: "/study-planner", priority: 0.8, lastmod: TOOLS_LASTMOD },
   { path: "/workout-tracker", priority: 0.8, lastmod: TOOLS_LASTMOD },
+  { path: "/timesheet-app", priority: 0.8, lastmod: NEW_LASTMOD },
+  { path: "/medication-reminder", priority: 0.8, lastmod: NEW_LASTMOD },
+  { path: "/sleep-tracker", priority: 0.8, lastmod: NEW_LASTMOD },
+  { path: "/weekly-planner", priority: 0.8, lastmod: NEW_LASTMOD },
+  { path: "/prop-challenge-tracker", priority: 0.8, lastmod: NEW_LASTMOD },
+  { path: "/metatrader-journal", priority: 0.8, lastmod: NEW_LASTMOD },
+  { path: "/trading-checklist", priority: 0.8, lastmod: NEW_LASTMOD },
+  { path: "/risk-calculator", priority: 0.8, lastmod: NEW_LASTMOD },
+  { path: "/macro-calculator", priority: 0.8, lastmod: NEW_LASTMOD },
+  { path: "/protein-calculator", priority: 0.8, lastmod: NEW_LASTMOD },
+  { path: "/ai-workout-plan", priority: 0.8, lastmod: NEW_LASTMOD },
 ];
 
 // فقط URLهای عمومی و کانونیکال — نه صفحات خصوصی/داشبورد (اون‌ها توی
@@ -93,7 +105,6 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const staticPages: MetadataRoute.Sitemap = [
     { url: SITE_URL, lastModified: STATIC_LASTMOD, changeFrequency: "weekly", priority: 1 },
     ...SECTION_LANDING_ENTRIES.map((e) => ({ url: absoluteUrl(e.path), lastModified: e.lastmod ?? STATIC_LASTMOD, changeFrequency: "monthly" as const, priority: e.priority })),
-    { url: absoluteUrl("/faq"), lastModified: STATIC_LASTMOD, changeFrequency: "monthly", priority: 0.7 },
     { url: absoluteUrl("/about"), lastModified: STATIC_LASTMOD, changeFrequency: "monthly", priority: 0.6 },
     { url: absoluteUrl("/terms"), lastModified: STATIC_LASTMOD, changeFrequency: "yearly", priority: 0.3 },
     { url: absoluteUrl("/terms/mentors"), lastModified: STATIC_LASTMOD, changeFrequency: "yearly", priority: 0.3 },

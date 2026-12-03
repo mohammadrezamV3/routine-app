@@ -423,7 +423,9 @@ export function getSectionFooterFeatures(section: SectionKey): { href: string; l
       { href: "/workout-tracker", label: tr("ثبت تمرین باشگاه", "Workout tracker") },
       { href: "/calorie-calculator", label: tr("محاسبه کالری روزانه", "Daily calorie calculator") },
       { href: "/bmi-calculator", label: tr("محاسبه BMI", "BMI calculator") },
-      { href: "/mentors", label: tr("مربی‌ها", "Mentors") },
+      { href: "/ai-workout-plan", label: tr("برنامه بدنسازی با هوش مصنوعی", "AI workout plan") },
+      { href: "/macro-calculator", label: tr("محاسبه ماکرو", "Macro calculator") },
+      { href: "/protein-calculator", label: tr("محاسبه پروتئین روزانه", "Protein calculator") },
     ];
   }
   if (section === "trade") {
@@ -432,7 +434,10 @@ export function getSectionFooterFeatures(section: SectionKey): { href: string; l
       { href: "/economic-calendar", label: tr("تقویم اقتصادی", "Economic calendar") },
       { href: "/forex-sessions", label: tr("ساعت بازار فارکس", "Forex market hours") },
       { href: "/lot-size-calculator", label: tr("محاسبه حجم لات", "Lot size calculator") },
-      { href: "/mentors", label: tr("مربی‌ها", "Mentors") },
+      { href: "/risk-calculator", label: tr("ماشین حساب ریسک", "Risk calculator") },
+      { href: "/metatrader-journal", label: tr("ژورنال متاتریدر", "MetaTrader journal") },
+      { href: "/prop-challenge-tracker", label: tr("چالش پراپ", "Prop challenge tracker") },
+      { href: "/trading-checklist", label: tr("چک لیست ترید", "Trading checklist") },
     ];
   }
   return [
@@ -444,6 +449,9 @@ export function getSectionFooterFeatures(section: SectionKey): { href: string; l
     { href: "/ai-planner", label: tr("نومو", "Nomo") },
     { href: "/learning-roadmap", label: tr("رودمپ یادگیری", "Learning roadmap") },
     { href: "/sleep-calculator", label: tr("محاسبه زمان خواب", "Sleep calculator") },
-    { href: "/mentors", label: tr("مربی‌ها", "Mentors") },
+    { href: "/weekly-planner", label: tr("برنامه‌ریزی هفتگی", "Weekly planner") },
+    { href: "/timesheet-app", label: tr("تایم شیت", "Timesheet") },
+    { href: "/sleep-tracker", label: tr("ردیاب خواب", "Sleep tracker") },
+    { href: "/medication-reminder", label: tr("یادآور دارو", "Medication reminder") },
   ];
 }
