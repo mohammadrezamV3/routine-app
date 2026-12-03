@@ -27,6 +27,9 @@ const MAP: Record<string, string[]> = {
   "/calorie-counter": ["how-to-count-daily-calories", "how-much-protein-per-day", "weight-loss-plan", "weight-gain-bulking-diet", "pre-post-workout-nutrition"],
   "/workout-tracker": ["how-to-write-a-bodybuilding-program", "full-body-workout", "home-workout-no-equipment", "best-chest-exercises", "back-workout", "leg-day-workout"],
   "/calorie-calculator": ["how-to-count-daily-calories", "weight-loss-plan", "weight-gain-bulking-diet", "how-much-protein-per-day", "lose-belly-fat"],
+  "/macro-calculator": ["how-much-protein-per-day", "how-to-count-daily-calories", "weight-loss-plan", "weight-gain-bulking-diet", "pre-post-workout-nutrition"],
+  "/protein-calculator": ["how-much-protein-per-day", "weight-gain-bulking-diet", "pre-post-workout-nutrition", "weight-loss-plan", "how-to-count-daily-calories"],
+  "/ai-workout-plan": ["how-to-write-a-bodybuilding-program", "home-workout-no-equipment", "beginner-gym-program-3-days", "full-body-workout", "gym-program-4-days", "women-gym-program"],
   "/bmi-calculator": ["what-is-bmi", "weight-loss-plan", "how-to-count-daily-calories", "lose-belly-fat", "cardio-fat-loss"],
 };
 
