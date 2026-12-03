@@ -87,6 +87,7 @@ describe("reply, edit, pin helpers", () => {
   it("parseChatBackground and normalize", () => {
     expect(parseChatBackground({ background: "dots" })).toEqual({ ok: true, value: "dots" });
     expect(parseChatBackground({ background: "nope" }).ok).toBe(false);
+    expect(parseChatBackground({ background: "w1:aabbcc:001122:work" })).toEqual({ ok: true, value: "w1:aabbcc:001122:work" });
     expect(parseChatBackground(null).ok).toBe(false);
     expect(normalizeChatBackground("aurora")).toBe("aurora");
     expect(normalizeChatBackground("zzz")).toBe("default");

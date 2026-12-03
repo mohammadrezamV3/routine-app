@@ -8,7 +8,7 @@ import { ChatBackButton, ChatScreen } from "@/components/ChatScreen";
 import { Spinner } from "@/components/Spinner";
 import { TsEmpty } from "@/components/TsBox";
 import { TsGuestPrompt, clockHM, colorVar, errMsg, initialOf, useTsAuth } from "@/components/tsShared";
-import { BgPicker, ComposerBanner, MessageContext, PinnedBar, Quote, replyLabel, useChatViewport, type CtxAction, type CtxState } from "@/components/TsChatParts";
+import { BgPicker, ChatWallpaper, ComposerBanner, MessageContext, PinnedBar, Quote, replyLabel, useChatViewport, type CtxAction, type CtxState } from "@/components/TsChatParts";
 import { prefersReducedMotion, useMessageGestures } from "@/components/tsChatGestures";
 import { useVoiceRecorder, VOICE_CONSTRAINTS, VOICE_MAX_SECONDS } from "@/components/useVoiceRecorder";
 import { faNum, isoLocal, jMonthName, weekdayName } from "@/lib/jalali";
@@ -394,8 +394,8 @@ function Chat({ id }: { id: string }) {
   });
 
   return (
-    <div ref={shellRef} className={`tsc-shell${pinned.length ? " has-pin" : ""}`} data-bgk={bg}>
-      <div className="tsc-bgfx" data-bg={bg} aria-hidden />
+    <div ref={shellRef} className={`tsc-shell${pinned.length ? " has-pin" : ""}`} data-bgk={bg.startsWith("w1:") ? "custom" : bg}>
+      <ChatWallpaper value={bg} />
 
       <div className="tsc-top">
         <ChatBackButton fallback={`/timesheet/groups/${id}`} label={tr("برگشت", "Back")} />

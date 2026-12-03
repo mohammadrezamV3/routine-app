@@ -239,9 +239,9 @@ export type TsChatMessage = {
   replyTo?: { id: string; userName: string; kind: TsChatKind; text: string | null; deleted: boolean } | null;
 };
 
-/** پس‌زمینه‌های گفت‌وگو (کلید؛ ظاهر در CSS) */
+/** پس‌زمینه‌ی گفت‌وگو: پریست قدیمی ("default"، "dots"، ...) یا سفارشی `w1:<hex6>:<hex6>:<pattern>` (lib/timesheet/chatWallpaper.ts) */
 export const TS_CHAT_BACKGROUNDS = ["default", "dots", "waves", "aurora", "grid", "plain"] as const;
-export type TsChatBackground = (typeof TS_CHAT_BACKGROUNDS)[number];
+export type TsChatBackground = string;
 
 /** GET /api/timesheet/groups/[id]/messages?after=<id>|before=<id> — جدیدترین آخر */
 export type TsChatPage = {
