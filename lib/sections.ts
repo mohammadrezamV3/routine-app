@@ -105,16 +105,16 @@ export const SECTION_META: Record<SectionKey, SectionMeta> = {
 // ورود، ادمین، منتورها، آنالیز، بلاگ، درباره، قوانین، اشتراک، استریک، API، ...).
 // مسیری که مال یک یا چند بخشه، روی زیردامنه‌ی بخش دیگه به زیردامنه‌ی صاحبش ریدایرکت می‌شه.
 const OWNED_PREFIXES: Record<SectionKey, string[]> = {
-  routine: ["/weekly", "/timesheet", "/sleep", "/roadmaps", "/routine", "/habit-tracker", "/daily-planner", "/ai-planner", "/learning-roadmap", "/sleep-calculator", "/todo-list", "/study-planner", "/account/general/routine", "/streak"],
-  trade: ["/trade", "/trading-journal", "/economic-calendar", "/forex-sessions", "/lot-size-calculator", "/account/general/trade"],
-  workout: ["/exercise", "/calorie", "/sleep", "/bodybuilding-program", "/calorie-counter", "/calorie-calculator", "/bmi-calculator", "/workout-tracker", "/account/general/exercise"],
+  routine: ["/weekly", "/timesheet", "/sleep", "/roadmaps", "/routine", "/habit-tracker", "/daily-planner", "/ai-planner", "/learning-roadmap", "/sleep-calculator", "/todo-list", "/study-planner", "/timesheet-app", "/medication-reminder", "/sleep-tracker", "/weekly-planner", "/account/general/routine", "/streak"],
+  trade: ["/trade", "/trading-journal", "/economic-calendar", "/forex-sessions", "/lot-size-calculator", "/prop-challenge-tracker", "/metatrader-journal", "/trading-checklist", "/risk-calculator", "/account/general/trade"],
+  workout: ["/exercise", "/calorie", "/sleep", "/bodybuilding-program", "/calorie-counter", "/calorie-calculator", "/bmi-calculator", "/workout-tracker", "/macro-calculator", "/protein-calculator", "/ai-workout-plan", "/account/general/exercise"],
 };
 
 /** صفحه‌های فرود عمومی (بدون داده‌ی کاربر) که روی دامنه‌ی اصلی هم به زیردامنه‌ی صاحبشون ۳۰۸ می‌شن (یکی‌شدن سئو) */
 const SEO_LANDING_PATHS: Record<SectionKey, string[]> = {
-  routine: ["/routine", "/habit-tracker", "/daily-planner", "/ai-planner", "/learning-roadmap", "/sleep-calculator", "/todo-list", "/study-planner"],
-  trade: ["/trading-journal", "/economic-calendar", "/forex-sessions", "/lot-size-calculator"],
-  workout: ["/bodybuilding-program", "/calorie-counter", "/calorie-calculator", "/bmi-calculator", "/workout-tracker"],
+  routine: ["/routine", "/habit-tracker", "/daily-planner", "/ai-planner", "/learning-roadmap", "/sleep-calculator", "/todo-list", "/study-planner", "/timesheet-app", "/medication-reminder", "/sleep-tracker", "/weekly-planner"],
+  trade: ["/trading-journal", "/economic-calendar", "/forex-sessions", "/lot-size-calculator", "/prop-challenge-tracker", "/metatrader-journal", "/trading-checklist", "/risk-calculator"],
+  workout: ["/bodybuilding-program", "/calorie-counter", "/calorie-calculator", "/bmi-calculator", "/workout-tracker", "/macro-calculator", "/protein-calculator", "/ai-workout-plan"],
 };
 
 function matchesPrefix(pathname: string, prefix: string): boolean {
