@@ -16,8 +16,18 @@
 .th-main{ grid-area:main; display:flex; flex-direction:column; align-items:center; gap:10px; min-inline-size:0; text-align:center; }
 .th-act{ grid-area:act; inline-size:100%; }
 .th-err{ margin:12px 0 0; }
-.btn.btn-ghost.btn-icon.th-goalbtn:not(#_){ position:absolute; inset-block-start:10px; inset-inline-start:10px; z-index:1; color:var(--muted); }
-.btn.btn-ghost.btn-icon.th-goalbtn:not(#_):hover{ color:var(--accent); }
+html body .btn.btn-ghost.btn-icon.th-goalbtn:not(#_){ position:absolute; inset-block-start:10px; inset-inline-start:10px; z-index:1; color:var(--muted); }
+html body .btn.btn-ghost.btn-icon.th-goalbtn:not(#_),
+html body .btn.btn-ghost.btn-icon.th-goalbtn:not(#_):hover,
+html body .btn.btn-ghost.btn-icon.th-goalbtn:not(#_):active,
+html body .btn.btn-ghost.btn-icon.th-goalbtn:not(#_):focus,
+html body .btn.btn-ghost.btn-icon.th-goalbtn:not(#_):focus-visible,
+body[data-theme="light"] .btn.btn-ghost.btn-icon.th-goalbtn:not(#_),
+body[data-theme="light"] .btn.btn-ghost.btn-icon.th-goalbtn:not(#_):hover{
+  background:transparent; background-color:transparent; border-color:transparent; box-shadow:none; filter:none;
+  backdrop-filter:none; -webkit-backdrop-filter:none; -webkit-tap-highlight-color:transparent;
+}
+html body .btn.btn-ghost.btn-icon.th-goalbtn:not(#_):hover{ color:var(--accent); }
 .th-clock{
   contain:layout style;
   font-family:var(--font-latin), var(--font-vazir), sans-serif; font-weight:800; font-variant-numeric:tabular-nums; letter-spacing:-.03em;
@@ -37,12 +47,18 @@
 /* دسکتاپ: حلقه‌ی هم‌اندازه‌ی داشبورد، ساعت درشت، دکمه زیر ساعت (ستون دوم) */
 @media (min-width:1024px){
   .ts-page .ts-card.th-hero{ --ts-card-pad:28px; }
-  .th-top{ grid-template-columns:auto auto; grid-template-areas:"ring main" "ring act"; column-gap:56px; row-gap:18px; padding-block-start:0; align-content:center; justify-content:center; }
-  .th-ring{ padding-inline-start:24px; }
-  .th-main{ align-items:flex-start; text-align:start; }
+  /* حلقه سمت ابتدا، گروه [ساعت][دکمه] سمت انتها، بدنه‌ی ثبت جاری زیر ساعت */
+  .th-top{
+    grid-template-columns:auto minmax(24px,1fr) auto auto; grid-template-areas:"ring . clock act" "ring . body body";
+    column-gap:28px; row-gap:14px; padding-block-start:0; align-content:center; align-items:center;
+  }
+  .th-ring{ padding-inline-start:24px; grid-row:1 / span 2; }
+  .th-main{ display:contents; }
+  .th-main > .th-clock, .th-main > :first-child{ grid-area:clock; }
+  .th-body{ grid-area:body; justify-self:end; align-items:flex-end; text-align:end; }
   .th-clock{ font-size:clamp(64px, 7vw, 96px); }
-  .th-chips{ justify-content:flex-start; }
-  .th-act{ inline-size:auto; justify-self:start; min-inline-size:220px; }
+  .th-chips{ justify-content:flex-end; }
+  .th-act{ inline-size:auto; justify-self:end; min-inline-size:200px; }
 }
 
 /* ───────── دو باکس زیر هیرو ───────── */
