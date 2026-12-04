@@ -193,7 +193,7 @@
 }
 
 /* کاشی‌های KPI */
-.trs-kpis{ display:grid; grid-template-columns:repeat(2, minmax(0,1fr)); gap:var(--ts-s2); }
+.trs-kpis{ padding:0; border:0; display:grid; grid-template-columns:repeat(2, minmax(0,1fr)); gap:var(--ts-s2); }
 .trs-kpi{ position:relative; display:flex; flex-direction:column; gap:2px; padding:var(--ts-s3); border:1px solid var(--ts-line); border-radius:var(--ts-radius-sm); min-inline-size:0; }
 .trs-kpi > i{ display:inline-grid; place-items:center; inline-size:26px; block-size:26px; border-radius:9px; color:var(--accent); background:color-mix(in srgb, var(--accent) 12%, transparent); margin-block-end:var(--ts-s1); }
 .trs-kpi b{ font-size:20px; font-weight:800; letter-spacing:-.02em; line-height:1.2; }
@@ -267,7 +267,7 @@
 
 /* دسکتاپ: درصدها و اعضا کنار هم */
 @media (min-width:1024px){
-  .trs-body{ display:grid; grid-template-columns:repeat(2, minmax(0,1fr)); gap:var(--ts-s4); }
+  .trs-body{ display:grid; grid-template-columns:repeat(2, minmax(0,1fr)); gap:var(--ts-s4); align-content:start; align-items:start; }
   .trs-hero, .trs-kpis, .trs-card.is-wide{ grid-column:1 / -1; }
   .trs-plot{ block-size:200px; }
 }
