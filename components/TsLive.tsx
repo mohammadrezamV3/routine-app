@@ -4,6 +4,7 @@
 // تا خود صفحه هیچ‌وقت با تیک ساعت دوباره رندر نشه. تب مخفی = تایمر خاموش (useTickDate).
 import { useEffect, useRef, useState } from "react";
 import { TsRing } from "@/components/TsRings";
+import { RING_GREEN } from "@/components/GradientRing";
 import { useTickDate } from "@/lib/useTick";
 import { tr } from "@/lib/i18n";
 import { fmtHM } from "@/lib/timesheet/format";
@@ -33,7 +34,7 @@ export function LiveClock({ run }: { run: TsEntry | null }) {
   const mm = String(Math.floor((sec % 3600) / 60)).padStart(2, "0");
   const ss = String(sec % 60).padStart(2, "0");
   return (
-    <div key={run?.id ?? "idle"} className={`th-clock ts-num m-swap${run ? "" : " is-idle"}`} role="timer" aria-label={tr("زمان سپری‌شده", "Elapsed time")}>
+    <div key={run?.id ?? "idle"} dir="ltr" className={`th-clock ts-num m-swap${run ? "" : " is-idle"}`} role="timer" aria-label={tr("زمان سپری‌شده", "Elapsed time")}>
       <span className="th-hm">{hh}:{mm}</span><span className="th-ss">:{ss}</span>
     </div>
   );
@@ -65,6 +66,51 @@ export function LiveRing({ today, size }: { today: TsToday; size: number }) {
   const center = goal ? <span className="tsr-pct">{pct}<u>%</u></span> : <span className="tsr-pct is-time">{fmtHM(todayMin)}</span>;
   const label = goal ? tr(`${pct}% از هدف امروز`, `${pct}% of today's goal`) : tr(`امروز ${fmtHM(todayMin)}`, `Today ${fmtHM(todayMin)}`);
   return <TsRing value={raw} size={size} center={center} pop={pop} ariaLabel={label} />;
+}
+
+/**
+ * راهنمای کنار حلقه‌ی هیرو، دقیقا هم‌سبک راهنمای حلقه‌های داشبورد (نقطه‌ی گرادیانی، برچسب، عدد):
+ * امروز چقدر گذشت، این هفته، و هدف روزانه. هر 15 ثانیه (فقط با تایمر روشن) زنده می‌شه.
+ */
+export function LiveLegend({ today, onGoal }: { today: TsToday; onGoal?: () => void }) {
+  const now = useLiveNow(15000, !!today.running);
+  const todayMin = Math.floor(totalSecToday(today, now) / 60);
+  // تایمر روشن: هفته هم به اندازه‌ی دقیقه‌های گذشته از لحظه‌ی پاسخ سرور جلو می‌ره
+  const extra = Math.max(0, todayMin - today.totalMinutes);
+  const week = today.weekMinutes != null ? today.weekMinutes + extra : null;
+  const dot = { background: `linear-gradient(135deg, ${RING_GREEN[0]}, ${RING_GREEN[1]})`, boxShadow: `0 0 10px color-mix(in srgb, ${RING_GREEN[1]} 55%, transparent)` };
+  const goalVal = today.goalMinutes ? fmtHM(today.goalMinutes) : tr("نذاشتی", "Not set");
+  return (
+    <ul className="th-legend" aria-label={tr("زمان ثبت‌شده", "Time logged")}>
+      <li>
+        <span className="th-legend-dot" style={dot} aria-hidden />
+        <span className="th-legend-label">{tr("امروز", "Today")}</span>
+        <b><bdi dir="ltr">{fmtHM(todayMin)}</bdi></b>
+      </li>
+      {week != null && (
+        <li>
+          <span className="th-legend-dot is-soft" style={dot} aria-hidden />
+          <span className="th-legend-label">{tr("این هفته", "This week")}</span>
+          <b><bdi dir="ltr">{fmtHM(week)}</bdi></b>
+        </li>
+      )}
+      <li>
+        {onGoal ? (
+          <button type="button" className="th-legend-goal" onClick={onGoal} aria-label={tr("تنظیم هدف روزانه", "Set daily goal")}>
+            <span className="th-legend-dot is-ring" aria-hidden />
+            <span className="th-legend-label">{tr("هدف روزانه", "Daily goal")}</span>
+            <b><bdi dir="ltr">{goalVal}</bdi></b>
+          </button>
+        ) : (
+          <>
+            <span className="th-legend-dot is-ring" aria-hidden />
+            <span className="th-legend-label">{tr("هدف روزانه", "Daily goal")}</span>
+            <b><bdi dir="ltr">{goalVal}</bdi></b>
+          </>
+        )}
+      </li>
+    </ul>
+  );
 }
 
 /** مدت زنده‌ی یک ثبت در حال اجرا (دقیقه‌ای) */

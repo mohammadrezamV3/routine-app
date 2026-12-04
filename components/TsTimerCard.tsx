@@ -4,7 +4,7 @@ import dynamic from "next/dynamic";
 import { useState } from "react";
 import { Play, Square, Target } from "lucide-react";
 import { Spinner } from "@/components/Spinner";
-import { LiveClock, LiveRing } from "@/components/TsLive";
+import { LiveClock, LiveLegend, LiveRing } from "@/components/TsLive";
 import type { StartRoutineTask } from "@/components/TsStartSheet";
 import { colorVar, errMsg, useMq } from "@/components/tsShared";
 import { tr } from "@/lib/i18n";
@@ -14,7 +14,7 @@ import type { TsToday } from "@/lib/timesheet/types";
 const TsGoalSheet = dynamic(() => import("@/components/TsGoalSheet").then((m) => m.TsGoalSheet), { ssr: false });
 const TsStartSheet = dynamic(() => import("@/components/TsStartSheet").then((m) => m.TsStartSheet), { ssr: false });
 
-// هیرو: حلقه‌ی هدف (ابتدا) + ساعت بزرگ زنده، دکمه‌ی شروع/توقف، آیکون هدف گوشه
+// هیرو: ساعت بزرگ زنده و دکمه‌ی شروع/توقف سمت ابتدا؛ حلقه‌ی هدف + راهنمای زمان (مثل داشبورد) سمت انتها
 export function TsTimerCard({ today, tasks, onChanged }: { today: TsToday; tasks: StartRoutineTask[]; onChanged: () => void }) {
   const run = today.running;
   const [busy, setBusy] = useState(false);
@@ -42,7 +42,6 @@ export function TsTimerCard({ today, tasks, onChanged }: { today: TsToday; tasks
         </button>
       )}
       <div className="th-top">
-        <div className="th-ring"><LiveRing today={today} size={ringSize} /></div>
         <div className="th-main">
           <LiveClock run={run} />
           {run && (
@@ -55,6 +54,10 @@ export function TsTimerCard({ today, tasks, onChanged }: { today: TsToday; tasks
               </div>
             </div>
           )}
+        </div>
+        <div className="th-orbit">
+          <div className="th-ring"><LiveRing today={today} size={ringSize} /></div>
+          <LiveLegend today={today} onGoal={today.canWrite ? () => setGoalOpen(true) : undefined} />
         </div>
         {run ? (
           <button type="button" className={`btn btn-danger btn-lg th-act${busy ? " is-loading" : ""}`} disabled={busy || !today.canWrite} onClick={stop}>
