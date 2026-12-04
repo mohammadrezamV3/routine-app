@@ -89,7 +89,7 @@ function Today() {
   const [data, setData] = useState<TodayData | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [sheet, setSheet] = useState<{ entry: TsEntry | null } | null>(null);
-  const [report, setReport] = useState<{ group: string | null } | null>(null);
+  const [report, setReport] = useState<{ group: string | null; exportError?: boolean } | null>(null);
   // روز انتخاب‌شده در نوار تاریخ: null = امروز
   const [selected, setSelected] = useState<string | null>(null);
   const [todayIso, setTodayIso] = useState<string | null>(null);
@@ -146,7 +146,7 @@ function Today() {
   // /timesheet?report=1&group=<id> پنجره‌ی گزارش رو باز می‌کنه
   useEffect(() => {
     const p = new URLSearchParams(window.location.search);
-    if (p.get("report") === "1") setReport({ group: p.get("group") });
+    if (p.get("report") === "1") setReport({ group: p.get("group"), exportError: p.get("export_error") === "1" });
   }, []);
   function closeReport() {
     setReport(null);
@@ -211,7 +211,7 @@ function Today() {
         <TsHead end={reportBtn} />
         {strip}
         {error ? <p className="ts-error" role="alert">{error}</p> : <div className="ts-skel ts-skel-hero" />}
-        {report && <TsReportsSheet initialGroupId={report.group} onClose={closeReport} />}
+        {report && <TsReportsSheet initialGroupId={report.group} exportError={report.exportError} onClose={closeReport} />}
       </>
     );
   }
@@ -320,7 +320,7 @@ function Today() {
         </button>
       )}
       {sheet && <TsEntrySheet today={data} entry={sheet.entry} onClose={() => setSheet(null)} onSaved={() => { setSheet(null); load(); }} onDeleted={() => { setSheet(null); load(); }} />}
-      {report && <TsReportsSheet initialGroupId={report.group} onClose={closeReport} />}
+      {report && <TsReportsSheet initialGroupId={report.group} exportError={report.exportError} onClose={closeReport} />}
     </>
   );
 }
