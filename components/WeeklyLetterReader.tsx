@@ -8,7 +8,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { SmartLink as Link } from "@/components/SmartLink";
 import { MotionConfig, m as motion, useScroll, useSpring } from "framer-motion";
 import {
-  ArrowLeft, ArrowRight, Award, CalendarDays, Compass, LayoutGrid, Lightbulb, Moon, Newspaper, PenLine, Sparkles, Target, Trophy, BarChart3, Grid3x3,
+  ArrowLeft, Award, CalendarDays, Compass, LayoutGrid, Lightbulb, Moon, Newspaper, PenLine, Sparkles, Target, Trophy, BarChart3, Grid3x3,
   type LucideIcon,
 } from "lucide-react";
 import type { LiveWeekPayload } from "@/lib/weeklyLetter/types";
@@ -214,10 +214,7 @@ function LetterBody({ data, onGo, reload }: { data: LiveWeekPayload; onGo: (w: s
   return (
     <>
       <ProgressBar />
-      <div className="wl-top wl-rd-top">
-        {/* انتخاب هفته فقط از آرشیو (درخواست صاحب محصول): بالای صفحه دکمه‌ی تغییر هفته نیست */}
-        <Link href="/analysis/weekly/letters" className="wl-back"><ArrowRight size={16} className="dir-flip" />{tr("آرشیو", "Archive")}</Link>
-      </div>
+      {/* بالای صفحه هیچ دکمه‌ای نیست (درخواست صاحب محصول): انتخاب هفته فقط از دکمه‌ی «آرشیو آنالیز هفتگی» آخر صفحه */}
       <WeeklyLetterCover
         letter={letter}
         isCurrent={data.isCurrent}
