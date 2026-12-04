@@ -70,7 +70,7 @@ export function getPlans(): PlanCard[] {
     // «تحلیل هوشمند» طبق درخواست صریح از فیچرهای پلن حذف شد (هنوز آماده
     // نیست — به بخش «به‌زودی»ی جدول جزئیات منتقل شده، getCompareRows
     // پایین همین فایل)؛ جایگزینش «نومو» است.
-    features: [tr("ساخت برنامه‌ی بدنسازی با هوش مصنوعی — 5 بار در ماه", "AI-built workout plans, 5 times a month"), tr("ثبت و پیگیری کالری و ماکروها", "Calorie and macro tracking"), tr("ژورنال ترید و چک‌لیست قبل از معامله", "Trading journal and pre-trade checklist"), tr("تقویم اقتصادی", "Economic calendar"), tr("ورود خودکار معاملات از MT4 و MT5", "Automatic trade import from MT4 and MT5"), tr("رودمپ آموزشی هوشمند", "Smart learning roadmap"), { text: tr("نومو — با یک جمله‌ی فارسی برنامه بساز و ویرایش کن", "Nomo: create and edit plans with a plain sentence"), section: "routine" }, tr("تایم‌شیت شخصی و گروهی با خروجی اکسل و گوگل", "Personal and team timesheets with Excel and Google export"), tr("روتین روزانه", "Daily routine"), tr("ثبت خواب و پیوستگی روزها", "Sleep tracking and day streaks")],
+    features: [tr("ساخت برنامه‌ی بدنسازی با هوش مصنوعی — 5 بار در ماه", "AI-built workout plans, 5 times a month"), tr("ثبت و پیگیری کالری و ماکروها", "Calorie and macro tracking"), tr("ژورنال ترید و چک‌لیست قبل از معامله", "Trading journal and pre-trade checklist"), tr("تقویم اقتصادی", "Economic calendar"), tr("ورود خودکار معاملات از MT4 و MT5", "Automatic trade import from MT4 and MT5"), tr("رودمپ آموزشی هوشمند", "Smart learning roadmap"), { text: tr("نومو — با یک جمله‌ی فارسی برنامه بساز و ویرایش کن", "Nomo: create and edit plans with a plain sentence"), section: "routine" }, tr("تایم‌شیت شخصی و گروهی با خروجی اکسل و گوگل", "Personal and team timesheets with Excel and Google export"), tr("روتین روزانه", "Daily routine"), tr("ثبت خواب و پیوستگی روزها", "Sleep tracking and day streaks"), tr("آنالیز هفتگی هوشمند: هفته‌نامه‌ی شخصی هر هفته", "Smart weekly review: your personal weekly letter")],
   },
   ];
 }
@@ -96,9 +96,10 @@ export function getCompareRows(): CompareRow[] {
   { label: tr("اتصال متاتریدر", "MetaTrader connection"), included: { basic: false, exercise: false, trade: true, max: true }, sections: ["trade"] },
   { label: tr("رودمپ", "Roadmap"), included: { basic: true, exercise: false, trade: false, max: true }, sections: ["routine"] },
   { label: tr("نومو", "Nomo"), included: { basic: true, exercise: false, trade: false, max: true }, sections: ["routine"] },
+  // آنالیز هفتگی (هفته‌نامه‌ی زنده، /analysis/weekly) پشت ماژول AI_INSIGHT است که فقط در پلن مکسه؛ در هر سه بخش
+  { label: tr("آنالیز هفتگی هوشمند", "Smart weekly review"), included: { basic: false, exercise: false, trade: false, max: true } },
   { label: tr("اپلیکیشن موبایل", "Mobile app"), included: { basic: false, exercise: false, trade: false, max: true }, upcoming: true },
   { label: tr("یکپارچه‌سازی با ساعت هوشمند", "Smartwatch integration"), included: { basic: false, exercise: false, trade: false, max: true }, upcoming: true },
-  { label: tr("آنالیز هفتگی هوش مصنوعی", "AI weekly review"), included: { basic: false, exercise: false, trade: false, max: true }, upcoming: true },
   // «تحلیل هوشمند» طبق درخواست صریح دیگر فیچر آماده نیست — به همین بخش
   // «به‌زودی» (تارشده در جدول) منتقل شد.
   { label: tr("تحلیل هوشمند", "Smart analysis"), included: { basic: false, exercise: false, trade: false, max: true }, upcoming: true },
