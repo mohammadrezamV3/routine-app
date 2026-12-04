@@ -213,6 +213,7 @@ export function DashboardToday({ ready, tasks, stats, week, onToggle, showMeds =
                   </div>
 
                   <div className="db-tl-card">
+                    {r.state === "active" && <span className="db-glow" aria-hidden="true"><i /></span>}
                     <div className="db-tl-card-top">
                       {r.kind === "dose" && <span className="db-tl-pill"><DashIcon name="pill" /></span>}
                       {r.href ? <Link href={r.href} prefetch className="db-tl-name">{r.name}</Link> : r.items?.length ? (

@@ -207,6 +207,8 @@ export function DashboardHero({
   // chunk انیمیشن نامرئی می‌موند و LCP عقب می‌افتاد. CSS از همون اولین پینت کار می‌کنه.
   return (
     <LiquidGlass as="section" radius={26} intensity="subtle" ref={heroRef} className={`db-hero m-rise${isTrade ? " is-noribbon" : ""}${hasKpi ? " has-kpi" : ""}${section === "routine" ? " is-routine" : ""}`}>
+      {/* بوردر نورانی چرخان: mask ثابت + مربع conic با transform (compositor)؛ CSS در app/dashboard/dashboard.css */}
+      <span className="db-glow" aria-hidden="true"><i /></span>
       {/* اشتراک کارنامه‌ی ترید — خود دکمه گیت ماژول و فلگ tradeShare رو داره؛ ?share=1 پنجره رو باز می‌کنه */}
       {isTrade && <TradeShareButton deepLink className="db-hero-share" size={20} />}
       {!isTrade && onShare && (
