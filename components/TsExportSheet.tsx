@@ -78,7 +78,7 @@ export function TsExportSheet({ q, googleExport, onClose, initialErr }: { q: TsE
           <li key={o.key}>
             <button type="button" className={`trx-opt ${o.cls}${busy === o.key ? " is-loading" : ""}`} disabled={!!busy} onClick={o.run}>
               <i className="trx-ico" aria-hidden>{busy === o.key ? <Spinner size={18} label={null} /> : o.icon}</i>
-              <span className="trx-txt"><b>{o.title}</b><small>{o.sub}</small></span>
+              <span className="trx-txt"><b>{o.title}</b><small><bdi>{o.sub}</bdi></small></span>
               <ChevronLeft size={16} className="dir-flip trx-go" aria-hidden />
             </button>
           </li>
