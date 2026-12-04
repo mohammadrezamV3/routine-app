@@ -28,3 +28,31 @@ describe("plan composition: sleep", () => {
     expect(sql).toContain("'trade'");
   });
 });
+
+// ترکیب بر اساس بخش (migration 20261204120000_plan_modules_by_section): ترید هیچ ماژول روتین/ورزش
+// نداره، بدنسازی از روتین فقط خواب؛ روتین/کارها فقط در پلن روتین و مکس
+describe("plan composition: by section", () => {
+  it("trade has only TRADE", () => {
+    expect(modulesOf("trade")).toEqual(["TRADE"]);
+  });
+  it("exercise has workout modules and only SLEEP from routine", () => {
+    expect(modulesOf("exercise").sort()).toEqual(["CALORIE", "EXERCISE", "SLEEP"]);
+  });
+  it("routine and tasks only in basic and max", () => {
+    for (const k of ["basic", "max"]) expect(modulesOf(k)).toEqual(expect.arrayContaining(["ROUTINE", "TASKS"]));
+    for (const k of ["exercise", "trade"]) expect(modulesOf(k)).not.toEqual(expect.arrayContaining(["ROUTINE"]));
+  });
+  it("compare table and plan cards match", () => {
+    const src = readFileSync(join(__dirname, "..", "components", "PlanShowcase.tsx"), "utf8");
+    for (const row of ['"Daily routine"), included', '"Medication reminders"), included', '"Timesheet"), included']) {
+      const i = src.indexOf(row);
+      expect(src.slice(i, i + 90)).toContain("basic: true, exercise: false, trade: false, max: true");
+    }
+    expect(src).toContain('nameFa: tr("پلن روتین", "Routine plan")');
+  });
+  it("migration never touches ModuleAccess and renames the basic plan", () => {
+    const sql = readFileSync(join(__dirname, "..", "prisma/migrations/20261204120000_plan_modules_by_section/migration.sql"), "utf8");
+    expect(sql).not.toMatch(/DELETE FROM "ModuleAccess"|UPDATE "ModuleAccess"/);
+    expect(sql).toContain("'پلن روتین'");
+  });
+});

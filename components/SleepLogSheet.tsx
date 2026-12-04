@@ -323,7 +323,7 @@ function SheetBody({ initial, target, existing, onClose, onChanged }: SleepLogSh
           {err && (
             <div className="sl-err slg-err">
               {err}{" "}
-              {purchase && <Link href={BUY_HREF} className="slg-buy">{tr("تهیه‌ی پلن روتین من", "Get the My Routine plan")}</Link>}
+              {purchase && <Link href={BUY_HREF} className="slg-buy">{tr("تهیه‌ی پلن روتین", "Get the Routine plan")}</Link>}
             </div>
           )}
           {confirmDel ? (
