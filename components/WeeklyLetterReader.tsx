@@ -28,7 +28,6 @@ import { WeeklyLetterAchievements, WeeklyLetterInsights, WeeklyLetterNext, Weekl
 import { WeeklyLetterCoach } from "./WeeklyLetterCoach";
 import { WeeklyLetterPrediction } from "./WeeklyLetterPrediction";
 import { WeeklyLetterShareButton } from "./WeeklyLetterShareButton";
-import { WeeklyLetterWeekPicker } from "./WeeklyLetterWeekPicker";
 import { WeeklyLetterMatrix } from "./WeeklyLetterMatrix";
 import { WeeklyLetterSleep } from "./WeeklyLetterSleep";
 import { WeeklyLetterEmpty } from "./WeeklyLetterEmpty";
@@ -216,10 +215,8 @@ function LetterBody({ data, onGo, reload }: { data: LiveWeekPayload; onGo: (w: s
     <>
       <ProgressBar />
       <div className="wl-top wl-rd-top">
+        {/* انتخاب هفته فقط از آرشیو (درخواست صاحب محصول): بالای صفحه دکمه‌ی تغییر هفته نیست */}
         <Link href="/analysis/weekly/letters" className="wl-back"><ArrowRight size={16} className="dir-flip" />{tr("آرشیو", "Archive")}</Link>
-        <div className="wl-rd-tools">
-          <WeeklyLetterWeekPicker ctx={ctx} onPick={onGo} />
-        </div>
       </div>
       <WeeklyLetterCover
         letter={letter}
