@@ -37,7 +37,7 @@ function Page({ id }: { id: string }) {
   const load = useCallback(() => { tsApi.group(id).then((r) => { setG(r.group); setError(null); }).catch((e) => setError(errMsg(e))); }, [id]);
   useEffect(() => { load(); }, [load]);
 
-  if (error) return <><TsHead /><p className="ts-error" role="alert">{error}</p><SmartLink href="/timesheet/groups" className="btn btn-ghost">{tr("گروه‌های من", "My groups")}</SmartLink></>;
+  if (error) return <><TsHead /><p className="ts-error" role="alert">{error}</p><SmartLink href="/timesheet#groups" className="btn btn-ghost">{tr("گروه‌های من", "My groups")}</SmartLink></>;
   if (!g) return <><TsHead /><div className="ts-skel" /></>;
   return (
     <>
@@ -301,7 +301,7 @@ function DangerBox({ g }: { g: TsGroupDetail }) {
   const [err, setErr] = useState<string | null>(null);
   async function go() {
     setAsk(false); setErr(null);
-    try { await tsApi.leaveOrDeleteGroup(g.id); router.replace("/timesheet/groups"); } catch (e) { setErr(errMsg(e)); }
+    try { await tsApi.leaveOrDeleteGroup(g.id); router.replace("/timesheet#groups"); } catch (e) { setErr(errMsg(e)); }
   }
   return (
     <TsBox className="tgs-danger">

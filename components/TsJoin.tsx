@@ -46,7 +46,7 @@ export function TsJoin({ code }: { code: string }) {
             </>
           )}
           {err && <p className="ts-error tj-err" role="alert"><AlertCircle size={16} aria-hidden />{err}</p>}
-          <SmartLink href="/timesheet/groups" className="btn btn-ghost">{tr("گروه‌های من", "My groups")}</SmartLink>
+          <SmartLink href="/timesheet#groups" className="btn btn-ghost">{tr("گروه‌های من", "My groups")}</SmartLink>
         </div>
       </TsBox>
     </>

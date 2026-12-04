@@ -714,8 +714,9 @@ html[data-admin-theme="noir"] body:not([data-theme="light"]) .db-ribbon-fill{
   background:linear-gradient(270deg, #FFFFFF 0%, #BDBDBD 40%, #6E6E6E 75%, #2A2A2A 100%);
 }
 
-html[data-admin-theme="noir"] body:not([data-theme="light"]) .db-ribbon-sun-core{
-  background:#FFFFFF; box-shadow:0 0 0 4px rgba(255,255,255,.2), 0 0 18px 4px rgba(255,255,255,.5);
+html[data-admin-theme="noir"] body:not([data-theme="light"]) .db-ribbon-sun-core{ background:#FFFFFF; }
+html[data-admin-theme="noir"] body:not([data-theme="light"]) .db-ribbon-sun-core::after{
+  box-shadow:0 0 0 4px rgba(255,255,255,.2), 0 0 18px 4px rgba(255,255,255,.5);
 }
 
 [data-m-in="rise"]{ animation:m-rise var(--m-dur-3) var(--m-ease-out) backwards; animation-delay:calc(min(var(--i, 0), 8) * var(--m-step)); }

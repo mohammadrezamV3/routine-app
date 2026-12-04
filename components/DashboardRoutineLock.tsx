@@ -26,7 +26,7 @@ export function DashboardRoutineLock({ area }: { area: "today" | "heat" }) {
         <p>
           {today
             ? tr(`دوره‌ی رایگان «روتین من» تموم شد. برنامه‌ها و تیک‌هات سر جاشونه — با خرید پلن همون‌جا ادامه بده.`, `Your free trial of My Routine has ended. Your programs and ticks are still here — buy a plan to pick up where you left off.`)
-            : tr("استریک، نقشه‌ی ثبات و اچیومنت‌ها با پلن «روتین من» دوباره فعال می‌شن.", "Your streak, consistency map and achievements come back with the My Routine plan.")}
+            : tr("استریک، نقشه‌ی ثبات و اچیومنت‌ها با «پلن روتین» دوباره فعال می‌شن.", "Your streak, consistency map and achievements come back with the Routine plan.")}
         </p>
         <Link href={buyHref} prefetch={false} className="trade-primary-btn db-empty-cta">
           {ready ? tr(`خرید «روتین من» — ${offer.label}`, `Get My Routine — ${offer.label}`) : tr("خرید «روتین من»", "Get My Routine")}

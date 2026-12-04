@@ -45,7 +45,7 @@ function View({ id }: { id: string }) {
   const load = useCallback(() => { tsApi.group(id).then((r) => { setG(r.group); setError(null); }).catch((e) => setError(errMsg(e))); }, [id]);
   useEffect(() => { load(); }, [load]);
 
-  if (error) return <><TsHead /><p className="ts-error" role="alert">{error}</p><SmartLink href="/timesheet/groups" className="btn btn-ghost">{tr("گروه‌های من", "My groups")}</SmartLink></>;
+  if (error) return <><TsHead /><p className="ts-error" role="alert">{error}</p><SmartLink href="/timesheet#groups" className="btn btn-ghost">{tr("گروه‌های من", "My groups")}</SmartLink></>;
   if (!g) return <><TsHead /><div className="ts-skel" /></>;
 
   const unread = g.unreadCount ?? 0;
@@ -63,7 +63,7 @@ function View({ id }: { id: string }) {
       <TsHead />
       <section className="ts-card tgh-hero m-rise">
         <div className="tgh-id">
-          <SmartLink href="/timesheet/groups" className="btn btn-ghost btn-icon btn-sm ts-back" aria-label={tr("برگشت به گروه‌ها", "Back to groups")}><ChevronRight size={18} className="dir-flip" aria-hidden /></SmartLink>
+          <SmartLink href="/timesheet#groups" className="btn btn-ghost btn-icon btn-sm ts-back" aria-label={tr("برگشت به گروه‌ها", "Back to groups")}><ChevronRight size={18} className="dir-flip" aria-hidden /></SmartLink>
           <TsGroupAvatar name={g.name} color={g.color} icon={g.icon} photoUrl={g.photoUrl} size={desk ? 64 : 52} orbit={{ total: g.memberCount, live }} className="tgh-av" />
           <div className="tgh-title">
             <h2 className="ts-h2">{g.name}</h2>
@@ -90,7 +90,7 @@ function View({ id }: { id: string }) {
             <MessageCircle size={17} aria-hidden />{tr("گفت‌وگو", "Chat")}
             {unread > 0 && <span className="tg-unread tgh-unread ts-num" aria-label={tr("پیام خوانده‌نشده", "Unread messages")}>{unread > 99 ? "99+" : faNum(unread)}</span>}
           </SmartLink>
-          <SmartLink href={`/timesheet/reports?scope=group&group=${g.id}`} className="btn btn-outline">{tr("گزارش گروه", "Group report")}</SmartLink>
+          <SmartLink href={`/timesheet?report=1&scope=group&group=${g.id}`} className="btn btn-outline">{tr("گزارش گروه", "Group report")}</SmartLink>
         </div>
       </section>
 

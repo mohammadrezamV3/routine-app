@@ -39,7 +39,7 @@ export function trialCopy(): string {
 
 /** متن «روتین من» 7 روز رایگان + قیمت ماهانه‌ی پنل (جایگزین FREE_ROUTINE_COPY_FA در انگلیسی) */
 export function freeRoutineCopyEn(cfg: PricingConfig): string {
-  return `My Routine is free for 7 days, then continues with the My Routine plan (${tomanShortText(monthlyPriceToman(cfg, "basic"))} per month); the smart assistant Nomo has 10 free messages and is unlimited in the My Routine and Max plans.`;
+  return `My Routine is free for 7 days, then continues with the Routine plan (${tomanShortText(monthlyPriceToman(cfg, "basic"))} per month); the smart assistant Nomo has 10 free messages and is unlimited in the Routine and Max plans.`;
 }
 
 /** مثل formatPriceAmount (ریال خام → تومان) ولی با واحد زبان جاری */
@@ -49,6 +49,9 @@ export function priceText(amountRaw: number): string {
 
 const PLAN_NAME_FA_TO_EN: Record<string, string> = {
   "روتین من": "My Routine",
+  "پلن روتین": "Routine plan",
+  // اسم قبلی پلن، برای توضیح تراکنش‌های قدیمی ذخیره‌شده
+  "پلن روتین من": "Routine plan",
   "پلن بدنسازی": "Workout plan",
   "پلن ترید": "Trading plan",
   "پلن مکس": "Max plan",

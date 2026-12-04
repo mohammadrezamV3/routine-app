@@ -18,8 +18,9 @@ const PLANS: {
   // ---------------- ایران (تومان) ----------------
   {
     key: "basic",
-    nameFa: "روتین من",
-    nameEn: "My Routine",
+    // اسم پلن «پلن روتین» (migration 20261204120000_plan_modules_by_section)؛ ماژول/بخش همچنان «روتین من»
+    nameFa: "پلن روتین",
+    nameEn: "Routine Plan",
     market: Market.IRAN,
     currency: Currency.IRR,
     priceMonthly: 990_000, // ۹۹,۰۰۰ تومان — بعد از 7 روز آزمایشی (migration 20260930120000_routine_paid_trial)
@@ -34,7 +35,8 @@ const PLANS: {
     currency: Currency.IRR,
     priceMonthly: 1_500_000, // ۱۵۰,۰۰۰ تومان
     // بدنسازی = برنامه ورزشی + شمارش کالری، هر دو با هم؛ ai mapping هم توی همه‌ی پلن‌های پولی هست، نه فقط مکس
-    modules: [ModuleKey.ROUTINE, ModuleKey.SLEEP, ModuleKey.TASKS, ModuleKey.EXERCISE, ModuleKey.CALORIE],
+    // از بخش روتین فقط خواب (درخواست صاحب محصول؛ migration 20261204120000_plan_modules_by_section)
+    modules: [ModuleKey.SLEEP, ModuleKey.EXERCISE, ModuleKey.CALORIE],
   },
   {
     key: "trade",
@@ -43,8 +45,8 @@ const PLANS: {
     market: Market.IRAN,
     currency: Currency.IRR,
     priceMonthly: 1_750_000, // ۱۷۵,۰۰۰ تومان (migration 20260928150000_trade_plan_price_175k)
-    // خواب فقط در روتین من، Gym و Max؛ نه Trader (migration 20261127120000_sleep_not_in_trader)
-    modules: [ModuleKey.ROUTINE, ModuleKey.TASKS, ModuleKey.TRADE],
+    // فقط ترید: هیچ ماژول روتین یا ورزش (migration 20261127120000_sleep_not_in_trader و 20261204120000_plan_modules_by_section)
+    modules: [ModuleKey.TRADE],
   },
   {
     key: "max",

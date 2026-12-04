@@ -42,7 +42,7 @@ export function RoutineTrialBanner({ className }: { className?: string }) {
     return () => { alive = false; };
   }, [status, v]);
 
-  // پلن «روتین من» فقط روی روتین و دامنه‌ی اصلی تبلیغ می‌شه (خواب روی ورزش هم هست)
+  // «پلن روتین» فقط روی روتین و دامنه‌ی اصلی تبلیغ می‌شه (خواب روی ورزش هم هست)
   if (left === null || (section && section !== "routine")) return null;
   const offer = entryOffer(pricing, ROUTINE_PLAN_KEY);
   return (

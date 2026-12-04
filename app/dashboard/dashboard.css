@@ -22,6 +22,7 @@
   --ring-2a:#3D7DFF; --ring-2b:#B06DFF;
   --ring-3a:#FFB547; --ring-3b:#FF6F61;
   --ring-4a:#6366F1; --ring-4b:#A5B4FC;
+  --ring-5a:#F43F8E; --ring-5b:#FDA4CF;
   --ring-over:#FF3D6E;
   --tl-warn:#F0A94B;
 }
@@ -30,6 +31,7 @@ body[data-theme="light"] .db-page{
   --ring-2a:#2F64E6; --ring-2b:#8A4DEB;
   --ring-3a:#EE920C; --ring-3b:#E5533E;
   --ring-4a:#4F46E5; --ring-4b:#7C83F0;
+  --ring-5a:#D81B6E; --ring-5b:#F27DB0;
   --ring-over:#D6204E;
   --tl-warn:#C97A12;
 }
@@ -162,17 +164,26 @@ body[data-theme="light"] .db-skel::after{ background:linear-gradient(90deg, tran
   .db-page .db-hero{ grid-template-columns:1fr; grid-template-areas:"main" "orbit" "ribbon"; padding:18px 15px 16px; }
 }
 @media (min-width:1024px){ .db-page .db-hero{ padding:28px 30px 24px; gap:22px 34px; } }
-/* بوردر نورانی چرخان — فقط لبه (mask)، کند و آرام */
-.db-page .db-hero::before{
-  content:""; position:absolute; inset:-1px; border-radius:inherit; padding:1.2px; z-index:-1; pointer-events:none;
-  background:conic-gradient(from var(--db-rot, 0deg), transparent 0 70%, rgba(var(--accent-rgb),.9) 82%, rgba(var(--secondary-rgb),.8) 90%, transparent 100%);
+/* بوردر نورانی چرخان — فقط لبه (mask). قبلا conic-gradient با انیمیشن @property بود (هر فریم style+paint+raster
+   کل هیرو روی main thread، اندازه‌گیری: ~11% یک هسته‌ی raster در حالت بی‌کار دسکتاپ). حالا mask ثابته روی
+   .db-glow و فقط یک مربع conic داخلش با transform می‌چرخه (compositor، بدون paint)؛ شکل و رنگ و سرعت همون. */
+/* ::before خود .lg (رم نوری) روی هیرو قبلا زیر بوردر چرخان (همین ::before) گم می‌شد؛ حالا بوردر عنصر جداست، پس رم خاموش می‌مونه تا ظاهر همون بمونه */
+.db-page .db-hero::before{ display:none; }
+.db-glow{
+  position:absolute; inset:-1px; border-radius:inherit; padding:var(--glow-w, 1.2px); z-index:-1; pointer-events:none; overflow:hidden;
   -webkit-mask:linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
   -webkit-mask-composite:xor; mask-composite:exclude;
-  animation:db-rot 9s linear infinite; opacity:.8;
 }
-@property --db-rot{ syntax:"<angle>"; inherits:false; initial-value:0deg; }
-@keyframes db-rot{ to{ --db-rot:360deg; } }
-html[data-perf-weak] .db-hero::before{ animation:none; opacity:.35; }
+.db-glow i{
+  position:absolute; inset-inline-start:50%; top:50%; width:calc(100% + 280px); aspect-ratio:1; display:block;
+  margin-inline-start:calc(-50% - 140px); margin-top:calc(-50% - 140px);
+  background:conic-gradient(from 0deg, transparent 0 70%, rgba(var(--accent-rgb),.9) 82%, rgba(var(--secondary-rgb),.8) 90%, transparent 100%);
+  will-change:transform; animation:db-glow-spin 9s linear infinite;
+}
+.db-page .db-hero > .db-glow{ opacity:.8; }
+@keyframes db-glow-spin{ to{ transform:rotate(360deg); } }
+html[data-perf-weak] .db-hero > .db-glow{ opacity:.35; }
+html[data-perf-weak] .db-hero > .db-glow i{ animation:none; will-change:auto; }
 /* همان نور دنبال‌کننده‌ی موس کارت‌های بنتو (BentoCard) — فقط روی بوردر */
 .db-page .db-hero::after{
   content:""; position:absolute; inset:-1px; border-radius:inherit; padding:1px; pointer-events:none; z-index:-1;
@@ -290,10 +301,14 @@ body[data-theme="light"] .db-orbit-arcs{ filter:none; }
 .db-ribbon-sun{ position:absolute; top:50%; width:0; height:0; z-index:2; }
 .db-ribbon-sun-core{
   position:absolute; width:18px; height:18px; left:-9px; top:-9px; border-radius:50%;
-  background:var(--sun-c, var(--sun)); box-shadow:0 0 0 4px color-mix(in srgb, var(--sun-c, #ffc94a) 22%, transparent), 0 0 18px 4px color-mix(in srgb, var(--sun-c, #ffc94a) 55%, transparent);
-  animation:db-sun-pulse 3.2s ease-in-out infinite;
+  background:var(--sun-c, var(--sun));
 }
-@keyframes db-sun-pulse{ 50%{ box-shadow:0 0 0 7px color-mix(in srgb, var(--sun-c, #ffc94a) 12%, transparent), 0 0 26px 8px color-mix(in srgb, var(--sun-c, #ffc94a) 45%, transparent); } }
+.db-ribbon-sun-core::after{
+  content:""; position:absolute; inset:0; border-radius:50%; pointer-events:none;
+  box-shadow:0 0 0 4px color-mix(in srgb, var(--sun-c, #ffc94a) 22%, transparent), 0 0 18px 4px color-mix(in srgb, var(--sun-c, #ffc94a) 55%, transparent);
+  will-change:transform, opacity; animation:db-sun-pulse 3.2s ease-in-out infinite;
+}
+@keyframes db-sun-pulse{ 50%{ transform:scale(1.22); opacity:.8; } }
 
 /* ── بنتو ──────────────────────────────────────────────────── */
 .db-bento{ display:grid; gap:var(--db-gap); grid-template-columns:minmax(0,1fr); grid-template-areas:var(--areas-sm); }
@@ -358,10 +373,18 @@ body[data-theme="light"] .db-orbit-arcs{ filter:none; }
   box-shadow:0 0 14px color-mix(in srgb, var(--ring-1a) 55%, transparent);
 }
 body[data-theme="light"] .db-page .db-tl-item.is-done .db-tl-node{ background:linear-gradient(135deg, var(--ring-1a), var(--ring-1b)) border-box no-repeat; }
-.db-page .db-tl-item.is-active .db-tl-node{ border-color:var(--ring-1a); animation:db-node-pulse 2s ease-in-out infinite; }
+.db-page .db-tl-item.is-active .db-tl-node{ border-color:var(--ring-1a); }
+/* نبض‌ها: قبلا انیمیشن box-shadow (هر فریم style+paint روی main thread)؛ حالا یک pseudo با transform/opacity (compositor) */
+.db-page .db-tl-item.is-active .db-tl-node::after{
+  content:""; position:absolute; inset:-2px; border-radius:50%; pointer-events:none;
+  box-shadow:0 0 0 3.5px color-mix(in srgb, var(--ring-1a) 50%, transparent); opacity:0; will-change:transform, opacity;
+  animation:db-pulse-ring 2s ease-in-out infinite;
+}
 .db-page .db-tl-item.is-next .db-tl-node{ border-color:var(--ring-2a); box-shadow:0 0 0 3px color-mix(in srgb, var(--ring-2a) 18%, transparent); }
 .db-page .db-tl-item.is-missed .db-tl-node{ border-color:var(--tl-warn); border-style:dashed; }
-@keyframes db-node-pulse{ 0%,100%{ box-shadow:0 0 0 0 color-mix(in srgb, var(--ring-1a) 50%, transparent); } 50%{ box-shadow:0 0 0 7px color-mix(in srgb, var(--ring-1a) 0%, transparent); } }
+@keyframes db-pulse-ring{ 0%,100%{ transform:scale(1); opacity:0; } 25%{ transform:scale(1.12); opacity:1; } 50%{ transform:scale(1.3); opacity:0; } }
+/* هاله‌ی پر (نقطه‌های توپر): دیسک هم‌رنگ که مثل spread سایه بزرگ و محو می‌شه */
+@keyframes db-pulse-halo{ 0%,100%{ transform:scale(1); opacity:1; } 50%{ transform:scale(var(--halo-s, 2)); opacity:0; } }
 .db-tl-ripple{ position:absolute; inset:-2px; border-radius:50%; border:2px solid var(--ring-1b); pointer-events:none; }
 .db-tl-spark{ position:absolute; left:50%; top:50%; pointer-events:none; }
 .db-tl-spark i{
@@ -384,12 +407,10 @@ body[data-theme="light"] .db-page .db-tl-item.is-done .db-tl-node{ background:li
 .db-tl-item.is-missed .db-tl-card{ border-color:color-mix(in srgb, var(--tl-warn) 38%, transparent); }
 .db-tl-item.is-done .db-tl-card{ opacity:.62; }
 .db-tl-item.is-active .db-tl-card{ border-color:transparent; }
-.db-tl-item.is-active .db-tl-card::before{
-  content:""; position:absolute; inset:-1px; border-radius:inherit; padding:1.5px; z-index:-1; pointer-events:none;
-  background:conic-gradient(from var(--db-rot, 0deg), var(--ring-1a), var(--ring-2b), var(--ring-1b), var(--ring-1a));
-  -webkit-mask:linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
-  -webkit-mask-composite:xor; mask-composite:exclude;
-  animation:db-rot 4s linear infinite;
+.db-tl-item.is-active .db-tl-card > .db-glow{ --glow-w:1.5px; }
+.db-tl-item.is-active .db-tl-card > .db-glow i{
+  background:conic-gradient(from 0deg, var(--ring-1a), var(--ring-2b), var(--ring-1b), var(--ring-1a));
+  animation-duration:4s;
 }
 .db-tl-card-top{ display:flex; align-items:center; gap:8px; min-width:0; }
 .db-tl-name{ flex:1; min-width:0; font-size:13.5px; font-weight:800; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
@@ -402,7 +423,11 @@ a.db-tl-name{ text-decoration:underline dotted color-mix(in srgb, var(--ring-1a)
 .db-tl-item.is-done .db-tl-state{ color:var(--ring-1a); }
 .db-tl-item.is-done .db-tl-state i{ background:var(--ring-1a); }
 .db-tl-item.is-active .db-tl-state{ color:var(--ring-1a); }
-.db-tl-item.is-active .db-tl-state i{ background:var(--ring-1a); animation:db-node-pulse 1.6s ease-in-out infinite; }
+.db-tl-item.is-active .db-tl-state i{ background:var(--ring-1a); position:relative; }
+.db-tl-item.is-active .db-tl-state i::after{
+  content:""; position:absolute; inset:0; border-radius:50%; background:color-mix(in srgb, var(--ring-1a) 50%, transparent); pointer-events:none;
+  --halo-s:3.33; will-change:transform, opacity; animation:db-pulse-halo 1.6s ease-in-out infinite;
+}
 .db-tl-item.is-next .db-tl-state{ color:var(--ring-2a); }
 .db-tl-item.is-next .db-tl-state i{ background:var(--ring-2a); }
 .db-tl-item.is-missed .db-tl-state{ color:var(--tl-warn); }
@@ -414,10 +439,13 @@ a.db-tl-name{ text-decoration:underline dotted color-mix(in srgb, var(--ring-1a)
 /* نشانگر «الان» */
 .db-tl-now{ display:grid; grid-template-columns:var(--tl-time) var(--tl-rail) auto minmax(0,1fr); gap:0 var(--tl-gap); align-items:center; margin:2px 0 12px; }
 .db-tl-now-time{ justify-self:end; font-family:var(--font-latin), var(--font-vazir), sans-serif; font-size:10.5px; font-weight:800; color:var(--pnl-loss); padding:1px 6px; border-radius:7px; border:1px solid rgba(var(--pnl-loss-rgb),.5); font-variant-numeric:tabular-nums; }
-.db-tl-now-dot{ justify-self:center; width:10px; height:10px; border-radius:50%; background:var(--pnl-loss); box-shadow:0 0 0 3px rgba(var(--pnl-loss-rgb),.22); animation:db-live 2s ease-in-out infinite; position:relative; z-index:1; }
+.db-tl-now-dot{ justify-self:center; width:10px; height:10px; border-radius:50%; background:var(--pnl-loss); position:relative; z-index:1; }
+.db-tl-now-dot::after{
+  content:""; position:absolute; inset:-3px; border-radius:50%; background:rgba(var(--pnl-loss-rgb),.22); pointer-events:none;
+  --halo-s:1.375; will-change:transform, opacity; animation:db-pulse-halo 2s ease-in-out infinite;
+}
 .db-tl-now-line{ grid-column:4; grid-row:1; height:1px; background:linear-gradient(270deg, var(--pnl-loss), transparent); }
 .db-tl-now-label{ grid-column:3; grid-row:1; font-size:10px; font-weight:900; color:var(--pnl-loss); }
-@keyframes db-live{ 50%{ box-shadow:0 0 0 6px rgba(var(--pnl-loss-rgb),0); } }
 
 .db-today-win{
   position:relative; display:flex; align-items:center; gap:10px; overflow:hidden;
@@ -621,9 +649,12 @@ a.db-tl-name{ text-decoration:underline dotted color-mix(in srgb, var(--ring-1a)
 .db-sessions{ display:flex; flex-direction:column; gap:8px; }
 .db-mkt-status{ display:flex; align-items:center; gap:8px; flex-wrap:wrap; font-size:12px; font-weight:800; color:var(--muted); margin-bottom:2px; }
 .db-mkt-status.is-open{ color:var(--text); }
-.db-live-dot{ width:8px; height:8px; border-radius:50%; background:var(--muted2); flex-shrink:0; }
-.db-mkt-status.is-open .db-live-dot{ background:var(--pnl-win); box-shadow:0 0 0 3px rgba(var(--pnl-win-rgb),.22); animation:db-live-win 2s ease-in-out infinite; }
-@keyframes db-live-win{ 50%{ box-shadow:0 0 0 6px rgba(var(--pnl-win-rgb),0); } }
+.db-live-dot{ position:relative; width:8px; height:8px; border-radius:50%; background:var(--muted2); flex-shrink:0; }
+.db-mkt-status.is-open .db-live-dot{ background:var(--pnl-win); }
+.db-mkt-status.is-open .db-live-dot::after{
+  content:""; position:absolute; inset:-3px; border-radius:50%; background:rgba(var(--pnl-win-rgb),.22); pointer-events:none;
+  --halo-s:1.375; will-change:transform, opacity; animation:db-pulse-halo 2s ease-in-out infinite;
+}
 .db-mkt-next{ margin-inline-start:auto; font-size:10.5px; font-weight:700; color:var(--muted); }
 .db-sess{ display:grid; grid-template-columns:auto 58px 1fr auto; align-items:center; gap:9px; opacity:.55; transition:opacity .3s ease; }
 .db-sess.is-open{ opacity:1; }
@@ -1133,16 +1164,9 @@ html[data-perf="low"] .db-ts-dot{ animation-timing-function:steps(8); }
 .db-ts-run-t{ min-inline-size:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 .db-ts-run b{ flex:none; }
 
-/* گرمای گوشی: انیمیشن‌های main-thread این صفحه روی لمسی با نرخ پایین (steps)؛ globals.css «گرمای گوشی». */
-/* بوردر نورانی: انیمیشن @property هر پله style+paint می‌خواد؛ روی لمسی کمان نورانی ثابت می‌مونه (همون ظاهر، بدون چرخش) */
-html[data-perf="low"] .db-page .db-hero::before{ animation:none; }
-html[data-perf="low"] .db-tl-item.is-active .db-tl-card::before{ animation:none; }
-html[data-perf="low"] .db-page .db-tl-item.is-active .db-tl-node,
-html[data-perf="low"] .db-tl-item.is-active .db-tl-state i,
-html[data-perf="low"] .db-tl-now-dot,
-html[data-perf="low"] .db-mkt-status.is-open .db-live-dot,
-html[data-perf="low"] .db-countdown.is-soon,
-html[data-perf="low"] .db-ribbon-sun-core{ animation-timing-function:steps(8); }
+/* گرمای گوشی: بوردر نورانی روی لمسی ثابت می‌مونه (همون ظاهر، بدون چرخش). نبض‌ها فقط transform/opacity ان (compositor)،
+   پس دیگه steps() لازم ندارن. globals.css «گرمای گوشی». */
+html[data-perf="low"] .db-glow i{ animation:none; will-change:auto; }
 html[data-perf="low"] .dbi.dbi-live *, html[data-perf="low"] .dbi.dbi-live{ animation-timing-function:steps(12); }
 /* هدف روزانه در کارت تایم‌شیت */
 .db-ts-goal{ display:flex; align-items:center; gap:12px; min-inline-size:0; }

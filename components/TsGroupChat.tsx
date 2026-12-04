@@ -75,7 +75,7 @@ function Lock() {
   const offer = entryOffer(pricing, ROUTINE_PLAN_KEY);
   return (
     <div className="tsc-locked">
-      <p>{tr("برای پیام دادن پلن «روتین من» لازمه. قبلی‌ها رو هنوز می‌تونی بخونی.", "Sending needs the My Routine plan. You can still read old messages.")}</p>
+      <p>{tr("برای پیام دادن «پلن روتین» لازمه. قبلی‌ها رو هنوز می‌تونی بخونی.", "Sending needs the Routine plan. You can still read old messages.")}</p>
       <SmartLink href={`/subscription/checkout?plan=${ROUTINE_PLAN_KEY}&duration=${offer.duration}`} prefetch={false} className="btn btn-primary">
         {ready ? tr(`خرید «روتین من» · ${offer.label}`, `Get My Routine · ${offer.label}`) : tr("خرید «روتین من»", "Get My Routine")}
       </SmartLink>
@@ -375,7 +375,7 @@ function Chat({ id }: { id: string }) {
       <div className="tsc-plain">
         <div className="tsc-center">
           <p className="ts-error" role="alert">{error}</p>
-          <SmartLink href="/timesheet/groups" className="btn btn-ghost">{tr("گروه‌های من", "My groups")}</SmartLink>
+          <SmartLink href="/timesheet#groups" className="btn btn-ghost">{tr("گروه‌های من", "My groups")}</SmartLink>
         </div>
       </div>
     );

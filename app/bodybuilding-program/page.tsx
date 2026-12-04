@@ -71,7 +71,7 @@ function content() {
     {
       q: tr("بخش بدنسازی رایگان است؟", "Is the workout section free?"),
       a: tr(
-        "بخش تمرین بدنسازی جزو ماژول‌های اشتراکی است. هر حساب تازه 7 روز دسترسی به بدنسازی، کالری‌شمار و ژورنال ترید، با استفاده‌ی محدود از هوش مصنوعی می‌گیرد. «روتین من» (روتین و کارهای روزانه) 7 روز رایگان است و بعد با پلن «روتین من» ({{routine_monthly}}) ادامه پیدا می‌کند.",
+        "بخش تمرین بدنسازی جزو ماژول‌های اشتراکی است. هر حساب تازه 7 روز دسترسی به بدنسازی، کالری‌شمار و ژورنال ترید، با استفاده‌ی محدود از هوش مصنوعی می‌گیرد. «روتین من» (روتین و کارهای روزانه) 7 روز رایگان است و بعد با «پلن روتین» ({{routine_monthly}}) ادامه پیدا می‌کند.",
         "The workout section is a subscription module. Every new account gets 7 days of access to workouts, the calorie counter and the trading journal, with limited use of AI. “My Routine” (routine and daily tasks) is free for 7 days and then continues with the “My Routine” plan ({{routine_monthly}}).",
       ),
     },
