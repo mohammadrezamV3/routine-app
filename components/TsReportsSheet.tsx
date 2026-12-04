@@ -9,7 +9,7 @@ import { Spinner } from "@/components/Spinner";
 import { TsEmpty } from "@/components/TsBox";
 import { TsRing } from "@/components/TsRings";
 import { TsSheet } from "@/components/TsSheet";
-import { clockHM, colorVar, errMsg, initialOf } from "@/components/tsShared";
+import { clockHM, colorVar, errMsg, initialOf, useMq } from "@/components/tsShared";
 import { faNum, isoLocal, jMonthName, jalaliToIso, weekdayShort } from "@/lib/jalali";
 import { tr } from "@/lib/i18n";
 import { tsApi } from "@/lib/timesheet/client";
@@ -176,6 +176,7 @@ function Content({ r, todayIso, groupColor, meId, onEdit }: { r: TsReport; today
   const [splitKey, setSplitKey] = useState("project");
   const [showAll, setShowAll] = useState(false);
   const [sel, setSel] = useState<string | null>(null);
+  const phone = useMq("(max-width:639px)");
 
   const goal = r.scope === "me" ? r.goalMinutes : null;
   const max = Math.max(1, goal ?? 0, ...r.days.map((d) => d.minutes));
@@ -209,7 +210,7 @@ function Content({ r, todayIso, groupColor, meId, onEdit }: { r: TsReport; today
   const shownDate = shown ? (() => { const [, jm, jd] = jalaliOfDay(shown.day); return `${faNum(jd)} ${jMonthName(jm - 1)}`; })() : "";
 
   return (
-    <div className="trs-body m-stagger">
+    <div className="trs-body">
       <section className="trs-hero">
         {r.scope === "group" && (
           <div className="trs-gtag"><span className="trs-av is-lg" style={{ ["--c" as string]: colorVar(groupColor) }} aria-hidden>{initialOf(r.groupName || "?")}</span><b>{r.groupName}</b></div>
@@ -223,7 +224,7 @@ function Content({ r, todayIso, groupColor, meId, onEdit }: { r: TsReport; today
           {r.scope === "me" && ringTarget > 0 && (
             <TsRing
               value={r.totalMinutes / ringTarget}
-              size={132}
+              size={phone ? 104 : 132}
               center={<span className="tsr-pct">{Math.min(999, ringPct)}%</span>}
               caption={<><bdi>{fmtHM(r.totalMinutes)}</bdi> <u>{tr("از", "of")}</u> <bdi>{fmtHM(ringTarget)}</bdi></>}
               ariaLabel={tr("حلقه‌ی هدف این بازه", "Range goal ring")}
@@ -240,10 +241,10 @@ function Content({ r, todayIso, groupColor, meId, onEdit }: { r: TsReport; today
         <div className="trs-kpi"><i aria-hidden><ListChecks size={15} /></i><b className="ts-num">{faNum(r.entryCount)}</b><span>{tr("ثبت", "Entries")}</span></div>
       </section>
 
-      <section className="trs-card">
+      <section className="trs-card is-wide">
         <header className="trs-chead">
           <h3><BarChart3 size={15} aria-hidden />{tr("هر روز چقدر", "Time per day")}</h3>
-          {shown && <span className="trs-read ts-num"><em>{shownDate}</em> <b>{fmtHM(shown.minutes)}</b></span>}
+          {shown && <span className="trs-read"><em>{shownDate}</em> <b className="ts-num">{fmtHM(shown.minutes)}</b></span>}
         </header>
         <div className="trs-chart" data-long={long || undefined} role="img" aria-label={tr("نمودار زمان هر روز", "Time per day chart")}>
           <div className="trs-plot">
@@ -264,7 +265,7 @@ function Content({ r, todayIso, groupColor, meId, onEdit }: { r: TsReport; today
       </section>
 
       {rows.length > 0 && r.scope === "me" && (
-        <section className="trs-card">
+        <section className="trs-card is-wide">
           <header className="trs-chead">
             <h3><PieChart size={15} aria-hidden />{tr("زمانت کجا رفت", "Where your time went")}</h3>
           </header>
@@ -316,7 +317,7 @@ function Content({ r, todayIso, groupColor, meId, onEdit }: { r: TsReport; today
       )}
 
       {r.entries.length > 0 && (
-        <section className="trs-card">
+        <section className="trs-card is-wide">
           <header className="trs-chead"><h3><ListChecks size={15} aria-hidden />{tr("ثبت‌ها", "Entries")}</h3><span className="trs-read ts-num">{faNum(r.entryCount)}</span></header>
           <ul className="ts-entries">
             {(showAll ? r.entries : r.entries.slice(0, 6)).map((e) => {

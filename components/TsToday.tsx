@@ -198,8 +198,8 @@ function Today() {
     <div className="th-strip m-rise">
       <DashDateSelector activeIso={selected ?? data?.day ?? todayMax} onSelect={pick} recenterKey={recenter} maxIso={todayMax} />
       {selected && (
-        <button type="button" className="btn btn-tonal th-today" onClick={goToday}>
-          <CalendarCheck size={16} aria-hidden />{tr("امروز", "Today")}
+        <button type="button" className="btn btn-tonal th-today" aria-label={tr("برگشت به امروز", "Back to today")} onClick={goToday}>
+          <CalendarCheck size={16} aria-hidden /><span className="th-today-t">{tr("امروز", "Today")}</span>
         </button>
       )}
     </div>

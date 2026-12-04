@@ -268,7 +268,7 @@
 /* دسکتاپ: درصدها و اعضا کنار هم */
 @media (min-width:1024px){
   .trs-body{ display:grid; grid-template-columns:repeat(2, minmax(0,1fr)); gap:var(--ts-s4); }
-  .trs-hero, .trs-kpis, .trs-body > .trs-card:first-of-type{ grid-column:1 / -1; }
+  .trs-hero, .trs-kpis, .trs-card.is-wide{ grid-column:1 / -1; }
   .trs-plot{ block-size:200px; }
 }
 

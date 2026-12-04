@@ -298,3 +298,4 @@ html[data-perf="low"] .th-orbit .tsr-orbit{ filter:none; }
 @media (min-width:1024px){ .th-box.th-s-entries .th-tl{ max-block-size:640px; } }
 .th-box .ts-empty2-ico{ inline-size:56px; block-size:56px; background:color-mix(in srgb, var(--accent) 8%, transparent); }
 .th-box .ts-empty2{ padding-block:var(--ts-s6); }
+@media (max-width:479px){ .th-strip > .btn.th-today{ padding-inline:12px; } .th-today-t{ display:none; } }
