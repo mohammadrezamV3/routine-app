@@ -3,6 +3,7 @@
 import dynamic from "next/dynamic";
 import { useState } from "react";
 import { Play, Square, Target } from "lucide-react";
+import { fmtHM } from "@/lib/timesheet/format";
 import { Spinner } from "@/components/Spinner";
 import { LiveClock, LiveLegend, LiveRing } from "@/components/TsLive";
 import type { StartRoutineTask } from "@/components/TsStartSheet";
@@ -15,7 +16,7 @@ const TsGoalSheet = dynamic(() => import("@/components/TsGoalSheet").then((m) =>
 const TsStartSheet = dynamic(() => import("@/components/TsStartSheet").then((m) => m.TsStartSheet), { ssr: false });
 
 // هیرو: ساعت بزرگ زنده و دکمه‌ی شروع/توقف سمت ابتدا؛ حلقه‌ی هدف + راهنمای زمان (مثل داشبورد) سمت انتها
-export function TsTimerCard({ today, tasks, onChanged }: { today: TsToday; tasks: StartRoutineTask[]; onChanged: () => void }) {
+export function TsTimerCard({ today, tasks, onChanged, past = false, onBackToToday }: { today: TsToday; tasks: StartRoutineTask[]; onChanged: () => void; past?: boolean; onBackToToday?: () => void }) {
   const run = today.running;
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
@@ -35,7 +36,20 @@ export function TsTimerCard({ today, tasks, onChanged }: { today: TsToday; tasks
   }
 
   return (
-    <section className={`ts-card ts-hero th-hero${run ? " is-running" : " is-idle"}`}>
+    <section className={`ts-card ts-hero th-hero m-rise${past ? " is-past" : run ? " is-running" : " is-idle"}`}>
+      <i className="th-glow" aria-hidden />
+      <div className="th-status">
+        {past ? (
+          <span className="th-pill is-past">{tr("روز گذشته", "Past day")}</span>
+        ) : run ? (
+          <span className="th-pill is-live"><i className="ts-live-dot" aria-hidden />{tr("در حال ثبت", "Tracking")}</span>
+        ) : (
+          <span className="th-pill">{tr("آماده‌ی شروع", "Ready")}</span>
+        )}
+        {past && run && onBackToToday && (
+          <button type="button" className="th-pill is-link" onClick={onBackToToday}><i className="ts-live-dot" aria-hidden />{tr("تایمر روشنه، برو به امروز", "Timer running, go to today")}</button>
+        )}
+      </div>
       {today.canWrite && (
         <button type="button" className="btn btn-ghost btn-icon btn-sm th-goalbtn" aria-label={tr("هدف روزانه", "Daily goal")} onClick={() => setGoalOpen(true)}>
           <Target size={18} aria-hidden />
@@ -43,8 +57,9 @@ export function TsTimerCard({ today, tasks, onChanged }: { today: TsToday; tasks
       )}
       <div className="th-top">
         <div className="th-main">
-          <LiveClock run={run} />
-          {run && (
+          {past ? <StaticClock minutes={today.totalMinutes} /> : <LiveClock run={run} />}
+          {past && <p className="th-caption">{tr("مجموع ثبت‌شده در این روز", "Total tracked on this day")}</p>}
+          {!past && run && (
             <div className="th-body">
               <p className="th-title">{run.title}</p>
               <div className="th-chips">
@@ -56,10 +71,10 @@ export function TsTimerCard({ today, tasks, onChanged }: { today: TsToday; tasks
           )}
         </div>
         <div className="th-orbit">
-          <div className="th-ring"><LiveRing today={today} size={ringSize} /></div>
-          <LiveLegend today={today} onGoal={today.canWrite ? () => setGoalOpen(true) : undefined} />
+          <div className="th-ring"><LiveRing today={today} size={ringSize} past={past} /></div>
+          <LiveLegend today={today} past={past} onGoal={today.canWrite ? () => setGoalOpen(true) : undefined} />
         </div>
-        {run ? (
+        {past ? null : run ? (
           <button type="button" className={`btn btn-danger btn-lg th-act${busy ? " is-loading" : ""}`} disabled={busy || !today.canWrite} onClick={stop}>
             {busy ? <Spinner size={18} label={null} /> : <Square size={16} fill="currentColor" aria-hidden />}{tr("توقف و ذخیره", "Stop and save")}
           </button>
@@ -75,5 +90,16 @@ export function TsTimerCard({ today, tasks, onChanged }: { today: TsToday; tasks
       {goalOpen && <TsGoalSheet current={today.goalMinutes} onClose={() => setGoalOpen(false)} onSaved={() => { setGoalOpen(false); onChanged(); }} />}
       {startOpen && <TsStartSheet today={today} tasks={tasks} onClose={() => setStartOpen(false)} onStarted={() => { setStartOpen(false); onChanged(); }} />}
     </section>
+  );
+}
+
+// ساعت ثابت روز گذشته: مجموع روز، هم‌قالب ساعت زنده
+function StaticClock({ minutes }: { minutes: number }) {
+  const hh = Math.floor(minutes / 60);
+  const mm = String(minutes % 60).padStart(2, "0");
+  return (
+    <div dir="ltr" className="th-clock ts-num is-past" role="img" aria-label={fmtHM(minutes)}>
+      <span className="th-hm">{hh}:{mm}</span>
+    </div>
   );
 }

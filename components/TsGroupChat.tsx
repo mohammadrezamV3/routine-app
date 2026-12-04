@@ -375,7 +375,7 @@ function Chat({ id }: { id: string }) {
       <div className="tsc-plain">
         <div className="tsc-center">
           <p className="ts-error" role="alert">{error}</p>
-          <SmartLink href="/timesheet/groups" className="btn btn-ghost">{tr("گروه‌های من", "My groups")}</SmartLink>
+          <SmartLink href="/timesheet#groups" className="btn btn-ghost">{tr("گروه‌های من", "My groups")}</SmartLink>
         </div>
       </div>
     );

@@ -22,6 +22,7 @@
   --ring-2a:#3D7DFF; --ring-2b:#B06DFF;
   --ring-3a:#FFB547; --ring-3b:#FF6F61;
   --ring-4a:#6366F1; --ring-4b:#A5B4FC;
+  --ring-5a:#F43F8E; --ring-5b:#FDA4CF;
   --ring-over:#FF3D6E;
   --tl-warn:#F0A94B;
 }
@@ -30,6 +31,7 @@ body[data-theme="light"] .db-page{
   --ring-2a:#2F64E6; --ring-2b:#8A4DEB;
   --ring-3a:#EE920C; --ring-3b:#E5533E;
   --ring-4a:#4F46E5; --ring-4b:#7C83F0;
+  --ring-5a:#D81B6E; --ring-5b:#F27DB0;
   --ring-over:#D6204E;
   --tl-warn:#C97A12;
 }

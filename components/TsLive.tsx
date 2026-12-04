@@ -41,7 +41,7 @@ export function LiveClock({ run }: { run: TsEntry | null }) {
 }
 
 /** حلقه‌ی تکی هیرو: زمان امروز نسبت به هدف روزانه (وسطش درصد). هر 15 ثانیه (فقط با تایمر روشن) */
-export function LiveRing({ today, size }: { today: TsToday; size: number }) {
+export function LiveRing({ today, size, past = false }: { today: TsToday; size: number; past?: boolean }) {
   const now = useLiveNow(15000, !!today.running);
   const goal = today.goalMinutes;
   const todayMin = Math.floor(totalSecToday(today, now) / 60);
@@ -64,7 +64,7 @@ export function LiveRing({ today, size }: { today: TsToday; size: number }) {
   const pct = Math.min(999, Math.round(raw * 100));
   // بدون هدف: به‌جای درصد، زمان امروز
   const center = goal ? <span className="tsr-pct">{pct}<u>%</u></span> : <span className="tsr-pct is-time">{fmtHM(todayMin)}</span>;
-  const label = goal ? tr(`${pct}% از هدف امروز`, `${pct}% of today's goal`) : tr(`امروز ${fmtHM(todayMin)}`, `Today ${fmtHM(todayMin)}`);
+  const label = goal ? (past ? tr(`${pct}% از هدف این روز`, `${pct}% of the day's goal`) : tr(`${pct}% از هدف امروز`, `${pct}% of today's goal`)) : (past ? tr(`این روز ${fmtHM(todayMin)}`, `This day ${fmtHM(todayMin)}`) : tr(`امروز ${fmtHM(todayMin)}`, `Today ${fmtHM(todayMin)}`));
   return <TsRing value={raw} size={size} center={center} pop={pop} ariaLabel={label} />;
 }
 
@@ -72,7 +72,7 @@ export function LiveRing({ today, size }: { today: TsToday; size: number }) {
  * راهنمای کنار حلقه‌ی هیرو، دقیقا هم‌سبک راهنمای حلقه‌های داشبورد (نقطه‌ی گرادیانی، برچسب، عدد):
  * امروز چقدر گذشت، این هفته، و هدف روزانه. هر 15 ثانیه (فقط با تایمر روشن) زنده می‌شه.
  */
-export function LiveLegend({ today, onGoal }: { today: TsToday; onGoal?: () => void }) {
+export function LiveLegend({ today, onGoal, past = false }: { today: TsToday; onGoal?: () => void; past?: boolean }) {
   const now = useLiveNow(15000, !!today.running);
   const todayMin = Math.floor(totalSecToday(today, now) / 60);
   // تایمر روشن: هفته هم به اندازه‌ی دقیقه‌های گذشته از لحظه‌ی پاسخ سرور جلو می‌ره
@@ -84,13 +84,13 @@ export function LiveLegend({ today, onGoal }: { today: TsToday; onGoal?: () => v
     <ul className="th-legend" aria-label={tr("زمان ثبت‌شده", "Time logged")}>
       <li>
         <span className="th-legend-dot" style={dot} aria-hidden />
-        <span className="th-legend-label">{tr("امروز", "Today")}</span>
+        <span className="th-legend-label">{past ? tr("این روز", "This day") : tr("امروز", "Today")}</span>
         <b><bdi dir="ltr">{fmtHM(todayMin)}</bdi></b>
       </li>
       {week != null && (
         <li>
           <span className="th-legend-dot is-soft" style={dot} aria-hidden />
-          <span className="th-legend-label">{tr("این هفته", "This week")}</span>
+          <span className="th-legend-label">{past ? tr("هفته‌ی این روز", "Week of this day") : tr("این هفته", "This week")}</span>
           <b><bdi dir="ltr">{fmtHM(week)}</bdi></b>
         </li>
       )}

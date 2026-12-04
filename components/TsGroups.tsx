@@ -7,9 +7,8 @@ import { Archive, ChevronLeft, FolderKanban, FolderPlus, KeyRound, MessageCircle
 import { SmartLink } from "@/components/SmartLink";
 import { TsGroupAvatar } from "@/components/TsGroupAvatar";
 import { TsBox, TsEmpty } from "@/components/TsBox";
-import { TsHead } from "@/components/TsHead";
 import "@/components/ts-groups.css";
-import { TsGuestPrompt, colorVar, errMsg, roleLabel, useMq, useTsAuth } from "@/components/tsShared";
+import { colorVar, errMsg, roleLabel, useMq } from "@/components/tsShared";
 import { faNum } from "@/lib/jalali";
 import { tr } from "@/lib/i18n";
 import { tsApi } from "@/lib/timesheet/client";
@@ -20,14 +19,8 @@ const TsGroupCreateSheet = dynamic(() => import("@/components/TsGroupSheets").th
 const TsProjectSheet = dynamic(() => import("@/components/TsProjectSheet").then((m) => m.TsProjectSheet), { ssr: false });
 const TsGroupJoinSheet = dynamic(() => import("@/components/TsGroupSheets").then((m) => m.TsGroupJoinSheet), { ssr: false });
 
-export function TsGroups() {
-  const auth = useTsAuth();
-  if (auth === "loading") return <><TsHead /><div className="ts-skel" /></>;
-  if (auth === "guest") return <><TsHead /><TsGuestPrompt back="/timesheet/groups" /></>;
-  return <List />;
-}
-
-function List() {
+// بخش «گروه‌ها» و «پروژه‌ها» داخل صفحه‌ی تایم‌شیت (والد وضعیت ورود رو چک کرده)
+export function TsGroupsSection() {
   const router = useRouter();
   const [groups, setGroups] = useState<TsGroupSummary[] | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -39,12 +32,12 @@ function List() {
 
   return (
     <>
-      <TsHead />
-      {error && <p className="ts-error" role="alert">{error}</p>}
-      {!groups && !error && <div className="ts-skel" />}
+      {error && <p className="ts-error th-order-5" role="alert">{error}</p>}
+      {!groups && !error && <div className="ts-skel th-order-5" />}
       {groups && (
         <TsBox
-          className="tg-box m-rise"
+          id="groups"
+          className="tg-box th-s-groups m-rise"
           icon={<Users />}
           title={tr("گروه‌های من", "My groups")}
           action={
@@ -123,7 +116,7 @@ function ProjectsBox({ groups }: { groups: TsGroupSummary[] }) {
   return (
     <>
       <TsBox
-        className="tg-box tg-pbox m-rise"
+        className="tg-box tg-pbox th-s-projects m-rise"
         icon={<FolderKanban />}
         title={tr("پروژه‌ها", "Projects")}
         action={<button type="button" className="btn btn-outline btn-sm" onClick={() => setSheet({ project: null })}><Plus size={15} aria-hidden />{tr("پروژه‌ی جدید", "New project")}</button>}

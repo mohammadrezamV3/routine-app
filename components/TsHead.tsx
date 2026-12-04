@@ -1,9 +1,8 @@
 "use client";
 
-import { TimesheetNav } from "@/components/TimesheetNav";
 import { tr } from "@/lib/i18n";
 
-// سرتیتر مشترک: خط کوچک (تاریخ/بازه) + عنوان + زبانه‌ها
+// سرتیتر مشترک: عنوان + خط کوچک (تاریخ/بازه) و اکشن‌های کوچک انتهای سرتیتر
 export function TsHead({ sub, end }: { sub?: React.ReactNode; end?: React.ReactNode }) {
   return (
     <header className="ts-head">
@@ -12,7 +11,6 @@ export function TsHead({ sub, end }: { sub?: React.ReactNode; end?: React.ReactN
         {sub ? <span className="ts-head-sub">{sub}</span> : null}
       </div>
       {end && <div className="ts-head-end">{end}</div>}
-      <TimesheetNav />
     </header>
   );
 }

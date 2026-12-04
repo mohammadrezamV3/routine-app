@@ -55,18 +55,13 @@ body[data-theme="light"] .ts-page, body[data-theme="light"] .modal-panel.ts-shee
 @media (prefers-reduced-motion:reduce){ .ts-live-dot{ animation:none; } }
 html[data-perf-weak] .ts-live-dot{ animation:none; }
 
-/* سرتیتر: موبایل عنوان + زبانه‌ی تمام‌عرض، دسکتاپ یک ردیف (عنوان ابتدا، زبانه‌ها انتها) */
-.ts-head{ display:grid; grid-template-columns:minmax(0,1fr); align-items:center; gap:12px; }
+/* سرتیتر: عنوان ابتدا، اکشن‌های کوچک (گزارش) انتها */
+.ts-head{ display:flex; align-items:center; justify-content:space-between; gap:12px; }
 .ts-head-t{ display:flex; flex-direction:column; gap:2px; min-width:0; }
 .ts-head-sub{ font-size:13px; color:var(--muted); line-height:1.4; }
 .ts-head h1{ margin:0; font-size:26px; font-weight:800; line-height:1.25; }
-.ts-head .ts-tabs{ inline-size:100%; }
-.ts-head .ts-tabs .auth-tab{ flex:1 1 0; }
-@media (min-width:1024px){
-  .ts-head{ grid-template-columns:minmax(0,1fr) auto; gap:16px; }
-  .ts-head h1{ font-size:28px; }
-  .ts-head .ts-tabs{ inline-size:300px; }
-}
+.ts-head-end{ display:flex; align-items:center; gap:var(--ts-s2); flex:none; }
+@media (min-width:1024px){ .ts-head h1{ font-size:30px; } }
 /* SegmentedTabs فشرده (زبانه‌ی سرتیتر و انتخابگرهای داخل کارت‌ها) */
 .ts-tabs.auth-tabs, .ts-seg-sm.auth-tabs{ margin-top:0; padding:3px; }
 .ts-tabs .auth-tab, .ts-seg-sm .auth-tab{ padding:0 12px; block-size:34px; display:inline-flex; align-items:center; justify-content:center; font-size:13px; line-height:1.2; white-space:nowrap; }
