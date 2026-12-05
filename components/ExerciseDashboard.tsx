@@ -325,7 +325,7 @@ export function ExerciseDashboard({
 
       {!sessionActive && <ExerciseWeekGrid planData={weekPlanData} todayName={effectiveTodayDay} dayStatus={weekDayStatus} />}
 
-      {!sessionActive && <WorkoutHeatPanel kind="exercise" delay={0.3} />}
+      {!sessionActive && <WorkoutHeatPanel kind="exercise" delay={0.3} compact />}
 
       {historyPickerOpen && (
         <>

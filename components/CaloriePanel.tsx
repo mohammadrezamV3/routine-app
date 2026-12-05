@@ -12,7 +12,6 @@ import { DashDateSelector } from "./DashDateSelector";
 import { LockBodyScroll } from "./LockBodyScroll";
 import { DashFilterButton } from "./DashFilterButton";
 import { DashFriendsCard } from "./DashFriendsCard";
-import { CalorieChartCard } from "./CalorieChartCard";
 import { CalorieStreakCard } from "./CalorieStreakCard";
 import { CalorieMacrosCard } from "./CalorieMacrosCard";
 import { CalorieMealBreakdownCard } from "./CalorieMealBreakdownCard";
@@ -375,8 +374,9 @@ export function CaloriePanel({ inSpace = false }: { inSpace?: boolean } = {}) {
             {/* موبایل: یه ستون ساده به ترتیب DOM. دسکتاپ: گرید نام‌دار
                 (.calorie-dash-grid توی globals.css) که مستقل از این ترتیب،
                 برنامه‌ی غذایی رو ستون اصلی راست می‌کنه و بقیه رو توی دو
-                ردیف سمت چپ می‌چینه — نمودار/استریک/دوستان بالا،
-                ریز درشت‌مغذی‌ها/کالری هر وعده پایین. */}
+                ردیف سمت چپ می‌چینه — استریک/دوستان بالا،
+                ریز درشت‌مغذی‌ها/کالری هر وعده پایین. ستون کناری با نقشه‌ی
+                ثبات تموم می‌شه که تا پایین کارت درشت‌مغذی‌ها کشیده می‌شه. */}
             <div className={inSpace ? "calorie-dash-grid db-sp-cal" : "calorie-dash-grid"}>
               <div className="calorie-col-food">
                 <CalorieFoodPlanCard
@@ -403,7 +403,7 @@ export function CaloriePanel({ inSpace = false }: { inSpace?: boolean } = {}) {
                   </div>
                   <div className="calorie-col-side">
                     {dashboardPrefs.showFriends && <DashFriendsCard delay={0.12} module="calorie" />}
-                    {dashboardPrefs.showChart && <CalorieChartCard rangeEntries={historyEntries} targetKcal={target.dailyTargetKcal} delay={0.22} />}
+                    <WorkoutHeatPanel kind="calorie" delay={0.22} fill />
                   </div>
                 </>
               ) : (
@@ -415,13 +415,11 @@ export function CaloriePanel({ inSpace = false }: { inSpace?: boolean } = {}) {
                   <div className="calorie-col-side">
                     {dashboardPrefs.showFriends && <DashFriendsCard delay={0.12} module="calorie" />}
                     <CalorieStreakCard rangeEntries={historyEntries} targetKcal={target.dailyTargetKcal} delay={0.1} />
-                    {dashboardPrefs.showChart && <CalorieChartCard rangeEntries={historyEntries} targetKcal={target.dailyTargetKcal} delay={0.22} />}
+                    <WorkoutHeatPanel kind="calorie" delay={0.22} fill />
                   </div>
                 </>
               )}
             </div>
-
-            <WorkoutHeatPanel kind="calorie" delay={0.3} />
           </div>
 
           <div className="disclaimer-note">
