@@ -4,7 +4,7 @@ import { ArrowLeft, ChevronLeft, Lightbulb } from "lucide-react";
 import { localizedBlogCategory } from "@/lib/blog/categories";
 import { brandName } from "@/lib/brand";
 import { tr } from "@/lib/i18n";
-import { relatedPosts } from "@/lib/blogPosts";
+import { postHasCurrentLocale, relatedPosts } from "@/lib/blogPosts";
 import { blogHrefAllowed, blogSignupCta, blogSignupLine } from "@/lib/sectionBlog";
 import type { SectionKey } from "@/lib/sections";
 import type { BlogBlock, BlogPost } from "@/lib/blogPosts";
@@ -109,7 +109,8 @@ export function BlogArticle({ post, section = null }: { post: BlogPost; section?
         <span aria-current="page" className="blog-crumb-cur">{post.title}</span>
       </nav>
 
-      <div className="blog-layout">
+      {/* ترجمه‌ی انگلیسی نداره: متن فارسی با lang/dir خودش علامت می‌خوره */}
+      <div className="blog-layout" {...(postHasCurrentLocale(post.slug) ? {} : { lang: "fa", dir: "rtl" })}>
         <header className="blog-head">
           <Link href={`/blog/category/${post.category}`} className="blog-cat">{cat.label}</Link>
           <h1>{post.title}</h1>

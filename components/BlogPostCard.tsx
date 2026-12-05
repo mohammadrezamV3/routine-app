@@ -6,8 +6,9 @@ import { blogDate } from "./blogFormat";
 import "./blog.css";
 
 /** کارت یک مقاله؛ featured برای جدیدترین مقاله‌ی صفحه‌ی اول */
-export function BlogPostCard({ post, featured }: { post: BlogPost; featured?: boolean }) {
-  const H = featured ? "h2" : "h3";
+export function BlogPostCard({ post, featured, level }: { post: BlogPost; featured?: boolean; level?: "h2" | "h3" }) {
+  // سطح عنوان: جدیدترین مقاله h2؛ بقیه پیش‌فرض h3 (زیر h2 «ادامه‌ی مطلب» یا کارت اصلی). در صفحه‌ی دسته h1 مستقیم به کارت‌ها می‌رسه پس h2.
+  const H = featured ? "h2" : level ?? "h3";
   return (
     <article className={`blog-card${featured ? " blog-card-featured" : ""}`}>
       <span className="blog-cat">{localizedBlogCategory(post.category).label}</span>

@@ -72,6 +72,10 @@ export default function robots(): MetadataRoute.Robots {
         "/mentorship/",
         "/mentor-programs/",
         "/analysis/",
+        // /timesheet-app (لندینگ عمومی) با این‌ها بسته نمی‌شه: `$` و `/` پایانی
+        // فقط خود صفحه و زیرمسیرهاش رو می‌گیره.
+        "/timesheet$",
+        "/timesheet/",
       ],
     },
   ];
