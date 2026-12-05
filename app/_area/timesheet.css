@@ -584,8 +584,8 @@ html[data-perf="low"] .ts-tick{ animation:none; }
 .ts-box-head{ display:flex; align-items:center; justify-content:space-between; gap:var(--ts-s3); min-block-size:32px; }
 .ts-box-title{ display:flex; align-items:center; gap:var(--ts-s2); margin:0; font-size:15px; font-weight:700; line-height:1.3; min-inline-size:0; }
 .ts-box-title > span:last-child{ overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-.ts-box-ico{ display:inline-grid; place-items:center; inline-size:30px; block-size:30px; flex:none; border-radius:10px; color:var(--accent); border:1px solid color-mix(in srgb, var(--accent) 30%, transparent); }
-.ts-box-ico svg{ inline-size:16px; block-size:16px; }
+.ts-box-ico{ display:inline-flex; align-items:center; flex:none; color:var(--accent); border:0; }
+.ts-box-ico svg{ inline-size:18px; block-size:18px; }
 .ts-box-action{ display:flex; align-items:center; gap:var(--ts-s2); flex:none; }
 .ts-box-body{ display:flex; flex-direction:column; gap:var(--ts-s2); min-inline-size:0; }
 
@@ -605,7 +605,6 @@ html[data-perf="low"] .ts-tick{ animation:none; }
   .ts-page textarea{ resize:none; }
   .ts-sec-head h2, .ts-box-title{ min-inline-size:0; }
   .ts-box-head{ min-block-size:30px; }
-  .ts-box-ico{ inline-size:28px; block-size:28px; border-radius:9px; }
   /* برنامه‌ی کاربر روی موبایل پایین صفحه جا برای دکمه‌ی شناور می‌ذاره تا هیچ ردیفی زیرش گم نشه */
   .ts-page:has(.ts-fab){ padding-block-end:calc(84px + env(safe-area-inset-bottom)); }
   .ts-card.ts-hero{ gap:var(--ts-s3); }

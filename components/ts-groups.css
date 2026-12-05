@@ -21,7 +21,6 @@
 .tg-projects .ts-plist li > .btn:last-child, .tg-projects .ts-plist li > .btn + .btn:last-child{ margin-inline:0; }
 .tg-invite .ts-box-head{ min-block-size:34px; }
 .tg-invite .ts-box-head > .ts-box-action .btn-icon{ margin-inline-end:calc(var(--ts-s2) * -1); }
-.tg-invite .ts-box-ico{ border-color:color-mix(in srgb, var(--accent) 40%, transparent); }
 .tg-livelist{ list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:var(--ts-s2); }
 .tg-livelist li{ display:flex; align-items:center; gap:var(--ts-s3); min-block-size:48px; padding:var(--ts-s2) var(--ts-s3); border:1px solid var(--ts-line); border-radius:var(--ts-radius-sm); }
 .tg-danger{ display:flex; flex-direction:column; align-items:flex-start; gap:var(--ts-s3); }
