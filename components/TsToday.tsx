@@ -75,7 +75,8 @@ function Today({ initialDay }: { initialDay: string | null }) {
   const [filter, setFilter] = useState<TsFilter>(emptyTsFilter);
   const [filterOpen, setFilterOpen] = useState(false);
   const [focusReq, setFocusReq] = useState(0);
-  const [todayIso, setTodayIso] = useState<string | null>(null);
+  // با ?day هنوز امروز سرور نیومده: تا اون موقع امروز مرورگر ملاکه تا روز گذشته درست «گذشته» نشون داده بشه
+  const [todayIso, setTodayIso] = useState<string | null>(() => (initialDay ? isoLocal(new Date()) : null));
   const [switching, setSwitching] = useState(false);
   const [recenter, setRecenter] = useState(0);
   const selRef = useRef<string | null>(initialDay);

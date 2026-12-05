@@ -84,7 +84,6 @@ html body .btn.btn-ghost.btn-icon.th-goalbtn.th-focusbtn:not(#_){ inset-inline-e
   .ts-page .ts-card.th-hero{ --ts-card-pad:28px; }
   .th-top{ column-gap:32px; row-gap:18px; }
   .th-orbit{ gap:20px; padding-inline-end:36px; }
-  .th-clock{ font-size:clamp(64px, 7vw, 96px); }
   .th-legend{ gap:10px; }
   .th-legend li, .th-legend .th-legend-goal{ font-size:13px; }
 }
@@ -260,7 +259,7 @@ html body .th-pill.is-link:not(#_), html body .th-pill.is-link:not(#_):hover{ cu
 .th-orbit .tsr-orbit{ filter:drop-shadow(0 10px 28px rgba(var(--accent-rgb), .18)); }
 html[data-perf="low"] .th-orbit .tsr-orbit{ filter:none; }
 @media (min-width:1024px){
-  .th-clock{ font-size:clamp(60px, 6vw, 88px); }
+  .th-clock{ font-size:clamp(40px, 4.4vw, 72px); }
 }
 
 /* چیپ‌های آمار */
