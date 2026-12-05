@@ -1,10 +1,11 @@
 import type { Metadata } from "next";
+import { relatedArticlesFor } from "@/lib/landingArticles";
 import { SeoLanding, type SeoFaq } from "@/components/SeoLanding";
 import { brandName, BRAND_FA } from "@/lib/brand";
 import { tr } from "@/lib/i18n";
 import { fillPriceCopy } from "@/lib/planPricing";
 import { getPricingConfig } from "@/lib/planPricingServer";
-import { breadcrumbJsonLd, faqJsonLd, pageMetadata, softwareApplicationJsonLd } from "@/lib/seo";
+import { breadcrumbJsonLd, faqJsonLd, pageMetadata } from "@/lib/seo";
 
 export function generateMetadata(): Metadata {
   const brand = brandName();
@@ -54,8 +55,8 @@ function content() {
     {
       q: tr("آنالیز هفتگی رایگان است؟", "Is the weekly review free?"),
       a: tr(
-        "آنالیز هفتگی هوشمند بخشی از ماژول تحلیل هوشمند (AI Insight) و جزو بخش‌های اشتراکی است. دستیار گفت‌وگویی روتین («نومو») برای کاربر بدون اشتراک 10 پیام رایگان دارد و در پلن‌های «روتین من» و مکس نامحدود است؛ «روتین من» 7 روز رایگان است و بعد با پلن «روتین من» ({{routine_monthly}}) ادامه پیدا می‌کند.",
-        "The smart weekly review is part of the AI Insight module and is a paid feature. The routine chat assistant “Nomo” gives users without a subscription 10 free messages and is unlimited in the My Routine and Max plans. “My Routine” is free for 7 days and then continues with the “My Routine” plan ({{routine_monthly}}).",
+        "آنالیز هفتگی هوشمند بخشی از ماژول تحلیل هوشمند (AI Insight) و جزو بخش‌های اشتراکی است. دستیار گفت‌وگویی روتین («نومو») برای کاربر بدون اشتراک 10 پیام رایگان دارد و در «پلن روتین» و مکس نامحدود است؛ «روتین من» 7 روز رایگان است و بعد با «پلن روتین» ({{routine_monthly}}) ادامه پیدا می‌کند.",
+        "The smart weekly review is part of the AI Insight module and is a paid feature. The routine chat assistant “Nomo” gives users without a subscription 10 free messages and is unlimited in the Routine and Max plans. “My Routine” is free for 7 days and then continues with the “My Routine” plan ({{routine_monthly}}).",
       ),
     },
     {
@@ -112,10 +113,11 @@ export default async function AiPlannerPage() {
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{
-          __html: JSON.stringify([breadcrumbJsonLd(BREADCRUMB), faqJsonLd(faqs), softwareApplicationJsonLd()]),
+          __html: JSON.stringify([breadcrumbJsonLd(BREADCRUMB), faqJsonLd(faqs)]),
         }}
       />
       <SeoLanding
+        articles={relatedArticlesFor("/ai-planner")}
         breadcrumb={BREADCRUMB}
         h1={tr(
           `برنامه ریزی با هوش مصنوعی — دستیار و آنالیز هفتگی ${BRAND_FA}`,

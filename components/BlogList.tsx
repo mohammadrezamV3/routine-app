@@ -59,7 +59,7 @@ export function BlogList({
       {rest.length > 0 ? (
         <section className="blog-grid" aria-label={tr("فهرست مقاله‌ها", "Article list")}>
           {rest.map((p) => (
-            <BlogPostCard key={p.slug} post={p} />
+            <BlogPostCard key={p.slug} post={p} level={featured ? "h3" : "h2"} />
           ))}
         </section>
       ) : (

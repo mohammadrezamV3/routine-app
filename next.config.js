@@ -129,6 +129,8 @@ const NOINDEX_PATH_PREFIXES = [
   "/mentor-programs/:path*",
   "/analysis/:path*",
   "/offline",
+  "/timesheet",
+  "/timesheet/:path*",
 ];
 
 // دامنه‌ی کانونیکال — همونی که lib/seo.ts (SITE_URL) برای canonical/sitemap

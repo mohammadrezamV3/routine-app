@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { relatedArticlesFor } from "@/lib/landingArticles";
 import { SeoToolPage, type ToolSection } from "@/components/SeoToolPage";
 import { ToolBmiCalc } from "@/components/ToolBmiCalc";
 import type { SeoFaq } from "@/components/SeoLanding";
@@ -161,6 +162,7 @@ export default function BmiCalculatorPage() {
         }}
       />
       <SeoToolPage
+        articles={relatedArticlesFor("/bmi-calculator")}
         breadcrumb={breadcrumb}
         h1={tr("محاسبه BMI (شاخص توده بدنی)", "BMI calculator (body mass index)")}
         lead={tr(

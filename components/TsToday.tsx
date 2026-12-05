@@ -2,20 +2,22 @@
 
 import dynamic from "next/dynamic";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { CalendarPlus, Clock, History, ListChecks, Play, Plus, Square } from "lucide-react";
+import { BarChart3, CalendarPlus, Clock, History, ListChecks, Play, Plus, Square } from "lucide-react";
 import "@/components/ts-today.css";
 import { TsBox, TsEmpty } from "@/components/TsBox";
 import { Spinner } from "@/components/Spinner";
 import { SmartLink } from "@/components/SmartLink";
+import { TsDateBar } from "@/components/TsDateBar";
+import { TS_FILTER_ALL, TS_FILTER_PERSONAL, TsFilterSheet, emptyTsFilter, tsFilterActive, type TsFilter } from "@/components/TsFilterSheet";
+import { TsGroupsSection } from "@/components/TsGroups";
 import { TsHead } from "@/components/TsHead";
+import { TsStats } from "@/components/TsStats";
 import { LiveSpent, LiveTotal } from "@/components/TsLive";
 import { TsTimeline } from "@/components/TsTimeline";
 import { TsTimerCard } from "@/components/TsTimerCard";
 import { TsGuestPrompt, colorVar, errMsg, useTsAuth } from "@/components/tsShared";
 import { faNum, isoLocal, jMonthName, weekdayName } from "@/lib/jalali";
 import { tr } from "@/lib/i18n";
-import { TsDateBar } from "@/components/TsDateBar";
-import { TS_FILTER_ALL, TS_FILTER_PERSONAL, TsFilterSheet, emptyTsFilter, tsFilterActive, type TsFilter } from "@/components/TsFilterSheet";
 import { ROUTINE_PLAN_KEY } from "@/lib/trial";
 import { entryOffer } from "@/lib/planPricing";
 import { usePlanPricing } from "@/lib/usePlanPricing";
@@ -25,6 +27,7 @@ import { jalaliOfDay } from "@/lib/timesheet/days";
 import { timeEndMinutes, timeStartMinutes } from "@/lib/schedule";
 import { TS_COLORS, type TsColor, type TsEntry, type TsToday as TodayData } from "@/lib/timesheet/types";
 
+const TsReportsSheet = dynamic(() => import("@/components/TsReportsSheet").then((m) => m.TsReportsSheet), { ssr: false });
 const TsEntrySheet = dynamic(() => import("@/components/TsEntrySheet").then((m) => m.TsEntrySheet), { ssr: false });
 
 const LEAVE_MS = 260;
@@ -41,7 +44,7 @@ export function dayTitle(day: string): string {
 
 export function TsToday({ initialDay = null }: { initialDay?: string | null }) {
   const auth = useTsAuth();
-  if (auth === "loading") return <><TsHead /><div className="ts-skel ts-skel-hero" /></>;
+  if (auth === "loading") return <><TsHead /><div className="ts-skel ts-skel-strip" /><div className="ts-skel ts-skel-hero" /></>;
   if (auth === "guest") return <><TsHead /><TsGuestPrompt back="/timesheet" /></>;
   return <Today initialDay={initialDay} />;
 }
@@ -51,7 +54,7 @@ function Lock() {
   const offer = entryOffer(pricing, ROUTINE_PLAN_KEY);
   return (
     <section className="ts-card ts-lock m-rise">
-      <p>{tr("ثبت زمان با پلن «روتین من» فعال می‌شه.", "Time tracking needs the My Routine plan.")}</p>
+      <p>{tr("ثبت زمان با «پلن روتین» فعال می‌شه.", "Time tracking needs the Routine plan.")}</p>
       <SmartLink href={`/subscription/checkout?plan=${ROUTINE_PLAN_KEY}&duration=${offer.duration}`} prefetch={false} className="btn btn-primary">
         {ready ? tr(`خرید «روتین من» (${offer.label})`, `Get My Routine (${offer.label})`) : tr("خرید «روتین من»", "Get My Routine")}
       </SmartLink>
@@ -63,20 +66,23 @@ const passes = (e: TsEntry, f: TsFilter) =>
   (f.group === TS_FILTER_ALL || (f.group === TS_FILTER_PERSONAL ? e.groupId === null : e.groupId === f.group)) && (f.project === TS_FILTER_ALL || e.projectId === f.project);
 
 function Today({ initialDay }: { initialDay: string | null }) {
-  // روز انتخاب‌شده: null = امروز (به وقت کاربر در سرور)
-  const [selected, setSelected] = useState<string | null>(initialDay);
-  const [serverToday, setServerToday] = useState<string | null>(null);
-  const [filter, setFilter] = useState<TsFilter>(emptyTsFilter);
-  const [filterOpen, setFilterOpen] = useState(false);
-  const selectedRef = useRef(selected);
-  selectedRef.current = selected;
   const [data, setData] = useState<TodayData | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [sheet, setSheet] = useState<{ entry: TsEntry | null } | null>(null);
+  const [report, setReport] = useState<{ group: string | null; exportError?: boolean } | null>(null);
+  // روز انتخاب‌شده در نوار تاریخ: null = امروز
+  const [selected, setSelected] = useState<string | null>(initialDay);
+  const [filter, setFilter] = useState<TsFilter>(emptyTsFilter);
+  const [filterOpen, setFilterOpen] = useState(false);
+  const [focusReq, setFocusReq] = useState(0);
+  const [todayIso, setTodayIso] = useState<string | null>(null);
+  const [switching, setSwitching] = useState(false);
+  const [recenter, setRecenter] = useState(0);
+  const selRef = useRef<string | null>(initialDay);
+  const reqRef = useRef(0);
   const routine = useDashboardRoutine("full");
   const [rBusy, setRBusy] = useState<string | null>(null);
   const [rErr, setRErr] = useState<string | null>(null);
-  const [focusReq, setFocusReq] = useState(0);
   // ثبت‌هایی که از فهرست رفتن: چند لحظه با انیمیشن جمع‌شدن نگه داشته می‌شن و بعد برداشته می‌شن
   const [leaving, setLeaving] = useState<{ e: TsEntry; at: number }[]>([]);
   const prevRef = useRef<TodayData | null>(null);
@@ -93,10 +99,10 @@ function Today({ initialDay }: { initialDay: string | null }) {
   }, [runKey, data]);
 
   const load = useCallback(() => {
-    const asked = selectedRef.current;
-    tsApi.today(asked ?? undefined).then((d) => {
-      if (selectedRef.current !== asked) return; // پاسخ روز قبلی
-      if (!asked) setServerToday(d.day);
+    const id = ++reqRef.current;
+    const day = selRef.current ?? undefined;
+    tsApi.today(day).then((d) => {
+      if (id !== reqRef.current) return;
       const prev = prevRef.current;
       if (prev && prev.day === d.day) {
         const ids = new Set(d.entries.map((x) => x.id));
@@ -106,10 +112,12 @@ function Today({ initialDay }: { initialDay: string | null }) {
           window.setTimeout(() => setLeaving((l) => l.filter((x) => !gone.includes(x))), LEAVE_MS);
         }
       }
+      if (!day) setTodayIso(d.day);
       prevRef.current = d;
       setData(d);
       setError(null);
-    }).catch((e) => setError(errMsg(e)));
+      setSwitching(false);
+    }).catch((e) => { if (id === reqRef.current) { setError(errMsg(e)); setSwitching(false); } });
   }, []);
   useEffect(() => {
     load();
@@ -117,22 +125,45 @@ function Today({ initialDay }: { initialDay: string | null }) {
     document.addEventListener("visibilitychange", vis);
     return () => document.removeEventListener("visibilitychange", vis);
   }, [load]);
-  const firstRun = useRef(true);
+
+  // /timesheet?report=1&group=<id> پنجره‌ی گزارش رو باز می‌کنه
   useEffect(() => {
-    if (firstRun.current) { firstRun.current = false; return; }
+    const p = new URLSearchParams(window.location.search);
+    if (p.get("report") === "1") setReport({ group: p.get("group"), exportError: p.get("export_error") === "1" });
+  }, []);
+  function closeReport() {
+    setReport(null);
+    if (window.location.search) window.history.replaceState(null, "", "/timesheet" + window.location.hash);
+  }
+
+  // #groups: بعد از رسیدن داده، منتظر ظاهرشدن باکس گروه‌ها می‌مونیم و بهش می‌ریم
+  const ready = !!data;
+  useEffect(() => {
+    if (!ready || window.location.hash !== "#groups") return;
+    let n = 0;
+    const t = window.setInterval(() => {
+      const el = document.getElementById("groups");
+      if (el || ++n > 15) { window.clearInterval(t); el?.scrollIntoView({ behavior: "smooth", block: "start" }); }
+    }, 200);
+    return () => window.clearInterval(t);
+  }, [ready]);
+
+  const todayMax = todayIso ?? isoLocal(new Date());
+  function pick(iso: string) {
+    if (iso > todayMax) return;
+    const next = iso === todayMax ? null : iso;
+    if (next === selRef.current) return;
+    selRef.current = next;
+    setSelected(next);
+    setSwitching(true);
     load();
     try {
       const u = new URL(window.location.href);
-      if (selected) u.searchParams.set("day", selected); else u.searchParams.delete("day");
+      if (next) u.searchParams.set("day", next); else u.searchParams.delete("day");
       window.history.replaceState(window.history.state, "", u.pathname + u.search + u.hash);
     } catch { /* بدون تاثیر روی عملکرد */ }
-  }, [selected, load]);
-
-  const localToday = serverToday ?? isoLocal(new Date());
-  const isToday = selected === null || selected === localToday;
-  const isFuture = !isToday && !!selected && selected > localToday;
-  const stripIso = selected ?? localToday;
-  const pickDay = (iso: string) => setSelected(iso === localToday ? null : iso);
+  }
+  function goToday() { setRecenter((k) => k + 1); pick(todayMax); }
 
   async function startRoutine(id: string, name: string) {
     setRBusy(id); setRErr(null);
@@ -145,11 +176,32 @@ function Today({ initialDay }: { initialDay: string | null }) {
     setRBusy(null);
   }
 
+  const past = !!data && !!todayIso && data.day < todayIso;
+  const reportBtn = (
+    <button type="button" className="btn btn-tonal th-report" onClick={() => setReport({ group: null })}>
+      <BarChart3 size={17} aria-hidden />{tr("گزارش", "Report")}
+    </button>
+  );
+  const strip = (
+    <TsDateBar
+      activeIso={selected ?? data?.day ?? todayMax}
+      isToday={selected === null || selected === todayMax}
+      filterActive={tsFilterActive(filter)}
+      maxIso={todayMax}
+      recenterKey={recenter}
+      onSelect={pick}
+      onToday={goToday}
+      onFilter={() => setFilterOpen(true)}
+    />
+  );
+
   if (!data) {
     return (
       <>
-        <TsHead />
+        <TsHead end={reportBtn} />
+        {strip}
         {error ? <p className="ts-error" role="alert">{error}</p> : <div className="ts-skel ts-skel-hero" />}
+        {report && <TsReportsSheet initialGroupId={report.group} exportError={report.exportError} onClose={closeReport} />}
       </>
     );
   }
@@ -159,92 +211,102 @@ function Today({ initialDay }: { initialDay: string | null }) {
   for (const g of [...leaving].filter((x) => passes(x.e, filter)).sort((a, b) => a.at - b.at)) listed.splice(Math.min(g.at, listed.length), 0, { e: g.e, out: true });
   const entryColor = (e: TsEntry) => (e.projectColor ? colorVar(e.projectColor) : e.groupId ? colorVar(data.groups.find((g) => g.id === e.groupId)?.color) : "var(--accent)");
   const tasks = routine.tasks;
-  const runShown = data.running && data.running.day === data.day && passes(data.running, filter) ? data.running : null;
+  const canAdd = data.canWrite && !(todayIso && data.day > todayIso);
+  const runShown = !past && data.running && data.running.day === data.day && passes(data.running, filter) ? data.running : null;
   return (
     <>
-      <TsHead sub={dayTitle(data.day)} />
-      <TsDateBar activeIso={stripIso} isToday={isToday} filterActive={tsFilterActive(filter)} onSelect={pickDay} onToday={() => setSelected(null)} onFilter={() => setFilterOpen(true)} />
+      <TsHead sub={dayTitle(data.day)} end={reportBtn} />
+      {strip}
       {!data.canWrite && <Lock />}
-      <TsTimerCard today={data} isToday={isToday} tasks={tasks} onChanged={load} focusRequest={focusReq} />
-      <div className={`th-boxes${isToday ? "" : " is-single"}`}>
-        {isToday && <TsBox
-          className="th-box"
-          icon={<ListChecks />}
-          title={tr("از روتین امروز", "From today's routine")}
-          action={<SmartLink href="/weekly" className="btn btn-ghost btn-sm">{tr("برنامه روزانه", "Daily plan")}</SmartLink>}
-        >
-          {!routine.ready ? (
-            <div className="ts-skel ts-skel-rows" aria-hidden />
-          ) : tasks.length === 0 ? (
-            <TsEmpty
-              icon={<CalendarPlus />}
-              text={tr("برنامه‌ای برای امروز نداری.", "No programs for today.")}
-              action={<SmartLink href="/weekly" className="btn btn-tonal btn-sm">{tr("ساخت برنامه", "Add a program")}</SmartLink>}
-            />
-          ) : (
-            <div className={`th-prows${tasks.length > 5 ? " is-more" : ""}`} ref={prowsRef}>
-              {tasks.map((t, i) => {
-                const isRun = data.running?.routineKey === t.id;
-                const slot = slotMinutes(t.time);
-                const planned = slot.start != null && slot.end != null ? (slot.end > slot.start ? slot.end - slot.start : slot.end + 1440 - slot.start) : null;
-                const window = slot.start == null ? "" : slot.end == null ? hm(slot.start) : `${hm(slot.start)} - ${hm(slot.end)}`;
-                return (
-                  <div key={t.id} className="th-prow" data-run={isRun || undefined} data-done={t.done || undefined} style={{ ["--c" as string]: colorVar(PALETTE[i % PALETTE.length]) }}>
-                    <i className="th-pcolor" aria-hidden />
-                    <div className="th-pmain">
-                      <div className="th-ptop">
-                        <span className="th-ptitle">{t.name}</span>
-                        {isRun && <i className="th-livedot" aria-hidden />}
-                      </div>
-                      <div className="th-pmeta">
-                        <span className="th-pwin ts-num">{window}</span>
-                        <LiveSpent spent={data.byRoutine[t.id] ?? 0} planned={planned} run={isRun ? data.running : null} />
-                      </div>
-                    </div>
-                    {isRun ? (
-                      <button type="button" className="btn btn-danger btn-icon th-round" aria-label={tr("توقف تایمر", "Stop timer")} disabled={rBusy !== null || !data.canWrite} onClick={stopRun}>
-                        {rBusy === "stop" ? <Spinner size={16} label={null} /> : <Square size={14} fill="currentColor" aria-hidden />}
-                      </button>
-                    ) : (
-                      <button type="button" className="btn btn-outline btn-icon th-round th-play" aria-label={tr(`شروع تایمر برای ${t.name}`, `Start timer for ${t.name}`)} disabled={rBusy !== null || !data.canWrite} onClick={() => startRoutine(t.id, t.name)}>
-                        {rBusy === t.id ? <Spinner size={16} label={null} /> : <Play size={14} fill="currentColor" aria-hidden />}
-                      </button>
-                    )}
-                  </div>
-                );
-              })}
-            </div>
-          )}
-          {rErr && <p className="ts-error" role="alert">{rErr}</p>}
-        </TsBox>}
+      <div className={`th-grid${switching ? " is-switching" : ""}`} aria-busy={switching || undefined}>
+        <div className="th-col th-col-main">
+          <TsTimerCard key={past ? "past" : "now"} today={data} tasks={tasks} onChanged={load} past={past} onBackToToday={goToday} focusRequest={focusReq} />
+          <TsStats today={data} past={past} />
+          <TsBox
+            className="th-box th-s-entries m-rise"
+            icon={<History />}
+            title={past ? tr("ثبت‌های این روز", "Entries of this day") : tr("ثبت‌های امروز", "Today's entries")}
+            action={
+              <>
+                <LiveTotal today={data} />
+                {canAdd && (
+                  <button type="button" className="btn btn-tonal btn-sm btn-icon ts-add-desk" aria-label={tr("ثبت دستی", "Add manually")} title={tr("ثبت دستی", "Add manually")} onClick={() => setSheet({ entry: null })}>
+                    <Plus size={16} aria-hidden />
+                  </button>
+                )}
+              </>
+            }
+          >
+            {listed.length === 0 && !runShown ? (
+              <TsEmpty
+                icon={<Clock />}
+                text={tsFilterActive(filter) ? tr("با این فیلتر ثبتی نیست.", "No entries match this filter.") : past ? tr("تو این روز چیزی ثبت نشده.", "Nothing tracked on this day.") : tr("امروز هنوز چیزی ثبت نشده.", "Nothing tracked today.")}
+              />
+            ) : (
+              <TsTimeline listed={listed} running={runShown} colorOf={entryColor} onOpen={(e) => setSheet({ entry: e })} />
+            )}
+          </TsBox>
+        </div>
 
-        <TsBox
-          className="th-box"
-          icon={<History />}
-          title={isToday ? tr("ثبت‌های امروز", "Today's entries") : dayTitle(data.day)}
-          action={
-            <>
-              <LiveTotal today={data} />
-              {data.canWrite && !isFuture && (
-                <button type="button" className="btn btn-tonal btn-sm btn-icon ts-add-desk" aria-label={tr("ثبت دستی", "Add manually")} title={tr("ثبت دستی", "Add manually")} onClick={() => setSheet({ entry: null })}>
-                  <Plus size={16} aria-hidden />
-                </button>
+        <div className="th-col th-col-side">
+          {!past && (
+            <TsBox
+              className="th-box th-s-routine m-rise"
+              icon={<ListChecks />}
+              title={tr("از روتین امروز", "From today's routine")}
+              action={<SmartLink href="/weekly" className="btn btn-ghost btn-sm">{tr("برنامه روزانه", "Daily plan")}</SmartLink>}
+            >
+              {!routine.ready ? (
+                <div className="ts-skel ts-skel-rows" aria-hidden />
+              ) : tasks.length === 0 ? (
+                <TsEmpty
+                  icon={<CalendarPlus />}
+                  text={tr("برنامه‌ای برای امروز نداری.", "No programs for today.")}
+                  action={<SmartLink href="/weekly" className="btn btn-tonal btn-sm">{tr("ساخت برنامه", "Add a program")}</SmartLink>}
+                />
+              ) : (
+                <div className={`th-prows${tasks.length > 5 ? " is-more" : ""}`} ref={prowsRef}>
+                  {tasks.map((t, i) => {
+                    const isRun = data.running?.routineKey === t.id;
+                    const slot = slotMinutes(t.time);
+                    const planned = slot.start != null && slot.end != null ? (slot.end > slot.start ? slot.end - slot.start : slot.end + 1440 - slot.start) : null;
+                    const window = slot.start == null ? "" : slot.end == null ? hm(slot.start) : `${hm(slot.start)} - ${hm(slot.end)}`;
+                    return (
+                      <div key={t.id} className="th-prow" data-run={isRun || undefined} data-done={t.done || undefined} style={{ ["--c" as string]: colorVar(PALETTE[i % PALETTE.length]) }}>
+                        <i className="th-pcolor" aria-hidden />
+                        <div className="th-pmain">
+                          <div className="th-ptop">
+                            <span className="th-ptitle">{t.name}</span>
+                            {isRun && <i className="th-livedot" aria-hidden />}
+                          </div>
+                          <div className="th-pmeta">
+                            <span className="th-pwin ts-num">{window}</span>
+                            <LiveSpent spent={data.byRoutine[t.id] ?? 0} planned={planned} run={isRun ? data.running : null} />
+                          </div>
+                        </div>
+                        {isRun ? (
+                          <button type="button" className="btn btn-danger btn-icon th-round" aria-label={tr("توقف تایمر", "Stop timer")} disabled={rBusy !== null || !data.canWrite} onClick={stopRun}>
+                            {rBusy === "stop" ? <Spinner size={16} label={null} /> : <Square size={14} fill="currentColor" aria-hidden />}
+                          </button>
+                        ) : (
+                          <button type="button" className="btn btn-outline btn-icon th-round th-play" aria-label={tr(`شروع تایمر برای ${t.name}`, `Start timer for ${t.name}`)} disabled={rBusy !== null || !data.canWrite} onClick={() => startRoutine(t.id, t.name)}>
+                            {rBusy === t.id ? <Spinner size={16} label={null} /> : <Play size={14} fill="currentColor" aria-hidden />}
+                          </button>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
               )}
-            </>
-          }
-        >
-          {listed.length === 0 && !runShown ? (
-            <TsEmpty
-              icon={<Clock />}
-              text={tsFilterActive(filter) ? tr("با این فیلتر ثبتی نیست.", "No entries match this filter.") : isToday ? tr("امروز هنوز چیزی ثبت نشده.", "Nothing tracked today.") : tr("این روز ثبتی نداری.", "No entries on this day.")}
-            />
-          ) : (
-            <TsTimeline listed={listed} running={runShown} colorOf={entryColor} onOpen={(e) => setSheet({ entry: e })} />
+              {rErr && <p className="ts-error" role="alert">{rErr}</p>}
+            </TsBox>
           )}
-        </TsBox>
+          <TsGroupsSection />
+        </div>
       </div>
       {filterOpen && <TsFilterSheet filter={filter} groups={data.groups} projects={data.projects} onChange={setFilter} onClose={() => setFilterOpen(false)} />}
       {sheet && <TsEntrySheet today={data} entry={sheet.entry} onClose={() => setSheet(null)} onSaved={() => { setSheet(null); load(); }} onDeleted={() => { setSheet(null); load(); }} />}
+      {report && <TsReportsSheet initialGroupId={report.group} exportError={report.exportError} onClose={closeReport} />}
     </>
   );
 }

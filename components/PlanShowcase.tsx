@@ -47,30 +47,30 @@ type PlanCard = {
   features?: PlanFeature[];
 };
 
-// ترتیب پلن‌ها: «روتین من» اول، بعد Plan Gym و Plan Trader، در پایان Plan Max
+// ترتیب پلن‌ها: «پلن روتین» اول، بعد Plan Gym و Plan Trader، در پایان Plan Max
 // (تابع، نه ثابت سطح ماژول: متن‌ها به زبان هر درخواست انتخاب می‌شن)
 export function getPlans(): PlanCard[] {
   return [
   {
-    key: "basic", nameFa: tr("روتین من", "My Routine"), icon: ICONS.weekly,
+    key: "basic", nameFa: tr("پلن روتین", "Routine plan"), icon: ICONS.weekly,
     // «روتین من» دیگه رایگان دائمی نیست: 7 روز آزمایشی، بعد پلن پولی.
     note: tr("7 روز رایگان", "7 days free"),
     features: [tr("روتین روزانه و برنامه‌ی هفتگی", "Daily routine and weekly planner"), tr("رودمپ آموزشی هوشمند", "Smart learning roadmap"), { text: tr("نومو — با یک جمله‌ی فارسی برنامه بساز و ویرایش کن", "Nomo: create and edit plans with a plain sentence"), section: "routine" }, tr("یادآوری برنامه‌ها و دارو", "Reminders for plans and medication"), tr("تایم‌شیت شخصی و گروهی با خروجی اکسل و گوگل", "Personal and team timesheets with Excel and Google export"), tr("ثبت خواب و پیوستگی روزها", "Sleep tracking and day streaks")],
   },
   {
     key: "exercise", nameFa: tr("پلن بدنسازی", "Workout plan"), icon: ICONS.exercise,
-    features: [tr("ساخت برنامه‌ی بدنسازی با هوش مصنوعی — 3 بار در ماه", "AI-built workout plans, 3 times a month"), tr("ثبت و پیگیری کالری و ماکروها", "Calorie and macro tracking"), tr("روتین روزانه", "Daily routine"), tr("ثبت خواب و پیوستگی روزها", "Sleep tracking and day streaks")],
+    features: [tr("ساخت برنامه‌ی بدنسازی با هوش مصنوعی — 3 بار در ماه", "AI-built workout plans, 3 times a month"), tr("ثبت و پیگیری کالری و ماکروها", "Calorie and macro tracking"), tr("ثبت خواب و امتیاز خواب", "Sleep tracking and sleep score")],
   },
   {
     key: "trade", nameFa: tr("پلن ترید", "Trading plan"), icon: ICONS.trade,
-    features: [tr("ژورنال ترید و چک‌لیست قبل از معامله", "Trading journal and pre-trade checklist"), tr("تقویم اقتصادی", "Economic calendar"), tr("ورود خودکار معاملات از MT4 و MT5", "Automatic trade import from MT4 and MT5"), tr("روتین روزانه", "Daily routine")],
+    features: [tr("ژورنال ترید و چک‌لیست قبل از معامله", "Trading journal and pre-trade checklist"), tr("تقویم اقتصادی", "Economic calendar"), tr("ورود خودکار معاملات از MT4 و MT5", "Automatic trade import from MT4 and MT5")],
   },
   {
     key: "max", nameFa: tr("پلن مکس", "Max plan"), highlight: true, icon: <Sparkles size={16} />,
     // «تحلیل هوشمند» طبق درخواست صریح از فیچرهای پلن حذف شد (هنوز آماده
     // نیست — به بخش «به‌زودی»ی جدول جزئیات منتقل شده، getCompareRows
     // پایین همین فایل)؛ جایگزینش «نومو» است.
-    features: [tr("ساخت برنامه‌ی بدنسازی با هوش مصنوعی — 5 بار در ماه", "AI-built workout plans, 5 times a month"), tr("ثبت و پیگیری کالری و ماکروها", "Calorie and macro tracking"), tr("ژورنال ترید و چک‌لیست قبل از معامله", "Trading journal and pre-trade checklist"), tr("تقویم اقتصادی", "Economic calendar"), tr("ورود خودکار معاملات از MT4 و MT5", "Automatic trade import from MT4 and MT5"), tr("رودمپ آموزشی هوشمند", "Smart learning roadmap"), { text: tr("نومو — با یک جمله‌ی فارسی برنامه بساز و ویرایش کن", "Nomo: create and edit plans with a plain sentence"), section: "routine" }, tr("تایم‌شیت شخصی و گروهی با خروجی اکسل و گوگل", "Personal and team timesheets with Excel and Google export"), tr("روتین روزانه", "Daily routine"), tr("ثبت خواب و پیوستگی روزها", "Sleep tracking and day streaks")],
+    features: [tr("روتین روزانه", "Daily routine"), tr("رودمپ آموزشی هوشمند", "Smart learning roadmap"), { text: tr("نومو — با یک جمله‌ی فارسی برنامه بساز و ویرایش کن", "Nomo: create and edit plans with a plain sentence"), section: "routine" }, tr("تایم‌شیت شخصی و گروهی با خروجی اکسل و گوگل", "Personal and team timesheets with Excel and Google export"), tr("ثبت خواب و پیوستگی روزها", "Sleep tracking and day streaks"), tr("ساخت برنامه‌ی بدنسازی با هوش مصنوعی — 5 بار در ماه", "AI-built workout plans, 5 times a month"), tr("ثبت و پیگیری کالری و ماکروها", "Calorie and macro tracking"), tr("ژورنال ترید و چک‌لیست قبل از معامله", "Trading journal and pre-trade checklist"), tr("تقویم اقتصادی", "Economic calendar"), tr("ورود خودکار معاملات از MT4 و MT5", "Automatic trade import from MT4 and MT5"), tr("آنالیز هفتگی هوشمند: هفته‌نامه‌ی شخصی هر هفته", "Smart weekly review: your personal weekly letter")],
   },
   ];
 }
@@ -81,27 +81,24 @@ export type CompareRow = { label: string; included: Record<string, boolean>; upc
 
 export function getCompareRows(): CompareRow[] {
   return [
-  { label: tr("روتین روزانه", "Daily routine"), included: { basic: true, exercise: true, trade: true, max: true }, sections: ["routine"] },
-  // طبق درخواست صریح: توی نسخه‌ی رایگان هم یادآوری دارو رایگانه — یک ردیف
-  // جدا (نه فقط بخشی از «روتین روزانه») که واضح نشون بده حتی «روتین من» هم
-  // این رو داره، در همه‌ی پلن‌ها همیشه فعاله.
-  // خواب فقط در بخش روتین و ورزش: پلن ترید ندارد (migration sleep_not_in_trader)
+  // ترتیب ردیف‌ها (درخواست صاحب محصول): اول هرچی پلن روتین فعال می‌کنه (آخرش خواب)، بعد ورزش، بعد ترید،
+  // بعد فقط‌مکس، و در آخر «به‌زودی»‌ها. ترکیب پلن‌ها: پلن ترید فقط ترید، پلن بدنسازی از روتین فقط خواب
+  // (migration plan_modules_by_section)؛ آنالیز هفتگی پشت AI_INSIGHT که فقط در مکسه.
+  { label: tr("روتین روزانه", "Daily routine"), included: { basic: true, exercise: false, trade: false, max: true }, sections: ["routine"] },
+  { label: tr("یادآوری دارو", "Medication reminders"), included: { basic: true, exercise: false, trade: false, max: true }, sections: ["routine"] },
+  { label: tr("تایم‌شیت", "Timesheet"), included: { basic: true, exercise: false, trade: false, max: true }, sections: ["routine"] },
+  { label: tr("رودمپ", "Roadmap"), included: { basic: true, exercise: false, trade: false, max: true }, sections: ["routine"] },
+  { label: tr("نومو", "Nomo"), included: { basic: true, exercise: false, trade: false, max: true }, sections: ["routine"] },
   { label: tr("ثبت خواب", "Sleep tracking"), included: { basic: true, exercise: true, trade: false, max: true }, sections: ["routine", "workout"] },
-  { label: tr("یادآوری دارو", "Medication reminders"), included: { basic: true, exercise: true, trade: true, max: true }, sections: ["routine"] },
-  { label: tr("تایم‌شیت", "Timesheet"), included: { basic: true, exercise: true, trade: true, max: true }, sections: ["routine"] },
   { label: tr("برنامه بدنسازی", "Workout plan"), included: { basic: false, exercise: true, trade: false, max: true }, sections: ["workout"] },
   { label: tr("شمارش کالری", "Calorie counting"), included: { basic: false, exercise: true, trade: false, max: true }, sections: ["workout"] },
   { label: tr("ژورنال ترید", "Trading journal"), included: { basic: false, exercise: false, trade: true, max: true }, sections: ["trade"] },
   { label: tr("چک‌لیست ترید", "Trading checklist"), included: { basic: false, exercise: false, trade: true, max: true }, sections: ["trade"] },
   { label: tr("تقویم اقتصادی", "Economic calendar"), included: { basic: false, exercise: false, trade: true, max: true }, sections: ["trade"] },
   { label: tr("اتصال متاتریدر", "MetaTrader connection"), included: { basic: false, exercise: false, trade: true, max: true }, sections: ["trade"] },
-  { label: tr("رودمپ", "Roadmap"), included: { basic: true, exercise: false, trade: false, max: true }, sections: ["routine"] },
-  { label: tr("نومو", "Nomo"), included: { basic: true, exercise: false, trade: false, max: true }, sections: ["routine"] },
+  { label: tr("آنالیز هفتگی هوشمند", "Smart weekly review"), included: { basic: false, exercise: false, trade: false, max: true } },
   { label: tr("اپلیکیشن موبایل", "Mobile app"), included: { basic: false, exercise: false, trade: false, max: true }, upcoming: true },
   { label: tr("یکپارچه‌سازی با ساعت هوشمند", "Smartwatch integration"), included: { basic: false, exercise: false, trade: false, max: true }, upcoming: true },
-  { label: tr("آنالیز هفتگی هوش مصنوعی", "AI weekly review"), included: { basic: false, exercise: false, trade: false, max: true }, upcoming: true },
-  // «تحلیل هوشمند» طبق درخواست صریح دیگر فیچر آماده نیست — به همین بخش
-  // «به‌زودی» (تارشده در جدول) منتقل شد.
   { label: tr("تحلیل هوشمند", "Smart analysis"), included: { basic: false, exercise: false, trade: false, max: true }, upcoming: true },
   { label: tr("اشتراک‌گذاری با مربی یا دوستان", "Sharing with a mentor or friends"), included: { basic: false, exercise: false, trade: false, max: true }, upcoming: true },
   { label: tr("ردیابی کدنویسی", "Coding tracker"), included: { basic: false, exercise: false, trade: false, max: true }, upcoming: true, sections: [] },
@@ -367,7 +364,7 @@ export function PlansSection({ mode, currentPlanKey, title = tr("از چیزی �
           همین متن رو توی یادداشت بالای خودش داره. متن ساده، بی‌بک‌گراند. */}
       {mode === "landing" && !section && (
         <p className={`text-center text-[13px] font-bold ${t.muted}`} style={{ marginBottom: 18 }}>
-          {tr("7 روز رایگان امتحان کن و بعد بر اساس نیازت، امکانات موردنظرت را انتخاب کن. هر حساب تازه: ", "Try it free for 7 days, then pick the features you need. Every new account gets: ")}{trialCopy()}{tr(". «نومو» 10 پیام رایگان دارد و در پلن‌های «روتین من» و مکس نامحدود است.", ". Nomo has 10 free messages and is unlimited in the My Routine and Max plans.")}
+          {tr("7 روز رایگان امتحان کن و بعد بر اساس نیازت، امکانات موردنظرت را انتخاب کن. هر حساب تازه: ", "Try it free for 7 days, then pick the features you need. Every new account gets: ")}{trialCopy()}{tr(". «نومو» 10 پیام رایگان دارد و در «پلن روتین» و مکس نامحدود است.", ". Nomo has 10 free messages and is unlimited in the Routine and Max plans.")}
         </p>
       )}
 

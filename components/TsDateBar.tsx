@@ -12,11 +12,13 @@ import { tr } from "@/lib/i18n";
 const HistoryCalendar = dynamic(() => import("@/components/HistoryCalendar").then((m) => m.HistoryCalendar), { ssr: false });
 
 export function TsDateBar({
-  activeIso, isToday, filterActive, onSelect, onToday, onFilter,
+  activeIso, isToday, filterActive, maxIso, recenterKey: externalKey = 0, onSelect, onToday, onFilter,
 }: {
   activeIso: string;
   isToday: boolean;
   filterActive: boolean;
+  maxIso?: string;
+  recenterKey?: number;
   onSelect: (iso: string) => void;
   onToday: () => void;
   onFilter: () => void;
@@ -26,7 +28,7 @@ export function TsDateBar({
   return (
     <div className="dash-scope text-dash-text ts-datebar">
       <div className="flex flex-col gap-2.5 sm:gap-3 lg:flex-row lg:items-center lg:gap-4">
-        <DashDateSelector activeIso={activeIso} onSelect={onSelect} recenterKey={recenterKey} className="lg:order-2" />
+        <DashDateSelector activeIso={activeIso} onSelect={onSelect} recenterKey={recenterKey + externalKey} maxIso={maxIso} className="lg:order-2" />
         <div className="flex flex-wrap items-center gap-2 lg:order-1 lg:shrink-0 lg:flex-nowrap">
           <DashFilterButton label={tr("تاریخچه", "History")} icon={<History size={15} />} active={!isToday} onClick={() => setHistoryOpen(true)} />
           <DashFilterButton

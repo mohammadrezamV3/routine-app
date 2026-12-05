@@ -26,7 +26,7 @@ function useHeatCells(days: HeatDay[] | null | undefined) {
   return useMemo(() => buildPctHeat(new Date(), WORKOUT_HEAT_WEEKS, heatDaysToMap(days)), [days]);
 }
 
-export function WorkoutHeatPanel({ kind, delay }: { kind: WorkoutHeatKind; delay?: number }) {
+export function WorkoutHeatPanel({ kind, delay, fill, compact }: { kind: WorkoutHeatKind; delay?: number; fill?: boolean; compact?: boolean }) {
   const [days, setDays] = useState<HeatDay[] | null>(null);
   const [serverStreak, setServerStreak] = useState<number | null>(null);
   useEffect(() => {
@@ -45,7 +45,7 @@ export function WorkoutHeatPanel({ kind, delay }: { kind: WorkoutHeatKind; delay
   const heat = useHeatCells(days);
   const streak = kind === "exercise" && serverStreak !== null ? serverStreak : days ? streakFromHeatmap(heat) : null;
   return (
-    <DashCard delay={delay} label={titleOf(kind)} className="db-heat flex flex-col gap-3">
+    <DashCard delay={delay} label={titleOf(kind)} className={`db-heat flex flex-col gap-3${fill ? " wheat-fill" : ""}${compact ? " wheat-compact" : ""}`}>
       <CardHead icon="chart" title={titleOf(kind)} />
       <HeatmapBody heat={heat} streak={streak} ready={days !== null} />
     </DashCard>

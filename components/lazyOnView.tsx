@@ -43,7 +43,9 @@ type AnyComp = ComponentType<any>;
 export function lazySection<P extends object = object>(load: () => Promise<{ default: AnyComp }>, sync: (() => AnyComp) | null, minHeight: number, cv?: [number, number], margin = "150px 0px") {
   // cv = [ارتفاع موبایل, ارتفاع دسکتاپ]: content-visibility:auto تا بخش بیرون از دید
   // استایل/چیدمان/نقاشی نگیره (کلاس .lz-cv در landing-hero.css و about.css).
-  const cvProps = cv ? { className: "lz-cv", style: { "--lz-m": `${cv[0]}px`, "--lz-d": `${cv[1]}px` } as React.CSSProperties } : {};
+  // ارتفاع دسکتاپ 0 = فقط موبایل (کلاس lz-cv-m): بخشی که روی دسکتاپ از ستون .wrap بیرون
+  // می‌زنه (ویترین، پلن‌ها) با مهار paint بریده می‌شد، پس روی دسکتاپ cv نمی‌گیره.
+  const cvProps = cv ? { className: cv[1] ? "lz-cv" : "lz-cv lz-cv-m", style: { "--lz-m": `${cv[0]}px`, "--lz-d": `${cv[1]}px` } as React.CSSProperties } : {};
   return function LazySectionBody(props: P) {
     const ref = useRef<HTMLDivElement>(null);
     const uid = useId();

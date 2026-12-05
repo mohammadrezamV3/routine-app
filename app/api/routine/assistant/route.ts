@@ -149,7 +149,7 @@ async function handlePOST(req: NextRequest) {
       return NextResponse.json(
         {
           error: tr(
-            `${freeLimit} پیام رایگان نومو تمام شده. با فعال‌کردن پلن «روتین من» یا مکس، ` +
+            `${freeLimit} پیام رایگان نومو تمام شده. با فعال‌کردن «پلن روتین» یا مکس، ` +
             `بدون محدودیت می‌توانی برنامه‌هایت را با گفت‌وگو بچینی.`,
             `Your ${freeLimit} free Nomo messages are used up. Activate the My Routine or Max plan to organise your schedule by chat without limits.`
           ),

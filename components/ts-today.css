@@ -6,63 +6,87 @@
 .ts-page .ts-skel-rows{ block-size:72px; border-radius:var(--ts-radius-sm); }
 
 /* ───────── هیرو ───────── */
-/* حلقه سمت ابتدا (راست در فارسی) و ساعت کنارش؛ دکمه‌ی شروع/توقف زیر هر دو. آیکون هدف گوشه‌ی بالای ابتدا */
+/* ساعت و دکمه سمت ابتدا (راست در فارسی)، حلقه + راهنمای زمان سمت انتها، عین هیروی داشبورد.
+   موبایل: ساعت بالا، زیرش حلقه و راهنما در یک ردیف، دکمه تمام‌عرض پایین */
 .ts-page .ts-card.th-hero{ --ts-card-pad:18px; position:relative; border-radius:calc(var(--ts-radius) + 6px); }
 .th-top{
-  display:grid; grid-template-columns:auto minmax(0,1fr); grid-template-areas:"ring main" "act act";
-  align-items:center; column-gap:20px; row-gap:16px; padding-block-start:14px;
+  display:grid; grid-template-columns:minmax(0,1fr); grid-template-areas:"main" "orbit" "act";
+  align-items:center; row-gap:16px; padding-block-start:14px;
 }
-.th-ring{ grid-area:ring; display:flex; justify-content:center; padding-inline-start:10px; }
-.th-main{ grid-area:main; display:flex; flex-direction:column; align-items:center; gap:10px; min-inline-size:0; text-align:center; }
+.th-main{ grid-area:main; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:10px; min-inline-size:0; text-align:center; }
+.th-orbit{ grid-area:orbit; display:flex; align-items:center; justify-content:center; gap:16px; min-inline-size:0; }
+.th-ring{ display:flex; justify-content:center; flex:none; }
 .th-act{ grid-area:act; inline-size:100%; }
+/* راهنمای کنار حلقه: هم‌سبک .db-orbit-legend داشبورد (نقطه‌ی گرادیانی، برچسب کم‌رنگ، عدد پررنگ) */
+.th-legend{ list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:8px; min-inline-size:0; }
+.th-legend li, .th-legend .th-legend-goal{ display:flex; align-items:center; gap:7px; font-size:12px; line-height:1.3; }
+.th-legend-dot{ inline-size:8px; block-size:8px; border-radius:50%; flex-shrink:0; }
+.th-legend-dot.is-soft{ opacity:.55; box-shadow:none !important; }
+.th-legend-dot.is-ring{ background:transparent; border:1.5px solid var(--ring-1b, var(--accent)); box-sizing:border-box; }
+.th-legend-label{ color:var(--muted); font-weight:600; white-space:nowrap; }
+.th-legend b{ font-weight:800; font-variant-numeric:tabular-nums; font-family:var(--font-latin), var(--font-vazir), sans-serif; margin-inline-start:2px; white-space:nowrap; }
+/* ردیف هدف یک دکمه‌ی بی‌زمینه‌ست (پنجره‌ی هدف رو باز می‌کنه)؛ ریست سراسری button{} نباید زمینه بندازه */
+html body .th-legend button.th-legend-goal:not(#_),
+html body .th-legend button.th-legend-goal:not(#_):hover,
+html body .th-legend button.th-legend-goal:not(#_):active,
+html body .th-legend button.th-legend-goal:not(#_):focus{
+  background:transparent; background-color:transparent; border:0; box-shadow:none; padding:0; margin:0; min-block-size:0;
+  color:inherit; font:inherit; cursor:pointer; backdrop-filter:none; -webkit-backdrop-filter:none; -webkit-tap-highlight-color:transparent;
+}
+html body .th-legend button.th-legend-goal:not(#_):hover .th-legend-label{ color:var(--accent); }
+html body .th-legend button.th-legend-goal:not(#_):focus-visible{ outline:2px solid var(--accent); outline-offset:3px; border-radius:6px; }
 .th-err{ margin:12px 0 0; }
-/* آیکون هدف: گوشه‌ی بالای انتها (چپ در فارسی)، بدون هیچ بک‌گراند/قاب در همه‌ی حالت‌ها */
-.btn.btn-ghost.btn-icon.th-goalbtn:not(#_){
-  position:absolute; inset-block-start:10px; inset-inline-end:10px; inset-inline-start:auto; z-index:1; color:var(--muted);
-  background:transparent; border-color:transparent; box-shadow:none; backdrop-filter:none; -webkit-backdrop-filter:none;
+html body .btn.btn-ghost.btn-icon.th-goalbtn:not(#_){ position:absolute; inset-block-start:10px; inset-inline-end:10px; z-index:1; color:var(--muted); }
+html body .btn.btn-ghost.btn-icon.th-goalbtn:not(#_),
+html body .btn.btn-ghost.btn-icon.th-goalbtn:not(#_):hover,
+html body .btn.btn-ghost.btn-icon.th-goalbtn:not(#_):active,
+html body .btn.btn-ghost.btn-icon.th-goalbtn:not(#_):focus,
+html body .btn.btn-ghost.btn-icon.th-goalbtn:not(#_):focus-visible,
+body[data-theme="light"] .btn.btn-ghost.btn-icon.th-goalbtn:not(#_),
+body[data-theme="light"] .btn.btn-ghost.btn-icon.th-goalbtn:not(#_):hover{
+  background:transparent; background-color:transparent; border-color:transparent; box-shadow:none; filter:none;
+  backdrop-filter:none; -webkit-backdrop-filter:none; -webkit-tap-highlight-color:transparent;
 }
-.btn.btn-ghost.btn-icon.th-goalbtn:not(#_):hover, .btn.btn-ghost.btn-icon.th-goalbtn:not(#_):active, .btn.btn-ghost.btn-icon.th-goalbtn:not(#_):focus{
-  color:var(--accent); background:transparent; border-color:transparent; box-shadow:none;
-}
-.btn.btn-ghost.btn-icon.th-goalbtn.th-focusbtn:not(#_){ inset-inline-end:54px; }
+html body .btn.btn-ghost.btn-icon.th-goalbtn:not(#_):hover{ color:var(--accent); }
+/* ساعت یک واحد چپ‌به‌راست با خط پایه‌ی مشترک: ثانیه دقیقا چسبیده‌ی دقیقه، مستقل از جهت صفحه */
+html body .btn.btn-ghost.btn-icon.th-goalbtn.th-focusbtn:not(#_){ inset-inline-end:54px; }
 .th-clock{
+  display:inline-flex; align-items:baseline; direction:ltr; unicode-bidi:isolate;
   contain:layout style;
   font-family:var(--font-latin), var(--font-vazir), sans-serif; font-weight:800; font-variant-numeric:tabular-nums; letter-spacing:-.03em;
   font-size:42px; line-height:1; white-space:nowrap; color:var(--text);
 }
 .th-clock.is-idle{ color:var(--muted2); }
-.th-ss{ font-size:.46em; font-weight:700; color:var(--muted2); letter-spacing:0; }
+/* ساعت و دقیقه با عرض طبیعی رقم‌ها (هر دقیقه یک بار عوض می‌شه): رقم‌های باریک مثل 7 و 1 با tabular
+   فاصله‌ی خالی جلوی ثانیه می‌ذاشتن. ثانیه tabular می‌مونه تا هر ثانیه نلرزه */
+.th-hm{ font-variant-numeric:proportional-nums; }
+.th-ss{ font-size:.46em; font-weight:700; color:var(--muted2); letter-spacing:0; margin-inline-start:.02em; font-variant-numeric:tabular-nums; }
 .th-body{ display:flex; flex-direction:column; gap:8px; min-inline-size:0; max-inline-size:100%; }
 
 /* در حال ثبت */
 .th-title{ margin:0; font-size:16px; font-weight:700; line-height:1.4; overflow-wrap:anywhere; }
 .th-chips{ display:flex; flex-wrap:wrap; gap:6px; justify-content:center; min-inline-size:0; }
 
+/* تبلت و دسکتاپ: ستون ابتدا [ساعت، ثبت جاری، دکمه] هم‌تراز ابتدا؛ ستون انتها حلقه + راهنما.
+   آیکون هدف گوشه‌ی بالای انتهاست، پس ستون حلقه فاصله‌ی انتها داره (مثل دکمه‌ی اشتراک هیروی داشبورد) */
 @media (min-width:640px){
+  .th-top{
+    grid-template-columns:minmax(0,1fr) auto; grid-template-areas:"main orbit" "act orbit";
+    column-gap:24px; row-gap:14px; padding-block-start:0; align-items:center;
+  }
+  .th-main{ align-items:flex-start; text-align:start; align-self:end; }
+  .th-chips{ justify-content:flex-start; }
+  .th-act{ inline-size:auto; justify-self:start; align-self:start; min-inline-size:200px; }
+  .th-orbit{ padding-inline-end:40px; }
   .th-clock{ font-size:56px; }
 }
-/* دسکتاپ: کل عرض هیرو پر می‌شه: حلقه سمت ابتدا (راست)، ساعت درشت سمت انتها (چپ)
-   و دکمه‌ی شروع/توقف درست کنار ساعت سمت راستش؛ آیکون هدف گوشه‌ی بالای چپ */
 @media (min-width:1024px){
-  .ts-page .ts-card.th-hero{ --ts-card-pad:32px; }
-  .th-top{
-    grid-template-columns:auto minmax(max-content,1fr) auto auto; grid-template-areas:"ring stats act main";
-    column-gap:clamp(16px, 2.2vw, 32px); row-gap:0; padding-block-start:0; padding-inline:8px 40px; min-block-size:220px; align-items:center;
-  }
-  .th-ring{ padding-inline-start:0; }
-  .th-stats{
-    grid-area:stats; justify-self:start; display:flex; flex-direction:column; gap:14px; margin:0;
-    padding-inline-start:clamp(16px, 2vw, 28px); border-inline-start:1px solid var(--ts-line);
-  }
-  .th-stats > div{ display:flex; flex-direction:column; gap:2px; }
-  .th-stats dt{ font-size:12px; color:var(--muted2); }
-  .th-stats dd{ margin:0; font-size:22px; font-weight:800; letter-spacing:-.02em; line-height:1.1; }
-  .th-main{ align-items:flex-start; text-align:start; justify-self:end; }
-  .th-clock{ font-size:clamp(44px, 4.4vw, 64px); }
-  .th-main{ min-inline-size:max-content; }
-  .th-ring{ flex:none; }
-  .th-chips{ justify-content:flex-start; }
-  .th-act{ inline-size:auto; justify-self:end; min-inline-size:180px; }
+  .ts-page .ts-card.th-hero{ --ts-card-pad:28px; }
+  .th-top{ column-gap:32px; row-gap:18px; }
+  .th-orbit{ gap:20px; padding-inline-end:36px; }
+  .th-clock{ font-size:clamp(64px, 7vw, 96px); }
+  .th-legend{ gap:10px; }
+  .th-legend li, .th-legend .th-legend-goal{ font-size:13px; }
 }
 
 /* ───────── دو باکس زیر هیرو ───────── */
@@ -140,35 +164,21 @@ button.th-tl-btn:not(#_):focus-visible{ outline:2px solid var(--accent); outline
 }
 .th-dur.is-live{ color:var(--accent); border-color:color-mix(in srgb, var(--accent) 45%, transparent); }
 
-/* ───────── دکمه‌ی شناور ثبت دستی: دایره‌ی کامل ───────── */
-.ts-page .btn.btn-icon.ts-fab, .btn.btn-icon.ts-fab{
-  inline-size:52px; block-size:52px; min-inline-size:52px; min-block-size:52px; max-inline-size:52px; max-block-size:52px;
-  aspect-ratio:1; padding:0; border-radius:50%;
-  place-items:center; flex:none;
-}
-@media (max-width:1023px){ .ts-page .btn.btn-icon.ts-fab, .btn.btn-icon.ts-fab{ display:grid; } }
-.btn.btn-icon.ts-fab > svg{ margin:0; }
-.btn.btn-icon.ts-fab{ transition:transform var(--m-dur-3, .24s) var(--m-ease-out, ease), opacity var(--m-dur-3, .24s) var(--m-ease-out, ease); }
-.btn.btn-icon.ts-fab, .ts-page .btn.btn-icon.ts-fab{ box-shadow:0 8px 22px rgba(0,0,0,.32); background:color-mix(in srgb, var(--bg, #0E1011) 84%, var(--accent) 16%); border-color:color-mix(in srgb, var(--accent) 45%, transparent); color:var(--accent); backdrop-filter:none; -webkit-backdrop-filter:none; }
-.btn.btn-icon.ts-fab[data-hidden]{ transform:translateY(calc(100% + 120px)); opacity:0; pointer-events:none; }
-
 /* ───────── خاموش‌کردن‌ها ───────── */
 html[data-perf="low"] .th-livedot, html[data-perf="low"] .th-node.is-live::after{ animation-timing-function:steps(8); }
 html[data-ambient="paused"] .th-livedot, html[data-ambient="paused"] .th-node.is-live::after{ animation-play-state:paused; }
 @media (prefers-reduced-motion:reduce){
-  .th-livedot, .th-node.is-live::after, .th-pbar2 > i, .btn.btn-icon.ts-fab{ animation:none; transition:none; }
+  .th-livedot, .th-node.is-live::after, .th-pbar2 > i{ animation:none; transition:none; }
   .th-node.is-live::after{ opacity:0; }
 }
 html[data-perf-weak] .th-livedot, html[data-perf-weak] .th-node.is-live::after, html[data-perf-weak] .th-pbar2 > i{ animation:none; transition:none; }
 html[data-perf-weak] .th-node.is-live::after{ opacity:0; }
-html[data-perf-weak] .btn.btn-icon.ts-fab{ transition:opacity .15s linear; }
 
 /* ───────── موبایل: هیرو و ردیف‌های برنامه جمع‌وجور ───────── */
 @media (max-width:639px){
   .ts-page .ts-card.th-hero{ --ts-card-pad:14px; }
-  .th-top{ column-gap:14px; row-gap:14px; padding-block-start:10px; }
-  .th-ring{ padding-inline-start:0; }
-  .btn.btn-ghost.btn-icon.th-goalbtn:not(#_){ inset-inline-start:auto; inset-inline-end:8px; inset-block-start:8px; }
+  .th-top{ row-gap:14px; padding-block-start:10px; }
+  .btn.btn-ghost.btn-icon.th-goalbtn:not(#_){ inset-inline-end:8px; inset-block-start:8px; }
   .th-main{ gap:8px; }
   .th-clock{ font-size:clamp(30px, 10.4vw, 44px); }
   .th-title{ font-size:15px; }
@@ -184,8 +194,103 @@ html[data-perf-weak] .btn.btn-icon.ts-fab{ transition:opacity .15s linear; }
   .th-box .ts-box-total{ font-size:15px; }
 }
 @media (max-width:399px){
-  .th-top{ column-gap:10px; }
+  .th-orbit{ gap:12px; }
   .th-clock{ font-size:clamp(28px, 9.6vw, 40px); }
 }
 
-@media (min-width:1024px){ .ts-page .th-boxes.is-single{ grid-template-columns:minmax(0,1fr); } }
+
+/* ═══════════ صفحه‌ی یکپارچه: نوار تاریخ، چیدمان دو ستونه، هیروی قوی‌تر، آمار ═══════════ */
+.ts-page .ts-skel-strip{ block-size:76px; }
+
+/* دکمه‌ی گزارش سرتیتر: قرص تونال با آیکون (هم‌خانواده‌ی دکمه‌ی «مشاهده حرکات») */
+.btn.th-report{ min-block-size:44px; padding-inline:18px; font-weight:800; border-radius:999px; }
+
+/* نوار تاریخ روتین + دکمه‌ی برگشت به امروز */
+.th-strip{ display:flex; align-items:center; gap:var(--ts-s2); min-inline-size:0; }
+.th-strip > .btn.th-today{ flex:none; min-block-size:44px; border-radius:999px; }
+.th-strip > div:first-child{ min-inline-size:0; }
+
+/* چیدمان: موبایل یک ستون (ستون‌ها شفاف می‌شن و با order چیده می‌شن)، دسکتاپ دو ستون */
+.th-grid, .th-col{ display:contents; }
+.th-grid.is-switching .th-col{ opacity:.55; transition:opacity var(--m-dur-3, .24s) linear; }
+.th-col-main > .th-hero{ order:1; }
+.th-col-main > .th-stats{ order:2; }
+.th-col-side > .th-s-routine{ order:3; }
+.th-col-main > .th-s-entries{ order:4; }
+.th-col-side > .th-s-groups, .th-col-side > .th-order-5{ order:5; }
+.th-col-side > .th-s-projects{ order:6; }
+.th-col-side > .ts-card:not(.th-s-routine):not(.th-s-groups):not(.th-s-projects){ order:5; }
+@media (min-width:1024px){
+  .th-grid{ display:grid; grid-template-columns:minmax(0,7fr) minmax(0,5fr); gap:var(--ts-gap); align-items:start; }
+  .th-col{ display:flex; flex-direction:column; gap:var(--ts-gap); min-inline-size:0; }
+  .th-grid.is-switching .th-col{ opacity:.55; }
+  .th-col > *{ order:0 !important; }
+  .th-col-side{ position:sticky; inset-block-start:88px; }
+}
+html[data-perf-weak] .th-grid.is-switching .th-col{ transition:none; }
+
+/* هیرو: شیشه‌ی روشن‌تر، درخشش اکسنت، سرتیتر وضعیت */
+.ts-page .ts-card.th-hero{
+  overflow:hidden;
+  background:linear-gradient(155deg, rgba(255,255,255,.10), rgba(255,255,255,.015) 55%), var(--box-glass);
+  box-shadow:0 26px 64px rgba(0,0,0,.34), inset 0 1px 0 rgba(255,255,255,.14);
+}
+body[data-theme="light"] .ts-page .ts-card.th-hero{ background:var(--box-glass); box-shadow:0 18px 44px rgba(0,0,0,.08); }
+.th-glow{
+  position:absolute; inset-block-start:-55%; inset-inline-end:-12%; inline-size:72%; aspect-ratio:1; border-radius:50%; pointer-events:none;
+  background:radial-gradient(closest-side, rgba(var(--accent-rgb), .26), transparent 72%); opacity:.55;
+  transition:opacity var(--m-dur-5, .5s) var(--m-ease-out, ease);
+}
+.th-hero.is-running .th-glow{ opacity:1; }
+.th-hero.is-past .th-glow{ opacity:.3; }
+.th-hero > *:not(.th-glow){ position:relative; z-index:1; }
+.th-hero > .btn.th-goalbtn{ position:absolute; }
+.th-status{ display:flex; flex-wrap:wrap; align-items:center; gap:var(--ts-s2); padding-inline-end:44px; }
+.th-pill{
+  display:inline-flex; align-items:center; gap:7px; min-block-size:26px; padding-inline:12px; border-radius:999px; font-size:12px; font-weight:700; color:var(--muted);
+  border:1px solid var(--ts-line-strong); background:transparent; font-family:inherit;
+}
+.th-pill.is-live{ color:var(--accent); border-color:color-mix(in srgb, var(--accent) 42%, transparent); }
+.th-pill.is-past{ color:var(--text); }
+html body .th-pill.is-link:not(#_), html body .th-pill.is-link:not(#_):hover{ cursor:pointer; color:var(--accent); background:transparent; box-shadow:none; backdrop-filter:none; -webkit-backdrop-filter:none; border-color:color-mix(in srgb, var(--accent) 42%, transparent); }
+.th-caption{ margin:0; font-size:12.5px; color:var(--muted); }
+.th-clock.is-past{ color:var(--text); }
+.th-top{ padding-block-start:var(--ts-s3); }
+@media (min-width:640px){ .th-top{ padding-block-start:var(--ts-s2); } }
+.th-orbit .tsr-orbit{ filter:drop-shadow(0 10px 28px rgba(var(--accent-rgb), .18)); }
+html[data-perf="low"] .th-orbit .tsr-orbit{ filter:none; }
+@media (min-width:1024px){
+  .th-clock{ font-size:clamp(60px, 6vw, 88px); }
+}
+
+/* چیپ‌های آمار */
+.th-stats{ list-style:none; margin:0; padding:0; display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:var(--ts-s3); }
+.ts-page .ts-card.th-stat{
+  --ts-card-pad:var(--ts-s3); display:flex; align-items:center; gap:var(--ts-s3); border-radius:var(--ts-radius-sm); min-inline-size:0;
+}
+.th-stat-ico{
+  display:grid; place-items:center; inline-size:34px; block-size:34px; flex:none; border-radius:12px; color:var(--accent);
+  border:1px solid color-mix(in srgb, var(--accent) 32%, transparent);
+}
+.th-stat-ico svg{ inline-size:17px; block-size:17px; }
+.th-stat-body{ display:flex; flex-direction:column; gap:3px; min-inline-size:0; }
+.th-stat-body small{ font-size:11.5px; font-weight:600; color:var(--muted2); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.th-stat-body b{ font-size:17px; font-weight:800; line-height:1.15; white-space:nowrap; }
+@media (max-width:639px){
+  .ts-page .ts-card.th-stat{ flex-direction:column; align-items:flex-start; gap:var(--ts-s2); --ts-card-pad:var(--ts-s3); }
+  .th-stat-ico{ inline-size:30px; block-size:30px; border-radius:10px; }
+  .th-stat-body b{ font-size:16px; }
+}
+
+/* خط زمانی: ردیف‌های لمسی‌تر با هاور ملایم */
+.th-tl-item .ts-entry-clip{ border-radius:14px; }
+@media (hover:hover) and (pointer:fine){
+  button.th-tl-btn:not(#_):hover{ background:color-mix(in srgb, var(--c) 8%, transparent); }
+}
+.th-tl-btn{ padding-inline:var(--ts-s1); }
+.th-dur{ background:color-mix(in srgb, var(--c) 10%, transparent); }
+.th-box.th-s-entries .th-tl{ max-block-size:none; }
+@media (min-width:1024px){ .th-box.th-s-entries .th-tl{ max-block-size:640px; } }
+.th-box .ts-empty2-ico{ inline-size:56px; block-size:56px; background:color-mix(in srgb, var(--accent) 8%, transparent); }
+.th-box .ts-empty2{ padding-block:var(--ts-s6); }
+@media (max-width:479px){ .th-strip > .btn.th-today{ padding-inline:12px; } .th-today-t{ display:none; } }

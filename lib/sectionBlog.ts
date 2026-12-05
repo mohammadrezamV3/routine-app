@@ -9,7 +9,7 @@ import { OG_BASE } from "@/lib/brand";
 import { tr } from "@/lib/i18n";
 import { BLOG_POSTS } from "@/lib/blogPosts";
 import { SECTION_KEYS, SECTION_META, isSectionHostingEnabled, pathAllowedIn, sectionOrigin, type SectionKey } from "@/lib/sections";
-import { SITE_URL } from "@/lib/seo";
+import { SITE_URL, withoutImages } from "@/lib/seo";
 
 /** صاحب دسته‌ی بلاگ (برای canonical و ریدایرکت)، یا null اگه هیچ بخشی نداره */
 export function blogCategoryOwner(cat: BlogCategoryKey): SectionKey | null {
@@ -90,7 +90,7 @@ export function blogMetadata({
     description,
     ...(keywords && keywords.length ? { keywords } : {}),
     alternates: { canonical, languages: { "fa-IR": canonical, "x-default": canonical }, types: { "application/rss+xml": feed } },
-    openGraph: { ...OG_BASE, ...(ownOgImage ? { images: undefined } : {}), url: canonical, title: ogTitle || title, description },
+    openGraph: { ...(ownOgImage ? withoutImages(OG_BASE) : OG_BASE), url: canonical, title: ogTitle || title, description },
     twitter: { card: "summary_large_image", title: ogTitle || title, description, ...(ownOgImage ? {} : { images: ["/og.png"] }) },
   };
 }

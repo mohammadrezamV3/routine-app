@@ -20,14 +20,14 @@ export const PAID_PLAN_KEYS = ["basic", "exercise", "trade", "max"] as const;
 export type PaidPlanKey = (typeof PAID_PLAN_KEYS)[number];
 
 export const PLAN_NAMES_FA: Record<PaidPlanKey, string> = {
-  basic: "پلن روتین من",
+  basic: "پلن روتین",
   exercise: "پلن بدنسازی",
   trade: "پلن ترید",
   max: "پلن مکس",
 };
 
 const PLAN_NAMES_EN: Record<PaidPlanKey, string> = {
-  basic: "My Routine plan",
+  basic: "Routine plan",
   exercise: "Workout plan",
   trade: "Trading plan",
   max: "Max plan",

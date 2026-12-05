@@ -84,7 +84,7 @@ function GateDenied({ module }: { module: GateModule }) {
         <div className="module-gate-msg">
           {routine ? tr(`دوره‌ی رایگان «روتین من» تموم شد`, `Your free trial of My Routine has ended`) : tr("اشتراک این بخش رو نداری", "You do not have a subscription for this section")}
         </div>
-        {routine && <div className="module-gate-sub">{ready ? tr(`برای ادامه، پلن «روتین من» ${offer.label}`, `To continue, get the My Routine plan: ${offer.label}`) : tr("برای ادامه، پلن «روتین من» رو بخر", "To continue, get the My Routine plan")}</div>}
+        {routine && <div className="module-gate-sub">{ready ? tr(`برای ادامه، «پلن روتین» ${offer.label}`, `To continue, get the Routine plan: ${offer.label}`) : tr("برای ادامه، «پلن روتین» رو بخر", "To continue, get the Routine plan")}</div>}
         <button
           type="button"
           className="module-gate-cta"

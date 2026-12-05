@@ -64,3 +64,11 @@ button.tss-row:not(#_):focus-visible{ outline:2px solid var(--accent); outline-o
 
 /* روی لمسی بلور پنجره خاموشه؛ سطح پنجره باید تقریبا توپر باشه تا صفحه‌ی پشتش دیده نشه */
 html[data-perf="low"] body[data-theme] .modal-panel.ts-sheet{ background:color-mix(in srgb, rgb(var(--bg-rgb)) 94%, var(--accent) 6%); }
+
+/* نسخه‌ی عریض (گزارش): موبایل تقریبا تمام‌قد، دسکتاپ پنل پهن وسط */
+.modal-panel.ts-sheet.ts-sheet-wide{
+  inline-size:min(880px, calc(100vw - 24px)); width:min(880px, calc(100vw - 24px));
+  block-size:min(calc(100dvh - 24px - env(safe-area-inset-top) - env(safe-area-inset-bottom)), 860px);
+  max-block-size:min(calc(100dvh - 24px - env(safe-area-inset-top) - env(safe-area-inset-bottom)), 860px);
+  max-height:min(calc(100dvh - 24px - env(safe-area-inset-top) - env(safe-area-inset-bottom)), 860px);
+}

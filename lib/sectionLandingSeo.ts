@@ -47,7 +47,8 @@ export function sectionLandingMetadata(section: SectionKey): Metadata {
   };
 }
 
-const APP_ID = (origin: string) => `${origin}/#software`;
+// شناسه‌ی جدا از گره‌ی سراسری `/#software` (app/layout.tsx) تا دو گره‌ی هم‌شناسه با محتوای متفاوت نداشته باشیم
+const APP_ID = (origin: string, section: SectionKey) => `${origin}/#software-${section}`;
 
 /** WebPage + SoftwareApplication مخصوص بخش + FAQPage (با همون پرسش‌های دیده‌شده در صفحه) */
 export function sectionLandingJsonLd(section: SectionKey, faqs: { q: string; a: string }[]): JsonLd[] {
@@ -64,13 +65,13 @@ export function sectionLandingJsonLd(section: SectionKey, faqs: { q: string; a: 
       description: seo.description,
       inLanguage: lang,
       isPartOf: { "@id": WEBSITE_ID },
-      about: { "@id": APP_ID(origin) },
+      about: { "@id": APP_ID(origin, section) },
       publisher: { "@id": ORGANIZATION_ID },
     },
     {
       "@context": "https://schema.org",
       "@type": ["SoftwareApplication", "WebApplication"],
-      "@id": APP_ID(origin),
+      "@id": APP_ID(origin, section),
       name: seo.appName,
       alternateName: [`${BRAND_EN} ${SECTION_META[section].wordmark}`, `${BRAND_EN} ${SECTION_META[section].label}`],
       url: origin,

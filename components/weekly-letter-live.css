@@ -1,7 +1,6 @@
 /* خواننده‌ی زنده: ردیف بالا، نشان بارگذاری، «در جریان» */
-.wl-rd-top{ gap:10px; flex-wrap:wrap; justify-content:space-between; }
-.wl-rd-tools{ display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-inline-start:auto; }
-.wl-rd-busy .wl-top ~ *{ opacity:.55; transition:opacity .2s ease; pointer-events:none; }
+/* هنگام بارگذاری هفته‌ی دیگه بدنه کم‌رنگ می‌شه (نوار بالایی دیگه نیست، پس هر فرزند جز چیپ وضعیت و خطا) */
+.wl-rd-busy > :not(.wl-rd-chip):not(.wl-rd-err){ opacity:.55; transition:opacity .2s ease; pointer-events:none; }
 .wl-rd-chip{
   position:fixed; z-index:60; left:50%; transform:translateX(-50%); top:calc(76px + env(safe-area-inset-top));
   display:inline-flex; align-items:center; gap:8px; padding:7px 14px; border-radius:999px;

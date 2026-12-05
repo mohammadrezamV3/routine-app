@@ -6070,6 +6070,12 @@ html[dir="ltr"] .mm-menu, html[dir="ltr"] .notif-panel{ transform-origin:var(--m
    • شیشه روی لمسی بدون backdrop-filter: پس‌زمینه ثابته و گرادیان صاف، بلور روی اون تقریبا نامرئیه ولی روی
      اسکرول برای هر باکس دوباره محاسبه می‌شد.
    ============================================================ */
+/* بلاب‌های aurora روی دسکتاپ زیر همه‌ی کارت‌های شیشه‌ای (backdrop-filter) می‌چرخن: با هر فریم حرکت، بلور پشت هر باکس
+   از نو حساب می‌شد (داشبورد 7 باکس بزرگ؛ raster/GPU دائمی). حرکت 26 تا 40 ثانیه‌ایه و هر گام زیر یک پیکسله، پس با
+   steps() حدود 8 گام در ثانیه ظاهر همونه ولی بلور پشت باکس‌ها 7 برابر کمتر دوباره حساب می‌شه. */
+.aurora-blob-a{ animation-timing-function:steps(100); }
+.aurora-blob-b{ animation-timing-function:steps(128); }
+.aurora-blob-c{ animation-timing-function:steps(160); }
 html[data-perf="low"] .siri-orb::before{ animation-timing-function:steps(120); }
 html[data-perf="low"] .siri-orb-sheen{ animation-timing-function:steps(60); }
 @keyframes siri-breathe{ 0%, 100%{ transform:scale(1); } 50%{ transform:scale(1.035); } }
@@ -6089,8 +6095,12 @@ html[data-ambient="paused"] .siri-orb::before,
 html[data-ambient="paused"][data-event-theme] body::after,
 html[data-ambient="paused"] .hub-aurora::after,
 html[data-ambient="paused"] .ch-halo::after,
-html[data-ambient="paused"] .db-page .db-hero::before,
-html[data-ambient="paused"] .db-tl-item.is-active .db-tl-card::before{
+html[data-ambient="paused"] .db-glow i,
+html[data-ambient="paused"] .db-tl-node::after,
+html[data-ambient="paused"] .db-tl-state i::after,
+html[data-ambient="paused"] .db-tl-now-dot::after,
+html[data-ambient="paused"] .db-live-dot::after,
+html[data-ambient="paused"] .db-ribbon-sun-core::after{
   animation-play-state:paused !important;
 }
 

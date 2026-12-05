@@ -4,7 +4,7 @@ import { TsToday } from "@/components/TsToday";
 import { isValidDay } from "@/lib/timesheet/days";
 
 export function generateMetadata(): Metadata {
-  return { title: tr("امروز | تایم‌شیت", "Today | Timesheet") };
+  return { title: tr("تایم‌شیت", "Timesheet") };
 }
 
 export default async function Page({ searchParams }: { searchParams: Promise<{ day?: string | string[] }> }) {

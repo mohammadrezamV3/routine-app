@@ -140,6 +140,12 @@ describe("seoLandingOwner", () => {
     expect(seoLandingOwner("/todo-list")).toBe("routine");
     expect(seoLandingOwner("/study-planner")).toBe("routine");
     expect(seoLandingOwner("/workout-tracker")).toBe("workout");
+    for (const p of ["/timesheet-app", "/medication-reminder", "/sleep-tracker", "/weekly-planner"]) expect(seoLandingOwner(p)).toBe("routine");
+    for (const p of ["/prop-challenge-tracker", "/metatrader-journal", "/trading-checklist", "/risk-calculator"]) expect(seoLandingOwner(p)).toBe("trade");
+    for (const p of ["/macro-calculator", "/protein-calculator", "/ai-workout-plan"]) expect(seoLandingOwner(p)).toBe("workout");
+    // پیشوند صفحه‌های خصوصی صفحه‌ی فرود هم‌نام رو نمی‌گیره
+    expect(sectionsOwningPath("/timesheet-app")).toEqual(["routine"]);
+    expect(sectionsOwningPath("/sleep-tracker")).toEqual(["routine"]);
     expect(seoLandingOwner("/exercise")).toBeNull();
   });
 

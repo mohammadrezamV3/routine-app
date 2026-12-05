@@ -10,14 +10,14 @@ import { useExpandFrom } from "@/lib/useExpandFrom";
 import { isEn, tr } from "@/lib/i18n";
 
 // پوسته‌ی مشترک پنجره‌های تایم‌شیت: موبایل برگه‌ی پایینی، دسکتاپ پنجره‌ی وسط.
-export function TsSheet({ onClose, title, icon, children, footer }: { onClose: () => void; title: string; icon?: React.ReactNode; children: React.ReactNode; footer?: React.ReactNode }) {
+export function TsSheet({ onClose, title, icon, children, footer, wide }: { onClose: () => void; title: string; icon?: React.ReactNode; children: React.ReactNode; footer?: React.ReactNode; wide?: boolean }) {
   if (typeof document === "undefined") return null;
-  return createPortal(<Body onClose={onClose} title={title} icon={icon} footer={footer}>{children}</Body>, document.body);
+  return createPortal(<Body onClose={onClose} title={title} icon={icon} footer={footer} wide={wide}>{children}</Body>, document.body);
 }
 
 const openSheets: object[] = [];
 
-function Body({ onClose, title, icon, children, footer }: Parameters<typeof TsSheet>[0]) {
+function Body({ onClose, title, icon, children, footer, wide }: Parameters<typeof TsSheet>[0]) {
   useLockBodyScroll();
   const ref = useRef<HTMLDivElement>(null);
   useSheetFocus(ref);
@@ -46,7 +46,7 @@ function Body({ onClose, title, icon, children, footer }: Parameters<typeof TsSh
   return (
     <>
       <div ref={backdropRef} className="modal-overlay open ts-ov" onClick={() => close()} />
-      <div ref={setPanel} tabIndex={-1} className="modal-panel modal-panel-notransform open ts-sheet" role="dialog" aria-modal="true" aria-label={title} dir={isEn() ? "ltr" : "rtl"}>
+      <div ref={setPanel} tabIndex={-1} className={`modal-panel modal-panel-notransform open ts-sheet${wide ? " ts-sheet-wide" : ""}`} role="dialog" aria-modal="true" aria-label={title} dir={isEn() ? "ltr" : "rtl"}>
         <div className="ts-sheet-head">
           <div className="ts-sheet-title">
             {icon && <span className="ts-sheet-ico" aria-hidden="true">{icon}</span>}

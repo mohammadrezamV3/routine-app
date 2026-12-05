@@ -55,18 +55,13 @@ body[data-theme="light"] .ts-page, body[data-theme="light"] .modal-panel.ts-shee
 @media (prefers-reduced-motion:reduce){ .ts-live-dot{ animation:none; } }
 html[data-perf-weak] .ts-live-dot{ animation:none; }
 
-/* سرتیتر: موبایل عنوان + زبانه‌ی تمام‌عرض، دسکتاپ یک ردیف (عنوان ابتدا، زبانه‌ها انتها) */
-.ts-head{ display:grid; grid-template-columns:minmax(0,1fr); align-items:center; gap:12px; }
+/* سرتیتر: عنوان ابتدا، اکشن‌های کوچک (گزارش) انتها */
+.ts-head{ display:flex; align-items:center; justify-content:space-between; gap:12px; }
 .ts-head-t{ display:flex; flex-direction:column; gap:2px; min-width:0; }
 .ts-head-sub{ font-size:13px; color:var(--muted); line-height:1.4; }
 .ts-head h1{ margin:0; font-size:26px; font-weight:800; line-height:1.25; }
-.ts-head .ts-tabs{ inline-size:100%; }
-.ts-head .ts-tabs .auth-tab{ flex:1 1 0; }
-@media (min-width:1024px){
-  .ts-head{ grid-template-columns:minmax(0,1fr) auto; gap:16px; }
-  .ts-head h1{ font-size:28px; }
-  .ts-head .ts-tabs{ inline-size:300px; }
-}
+.ts-head-end{ display:flex; align-items:center; gap:var(--ts-s2); flex:none; }
+@media (min-width:1024px){ .ts-head h1{ font-size:30px; } }
 /* SegmentedTabs فشرده (زبانه‌ی سرتیتر و انتخابگرهای داخل کارت‌ها) */
 .ts-tabs.auth-tabs, .ts-seg-sm.auth-tabs{ margin-top:0; padding:3px; }
 .ts-tabs .auth-tab, .ts-seg-sm .auth-tab{ padding:0 12px; block-size:34px; display:inline-flex; align-items:center; justify-content:center; font-size:13px; line-height:1.2; white-space:nowrap; }
@@ -259,12 +254,6 @@ html[data-perf-weak] .ts-pulse > i:first-child{ animation:none; opacity:0; }
 .ts-split.is-thick{ block-size:12px; gap:3px; }
 .ts-glow{ inline-size:9px; block-size:9px; border-radius:50%; background:var(--c); box-shadow:0 0 10px var(--c); flex:none; }
 .ts-entry{ gap:10px; }
-.btn.ts-fab{
-  position:fixed; inset-inline-end:max(14px, env(safe-area-inset-right)); inset-block-end:calc(14px + env(safe-area-inset-bottom)); z-index:30;
-  inline-size:52px; block-size:52px; border-radius:50%; box-shadow:0 14px 34px rgba(0,0,0,.4);
-  background:var(--box-glass); backdrop-filter:var(--box-blur); -webkit-backdrop-filter:var(--box-blur);
-}
-@media (min-width:1024px){ .btn.ts-fab{ inset-block-end:28px; } }
 
 /* گروه: هیرو */
 .ts-gv-head{ flex-direction:column; text-align:center; gap:8px; position:relative; }
@@ -606,7 +595,6 @@ html[data-perf="low"] .ts-tick{ animation:none; }
   .ts-sec-head h2, .ts-box-title{ min-inline-size:0; }
   .ts-box-head{ min-block-size:30px; }
   /* برنامه‌ی کاربر روی موبایل پایین صفحه جا برای دکمه‌ی شناور می‌ذاره تا هیچ ردیفی زیرش گم نشه */
-  .ts-page:has(.ts-fab){ padding-block-end:calc(84px + env(safe-area-inset-bottom)); }
   .ts-card.ts-hero{ gap:var(--ts-s3); }
   .ts-bigtotal{ font-size:clamp(34px, 11vw, 42px); }
   .ts-barcol > em{ font-size:9.5px; }

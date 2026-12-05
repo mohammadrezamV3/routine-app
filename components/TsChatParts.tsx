@@ -4,7 +4,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Copy, CornerUpLeft, Palette, Pencil, Pin, PinOff, Trash2, X } from "lucide-react";
 import { tr } from "@/lib/i18n";
-import { TS_CHAT_BACKGROUNDS, TS_COLORS, type TsChatBackground, type TsChatMessage, type TsColor } from "@/lib/timesheet/types";
+import { TS_COLORS, type TsChatBackground, type TsChatMessage, type TsColor } from "@/lib/timesheet/types";
 
 const MEMBER_COLORS: TsColor[] = TS_COLORS.filter((c) => c !== "gray");
 /** رنگ ثابت هر عضو (از روی شناسه) */
@@ -13,17 +13,21 @@ export const colorOf = (userId: string): TsColor => {
   for (let i = 0; i < userId.length; i++) h = (h * 31 + userId.charCodeAt(i)) >>> 0;
   return MEMBER_COLORS[h % MEMBER_COLORS.length];
 };
+import {
+  DEFAULT_WALLPAPER, TS_CHAT_PATTERNS, WALLPAPER_SWATCHES, decodeWallpaper, encodeWallpaper, normalizeHex, renderWallpaper,
+  type TsChatPattern, type Wallpaper,
+} from "@/lib/timesheet/chatWallpaper";
 
 type Reply = NonNullable<TsChatMessage["replyTo"]>;
 
-const bgLabel = (b: TsChatBackground): string => ({
-  default: tr("مات", "Frosted"),
-  dots: tr("نقطه‌ها", "Dots"),
-  waves: tr("موج", "Waves"),
-  aurora: tr("شفق", "Aurora"),
-  grid: tr("شبکه", "Grid"),
-  plain: tr("ساده", "Plain"),
-})[b];
+const patternLabel = (p: TsChatPattern): string => ({
+  none: tr("ساده", "Plain"),
+  work: tr("کار", "Work"),
+  nature: tr("طبیعت", "Nature"),
+  space: tr("فضا", "Space"),
+  sports: tr("ورزش", "Sports"),
+  food: tr("غذا", "Food"),
+})[p];
 
 // ─── قفل صفحه و ویوپورت ───
 /**
@@ -71,9 +75,22 @@ export function PinnedBar({ pinned, idx, onJump }: { pinned: TsChatMessage[]; id
   );
 }
 
-// ─── انتخاب پس‌زمینه ───
+// ─── پس‌زمینه ───
+/** لایه‌ی پس‌زمینه‌ی گفت‌وگو (و پیش‌نمایش‌ها): پریست قدیمی یا دو رنگ + الگوی دودل */
+export function ChatWallpaper({ value, className = "" }: { value: TsChatBackground; className?: string }) {
+  const r = renderWallpaper(value);
+  if (r.kind === "preset") return <div className={`tsc-bgfx ${className}`} data-bg={r.preset} aria-hidden />;
+  return (
+    <div className={`tsc-bgfx tsc-wp ${className}`} data-bg="custom" style={r.vars as React.CSSProperties} aria-hidden>
+      {r.hasPattern && <i className="tsc-wp-pat" />}
+    </div>
+  );
+}
+
+// ─── ویرایشگر پس‌زمینه ───
 export function BgPicker({ value, onPick }: { value: TsChatBackground; onPick: (b: TsChatBackground) => void }) {
   const [open, setOpen] = useState(false);
+  const [draft, setDraft] = useState<Wallpaper>(DEFAULT_WALLPAPER);
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (!open) return;
@@ -83,19 +100,65 @@ export function BgPicker({ value, onPick }: { value: TsChatBackground; onPick: (
     document.addEventListener("keydown", esc);
     return () => { document.removeEventListener("pointerdown", close); document.removeEventListener("keydown", esc); };
   }, [open]);
+
+  const toggle = () => {
+    if (!open) setDraft(decodeWallpaper(value) ?? DEFAULT_WALLPAPER);
+    setOpen((o) => !o);
+  };
+  const setColor = (k: "a" | "b", v: string) => { const h = normalizeHex(v); if (h) setDraft((d) => ({ ...d, [k]: h })); };
+  const encoded = encodeWallpaper(draft) ?? "default";
+
   return (
     <div className="tsc-bgpick" ref={ref}>
-      <button type="button" className="btn btn-ghost btn-icon" aria-label={tr("پس‌زمینه‌ی گفت‌وگو", "Chat background")} aria-expanded={open} onClick={() => setOpen((o) => !o)}>
+      <button type="button" className="btn btn-ghost btn-icon" aria-label={tr("پس‌زمینه‌ی گفت‌وگو", "Chat background")} aria-expanded={open} onClick={toggle}>
         <Palette size={18} aria-hidden />
       </button>
       {open && (
-        <div className="tsc-bgmenu" role="menu">
-          {TS_CHAT_BACKGROUNDS.map((b) => (
-            <button key={b} type="button" role="menuitemradio" aria-checked={b === value} className={`btn btn-ghost tsc-bgchip${b === value ? " is-on" : ""}`} onClick={() => { onPick(b); setOpen(false); }}>
-              <i className="tsc-bgfx tsc-bgprev" data-bg={b} aria-hidden />
-              <span>{bgLabel(b)}</span>
-            </button>
-          ))}
+        <div className="tsc-bgmenu" role="dialog" aria-label={tr("پس‌زمینه‌ی گفت‌وگو", "Chat background")}>
+          <div className="tsc-bgview">
+            <ChatWallpaper value={encoded} />
+            <span className="tsc-bgview-b tsc-bgview-in">{tr("سلام!", "Hi!")}</span>
+            <span className="tsc-bgview-b tsc-bgview-me">{tr("سلام، خوبی؟", "Hey, how are you?")}</span>
+          </div>
+
+          <div className="tsc-bgrow" role="group" aria-label={tr("رنگ‌های پیشنهادی", "Suggested colors")}>
+            {WALLPAPER_SWATCHES.map(([a, b]) => (
+              <button
+                key={a + b}
+                type="button"
+                className={`tsc-swatch${draft.a === a && draft.b === b ? " is-on" : ""}`}
+                style={{ ["--wp-a" as string]: `#${a}`, ["--wp-b" as string]: `#${b}` }}
+                aria-pressed={draft.a === a && draft.b === b}
+                aria-label={`#${a} / #${b}`}
+                onClick={() => setDraft((d) => ({ ...d, a, b }))}
+              />
+            ))}
+          </div>
+
+          <div className="tsc-bgcolors">
+            <label className="tsc-colorf">
+              <input type="color" value={`#${draft.a}`} onChange={(e) => setColor("a", e.target.value)} aria-label={tr("رنگ اول", "First color")} />
+              <span>{tr("رنگ اول", "First color")}</span>
+            </label>
+            <label className="tsc-colorf">
+              <input type="color" value={`#${draft.b}`} onChange={(e) => setColor("b", e.target.value)} aria-label={tr("رنگ دوم", "Second color")} />
+              <span>{tr("رنگ دوم", "Second color")}</span>
+            </label>
+          </div>
+
+          <div className="tsc-patgrid" role="group" aria-label={tr("الگو", "Pattern")}>
+            {TS_CHAT_PATTERNS.map((p) => (
+              <button key={p} type="button" className={`tsc-patbtn${draft.pattern === p ? " is-on" : ""}`} aria-pressed={draft.pattern === p} onClick={() => setDraft((d) => ({ ...d, pattern: p }))}>
+                <ChatWallpaper value={encodeWallpaper({ ...draft, pattern: p }) ?? "default"} className="tsc-patprev" />
+                <span>{patternLabel(p)}</span>
+              </button>
+            ))}
+          </div>
+
+          <div className="tsc-bgfoot">
+            <button type="button" className="btn btn-ghost btn-sm" onClick={() => { onPick("default"); setOpen(false); }}>{tr("بازگشت به پیش‌فرض", "Reset to default")}</button>
+            <button type="button" className="btn btn-primary btn-sm" onClick={() => { onPick(encoded); setOpen(false); }}>{tr("ذخیره", "Save")}</button>
+          </div>
         </div>
       )}
     </div>

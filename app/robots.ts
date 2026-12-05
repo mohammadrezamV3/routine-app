@@ -1,7 +1,7 @@
 import type { MetadataRoute } from "next";
 import { SITE_URL } from "@/lib/seo";
 import { getHostSection } from "@/lib/sectionServer";
-import { isSectionHostingEnabled, sectionOrigin } from "@/lib/sections";
+import { isSectionHostingEnabled, SECTION_KEYS, sectionOrigin } from "@/lib/sections";
 
 // فقط صفحات عمومی بازاریابی/محتوایی قابل کراله؛ همه‌چیز دیگه (داشبورد
 // شخصی کاربر، پنل ادمین، فرم‌های auth، API) نباید crawl بشه — چون یا
@@ -35,7 +35,9 @@ export default function robots(): MetadataRoute.Robots {
       // چون آن‌جا `source` تطابق کامل مسیر است، نه پیشوندی.
       disallow: [
         "/api/",
-        "/auth/",
+        // /auth/ عمدا disallow نیست: صفحه‌ی ورود از همه‌جا لینک می‌خوره و با disallow گوگل نمی‌تونست
+        // noindex (X-Robots-Tag در next.config.js) رو ببینه و آدرس بی‌محتوا رو ایندکس می‌کرد (سرچ‌کنسول:
+        // arionapp.ir/auth/login برای «arion login»). حالا می‌خزه، noindex رو می‌بینه و حذفش می‌کنه.
         "/weekly$",
         "/weekly/",
         "/exercise$",
@@ -70,6 +72,10 @@ export default function robots(): MetadataRoute.Robots {
         "/mentorship/",
         "/mentor-programs/",
         "/analysis/",
+        // /timesheet-app (لندینگ عمومی) با این‌ها بسته نمی‌شه: `$` و `/` پایانی
+        // فقط خود صفحه و زیرمسیرهاش رو می‌گیره.
+        "/timesheet$",
+        "/timesheet/",
       ],
     },
   ];
@@ -84,7 +90,15 @@ export default function robots(): MetadataRoute.Robots {
   // علامت می‌زد. دامنه‌ی اصلی با 301 www→apex و canonical مشخص می‌شه.
   // با زیردامنه‌ها هر میزبان نقشه‌ی سایت خودش رو معرفی می‌کنه (app/sitemap.ts). بدون
   // NEXT_PUBLIC_SECTION_BASE_DOMAIN headers() صدا زده نمی‌شه و خروجی مثل قبل ایستاست.
-  const section = isSectionHostingEnabled() ? getHostSection() : null;
+  const hosting = isSectionHostingEnabled();
+  const section = hosting ? getHostSection() : null;
   const origin = section ? sectionOrigin(section, SITE_URL) ?? SITE_URL : SITE_URL;
+  // دامنه‌ی اصلی فقط چند صفحه‌ی مشترک داره و بیشتر صفحه‌ها روی زیردامنه‌ها کانونیکالن؛ سرچ‌کنسول
+  // (پراپرتی دامنه) فقط نقشه‌ی دامنه‌ی اصلی رو داشت و بقیه رو پیدا نمی‌کرد. پس robots دامنه‌ی اصلی
+  // نقشه‌ی هر سه زیردامنه رو هم معرفی می‌کنه.
+  if (hosting && !section) {
+    const subs = SECTION_KEYS.map((k) => sectionOrigin(k, SITE_URL)).filter((o): o is string => !!o);
+    return { rules, sitemap: [`${SITE_URL}/sitemap.xml`, ...subs.map((o) => `${o}/sitemap.xml`)] };
+  }
   return { rules, sitemap: `${origin}/sitemap.xml` };
 }

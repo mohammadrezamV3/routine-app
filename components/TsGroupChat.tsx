@@ -10,7 +10,7 @@ import { TsEmpty } from "@/components/TsBox";
 import { TsChatPanel } from "@/components/TsChatPanel";
 import { TsGroupAvatar } from "@/components/TsGroupAvatar";
 import { TsGuestPrompt, clockHM, colorVar, errMsg, initialOf, useTsAuth } from "@/components/tsShared";
-import { BgPicker, ComposerBanner, colorOf, MessageContext, PinnedBar, Quote, replyLabel, useChatViewport, type CtxAction, type CtxState } from "@/components/TsChatParts";
+import { BgPicker, ChatWallpaper, ComposerBanner, colorOf, MessageContext, PinnedBar, Quote, replyLabel, useChatViewport, type CtxAction, type CtxState } from "@/components/TsChatParts";
 import { prefersReducedMotion, useMessageGestures } from "@/components/tsChatGestures";
 import { useVoiceRecorder, VOICE_CONSTRAINTS, VOICE_MAX_SECONDS } from "@/components/useVoiceRecorder";
 import { faNum, isoLocal, jMonthName, weekdayName } from "@/lib/jalali";
@@ -86,7 +86,7 @@ function Lock() {
   const offer = entryOffer(pricing, ROUTINE_PLAN_KEY);
   return (
     <div className="tsc-locked">
-      <p>{tr("برای پیام دادن پلن «روتین من» لازمه. قبلی‌ها رو هنوز می‌تونی بخونی.", "Sending needs the My Routine plan. You can still read old messages.")}</p>
+      <p>{tr("برای پیام دادن «پلن روتین» لازمه. قبلی‌ها رو هنوز می‌تونی بخونی.", "Sending needs the Routine plan. You can still read old messages.")}</p>
       <SmartLink href={`/subscription/checkout?plan=${ROUTINE_PLAN_KEY}&duration=${offer.duration}`} prefetch={false} className="btn btn-primary">
         {ready ? tr(`خرید «روتین من» · ${offer.label}`, `Get My Routine · ${offer.label}`) : tr("خرید «روتین من»", "Get My Routine")}
       </SmartLink>
@@ -410,7 +410,7 @@ function Chat({ id }: { id: string }) {
       <div className="tsc-plain">
         <div className="tsc-center">
           <p className="ts-error" role="alert">{error}</p>
-          <SmartLink href="/timesheet/groups" className="btn btn-ghost">{tr("گروه‌های من", "My groups")}</SmartLink>
+          <SmartLink href="/timesheet#groups" className="btn btn-ghost">{tr("گروه‌های من", "My groups")}</SmartLink>
         </div>
       </div>
     );
@@ -429,8 +429,8 @@ function Chat({ id }: { id: string }) {
   });
 
   return (
-    <div ref={shellRef} className={`tsc-shell${pinned.length ? " has-pin" : ""}`} data-bgk={bg}>
-      <div className="tsc-bgfx" data-bg={bg} aria-hidden />
+    <div ref={shellRef} className={`tsc-shell${pinned.length ? " has-pin" : ""}`} data-bgk={bg.startsWith("w1:") ? "custom" : bg}>
+      <ChatWallpaper value={bg} />
 
       <div className="tsc-layout">
       <div className="tsc-main">

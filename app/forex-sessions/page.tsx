@@ -1,16 +1,19 @@
 import { getSection } from "@/lib/sectionServer";
 import { nomoAvailableIn } from "@/lib/nomoSection";
 import type { Metadata } from "next";
+import { relatedArticlesFor } from "@/lib/landingArticles";
 import { SeoLanding, type SeoFaq } from "@/components/SeoLanding";
 import { BRAND_FA, brandName } from "@/lib/brand";
 import { tr } from "@/lib/i18n";
-import { breadcrumbJsonLd, faqJsonLd, pageMetadata, softwareApplicationJsonLd } from "@/lib/seo";
+import { ForexPublicTable } from "@/components/ForexPublicTable";
+import { buildOverlapRows, buildSessionRows, iranRangeAt, seasonRefs, weeklyMarket } from "@/lib/forexPublic";
+import { breadcrumbJsonLd, faqJsonLd, pageMetadata } from "@/lib/seo";
 
 export function generateMetadata(): Metadata {
   const brand = brandName();
   return pageMetadata({
     title: tr(
-      `ساعت بازار فارکس به وقت تهران | سشن لندن، نیویورک، توکیو | ${BRAND_FA}`,
+      `سشن های فارکس به وقت ایران | ساعت باز شدن بازار فارکس | ${BRAND_FA}`,
       `Forex market hours in Tehran time | London, New York, Tokyo sessions | ${brand}`,
     ),
     description: tr(
@@ -19,7 +22,7 @@ export function generateMetadata(): Metadata {
     ),
     path: "/forex-sessions",
     keywords: tr(
-      "ساعت بازار فارکس|ساعت کار بازار فارکس|ساعت بازار فارکس به وقت ایران|ساعت بازار فارکس به وقت تهران|سشن های فارکس|سشن لندن|سشن نیویورک|سشن توکیو|سشن سیدنی|ساعت بازگشایی بازار فارکس|ساعت تعطیلی بازار فارکس|بهترین ساعت معامله فارکس|بهترین زمان معامله طلا|کیل زون|forex market hours|تایم معاملاتی|تغییر ساعت تابستانی فارکس|بازار فارکس چه ساعتی باز است|ساعت اورلپ لندن نیویورک|ساعت بازار فارکس امروز",
+      "سشن های معاملاتی به وقت ایران|مبدل زمان بازار فارکس|سشن نیویورک به وقت ایران|ساعت کاری بازار جهانی|ساعت باز شدن بازار فارکس|جدول سشن های فارکس|ساعت معاملات جفت ارز ها|ساعت بازار فارکس|ساعت کار بازار فارکس|ساعت بازار فارکس به وقت ایران|ساعت بازار فارکس به وقت تهران|سشن های فارکس|سشن لندن|سشن نیویورک|سشن توکیو|سشن سیدنی|ساعت بازگشایی بازار فارکس|ساعت تعطیلی بازار فارکس|بهترین ساعت معامله فارکس|بهترین زمان معامله طلا|کیل زون|forex market hours|تایم معاملاتی|تغییر ساعت تابستانی فارکس|بازار فارکس چه ساعتی باز است|ساعت اورلپ لندن نیویورک|ساعت بازار فارکس امروز",
       "forex market hours|forex sessions|forex market hours Tehran time|London session time|New York session time|Tokyo session|Sydney session|best time to trade forex|forex session overlap|forex market open close",
     ).split("|"),
     ownOgImage: true,
@@ -29,7 +32,50 @@ export function generateMetadata(): Metadata {
 
 function content() {
   const brand = brandName();
+  const now = new Date();
+  const rows = buildSessionRows(now);
+  const row = (k: string) => rows.find((r) => r.key === k)!;
+  const { summer, winter } = seasonRefs(now);
+  const wk = weeklyMarket(now);
+  const ny = row("NEWYORK");
+  const tk = row("TOKYO");
+  const ln = row("LONDON");
+  const dynamicFaqs: SeoFaq[] = [
+    {
+      q: tr("سشن نیویورک به وقت ایران چه ساعتی است؟", "What time is the New York session in Iran time?"),
+      a: tr(
+        `امروز سشن نیویورک از ساعت ${ny.iranOpen} تا ${ny.iranClose} به وقت ایران است (${ny.utcOpen} تا ${ny.utcClose} UTC). در ساعت تابستانی آمریکا ${iranRangeAt("NEWYORK", summer)} و در ساعت زمستانی ${iranRangeAt("NEWYORK", winter)} به وقت ایران است.`,
+        `Today the New York session runs from ${ny.iranOpen} to ${ny.iranClose} Iran time (${ny.utcOpen} to ${ny.utcClose} UTC). In US summer time it is ${iranRangeAt("NEWYORK", summer)} and in winter time ${iranRangeAt("NEWYORK", winter)} Iran time.`,
+      ),
+    },
+    {
+      q: tr("بازار فارکس چه ساعتی باز می‌شود؟", "What time does the forex market open?"),
+      a: tr(
+        `بازار فارکس هر هفته ${wk.openDay} ساعت ${wk.openTime} به وقت ایران با سشن سیدنی باز می‌شود (یکشنبه 17:00 نیویورک) و ${wk.closeDay} ساعت ${wk.closeTime} به وقت ایران بسته می‌شود. در طول هفته سشن‌ها پشت سر هم می‌آیند و بازار تقریبا شبانه‌روز باز است. امروز لندن ${ln.iranOpen} تا ${ln.iranClose} و سیدنی ${row("SYDNEY").iranOpen} تا ${row("SYDNEY").iranClose} به وقت ایران است.`,
+        `The forex market opens every week on ${wk.openDay} at ${wk.openTime} Iran time with the Sydney session (Sunday 17:00 New York) and closes on ${wk.closeDay} at ${wk.closeTime} Iran time. During the week the sessions follow one another, so the market is open almost around the clock. Today London runs ${ln.iranOpen} to ${ln.iranClose} and Sydney ${row("SYDNEY").iranOpen} to ${row("SYDNEY").iranClose} Iran time.`,
+      ),
+    },
+    {
+      q: tr("سشن توکیو چه ساعتی است؟", "What time is the Tokyo session?"),
+      a: tr(
+        `سشن توکیو امروز از ساعت ${tk.iranOpen} تا ${tk.iranClose} به وقت ایران است (${tk.utcOpen} تا ${tk.utcClose} UTC). ژاپن ساعت تابستانی ندارد، پس این ساعت در تمام سال به وقت ایران ثابت است.`,
+        `The Tokyo session runs today from ${tk.iranOpen} to ${tk.iranClose} Iran time (${tk.utcOpen} to ${tk.utcClose} UTC). Japan has no daylight saving, so this stays the same in Iran time all year.`,
+      ),
+    },
+    {
+      q: tr("بهترین ساعت ترید به وقت ایران؟", "What is the best trading time in Iran time?"),
+      a: tr(
+        `معمولا هم‌پوشانی لندن و نیویورک پرنقدینگی‌ترین بازه است. این بازه امروز ${overlapText()} به وقت ایران است. برای جفت‌ارزهای ین، هم‌پوشانی سیدنی و توکیو هم مهم است.`,
+        `The London and New York overlap is usually the most liquid window. Today it is ${overlapText()} Iran time. For yen pairs the Sydney and Tokyo overlap matters too.`,
+      ),
+    },
+  ];
+  function overlapText(): string {
+    const o = buildOverlapRows(now)[0];
+    return o ? `${o.iranStart} تا ${o.iranEnd}` : "";
+  }
   const faqs: SeoFaq[] = [
+    ...dynamicFaqs,
     {
       q: tr("سشن‌های معاملاتی فارکس کدامند؟", "Which are the forex trading sessions?"),
       a: tr(
@@ -73,31 +119,10 @@ function content() {
       ),
     },
     {
-      q: tr("بازار فارکس چه ساعتی باز است؟", "What time is the forex market open?"),
-      a: tr(
-        "بازار فارکس از یکشنبه‌شب تا جمعه‌شب به وقت نیویورک تقریبا شبانه‌روز باز است، چون ساعت کاری سیدنی، توکیو، لندن و نیویورک پشت سر هم می‌آیند. ساعت دقیق به وقت تهران بسته به تغییر ساعت تابستانی هر کشور کمی جابه‌جا می‌شود، برای همین بهتر است از یک ساعت زنده‌ی سشن استفاده کنی.",
-        "The forex market is open almost 24 hours from Sunday night to Friday night New York time, because the working hours of Sydney, Tokyo, London and New York follow one another. The exact hours in Tehran time shift a little with each country's daylight saving, which is why a live session clock helps.",
-      ),
-    },
-    {
       q: tr("ساعت سشن لندن و نیویورک به وقت ایران چند است؟", "What are the London and New York session times in Iran time?"),
       a: tr(
         "ساعت دقیق به فصل بستگی دارد، چون لندن و نیویورک در تاریخ‌های متفاوتی ساعتشان را تغییر می‌دهند. به همین دلیل یک عدد ثابت درست نیست و آریون ساعت هر سشن را از روی ساعت محلی واقعی شهرش و برای وقت تو حساب می‌کند. ساعت فعلی را در همین صفحه یا بخش ترید ببین.",
         "The exact time depends on the season, because London and New York change their clocks on different dates. A fixed number is therefore not correct, and Arion works out each session's hours from its city's real local time and for your time. See the current hours on this page or in the trading section.",
-      ),
-    },
-    {
-      q: tr("بهترین ساعت معامله فارکس چه زمانی است؟", "What is the best time to trade forex?"),
-      a: tr(
-        "معمولا ساعت‌هایی که دو سشن هم‌پوشانی دارند، مخصوصا هم‌پوشانی لندن و نیویورک، نقدینگی و نوسان بیشتری دارند. ولی بهترین ساعت به جفت‌ارز و سبک معاملاتی تو بستگی دارد؛ بهتر است در ژورنال ثبت کنی در چه ساعت‌هایی بهتر عمل کرده‌ای.",
-        "Hours when two sessions overlap, especially London and New York, usually have more liquidity and movement. But the best time depends on the pair and your style; it is better to log in your journal at which hours you perform best.",
-      ),
-    },
-    {
-      q: tr("سشن توکیو و سیدنی چه ساعتی است؟", "When are the Tokyo and Sydney sessions?"),
-      a: tr(
-        "این دو سشن در ساعت‌های اول بازار هفته و شب به وقت ایران فعال‌اند و نوسان کمتری نسبت به لندن و نیویورک دارند، مگر برای جفت‌ارزهایی که ین یا دلار استرالیا و نیوزیلند در آن‌هاست. ساعت دقیق امروز را در ساعت سشن‌ها ببین.",
-        "These two sessions are active in the first hours of the market week and at night in Iran time, and move less than London and New York, except for pairs that include the yen or the Australian and New Zealand dollars. Check today's exact hours in the session clock.",
       ),
     },
   ];
@@ -115,12 +140,14 @@ export default function ForexSessionsPage() {
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{
-          __html: JSON.stringify([breadcrumbJsonLd(BREADCRUMB), faqJsonLd(faqs), softwareApplicationJsonLd()]),
+          __html: JSON.stringify([breadcrumbJsonLd(BREADCRUMB), faqJsonLd(faqs)]),
         }}
       />
       <SeoLanding
+        articles={relatedArticlesFor("/forex-sessions")}
         breadcrumb={BREADCRUMB}
-        h1={tr(`ساعت بازار فارکس به وقت تهران — ${BRAND_FA}`, `Forex market hours in Tehran time — ${brand}`)}
+        h1={tr("سشن‌های فارکس به وقت ایران", "Forex sessions in Iran time")}
+        top={<ForexPublicTable />}
         lead={tr(
           `${BRAND_FA} ساعت باز و بسته‌ی چهار سشن اصلی فارکس را به وقت محلی‌ات نشان می‌دهد ` +
             `و تغییر ساعت تابستانی لندن، نیویورک و سیدنی را واقعی حساب می‌کند، نه با یک عدد ثابت UTC. ` +

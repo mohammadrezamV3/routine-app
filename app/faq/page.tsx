@@ -10,13 +10,18 @@ import { pathAllowedIn } from "@/lib/sections";
 import { tr } from "@/lib/i18n";
 
 export function generateMetadata(): Metadata {
+  // noindex, follow (درخواست صاحب محصول): سرچ‌کنسول نشون داد جست‌وجوهای روتین به‌جای صفحه‌ی فرود روی همین
+  // صفحه‌ی سوال‌ها فرود میان. صفحه‌ی فرود هر بخش پرسش‌های خودش و FAQPage schema رو داره، پس این صفحه فقط
+  // برای کسی که لینکش رو داره باز می‌مونه و گوگل جست‌وجو رو به صفحه‌ی فرود می‌ده.
+  return { ...faqMeta(), robots: { index: false, follow: true } };
+}
+
+function faqMeta(): Metadata {
   return pageMetadata({
     title: tr("سوالات متداول آریون", "Arion FAQ"),
     description: tr(
-      "جواب 15 سوال رایج درباره‌ی آریون: چیست، رایگان است یا نه، تقویم شمسی دارد؟ چطور روتین روزانه بسازم، " +
-        "ژورنال ترید چیست، برنامه‌ی بدنسازی چطور ساخته می‌شود و اطلاعاتم چقدر امن است.",
-      "Answers to 15 common questions about Arion: what it is, whether it is free, whether it has a Jalali calendar, " +
-        "how to build a daily routine, what a trading journal is, how the workout plan is built and how safe your data is.",
+      "جواب 15 سوال رایج درباره آریون: رایگان است؟ تقویم شمسی دارد؟ روتین روزانه چطور بسازم، ژورنال ترید چیست و اطلاعاتم امن است؟",
+      "Answers to 15 common questions about Arion: is it free, Jalali calendar, building a daily routine, trading journal and data safety.",
     ),
     path: "/faq",
     keywords: tr(

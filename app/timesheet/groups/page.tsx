@@ -1,11 +1,6 @@
-import type { Metadata } from "next";
-import { tr } from "@/lib/i18n";
-import { TsGroups } from "@/components/TsGroups";
+import { redirect } from "next/navigation";
 
-export function generateMetadata(): Metadata {
-  return { title: tr("گروه‌ها | تایم‌شیت", "Groups | Timesheet") };
-}
-
+// گروه‌ها حالا یک بخش از صفحه‌ی اصلی تایم‌شیت هستن
 export default function Page() {
-  return <TsGroups />;
+  redirect("/timesheet#groups");
 }

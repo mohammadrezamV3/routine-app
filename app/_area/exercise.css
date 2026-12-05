@@ -899,3 +899,11 @@ html[data-admin-theme="noir"] body:not([data-theme="light"]) .toxic-name{
 @media (min-width:1024px) and (prefers-reduced-motion:reduce) {
   .dnav-ind.is-ready, .dnav-chev{ transition:none; } }
 
+
+/* نقشه‌ی ثبات کالری جای نمودار: ستون کناری تا پایین درشت‌مغذی‌ها کشیده می‌شه و نقشه بقیه‌ی ارتفاع رو پر می‌کنه */
+@media (min-width:1024px){
+  .calorie-dash-grid .calorie-col-side{ align-self:stretch; }
+  .calorie-col-side .wheat-fill{ flex:1 1 auto; }
+}
+/* نقشه‌ی ثبات تمرین کوچیک‌تر: سقف اندازه‌ی خانه‌ها پایین‌تر */
+.wheat-compact .db-heat-wrap > *{ --cell:clamp(10px, calc((100cqi - var(--label) - var(--cols) * var(--gap)) / var(--cols)), 18px); }

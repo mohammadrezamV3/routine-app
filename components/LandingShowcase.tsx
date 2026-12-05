@@ -307,7 +307,7 @@ export function LandingShowcase({ section = null }: { section?: SectionKey | nul
                 {mod.cta} <ArrowLeft size={16} className="dir-flip" />
               </Link>
               {mod.href !== "/auth/signup" && pathAllowedIn(section, mod.href) && (
-                <Link href={mod.href} className="lh-link lsc-more">{tr("بیشتر بخوانید", "Read more")}</Link>
+                <Link href={mod.href} className="lh-link lsc-more">{tr(`بیشتر درباره‌ی ${mod.tab}`, `More about ${mod.tab}`)}</Link>
               )}
             </div>
           </div>

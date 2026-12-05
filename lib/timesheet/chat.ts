@@ -1,7 +1,8 @@
 // منطق خالص گفت‌وگوی تیم (بدون دیتابیس): اعتبارسنجی متن/صدا، فهرست مجاز نوع صدا، رنج HTTP.
 // سقف صدا با useVoiceRecorder یکیه (60 ثانیه، 1MB) ولی اینجا کپی شده تا سمت سرور به فایل کلاینتی وابسته نباشه.
 import { tr } from "@/lib/i18n";
-import { TS_CHAT_BACKGROUNDS, TS_CHAT_TEXT_MAX, type TsChatBackground } from "./types";
+import { TS_CHAT_TEXT_MAX, type TsChatBackground } from "./types";
+import { sanitizeChatBackground } from "./chatWallpaper";
 
 export const CHAT_VOICE_MAX_SECONDS = 60;
 export const CHAT_VOICE_MAX_BYTES = 1024 * 1024;
@@ -94,18 +95,17 @@ export function parseReplyToId(body: unknown): Ok<string | null> | Bad {
   return { ok: true, value: raw };
 }
 
-/** پس‌زمینه‌ی مجاز از بدنه ({ background }) */
+/** پس‌زمینه‌ی مجاز از بدنه ({ background }): پریست قدیمی یا `w1:<hex6>:<hex6>:<pattern>` */
 export function parseChatBackground(body: unknown): Ok<TsChatBackground> | Bad {
   const raw = body && typeof body === "object" ? (body as { background?: unknown }).background : undefined;
-  if (typeof raw !== "string" || !(TS_CHAT_BACKGROUNDS as readonly string[]).includes(raw)) {
-    return { ok: false, error: tr("پس‌زمینه‌ی نامعتبر", "Invalid background") };
-  }
-  return { ok: true, value: raw as TsChatBackground };
+  const v = sanitizeChatBackground(raw);
+  if (v === null) return { ok: false, error: tr("پس‌زمینه‌ی نامعتبر", "Invalid background") };
+  return { ok: true, value: v };
 }
 
 /** مقدار ذخیره‌شده‌ی عضو به پس‌زمینه‌ی معتبر (ناشناخته = پیش‌فرض) */
 export function normalizeChatBackground(raw: string | null | undefined): TsChatBackground {
-  return raw && (TS_CHAT_BACKGROUNDS as readonly string[]).includes(raw) ? (raw as TsChatBackground) : "default";
+  return sanitizeChatBackground(raw) ?? "default";
 }
 
 /** فقط فرستنده، فقط پیام متنی و حذف‌نشده */

@@ -40,6 +40,8 @@ type DashDateSelectorProps = {
   className?: string;
   /** عوض‌شدنش نوار رو روی روز فعال برمی‌گردونه (دکمه‌ی «امروز»). */
   recenterKey?: number;
+  /** روزهای بعد از این تاریخ (رشته‌ی YYYY-MM-DD) غیرفعال و کم‌رنگ می‌شن (مثلا امروز). */
+  maxIso?: string;
 };
 
 export function DashDateSelector(props: DashDateSelectorProps) {
@@ -55,7 +57,7 @@ function parseLocalIso(iso: string): Date {
 // دسکتاپ — کاملا مدل قدیمی: پنجره‌ی ثابت چندروزه که فقط روزهای *کامل*
 // رو نشون می‌ده (پیل‌ها grow می‌کنن و نوار رو پر می‌کنن، هیچ روزی نصفه زیر
 // لبه نمی‌ره). فلش‌ها کل پنجره رو یک صفحه جابه‌جا می‌کنن؛ بدون اسکرول/کشیدن.
-function DesktopDateSelector({ activeIso, onSelect, className, recenterKey }: DashDateSelectorProps) {
+function DesktopDateSelector({ activeIso, onSelect, className, recenterKey, maxIso }: DashDateSelectorProps) {
   const stripRef = useRef<HTMLDivElement>(null);
   const [count, setCount] = useState(7);
   const [anchor, setAnchor] = useState(activeIso);
@@ -114,8 +116,10 @@ function DesktopDateSelector({ activeIso, onSelect, className, recenterKey }: Da
               <button
                 key={iso}
                 type="button"
+                disabled={!!maxIso && iso > maxIso}
                 onClick={() => onSelect(iso)}
                 className={cn(
+                  !!maxIso && iso > maxIso && "pointer-events-none opacity-35",
                   "flex min-w-0 grow basis-0 flex-col items-center gap-1 rounded-2xl px-3 py-2 text-center transition",
                   active ? "text-dash-bg" : "text-dash-muted hover:bg-white/5"
                 )}
@@ -144,7 +148,7 @@ function DesktopDateSelector({ activeIso, onSelect, className, recenterKey }: Da
   );
 }
 
-function MobileDateSelector({ activeIso, onSelect, className, recenterKey }: DashDateSelectorProps) {
+function MobileDateSelector({ activeIso, onSelect, className, recenterKey, maxIso }: DashDateSelectorProps) {
   const { scrollRef, days, pageBy } = useDayStrip(activeIso, recenterKey);
   const [canScrollRight, setCanScrollRight] = useState(false);
   const [canScrollLeft, setCanScrollLeft] = useState(false);
@@ -221,8 +225,10 @@ function MobileDateSelector({ activeIso, onSelect, className, recenterKey }: Das
                 data-day-pill
                 type="button"
                 draggable={false}
+                disabled={!!maxIso && iso > maxIso}
                 onClick={() => onSelect(iso)}
                 className={cn(
+                  !!maxIso && iso > maxIso && "pointer-events-none opacity-35",
                   "flex min-w-[calc((100%_-_24px)/5)] shrink-0 flex-col items-center gap-0.5 rounded-2xl px-1 py-1 text-center transition sm:min-w-[92px] sm:gap-1 sm:px-3 sm:py-2",
                   active ? "text-dash-bg" : "text-dash-muted hover:bg-white/5"
                 )}

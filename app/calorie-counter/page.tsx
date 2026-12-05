@@ -1,12 +1,13 @@
 import { getSection } from "@/lib/sectionServer";
 import { nomoAvailableIn } from "@/lib/nomoSection";
 import type { Metadata } from "next";
+import { relatedArticlesFor } from "@/lib/landingArticles";
 import { SeoLanding, type SeoFaq } from "@/components/SeoLanding";
 import { BRAND_FA, brandName } from "@/lib/brand";
 import { tr } from "@/lib/i18n";
 import { fillPriceCopy } from "@/lib/planPricing";
 import { getPricingConfig } from "@/lib/planPricingServer";
-import { breadcrumbJsonLd, faqJsonLd, pageMetadata, softwareApplicationJsonLd } from "@/lib/seo";
+import { breadcrumbJsonLd, faqJsonLd, pageMetadata } from "@/lib/seo";
 
 export function generateMetadata(): Metadata {
   const brand = brandName();
@@ -70,7 +71,7 @@ function content() {
     {
       q: tr("کالری‌شمار رایگان است؟", "Is the calorie counter free?"),
       a: tr(
-        "بخش تغذیه/کالری جزو ماژول‌های اشتراکی است. هر حساب تازه 7 روز دسترسی به بدنسازی، کالری‌شمار و ژورنال ترید، با استفاده‌ی محدود از هوش مصنوعی می‌گیرد. «روتین من» (روتین و کارهای روزانه) 7 روز رایگان است و بعد با پلن «روتین من» ({{routine_monthly}}) ادامه پیدا می‌کند.",
+        "بخش تغذیه/کالری جزو ماژول‌های اشتراکی است. هر حساب تازه 7 روز دسترسی به بدنسازی، کالری‌شمار و ژورنال ترید، با استفاده‌ی محدود از هوش مصنوعی می‌گیرد. «روتین من» (روتین و کارهای روزانه) 7 روز رایگان است و بعد با «پلن روتین» ({{routine_monthly}}) ادامه پیدا می‌کند.",
         "The nutrition/calorie section is a subscription module. Every new account gets 7 days of access to workouts, the calorie counter and the trading journal, with limited use of AI. “My Routine” (routine and daily tasks) is free for 7 days and then continues with the “My Routine” plan ({{routine_monthly}}).",
       ),
     },
@@ -121,10 +122,11 @@ export default async function CalorieCounterPage() {
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{
-          __html: JSON.stringify([breadcrumbJsonLd(BREADCRUMB), faqJsonLd(faqs), softwareApplicationJsonLd()]),
+          __html: JSON.stringify([breadcrumbJsonLd(BREADCRUMB), faqJsonLd(faqs)]),
         }}
       />
       <SeoLanding
+        articles={relatedArticlesFor("/calorie-counter")}
         breadcrumb={BREADCRUMB}
         h1={tr(
           `کالری شمار فارسی ${BRAND_FA}؛ محاسبه کالری روزانه و ثبت غذا`,

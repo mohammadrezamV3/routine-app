@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { relatedArticlesFor } from "@/lib/landingArticles";
 import { SeoLanding, type SeoFaq } from "@/components/SeoLanding";
 import { BRAND_FA, brandName } from "@/lib/brand";
 import { tr } from "@/lib/i18n";
@@ -27,7 +28,7 @@ export function generateMetadata(): Metadata {
   const category = categoryName();
   return pageMetadata({
     title: tr(
-      `روتین اپ چیست؟ برنامه روتین روزانه با تقویم شمسی | ${BRAND_FA}`,
+      `روتین آپ فارسی | اپ برنامه روتین روزانه | ${BRAND_FA}`,
       `Routine app: build a daily routine with a Jalali calendar | ${brand}`,
     ),
     description: tr(
@@ -36,7 +37,7 @@ export function generateMetadata(): Metadata {
     ),
     path: "/routine",
     keywords: tr(
-      "روتین اپ|اپ روتین|اپلیکیشن روتین|برنامه روتین|برنامه روتین روزانه|اپ روتین روزانه|روتین روزانه|روتین چیست|روتین ساز|اپ روتین ساز|اپلیکیشن مدیریت روتین|اپ روتین فارسی|روتین من|برنامه روزانه|برنامه ریزی روزانه|برنامه ریزی با تقویم شمسی|روتین صبحگاهی|روتین شبانه|عادت ساز|پیگیری عادت|ساخت روتین روزانه|routine app",
+      "روتین اپ|روتین آپ|روتین اپلیکیشن|اپ روتین|اپلیکیشن روتین|برنامه روتین|برنامه روتین روزانه|اپ روتین روزانه|روتین روزانه|روتین چیست|روتین ساز|اپ روتین ساز|اپلیکیشن مدیریت روتین|اپ روتین فارسی|روتین من|برنامه روزانه|برنامه ریزی روزانه|برنامه ریزی با تقویم شمسی|روتین صبحگاهی|روتین شبانه|عادت ساز|پیگیری عادت|ساخت روتین روزانه|routine app",
       "routine app|daily routine app|daily routine planner|routine planner|Persian routine app|Jalali calendar planner|habit tracker|build a daily routine|morning routine|evening routine|streak tracker|weekly planner",
     ).split("|"),
     ownOgImage: true,
@@ -65,8 +66,8 @@ function content() {
     {
       q: tr("آیا روتین در آریون رایگان است؟", `Is the routine free in ${brand}?`),
       a: tr(
-        "«روتین من» (روتین و کارهای روزانه) 7 روز رایگان است و بعد با پلن «روتین من» ({{routine_monthly}}) ادامه پیدا می‌کند؛ دستیار هوشمند «نومو» 10 پیام رایگان دارد و در پلن‌های «روتین من» و مکس نامحدود است. بخش‌های ورزش و تغذیه، ژورنال ترید و رودمپ یادگیری اشتراکی‌اند و هر حساب تازه 7 روز دسترسی به بدنسازی، کالری‌شمار و ژورنال ترید، با استفاده‌ی محدود از هوش مصنوعی می‌گیرد.",
-        "“My Routine” (routine and daily tasks) is free for 7 days and then continues with the “My Routine” plan ({{routine_monthly}}). The smart assistant “Nomo” gets 10 free messages and is unlimited in the My Routine and Max plans. The workout and nutrition sections, the trading journal and the learning roadmap are subscription features, and every new account gets 7 days of access to workouts, the calorie counter and the trading journal, with limited use of AI.",
+        "«روتین من» (روتین و کارهای روزانه) 7 روز رایگان است و بعد با «پلن روتین» ({{routine_monthly}}) ادامه پیدا می‌کند؛ دستیار هوشمند «نومو» 10 پیام رایگان دارد و در «پلن روتین» و مکس نامحدود است. بخش‌های ورزش و تغذیه، ژورنال ترید و رودمپ یادگیری اشتراکی‌اند و هر حساب تازه 7 روز دسترسی به بدنسازی، کالری‌شمار و ژورنال ترید، با استفاده‌ی محدود از هوش مصنوعی می‌گیرد.",
+        "“My Routine” (routine and daily tasks) is free for 7 days and then continues with the “My Routine” plan ({{routine_monthly}}). The smart assistant “Nomo” gets 10 free messages and is unlimited in the Routine and Max plans. The workout and nutrition sections, the trading journal and the learning roadmap are subscription features, and every new account gets 7 days of access to workouts, the calorie counter and the trading journal, with limited use of AI.",
       ),
     },
     {
@@ -141,6 +142,7 @@ export default async function RoutinePage() {
         }}
       />
       <SeoLanding
+        articles={relatedArticlesFor("/routine")}
         breadcrumb={BREADCRUMB}
         h1={tr(
           `${category} ${BRAND_FA}؛ برنامه‌ی روتین روزانه که رها نمی‌شود`,

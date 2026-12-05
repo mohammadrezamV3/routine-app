@@ -8,7 +8,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { SmartLink as Link } from "@/components/SmartLink";
 import { MotionConfig, m as motion, useScroll, useSpring } from "framer-motion";
 import {
-  ArrowLeft, ArrowRight, Award, CalendarDays, Compass, LayoutGrid, Lightbulb, Moon, Newspaper, PenLine, Sparkles, Target, Trophy, BarChart3, Grid3x3,
+  ArrowLeft, Award, CalendarDays, Compass, LayoutGrid, Lightbulb, Moon, Newspaper, PenLine, Sparkles, Target, Trophy, BarChart3, Grid3x3,
   type LucideIcon,
 } from "lucide-react";
 import type { LiveWeekPayload } from "@/lib/weeklyLetter/types";
@@ -28,7 +28,6 @@ import { WeeklyLetterAchievements, WeeklyLetterInsights, WeeklyLetterNext, Weekl
 import { WeeklyLetterCoach } from "./WeeklyLetterCoach";
 import { WeeklyLetterPrediction } from "./WeeklyLetterPrediction";
 import { WeeklyLetterShareButton } from "./WeeklyLetterShareButton";
-import { WeeklyLetterWeekPicker } from "./WeeklyLetterWeekPicker";
 import { WeeklyLetterMatrix } from "./WeeklyLetterMatrix";
 import { WeeklyLetterSleep } from "./WeeklyLetterSleep";
 import { WeeklyLetterEmpty } from "./WeeklyLetterEmpty";
@@ -215,12 +214,7 @@ function LetterBody({ data, onGo, reload }: { data: LiveWeekPayload; onGo: (w: s
   return (
     <>
       <ProgressBar />
-      <div className="wl-top wl-rd-top">
-        <Link href="/analysis/weekly/letters" className="wl-back"><ArrowRight size={16} className="dir-flip" />{tr("آرشیو", "Archive")}</Link>
-        <div className="wl-rd-tools">
-          <WeeklyLetterWeekPicker ctx={ctx} onPick={onGo} />
-        </div>
-      </div>
+      {/* بالای صفحه هیچ دکمه‌ای نیست (درخواست صاحب محصول): انتخاب هفته فقط از دکمه‌ی «آرشیو آنالیز هفتگی» آخر صفحه */}
       <WeeklyLetterCover
         letter={letter}
         isCurrent={data.isCurrent}

@@ -37,7 +37,7 @@ body[data-theme="light"] .db-page[data-lg-tier] :is(.db-card, .db-hero){
 @media (prefers-reduced-transparency:reduce){
   .db-page[data-lg-tier] .db-hero{ -webkit-backdrop-filter:none; backdrop-filter:none; background:var(--box-bg); }
 }
-/* هیرو: خود .lg یک ::before رم داره که با .db-hero::before (بوردر چرخان) یکی شده؛ لبه‌ی محتوا رو نبر */
+/* هیرو: رم ::before خود .lg خاموشه (dashboard.css) و بوردر چرخان عنصر .db-glow ـه؛ لبه‌ی محتوا رو نبر */
 .db-page[data-lg-tier] .db-hero.lg{ overflow:hidden; }
 /* موبایل/lite: کارت بیرون از نما رندر نمی‌شه (پس بلورش هم حساب نمی‌شه). اندازه‌ی اولیه‌ی تخمینی با auto
    بعد از اولین رندر یادش می‌مونه، پس پرش نمی‌ده */
@@ -45,4 +45,5 @@ body[data-theme="light"] .db-page[data-lg-tier] :is(.db-card, .db-hero){
   .db-page[data-lg-tier="lite"] .db-card{ content-visibility:auto; contain-intrinsic-size:auto 300px; }
 }
 /* محتوای متحرک پشت backdrop-filter هر فریم دوباره بلور می‌شه: حین اسکرول متوقف */
-html[data-scrolling] .db-page .db-hero::before{ animation-play-state:paused; }
+html[data-scrolling] .db-page .db-glow i,
+html[data-scrolling] .aurora-blob{ animation-play-state:paused; }

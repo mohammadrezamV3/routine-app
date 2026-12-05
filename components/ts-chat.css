@@ -58,17 +58,48 @@ html[data-perf="low"] .tsc-top{ backdrop-filter:none; -webkit-backdrop-filter:no
 .tsc-bgpick{ position:relative; margin-inline-start:auto; flex:none; }
 .tsc-top .chat-back, .tsc-top .btn-icon{ flex:none; min-inline-size:40px; min-block-size:40px; }
 .tsc-bgmenu{
-  position:absolute; z-index:9; inset-block-start:100%; inset-inline-end:0; inline-size:max-content; display:grid; grid-template-columns:repeat(3, 64px); gap:6px; padding:8px;
-  border-radius:16px; border:1px solid var(--ts-line-strong); background:color-mix(in srgb, var(--bg, #0E1011) 90%, var(--text) 4%);
+  position:absolute; z-index:9; inset-block-start:100%; inset-inline-end:0; box-sizing:border-box; inline-size:min(320px, calc(100vw - 16px)); display:flex; flex-direction:column; gap:10px; padding:10px;
+  border-radius:16px; border:1px solid var(--ts-line-strong); background:color-mix(in srgb, var(--bg, #0E1011) 94%, var(--text) 4%);
   box-shadow:0 14px 36px rgba(0,0,0,.38); animation:tscMenuIn .2s cubic-bezier(.34,1.56,.64,1) both; transform-origin:top right;
 }
 html[dir="rtl"] .tsc-bgmenu{ transform-origin:top left; }
-.ts-page .tsc-bgchip.btn{ flex-direction:column; gap:4px; block-size:auto; padding:5px 3px; min-block-size:0; font-size:11px; border-radius:12px; }
-.tsc-bgchip.is-on{ outline:2px solid var(--accent); outline-offset:-2px; }
-.tsc-bgprev{ position:relative !important; inset:auto; display:block; inline-size:44px; block-size:34px; border-radius:9px; border:1px solid var(--ts-line-strong); background-color:color-mix(in srgb, var(--bg, #0E1011) 70%, var(--text) 8%); overflow:hidden; }
-.tsc-bgprev[data-bg="dots"]{ background-size:9px 9px; }
-.tsc-bgprev[data-bg="grid"]{ background-size:11px 11px; }
-.tsc-bgprev[data-bg="default"]{ background-image:linear-gradient(135deg, color-mix(in srgb, var(--text) 12%, transparent), transparent 60%); }
+
+/* پس‌زمینه‌ی سفارشی: گرادیان دو رنگ (با رنگ تم قاطی می‌شه تا حباب‌ها خوانا بمونن) + الگوی دودل با ماسک */
+.tsc-wp{
+  --wp-k:52%; --wp-pat:.11;
+  overflow:hidden;
+  background:linear-gradient(160deg, color-mix(in srgb, var(--wp-a) var(--wp-k), var(--bg, #0E1011)), color-mix(in srgb, var(--wp-b) var(--wp-k), var(--bg, #0E1011)));
+}
+[data-theme="light"] .tsc-wp{ --wp-k:34%; --wp-pat:.14; }
+.tsc-wp-pat{
+  position:absolute; inset:0; display:block; background:var(--text); opacity:var(--wp-pat);
+  -webkit-mask-image:var(--wp-mask); mask-image:var(--wp-mask); -webkit-mask-size:128px 128px; mask-size:128px 128px; -webkit-mask-repeat:repeat; mask-repeat:repeat;
+}
+.tsc-shell[data-bgk="custom"] .tsc-bubble{ background:color-mix(in srgb, var(--text) 10%, color-mix(in srgb, var(--bg, #0E1011) 84%, transparent)); }
+.tsc-shell[data-bgk="custom"] .tsc-msg.is-me .tsc-bubble{ background:color-mix(in srgb, var(--accent) 30%, color-mix(in srgb, var(--bg, #0E1011) 80%, transparent)); }
+
+/* ویرایشگر */
+.tsc-bgview{ position:relative; block-size:110px; border-radius:12px; overflow:hidden; border:1px solid var(--ts-line-strong); display:flex; flex-direction:column; justify-content:center; gap:6px; padding:0 12px; }
+.tsc-bgview .tsc-bgfx{ position:absolute; inset:0; }
+.tsc-bgview-b{ position:relative; z-index:1; font-size:12px; padding:5px 10px; border-radius:12px; max-inline-size:70%; background:color-mix(in srgb, var(--text) 10%, color-mix(in srgb, var(--bg, #0E1011) 84%, transparent)); border:1px solid var(--ts-line); }
+.tsc-bgview-in{ align-self:flex-start; }
+.tsc-bgview-me{ align-self:flex-end; background:color-mix(in srgb, var(--accent) 30%, color-mix(in srgb, var(--bg, #0E1011) 80%, transparent)); }
+html[dir="rtl"] .tsc-bgview-in{ align-self:flex-end; }
+html[dir="rtl"] .tsc-bgview-me{ align-self:flex-start; }
+.tsc-bgrow{ display:grid; grid-template-columns:repeat(8, 1fr); gap:6px; }
+.tsc-swatch{ aspect-ratio:1; min-inline-size:0; padding:0; border-radius:50%; border:2px solid transparent; background:linear-gradient(135deg, var(--wp-a) 50%, var(--wp-b) 50%); background-origin:border-box; cursor:pointer; }
+.tsc-swatch.is-on{ border-color:var(--text); }
+.tsc-bgcolors{ display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+.tsc-colorf{ display:flex; align-items:center; gap:8px; font-size:12px; color:var(--muted); cursor:pointer; }
+.tsc-colorf input[type="color"]{ inline-size:34px; block-size:34px; padding:0; border:1px solid var(--ts-line-strong); border-radius:50%; cursor:pointer; background:none; overflow:hidden; flex:none; }
+.tsc-colorf input[type="color"]::-webkit-color-swatch-wrapper{ padding:0; }
+.tsc-colorf input[type="color"]::-webkit-color-swatch{ border:0; border-radius:50%; }
+.tsc-colorf input[type="color"]::-moz-color-swatch{ border:0; border-radius:50%; }
+.tsc-patgrid{ display:grid; grid-template-columns:repeat(3, 1fr); gap:6px; }
+.tsc-patbtn{ display:flex; flex-direction:column; align-items:center; gap:4px; padding:0 0 4px; border:2px solid transparent; border-radius:12px; background:none; color:var(--text); font:inherit; font-size:11px; cursor:pointer; overflow:hidden; }
+.tsc-patbtn.is-on{ border-color:var(--accent); }
+.tsc-patprev.tsc-bgfx{ position:relative; inset:auto; inline-size:100%; block-size:44px; border-radius:9px 9px 0 0; }
+.tsc-bgfoot{ display:flex; align-items:center; justify-content:flex-start; gap:8px; }
 
 /* نوار سنجاق */
 .ts-page .tsc-pinbar.btn{

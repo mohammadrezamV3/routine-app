@@ -1,5 +1,6 @@
 import "server-only";
 import { prisma } from "@/lib/prisma";
+import { resolveFeaturesFor } from "@/lib/featureFlagsServer";
 import { NAME_STYLE_SELECT, nameFlags } from "@/lib/nameStyle";
 import { DISCOVERABLE_PROFILE_WHERE, MENTOR_CARD_INCLUDE, loadMentorStats, toMentorCard } from "@/lib/mentorServer";
 import { displayName } from "@/lib/inAppNotify";
@@ -62,4 +63,36 @@ export async function loadPublicCoach(rawUsername: string): Promise<PublicCoach 
     waitlistCount: waiting,
   };
   return { username: profile.user.username ?? u, data };
+}
+
+/**
+ * مربی‌های عمومی برای نقشه‌ی سایت: همون شرط صفحه‌ی /c/[username] (منتشرشده، تاییدشده، غیرمعلق)،
+ * بدون داده‌ی آزمایشی demo_*. خطای دیتابیس = فهرست خالی، تا نقشه‌ی سایت هیچ‌وقت نشکنه.
+ */
+export async function listPublicCoachPaths(limit = 2000): Promise<{ path: string; updatedAt: Date }[]> {
+  try {
+    // وقتی بخش مربی‌ها برای مهمان خاموشه، /c/... فقط پیام «موقتا غیرفعال» نشون می‌ده (soft 404)؛ نقشه نمیارتشون
+    if (!(await publicCoachPagesOn())) return [];
+    const rows = await prisma.mentorProfile.findMany({
+      where: { ...DISCOVERABLE_PROFILE_WHERE, user: { isBlocked: false, deletedAt: null, username: { not: null } } },
+      select: { updatedAt: true, user: { select: { username: true } } },
+      orderBy: { updatedAt: "desc" },
+      take: limit,
+    });
+    return rows
+      .map((r) => ({ username: r.user.username ?? "", updatedAt: r.updatedAt }))
+      .filter((r) => USERNAME_RE.test(r.username) && !r.username.toLowerCase().startsWith("demo_"))
+      .map((r) => ({ path: `/c/${r.username}`, updatedAt: r.updatedAt }));
+  } catch {
+    return [];
+  }
+}
+
+/** صفحه‌ی عمومی مربی برای مهمان (و گوگل) باز هست؟ همون فلگ «mentors» که FeaturePageGate لایه‌ی /c چک می‌کنه */
+export async function publicCoachPagesOn(): Promise<boolean> {
+  try {
+    return (await resolveFeaturesFor(undefined)).mentors === true;
+  } catch {
+    return false;
+  }
 }

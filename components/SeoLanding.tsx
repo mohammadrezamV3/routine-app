@@ -1,5 +1,6 @@
 "use client";
 
+import type { ReactNode } from "react";
 import { SmartLink as Link } from "@/components/SmartLink";
 import { ArrowLeft, ChevronLeft } from "lucide-react";
 import { useThemeTokens } from "@/components/useThemeTokens";
@@ -41,6 +42,9 @@ export function SeoLanding({
   ctaHref = "/auth/signup",
   ctaLabel = tr("شروع رایگان", "Start free"),
   ctaNote,
+  top,
+  articles,
+  articlesTitle = tr("مقاله‌های مرتبط", "Related articles"),
 }: {
   breadcrumb: { name: string; path: string }[];
   h1: string;
@@ -53,6 +57,10 @@ export function SeoLanding({
   ctaHref?: string;
   ctaLabel?: string;
   ctaNote?: string;
+  /** محتوای زنده‌ی بالای بخش‌ها (مثلا خود تقویم) */
+  top?: React.ReactNode;
+  articles?: { href: string; title: string; excerpt: string }[];
+  articlesTitle?: string;
 }) {
   const t = useThemeTokens();
   const card = `rounded-[24px] border ${t.cardBorder} ${t.cardBg} p-5 sm:p-7 ${t.shadow} backdrop-blur-xl`;
@@ -88,6 +96,8 @@ export function SeoLanding({
         </div>
       </header>
 
+      {top}
+
       {sections.map((s) => (
         <section key={s.title} className={`mt-5 ${card}`}>
           <h2 className={`text-[1.05rem] font-extrabold sm:text-[1.2rem] ${t.heading}`}>{s.title}</h2>
@@ -118,6 +128,20 @@ export function SeoLanding({
               </div>
             ))}
           </div>
+        </section>
+      )}
+
+      {!!articles?.length && (
+        <section className={`mt-5 ${card}`}>
+          <h2 className={`text-[1.05rem] font-extrabold sm:text-[1.2rem] ${t.heading}`}>{articlesTitle}</h2>
+          <ul className="mt-4 grid gap-3 sm:grid-cols-2">
+            {articles.map((a) => (
+              <li key={a.href} className={`border-s-2 ps-3 ${t.accentBorder}`}>
+                <Link href={a.href} className={`text-[13.5px] font-bold ${t.accentText} hover:underline`}>{a.title}</Link>
+                <p className={`mt-1 text-[12px] leading-7 ${t.muted}`}>{a.excerpt}</p>
+              </li>
+            ))}
+          </ul>
         </section>
       )}
 

@@ -2,10 +2,9 @@
 
 import dynamic from "next/dynamic";
 import { useCallback, useEffect, useState } from "react";
-import { ChevronRight, FolderKanban, Radio, Settings, Trophy } from "lucide-react";
+import { ChevronRight, FolderKanban, MessageCircle, Radio, Settings, Trophy } from "lucide-react";
 import { SmartLink } from "@/components/SmartLink";
 import { TsGroupAvatar } from "@/components/TsGroupAvatar";
-import { TsRing } from "@/components/TsRings";
 import { TsBox } from "@/components/TsBox";
 import { TsHead } from "@/components/TsHead";
 import "@/components/ts-groups.css";
@@ -46,7 +45,7 @@ function View({ id }: { id: string }) {
   const load = useCallback(() => { tsApi.group(id).then((r) => { setG(r.group); setError(null); }).catch((e) => setError(errMsg(e))); }, [id]);
   useEffect(() => { load(); }, [load]);
 
-  if (error) return <><TsHead /><p className="ts-error" role="alert">{error}</p><SmartLink href="/timesheet/groups" className="btn btn-ghost">{tr("گروه‌های من", "My groups")}</SmartLink></>;
+  if (error) return <><TsHead /><p className="ts-error" role="alert">{error}</p><SmartLink href="/timesheet#groups" className="btn btn-ghost">{tr("گروه‌های من", "My groups")}</SmartLink></>;
   if (!g) return <><TsHead /><div className="ts-skel" /></>;
 
   const unread = g.unreadCount ?? 0;
@@ -62,42 +61,37 @@ function View({ id }: { id: string }) {
   return (
     <>
       <TsHead />
-      <section className={`ts-card tgh-hero m-rise${g.members.length > 1 ? "" : " is-solo"}`}>
-        <SmartLink href={`/timesheet/groups/${g.id}/chat`} className="tgh-hit" aria-label={tr("گفت‌وگوی تیم", "Team chat")} />
-        <div className="tgh-bar">
-          <SmartLink href="/timesheet/groups" className="btn btn-ghost btn-icon ts-back" aria-label={tr("برگشت به گروه‌ها", "Back to groups")}><ChevronRight size={18} className="dir-flip" aria-hidden /></SmartLink>
-          <span className="ts-spacer" />
-          {unread > 0 && <span className="tg-unread tgh-unread ts-num" aria-label={tr("پیام خوانده‌نشده", "Unread messages")}>{unread > 99 ? "99+" : faNum(unread)}</span>}
-          <SmartLink href={`/timesheet/groups/${g.id}/settings`} className="btn btn-ghost btn-icon" aria-label={tr("تنظیمات گروه", "Group settings")} title={tr("تنظیمات گروه", "Group settings")}><Settings size={18} aria-hidden /></SmartLink>
-        </div>
-        <div className="tgh-main">
-          <div className="tgh-id">
-            <TsGroupAvatar name={g.name} color={g.color} icon={g.icon} photoUrl={g.photoUrl} size={desk ? 112 : 84} orbit={{ total: g.memberCount, live }} className="tgh-av" />
-            <div className="tgh-title">
-              <h2 className="ts-h2">{g.name}</h2>
-              <div className="tgh-meta">{tr(`${faNum(g.memberCount)} عضو`, `${g.memberCount} members`)}<span className="ts-rolepill">{roleLabel(g.role)}</span></div>
-              {g.bio && <p className="tgh-bio">{g.bio}</p>}
-            </div>
+      <section className="ts-card tgh-hero m-rise">
+        <div className="tgh-id">
+          <SmartLink href="/timesheet#groups" className="btn btn-ghost btn-icon btn-sm ts-back" aria-label={tr("برگشت به گروه‌ها", "Back to groups")}><ChevronRight size={18} className="dir-flip" aria-hidden /></SmartLink>
+          <TsGroupAvatar name={g.name} color={g.color} icon={g.icon} photoUrl={g.photoUrl} size={desk ? 64 : 52} orbit={{ total: g.memberCount, live }} className="tgh-av" />
+          <div className="tgh-title">
+            <h2 className="ts-h2">{g.name}</h2>
+            <div className="tgh-meta">{tr(`${faNum(g.memberCount)} عضو`, `${g.memberCount} members`)}<span className="ts-rolepill">{roleLabel(g.role)}</span></div>
           </div>
-          <div className="tgh-total">
-            <span className="tgh-cap">{tr("این هفته", "This week")}{live > 0 && <span className="tgh-livepill"><i className="ts-live-dot" aria-hidden />{tr(`${faNum(live)} نفر مشغول`, `${live} working`)}</span>}</span>
+          <SmartLink href={`/timesheet/groups/${g.id}/settings`} className="btn btn-ghost btn-icon btn-sm tgh-set" aria-label={tr("تنظیمات گروه", "Group settings")} title={tr("تنظیمات گروه", "Group settings")}><Settings size={18} aria-hidden /></SmartLink>
+        </div>
+        {g.bio && <p className="tgh-bio">{g.bio}</p>}
+        <div className="tgh-stats">
+          <div className="tgh-stat">
+            <small>{tr("این هفته", "This week")}</small>
             <BigTime min={g.weekMinutes} />
           </div>
-          <div className="tgh-actions">
-            <SmartLink href={`/timesheet/reports?scope=group&group=${g.id}`} className="btn btn-primary ts-grad">{tr("گزارش گروه", "Group report")}</SmartLink>
-          </div>
+          {g.members.length > 1 && (
+            <div className="tgh-stat">
+              <small>{tr("فعال این هفته", "Active this week")}</small>
+              <b className="tgh-num ts-num">{faNum(activeN)}/{faNum(n)}</b>
+            </div>
+          )}
+          {live > 0 && <span className="tgh-livepill"><i className="ts-live-dot" aria-hidden />{tr(`${faNum(live)} نفر مشغول`, `${live} working`)}</span>}
         </div>
-        {g.members.length > 1 && (
-          <div className="tgh-side">
-            <TsRing
-              value={activeN / n}
-              size={desk ? 184 : 116}
-              center={<b className="tsr-pct">{faNum(activeN)}/{faNum(n)}</b>}
-              caption={tr("فعال این هفته", "Active this week")}
-              ariaLabel={tr("اعضای فعال این هفته", "Members active this week")}
-            />
-          </div>
-        )}
+        <div className="tgh-actions">
+          <SmartLink href={`/timesheet/groups/${g.id}/chat`} className="btn btn-primary tgh-chat">
+            <MessageCircle size={17} aria-hidden />{tr("گفت‌وگو", "Chat")}
+            {unread > 0 && <span className="tg-unread tgh-unread ts-num" aria-label={tr("پیام خوانده‌نشده", "Unread messages")}>{unread > 99 ? "99+" : faNum(unread)}</span>}
+          </SmartLink>
+          <SmartLink href={`/timesheet?report=1&scope=group&group=${g.id}`} className="btn btn-outline">{tr("گزارش گروه", "Group report")}</SmartLink>
+        </div>
       </section>
 
       <div className="ts-gv-grid">

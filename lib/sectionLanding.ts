@@ -29,12 +29,12 @@ export function getSectionSeo(section: SectionKey): SectionSeo {
   if (section === "workout") {
     return {
       title: tr(
-        `برنامه ورزشی و بدنسازی با هوش مصنوعی، کالری شمار و رژیم | ${appName}`,
-        `AI workout plan and bodybuilding program, calorie tracker and diet | ${appName}`,
+        `برنامه بدنسازی با هوش مصنوعی و کالری شمار | ${appName}`,
+        `AI workout plan and calorie tracker | ${appName}`,
       ),
       description: tr(
-        `ساخت برنامه ورزشی و برنامه بدنسازی با هوش مصنوعی برای باشگاه یا خانه، ثبت تمرین ست به ست با 149 حرکت آموزشی، کالری شمار فارسی با 264 خوراکی ایرانی و جهانی و ردیابی خواب. رایگان شروع کن.`,
-        `Build an AI workout plan and bodybuilding program for the gym or home, log training set by set with 149 exercises and tutorials, count calories with 264 Iranian and international foods and track your sleep. Start free.`,
+        `برنامه ورزشی و بدنسازی با هوش مصنوعی برای باشگاه یا خانه، ثبت تمرین با 149 حرکت، کالری شمار فارسی با 264 خوراکی و ردیابی خواب.`,
+        `Build an AI workout plan for the gym or home, log sets with 149 exercises, count calories with 264 Iranian and international foods, and track sleep.`,
       ),
       keywords: tr(
         "برنامه ورزشی|برنامه بدنسازی|برنامه بدنسازی رایگان|برنامه بدنسازی مبتدی|برنامه بدنسازی با هوش مصنوعی|ساخت برنامه بدنسازی|برنامه ساز بدنسازی|اپ برنامه بدنسازی|اپلیکیشن بدنسازی|برنامه تمرینی|برنامه تمرینی هفتگی|برنامه تمرینی باشگاه|برنامه بدنسازی 3 روزه|برنامه بدنسازی 4 روزه|برنامه بدنسازی 5 روزه|برنامه بدنسازی برای حجم|برنامه بدنسازی برای کات|برنامه بدنسازی بانوان|برنامه ورزشی در خانه|برنامه تمرینی در خانه|ثبت تمرین|ردیاب تمرین|اپ ثبت تمرین|حرکات بدنسازی|کالری شمار|کالری شمار فارسی|اپ کالری شمار|کالری غذاهای ایرانی|محاسبه کالری روزانه|محاسبه کالری|ماشین حساب کالری|کسری کالری|محاسبه BMR|محاسبه TDEE|محاسبه ماکروها|محاسبه BMI|شاخص توده بدنی|وزن ایده آل|چقدر پروتئین بخورم|رژیم لاغری|رژیم حجم|چربی سوزی|ردیابی خواب|آریون ورزش",
@@ -60,12 +60,12 @@ export function getSectionSeo(section: SectionKey): SectionSeo {
   if (section === "trade") {
     return {
       title: tr(
-        `ژورنال ترید و معاملاتی با اتصال متاتریدر، تقویم اقتصادی فارکس | ${appName}`,
-        `Trading journal with MetaTrader sync, forex economic calendar | ${appName}`,
+        `ژورنال ترید و تقویم اقتصادی فارکس با متاتریدر | ${appName}`,
+        `Trading journal with MetaTrader sync | ${appName}`,
       ),
       description: tr(
-        `ژورنال ترید فارسی با چند حساب معاملاتی، آمار کامل و چک لیست ورود، اتصال خودکار MT4 و MT5 بدون رمز حساب، تقویم اقتصادی فارکس با Actual و Forecast، ساعت بازار فارکس و ماشین حساب مدیریت ریسک.`,
-        `A trading journal with multiple accounts, full statistics and an entry checklist, automatic MT4 and MT5 sync without your account password, a forex economic calendar with Actual and Forecast, forex market hours and a risk management calculator.`,
+        `ژورنال ترید فارسی با چند حساب، آمار کامل و چک‌لیست ورود، اتصال خودکار MT4 و MT5 بدون رمز حساب، تقویم اقتصادی فارکس و ماشین حساب ریسک.`,
+        `A trading journal with multiple accounts, full statistics and an entry checklist, MT4 and MT5 sync, a forex economic calendar and a risk calculator.`,
       ),
       keywords: tr(
         "ژورنال ترید|ژورنال معاملاتی|ژورنال معاملاتی فارسی|ژورنال فارکس|ژورنال نویسی فارکس|ژورنال ترید چیست|دفترچه معاملات|ژورنال ترید رایگان|اپ ژورنال ترید|ثبت معاملات فارکس|تحلیل عملکرد تریدر|آمار معاملات|نرخ برد معاملات|اتصال متاتریدر|اتصال MT4|اتصال MT5|ژورنال ترید متاتریدر|اکسپرت ثبت معاملات|تقویم اقتصادی|تقویم اقتصادی فارکس|تقویم اقتصادی به وقت ایران|اخبار فارکس|اخبار فارکس امروز|نون فارم|ساعت بازار فارکس|ساعت بازار فارکس به وقت ایران|سشن های فارکس|سشن لندن|سشن نیویورک|بهترین ساعت معامله فارکس|محاسبه حجم لات|ماشین حساب لات|محاسبه پیپ|مدیریت سرمایه در فارکس|مدیریت ریسک|ماشین حساب ریسک|ریسک به ریوارد|حد ضرر|چک لیست ترید|چک لیست ورود به معامله|روانشناسی ترید|آموزش فارکس|معامله طلا|آریون ترید",
@@ -90,15 +90,15 @@ export function getSectionSeo(section: SectionKey): SectionSeo {
   }
   return {
     title: tr(
-      `روتین اپ و برنامه ریزی روزانه، عادت ساز و ردیابی خواب | ${appName}`,
-      `Routine app and daily planner, habit tracker and sleep tracking | ${appName}`,
+      `روتین اپ و برنامه ریزی روزانه و عادت ساز | ${appName}`,
+      `Routine app, planner and habit tracker | ${appName}`,
     ),
     description: tr(
-      `برنامه ریزی روزانه و هفتگی با تقویم شمسی، پیگیری عادت و استریک، یادآوری برنامه و دارو، ردیابی خواب، تایم‌شیت شخصی و گروهی و رودمپ یادگیری با هوش مصنوعی. روتین اپ فارسی؛ 7 روز رایگان.`,
-      `Daily and weekly planning with the Jalali calendar, habit and streak tracking, plan and medication reminders, sleep tracking, personal and team timesheets and AI learning roadmaps. A routine app built for Persian speakers; free for 7 days.`,
+      `برنامه ریزی روزانه و هفتگی با تقویم شمسی، پیگیری عادت و استریک، یادآوری برنامه و دارو، ردیابی خواب و تایم‌شیت. روتین اپ فارسی؛ 7 روز رایگان.`,
+      `Daily and weekly planning with a Jalali calendar, habit streaks, reminders and sleep tracking. A routine app for Persian speakers, free for 7 days.`,
     ),
     keywords: tr(
-      "روتین روزانه|روتین اپ|اپ روتین|اپلیکیشن روتین|اپ روتین فارسی|برنامه روتین روزانه|روتین ساز|برنامه ریزی روزانه|برنامه‌ریزی روزانه|اپ برنامه ریزی روزانه|اپلیکیشن برنامه ریزی روزانه|برنامه ریز روزانه|برنامه روزانه|برنامه هفتگی|برنامه ریزی هفتگی|جدول برنامه ریزی روزانه|برنامه ریزی با تقویم شمسی|تقویم شمسی|عادت ساز|اپ عادت ساز|هبیت ترکر|پیگیری عادت|ردیاب عادت|چطور عادت بسازیم|ترک عادت بد|استریک|ردیابی خواب|اپ ردیابی خواب|محاسبه چرخه خواب|ساعت خواب مناسب|چرخه های خواب|روتین صبحگاهی|روتین شبانه|زود بیدار شدن|مدیریت زمان|تکنیک پومودورو|اهمال کاری|برنامه ریزی درسی|برنامه مطالعه|لیست کارها|اپ مدیریت کارها|رودمپ یادگیری|نقشه راه یادگیری|برنامه ریزی با هوش مصنوعی|یادآوری دارو|اپ یادآور|تایم شیت|تایم‌شیت گروهی|ثبت ساعت کاری|ثبت ساعت کار|تایمر کار|آریون روتین",
+      "روتین روزانه|روتین اپ|روتین آپ|اپ روتین|اپلیکیشن روتین|اپ روتین فارسی|برنامه روتین روزانه|روتین ساز|برنامه ریزی روزانه|برنامه‌ریزی روزانه|اپ برنامه ریزی روزانه|اپلیکیشن برنامه ریزی روزانه|برنامه ریز روزانه|برنامه روزانه|برنامه هفتگی|برنامه ریزی هفتگی|جدول برنامه ریزی روزانه|برنامه ریزی با تقویم شمسی|تقویم شمسی|عادت ساز|اپ عادت ساز|هبیت ترکر|پیگیری عادت|ردیاب عادت|چطور عادت بسازیم|ترک عادت بد|استریک|ردیابی خواب|اپ ردیابی خواب|محاسبه چرخه خواب|ساعت خواب مناسب|چرخه های خواب|روتین صبحگاهی|روتین شبانه|زود بیدار شدن|مدیریت زمان|تکنیک پومودورو|اهمال کاری|برنامه ریزی درسی|برنامه مطالعه|لیست کارها|اپ مدیریت کارها|رودمپ یادگیری|نقشه راه یادگیری|برنامه ریزی با هوش مصنوعی|یادآوری دارو|اپ یادآور|تایم شیت|تایم‌شیت گروهی|ثبت ساعت کاری|ثبت ساعت کار|تایمر کار|آریون روتین",
       "daily routine|routine app|daily routine planner|daily planner|weekly planner|habit tracker|habit tracker app|streak tracker|sleep tracker|sleep cycle calculator|learning roadmap|AI planning assistant|medication reminder|Jalali calendar planner|morning routine|to-do list app|study planner|time management app|timesheet|time tracking|team timesheet|work hours tracker|Arion Routine",
     ).split("|"),
     category: "ProductivityApplication",
@@ -423,7 +423,9 @@ export function getSectionFooterFeatures(section: SectionKey): { href: string; l
       { href: "/workout-tracker", label: tr("ثبت تمرین باشگاه", "Workout tracker") },
       { href: "/calorie-calculator", label: tr("محاسبه کالری روزانه", "Daily calorie calculator") },
       { href: "/bmi-calculator", label: tr("محاسبه BMI", "BMI calculator") },
-      { href: "/mentors", label: tr("مربی‌ها", "Mentors") },
+      { href: "/ai-workout-plan", label: tr("برنامه بدنسازی با هوش مصنوعی", "AI workout plan") },
+      { href: "/macro-calculator", label: tr("محاسبه ماکرو", "Macro calculator") },
+      { href: "/protein-calculator", label: tr("محاسبه پروتئین روزانه", "Protein calculator") },
     ];
   }
   if (section === "trade") {
@@ -432,7 +434,10 @@ export function getSectionFooterFeatures(section: SectionKey): { href: string; l
       { href: "/economic-calendar", label: tr("تقویم اقتصادی", "Economic calendar") },
       { href: "/forex-sessions", label: tr("ساعت بازار فارکس", "Forex market hours") },
       { href: "/lot-size-calculator", label: tr("محاسبه حجم لات", "Lot size calculator") },
-      { href: "/mentors", label: tr("مربی‌ها", "Mentors") },
+      { href: "/risk-calculator", label: tr("ماشین حساب ریسک", "Risk calculator") },
+      { href: "/metatrader-journal", label: tr("ژورنال متاتریدر", "MetaTrader journal") },
+      { href: "/prop-challenge-tracker", label: tr("چالش پراپ", "Prop challenge tracker") },
+      { href: "/trading-checklist", label: tr("چک لیست ترید", "Trading checklist") },
     ];
   }
   return [
@@ -444,6 +449,9 @@ export function getSectionFooterFeatures(section: SectionKey): { href: string; l
     { href: "/ai-planner", label: tr("نومو", "Nomo") },
     { href: "/learning-roadmap", label: tr("رودمپ یادگیری", "Learning roadmap") },
     { href: "/sleep-calculator", label: tr("محاسبه زمان خواب", "Sleep calculator") },
-    { href: "/mentors", label: tr("مربی‌ها", "Mentors") },
+    { href: "/weekly-planner", label: tr("برنامه‌ریزی هفتگی", "Weekly planner") },
+    { href: "/timesheet-app", label: tr("تایم شیت", "Timesheet") },
+    { href: "/sleep-tracker", label: tr("ردیاب خواب", "Sleep tracker") },
+    { href: "/medication-reminder", label: tr("یادآور دارو", "Medication reminder") },
   ];
 }

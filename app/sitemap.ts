@@ -2,6 +2,7 @@ import type { MetadataRoute } from "next";
 import { BLOG_CATEGORY_KEYS } from "@/lib/blog/categories";
 import { postsInCategory, sortedPosts } from "@/lib/blogPosts";
 import { blogCanonicalUrl, blogCategoryOwner, blogIndexCanonical } from "@/lib/sectionBlog";
+import { listPublicCoachPaths } from "@/lib/coachProfileSsr";
 import { absoluteUrl, sectionHomeUrl, SITE_URL } from "@/lib/seo";
 import { getHostSection } from "@/lib/sectionServer";
 import { isSectionHostingEnabled, seoLandingOwner } from "@/lib/sections";
@@ -9,11 +10,15 @@ import { isSectionHostingEnabled, seoLandingOwner } from "@/lib/sections";
 // تاریخ ثابت برای صفحه‌های ایستا: تغییر واقعی‌شان با تغییر این ثابت (هنگام
 // ویرایش محتوا) اعلام می‌شود. `new Date()` همیشه-امروز به گوگل سیگنال دروغ
 // «تازه به‌روز شد» می‌دهد.
+// مربی‌ها از دیتابیس میان؛ بدون این، نقشه در build (بدون دیتابیس) یک بار خالی ساخته و ثابت می‌موند
+export const revalidate = 3600;
+
 const STATIC_LASTMOD = new Date("2026-10-07");
 
 // صفحه‌های فرود سئو (مسیرها با seoLandingOwner در lib/sections.ts یکی بمونن) و اولویتشون
 // صفحه‌های تازه‌ی ابزار/هاب که بعد از STATIC_LASTMOD اضافه شدن
 const TOOLS_LASTMOD = new Date("2026-11-27");
+const NEW_LASTMOD = new Date("2026-12-03");
 
 
 const SECTION_LANDING_ENTRIES: { path: string; priority: number; lastmod?: Date }[] = [
@@ -35,13 +40,24 @@ const SECTION_LANDING_ENTRIES: { path: string; priority: number; lastmod?: Date 
   { path: "/todo-list", priority: 0.8, lastmod: TOOLS_LASTMOD },
   { path: "/study-planner", priority: 0.8, lastmod: TOOLS_LASTMOD },
   { path: "/workout-tracker", priority: 0.8, lastmod: TOOLS_LASTMOD },
+  { path: "/timesheet-app", priority: 0.8, lastmod: NEW_LASTMOD },
+  { path: "/medication-reminder", priority: 0.8, lastmod: NEW_LASTMOD },
+  { path: "/sleep-tracker", priority: 0.8, lastmod: NEW_LASTMOD },
+  { path: "/weekly-planner", priority: 0.8, lastmod: NEW_LASTMOD },
+  { path: "/prop-challenge-tracker", priority: 0.8, lastmod: NEW_LASTMOD },
+  { path: "/metatrader-journal", priority: 0.8, lastmod: NEW_LASTMOD },
+  { path: "/trading-checklist", priority: 0.8, lastmod: NEW_LASTMOD },
+  { path: "/risk-calculator", priority: 0.8, lastmod: NEW_LASTMOD },
+  { path: "/macro-calculator", priority: 0.8, lastmod: NEW_LASTMOD },
+  { path: "/protein-calculator", priority: 0.8, lastmod: NEW_LASTMOD },
+  { path: "/ai-workout-plan", priority: 0.8, lastmod: NEW_LASTMOD },
 ];
 
 // فقط URLهای عمومی و کانونیکال — نه صفحات خصوصی/داشبورد (اون‌ها توی
 // robots.ts هم disallow شدن)، نه چک‌اوت (صفحه‌ی تراکنشی، نه محتوایی)، نه
 // /subscription (پشت AuthGate‌ـه؛ جدول پلن‌های عمومی همینجا، توی خود
 // صفحه‌ی اصلیه)، نه هیچ مسیر تکراری/موقتی.
-export default function sitemap(): MetadataRoute.Sitemap {
+export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   // با زیردامنه‌های بخش‌ها (lib/sections.ts): هر میزبان فقط URLهای خودش رو فهرست می‌کنه — خود صفحه‌ی
   // اصلی بخش + صفحه‌های فرود سئوی همون بخش؛ دامنه‌ی اصلی صفحه‌هایی که حالا مال زیردامنه‌ان رو نمی‌آره
   // (کانونیکالشون به زیردامنه‌ست). بدون NEXT_PUBLIC_SECTION_BASE_DOMAIN دقیقا مثل قبل.
@@ -89,7 +105,6 @@ export default function sitemap(): MetadataRoute.Sitemap {
   const staticPages: MetadataRoute.Sitemap = [
     { url: SITE_URL, lastModified: STATIC_LASTMOD, changeFrequency: "weekly", priority: 1 },
     ...SECTION_LANDING_ENTRIES.map((e) => ({ url: absoluteUrl(e.path), lastModified: e.lastmod ?? STATIC_LASTMOD, changeFrequency: "monthly" as const, priority: e.priority })),
-    { url: absoluteUrl("/faq"), lastModified: STATIC_LASTMOD, changeFrequency: "monthly", priority: 0.7 },
     { url: absoluteUrl("/about"), lastModified: STATIC_LASTMOD, changeFrequency: "monthly", priority: 0.6 },
     { url: absoluteUrl("/terms"), lastModified: STATIC_LASTMOD, changeFrequency: "yearly", priority: 0.3 },
     { url: absoluteUrl("/terms/mentors"), lastModified: STATIC_LASTMOD, changeFrequency: "yearly", priority: 0.3 },
@@ -132,5 +147,17 @@ export default function sitemap(): MetadataRoute.Sitemap {
     ? staticPages.filter((p) => !SECTION_LANDING_ENTRIES.some((e) => absoluteUrl(e.path) === p.url && seoLandingOwner(e.path)))
     : staticPages;
 
-  return [...apexStatic, ...blogIndex, ...categoryPages, ...posts];
+  // صفحه‌ی عمومی هر مربی (/c/[username]): مسیر مشترکه و کانونیکالش روی دامنه‌ی اصلیه
+  const coaches: MetadataRoute.Sitemap = (await listPublicCoachPaths()).map((c) => ({
+    url: absoluteUrl(c.path),
+    lastModified: c.updatedAt,
+    changeFrequency: "weekly",
+    priority: 0.5,
+  }));
+
+  // با زیردامنه‌ها، صفحه‌ی اصلی، درباره و فهرست بلاگ دامنه‌ی اصلی کپی بخش موثرن و canonicalشون روی
+  // زیردامنه‌ست؛ آدرس غیرکانونیکال در نقشه‌ی سایت نمیاد
+  const apexDupes = new Set([SITE_URL, absoluteUrl("/about"), absoluteUrl("/blog")]);
+  const apexOwn = (list: MetadataRoute.Sitemap) => (hosting ? list.filter((e) => !apexDupes.has(e.url)) : list);
+  return [...apexOwn(apexStatic), ...apexOwn(blogIndex), ...categoryPages, ...posts, ...coaches];
 }

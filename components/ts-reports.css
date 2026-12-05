@@ -1,7 +1,7 @@
 /* گزارش تایم‌شیت: باکس‌بندی و چیدمان (فقط منطقی؛ بعد از timesheet.css لود می‌شه) */
 .ts-page .ts-rgrid > *{ min-inline-size:0; }
 @media (min-width:1024px){
-  .ts-page .ts-rgrid{ align-items:start; grid-template-columns:minmax(0,2fr) minmax(300px,1fr); gap:var(--ts-gap); }
+  .ts-page .ts-rgrid{ align-items:start; grid-template-columns:minmax(300px,1fr) minmax(0,2fr); gap:var(--ts-gap); }
 }
 
 /* ردیف کنترل: یک باکس، موبایل عمودی، دسکتاپ یک ردیف */
@@ -147,3 +147,148 @@
   .ts-hero .ts-chart{ padding:0; }
   .ts-hero .ts-barcol > em{ font-size:10px; }
 }
+
+/* ═══ پنجره‌ی گزارش (TsReportsSheet، داخل پورتال، بدون وابستگی به .ts-page) ═══ */
+.trs{ display:flex; flex-direction:column; gap:var(--ts-s3); min-inline-size:0; }
+.trs-ctl{ display:flex; flex-direction:column; gap:var(--ts-s2); min-inline-size:0; }
+.trs-scopewrap{ overflow-x:auto; overscroll-behavior-x:contain; scrollbar-width:none; max-inline-size:100%; }
+.trs-scopewrap::-webkit-scrollbar{ display:none; }
+.trs-scopewrap .trs-scope.auth-tabs{ display:inline-flex; inline-size:max-content; min-inline-size:100%; margin:0; }
+.trs-scope .auth-tab{ flex:1 0 auto; max-inline-size:150px; }
+.trs-sc-name{ display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; max-inline-size:120px; }
+.trs-kind.auth-tabs{ inline-size:100%; margin:0; }
+.trs-nav{ display:flex; align-items:center; justify-content:space-between; gap:var(--ts-s2); min-block-size:40px; }
+.trs-nav b{ font-size:14px; font-weight:700; }
+.trs-dates{ display:grid; grid-template-columns:repeat(2, minmax(0,1fr)); gap:var(--ts-s3); }
+.trs-dates .jdate-btn{ inline-size:100%; min-block-size:44px; }
+.trs-loading{ display:grid; place-items:center; min-block-size:200px; color:var(--muted); }
+@media (min-width:640px){
+  .trs-ctl{ flex-direction:row; align-items:center; justify-content:space-between; }
+  .trs-scopewrap{ flex:1 1 auto; min-inline-size:0; }
+  .trs-scopewrap .trs-scope.auth-tabs{ min-inline-size:0; }
+  .trs-kind.auth-tabs{ inline-size:auto; flex:none; min-inline-size:240px; }
+}
+
+.trs-body{ display:flex; flex-direction:column; gap:var(--ts-s3); min-inline-size:0; }
+.trs-body > *{ min-inline-size:0; }
+
+/* هیرو: عدد درشت با شفق ملایم از رنگ‌های حلقه */
+.trs-body > .trs-hero{ padding:var(--ts-s4); }
+.trs-hero{ position:relative; display:flex; flex-direction:column; gap:var(--ts-s3); border:1px solid var(--ts-line); border-radius:var(--ts-radius-sm); overflow:hidden; isolation:isolate; }
+.trs-hero::before{ content:""; position:absolute; inset:0; z-index:-1; pointer-events:none;
+  background:radial-gradient(120% 140% at 100% 0%, color-mix(in srgb, var(--ring-1a) 20%, transparent), transparent 60%), radial-gradient(90% 120% at 0% 100%, color-mix(in srgb, var(--ring-2a) 14%, transparent), transparent 60%); }
+.trs-hero-main{ display:flex; align-items:center; justify-content:space-between; gap:var(--ts-s4); }
+.trs-total{ display:flex; flex-direction:column; align-items:flex-start; gap:var(--ts-s2); min-inline-size:0; }
+.trs-total small{ font-size:13px; font-weight:600; color:var(--muted); }
+.trs-big{ font-size:clamp(44px, 13vw, 60px); font-weight:800; letter-spacing:-.03em; line-height:1; }
+.trs-pill{ display:inline-flex; align-items:center; gap:6px; padding:3px 10px; border-radius:999px; font-size:12.5px; font-weight:700; border:1px solid currentColor; }
+.trs-pill em{ font-style:normal; font-weight:500; color:var(--muted); }
+.trs-pill.is-up{ color:var(--ring-1a); }
+.trs-pill.is-down{ color:var(--ring-over, #FF3D6E); }
+.trs-gtag{ display:flex; align-items:center; gap:var(--ts-s3); }
+.trs-gtag b{ font-size:15px; min-inline-size:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.trs-hero .tsr{ flex:none; }
+@media (min-width:640px){
+  .trs-body > .trs-hero{ padding:var(--ts-s5) var(--ts-s6); }
+  .trs-big{ font-size:68px; }
+}
+
+/* کاشی‌های KPI */
+.trs-kpis{ padding:0; border:0; display:grid; grid-template-columns:repeat(2, minmax(0,1fr)); gap:var(--ts-s2); }
+.trs-kpi{ position:relative; display:flex; flex-direction:column; gap:2px; padding:var(--ts-s3); border:1px solid var(--ts-line); border-radius:var(--ts-radius-sm); min-inline-size:0; }
+.trs-kpi > i{ display:inline-grid; place-items:center; inline-size:26px; block-size:26px; border-radius:9px; color:var(--accent); background:color-mix(in srgb, var(--accent) 12%, transparent); margin-block-end:var(--ts-s1); }
+.trs-kpi b{ font-size:20px; font-weight:800; letter-spacing:-.02em; line-height:1.2; }
+.trs-kpi b small{ font-size:.6em; color:var(--muted); font-weight:600; }
+.trs-kpi > span{ font-size:12px; color:var(--muted); line-height:1.4; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.trs-kpi:last-child:nth-child(odd){ grid-column:1 / -1; }
+@media (min-width:640px){
+  .trs-kpis{ grid-template-columns:repeat(5, minmax(0,1fr)); }
+  .trs-kpi:last-child:nth-child(odd){ grid-column:auto; }
+  .trs-kpi b{ font-size:22px; }
+}
+
+/* کارت‌های بخش */
+.trs-card{ display:flex; flex-direction:column; gap:var(--ts-s3); padding:var(--ts-s4); border:1px solid var(--ts-line); border-radius:var(--ts-radius-sm); min-inline-size:0; }
+.trs-chead{ display:flex; align-items:center; justify-content:space-between; gap:var(--ts-s3); }
+.trs-chead h3{ display:flex; align-items:center; gap:8px; margin:0; font-size:14px; font-weight:800; }
+.trs-chead h3 svg{ color:var(--accent); }
+.trs-read{ font-size:13px; color:var(--muted); white-space:nowrap; }
+.trs-read em{ font-style:normal; margin-inline-end:4px; }
+.trs-read b{ color:var(--text); font-weight:800; }
+@media (min-width:1024px){ .trs-card{ padding:var(--ts-s5); } }
+
+/* نمودار روزها */
+.trs-chart{ overflow-x:auto; overscroll-behavior-x:contain; scrollbar-width:none; }
+.trs-chart::-webkit-scrollbar{ display:none; }
+.trs-plot{ position:relative; display:flex; align-items:stretch; gap:6px; block-size:170px; padding-block-end:0; min-inline-size:100%; }
+.trs-chart[data-long] .trs-plot{ gap:2px; min-inline-size:max-content; }
+.trs-col{ position:relative; flex:1 1 0; min-inline-size:0; display:flex; flex-direction:column; align-items:center; gap:6px; cursor:pointer; -webkit-tap-highlight-color:transparent; }
+.trs-chart[data-long] .trs-col{ flex:1 0 8px; }
+.trs-track{ flex:1; inline-size:100%; max-inline-size:34px; display:flex; align-items:flex-end; border-radius:10px; background:rgba(var(--accent-rgb), .07); overflow:hidden; }
+.trs-chart[data-long] .trs-track{ border-radius:4px; max-inline-size:10px; }
+.trs-track > i{ display:block; inline-size:100%; border-radius:10px; background:linear-gradient(0deg, color-mix(in srgb, var(--ring-1a) 50%, transparent), color-mix(in srgb, var(--ring-1b) 65%, transparent)); transition:filter .18s, background .18s; }
+.trs-chart[data-long] .trs-track > i{ border-radius:4px; }
+.trs-col.is-met .trs-track > i, .trs-col.is-sel .trs-track > i{ background:linear-gradient(0deg, var(--ring-1a), var(--ring-1b)); }
+.trs-col.is-sel .trs-track > i{ filter:drop-shadow(0 0 8px color-mix(in srgb, var(--ring-1a) 55%, transparent)); }
+.trs-col > span{ block-size:16px; font-size:11.5px; line-height:16px; color:var(--muted); white-space:nowrap; }
+.trs-col.is-today > span{ color:var(--accent); font-weight:800; }
+.trs-col.is-today .trs-track{ box-shadow:inset 0 0 0 1.5px color-mix(in srgb, var(--accent) 55%, transparent); }
+.trs-col.is-sel > span{ color:var(--text); font-weight:700; }
+.trs-col.is-zero .trs-track > i{ opacity:0; }
+.trs-goal{ position:absolute; inset-inline:0; z-index:1; pointer-events:none; margin-block-end:22px; border-block-start:1.5px dashed color-mix(in srgb, var(--ring-3a) 80%, transparent); }
+.trs-goal span{ position:absolute; inset-inline-end:0; inset-block-end:2px; font-size:10.5px; font-weight:700; color:var(--ring-3a); padding-inline:4px; border-radius:6px; background:rgb(var(--bg-rgb)); }
+
+/* میله‌های افقی سهم */
+.trs-dims.auth-tabs{ inline-size:100%; margin:0; }
+.trs-hbars{ list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:var(--ts-s3); }
+.trs-hrow{ display:flex; align-items:center; gap:var(--ts-s2); min-inline-size:0; font-size:13.5px; }
+.trs-hrow > i{ flex:none; inline-size:10px; block-size:10px; border-radius:50%; background:var(--c); }
+.trs-hname{ flex:1 1 auto; min-inline-size:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-weight:600; }
+.trs-hrow b{ font-size:13px; font-weight:800; }
+.trs-hrow em{ font-style:normal; inline-size:38px; text-align:end; font-size:12px; color:var(--muted); }
+.trs-htrack{ margin-block-start:6px; block-size:8px; border-radius:999px; background:color-mix(in srgb, var(--c) 14%, transparent); overflow:hidden; }
+.trs-htrack > i{ display:block; block-size:100%; border-radius:999px; background:linear-gradient(90deg, var(--c), color-mix(in srgb, var(--c) 60%, var(--ring-1b))); }
+
+/* اعضا */
+.trs-mem{ list-style:none; margin:0; padding:0; display:flex; flex-direction:column; }
+.trs-mem li{ display:grid; grid-template-columns:auto minmax(0,1fr) auto; align-items:center; column-gap:var(--ts-s3); row-gap:var(--ts-s2); padding-block:var(--ts-s3); border-block-start:1px solid var(--ts-line); }
+.trs-mem li:first-child{ border-block-start:0; }
+.trs-mem b{ font-size:14px; }
+.trs-mbar{ grid-column:2 / -1; display:flex; gap:2px; block-size:8px; border-radius:999px; overflow:hidden; }
+.trs-mbar > i{ background:var(--c); min-inline-size:3px; }
+.trs-av{ display:inline-grid; place-items:center; inline-size:32px; block-size:32px; border-radius:50%; background:var(--c); color:#07090A; font-size:13px; font-weight:800; flex:none; }
+.trs-av.is-lg{ inline-size:40px; block-size:40px; border-radius:14px; font-size:16px; color:#fff; }
+
+/* ثبت‌ها */
+.trs-entry{ min-block-size:52px; font:inherit; }
+.trs-entry.is-static{ cursor:default; }
+.trs-entry .ts-grow{ min-inline-size:0; flex:1 1 auto; }
+.trs-entry .ts-row-title, .trs-entry .ts-row-sub{ display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.trs-more{ inline-size:100%; min-block-size:44px; }
+
+/* دسکتاپ: درصدها و اعضا کنار هم */
+@media (min-width:1024px){
+  .trs-body{ display:grid; grid-template-columns:repeat(2, minmax(0,1fr)); gap:var(--ts-s4); align-content:start; align-items:start; }
+  .trs-hero, .trs-kpis, .trs-card.is-wide{ grid-column:1 / -1; }
+  .trs-plot{ block-size:200px; }
+}
+
+/* ═══ پنجره‌ی خروجی ═══ */
+.trx-list{ list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:var(--ts-s2); }
+button.trx-opt:not(#_), button.trx-opt:not(#_):hover, button.trx-opt:not(#_):active{
+  display:flex; align-items:center; gap:var(--ts-s3); inline-size:100%; min-block-size:60px; padding:10px 14px; margin:0;
+  border:1px solid var(--ts-line); border-radius:var(--ts-radius-sm, 16px); background:transparent; box-shadow:none; backdrop-filter:none; -webkit-backdrop-filter:none;
+  color:var(--text); font:inherit; text-align:start; cursor:pointer; transform:none;
+}
+button.trx-opt:not(#_):hover{ border-color:color-mix(in srgb, var(--c) 55%, transparent); }
+button.trx-opt:not(#_):disabled{ opacity:.7; cursor:progress; }
+button.trx-opt:not(#_):focus-visible{ outline:2px solid var(--accent); outline-offset:2px; }
+.trx-opt.is-excel{ --c:var(--ts-x-excel, #22C55E); }
+.trx-opt.is-sheets{ --c:var(--ts-x-sheets, #10B981); }
+.trx-opt.is-docs{ --c:var(--ts-x-docs, #3B82F6); }
+.trx-opt.is-word{ --c:var(--ts-x-docs, #3B82F6); }
+.trx-ico{ flex:none; display:inline-grid; place-items:center; inline-size:40px; block-size:40px; border-radius:13px; color:var(--c); background:color-mix(in srgb, var(--c) 14%, transparent); }
+.trx-txt{ display:flex; flex-direction:column; gap:2px; min-inline-size:0; flex:1; }
+.trx-txt b{ font-size:14.5px; font-weight:800; }
+.trx-txt small{ font-size:12px; color:var(--muted); }
+.trx-go{ flex:none; color:var(--muted); }

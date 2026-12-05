@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { memo, useEffect, useRef, useState, type ComponentType } from "react";
 import { SmartLink as Link } from "@/components/SmartLink";
 import {
   ArrowLeft, Calendar, CalendarClock, Clock, Dumbbell, Filter, History, Lock, ShieldCheck, Sparkles, UtensilsCrossed, Hash, Percent, ArrowUp,
@@ -9,7 +9,6 @@ import { brandName } from "@/lib/brand";
 import { useThemeTokens } from "@/components/useThemeTokens";
 import { DashProgressCircle } from "@/components/DashProgressCircle";
 import { StreakFlame } from "@/components/StreakFlame";
-import SiriOrb from "@/components/smoothui/components/siri-orb";
 import {
   INERT, MockAccountCard, MockDateStrip, MockFilterButton, MockMedicationCard, MockMentorCard, MockTaskList, type MockTask,
 } from "@/components/LandingMockups";
@@ -59,6 +58,113 @@ function prefersReducedMotion() {
   return typeof window !== "undefined" && !!window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 }
 
+// گو «نومو» (SiriOrb) با framer-motion و چند MotionValue سنگینه؛ ماژولش (و بخش
+// بزرگی از framer) فقط بعد از اولین نقاشی و در زمان بیکاری دانلود می‌شه، نه در
+// باندل اولیه‌ی هیدریشن. تا اون موقع (و وقتی هیرو بیرون دیده) همون دایره‌ی ساکنه.
+// state اینجا جداست تا سوار شدن گو کل هیرو (گوشی + کارت‌ها) رو دوباره رندر نکنه.
+type OrbComp = ComponentType<{ size?: string }>;
+function HeroOrb({ size, stillClass, active }: { size: string; stillClass: string; active: boolean }) {
+  const [Orb, setOrb] = useState<OrbComp | null>(null);
+  useEffect(() => {
+    if (Orb) return;
+    const w = window as unknown as {
+      requestIdleCallback?: (cb: () => void, o?: { timeout: number }) => number;
+      cancelIdleCallback?: (n: number) => void;
+    };
+    let alive = true;
+    const go = () => {
+      void import("@/components/smoothui/components/siri-orb").then((m) => { if (alive) setOrb(() => m.default as OrbComp); });
+    };
+    let id = 0;
+    let tm = 0;
+    if (w.requestIdleCallback) id = w.requestIdleCallback(go, { timeout: 2500 });
+    else tm = window.setTimeout(go, 1200);
+    return () => {
+      alive = false;
+      if (id && w.cancelIdleCallback) w.cancelIdleCallback(id);
+      if (tm) clearTimeout(tm);
+    };
+  }, [Orb]);
+  return Orb && active ? <Orb size={size} /> : <span className={stillClass} />;
+}
+
+// کلمه‌ی چرخان تیتر: state چرخش اینجاست تا هر 2.6 ثانیه کل هیرو رندر نشه.
+const RotWords = memo(function RotWords({ words, active }: { words: string[]; active: boolean }) {
+  const [word, setWord] = useState(0);
+  useEffect(() => {
+    if (!active || prefersReducedMotion()) return;
+    const id = setInterval(() => setWord((w) => (w + 1) % words.length), 2600);
+    return () => clearInterval(id);
+  }, [active, words.length]);
+  return (
+    <span className="lh-rot" aria-hidden="true">
+      {words.map((w, i) => (
+        <span
+          key={w}
+          className={`lh-rot-word${i === word ? " is-on" : ""}${i === (word + words.length - 1) % words.length ? " is-out" : ""}`}
+        >
+          {w}
+        </span>
+      ))}
+    </span>
+  );
+});
+
+// بدنه‌ی صفحه‌ی گوشی: چرخه‌ی تیک‌ها (step) فقط اینجا state داره. شمارنده‌ی چرخه:
+// 0..5 تیک‌خوردن، 6..8 مکث روی «همه انجام شد»، بعد از نو.
+type HeroData = ReturnType<typeof getSectionHero> | null;
+const PhoneBody = memo(function PhoneBody({ section, H, base, active }: { section: SectionKey | null; H: HeroData; base: MockTask[]; active: boolean }) {
+  const [step, setStep] = useState(2);
+  useEffect(() => {
+    if (!active || prefersReducedMotion()) return;
+    const id = setInterval(() => setStep((s) => (s + 1) % 8), 1150);
+    return () => clearInterval(id);
+  }, [active]);
+  const ticked = Math.min(step, base.length);
+  const tasks = base.map((t, i) => ({ ...t, done: i < ticked }));
+  const pct = Math.round((ticked / base.length) * 100);
+  return (
+      <div className="lh-ph-body">
+        {/* DashHeader */}
+        <div className="flex flex-row items-center justify-start gap-3 text-start">
+          <div className="flex flex-col items-center gap-1">
+            <DashProgressCircle value={pct} size={52} strokeWidth={4.5} />
+            <span className="whitespace-nowrap text-[9px] text-dash-muted">{tr("پیشرفت امروز", "Today's progress")}</span>
+          </div>
+          <div>
+            <div className="text-[19px] font-bold text-dash-text">{H ? H.phone.title : tr("روتین من", "My Routine")}</div>
+            <div className="mt-1 text-[11px] text-dash-muted">{H ? H.phone.sub : tr("برنامه‌های روزانه خود را مدیریت و پیگیری کنید.", "Manage and track your daily plans.")}</div>
+          </div>
+        </div>
+    
+        {section === "trade" ? (
+          <>
+            <MockAccountCard a={{ name: tr("حساب پراپ", "Prop account"), color: "#3E7BFA", balance: "10842$", pct: "8.4", up: true, trades: 24, win: 62, mt: true }} />
+            <MockAccountCard a={{ name: tr("حساب شخصی", "Personal account"), color: "#00C98D", balance: "2310$", pct: "3.1", up: true, trades: 11, win: 55 }} />
+            <MockTaskList tasks={tasks} title={tr("چک‌لیست ورود", "Entry checklist")} hideAdd />
+          </>
+        ) : (
+          <>
+            <div className="flex flex-col gap-2.5">
+              <MockDateStrip />
+              <div className="flex flex-wrap items-center gap-2">
+                <MockFilterButton label={tr("تاریخچه", "History")} icon={<History size={15} />} />
+                <MockFilterButton label={tr("امروز", "Today")} icon={<Calendar size={15} />} active />
+                <MockFilterButton label={tr("فیلتر", "Filter")} icon={<Filter size={15} />} />
+              </div>
+            </div>
+    
+            <MockTaskList tasks={tasks} />
+    
+            {(!section || section === "routine") && (
+              <MockMedicationCard meds={[{ name: tr("ویتامین D", "Vitamin D"), every: tr("هر 24 ساعت", "Every 24 hours"), times: "22:00", left: tr("12 روز مونده", "12 days left") }]} />
+            )}
+          </>
+        )}
+      </div>
+  );
+});
+
 // section: بخش زیردامنه (null = دامنه‌ی اصلی، هیرو دقیقا مثل قبل). با بخش، تیتر، متن، ماکت گوشی و کارت‌های
 // شناور فقط درباره‌ی همان حوزه‌ان؛ رنگ گرادیان تیتر از --section-from/--section-to می‌آید (landing-hero.css).
 export function LandingHero({ section = null }: { section?: SectionKey | null }) {
@@ -74,25 +180,10 @@ export function LandingHero({ section = null }: { section?: SectionKey | null })
   const sectionRef = useRef<HTMLElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
   const [inView, setInView] = useState(true);
-  const [word, setWord] = useState(0);
-  // شمارنده‌ی چرخه‌ی تیک‌ها: ۰..۵ تیک‌خوردن، ۶..۸ مکث روی «همه انجام شد»، بعد از نو.
-  const [step, setStep] = useState(2);
-  const [reduced, setReduced] = useState(false);
-  // گو «نومو» (SiriOrb) انیمیشن فریمری دارد؛ فقط بعد از mount و وقتی هیرو
-  // در دید است سوار می‌شود — بیرون دید یک دایره‌ی ساکن هم‌اندازه جایش است.
-  const [mounted, setMounted] = useState(false);
-
-  useEffect(() => {
-    setReduced(prefersReducedMotion());
-    // گوی‌ها (framer + بلور) بعد از اولین نقاشی و در زمان بیکاری سوار می‌شن، نه
-    // وسط هیدریشن؛ تا اون موقع همون دایره‌ی ساکن جاشونه.
-    const ric = (window as unknown as { requestIdleCallback?: (cb: () => void, o?: { timeout: number }) => number }).requestIdleCallback;
-    let id = 0;
-    let t = 0;
-    if (ric) id = ric(() => setMounted(true), { timeout: 2500 });
-    else t = window.setTimeout(() => setMounted(true), 1200);
-    return () => { if (id && (window as unknown as { cancelIdleCallback?: (n: number) => void }).cancelIdleCallback) (window as unknown as { cancelIdleCallback: (n: number) => void }).cancelIdleCallback(id); if (t) clearTimeout(t); };
-  }, []);
+  // state چرخه‌ی تیک‌های گوشی (PhoneBody) و کلمه‌ی چرخان (RotWords) داخل همون
+  // کامپوننت‌هاست، نه اینجا: هر تیک (هر 1.15 ثانیه) فقط همون زیردرخت رو رندر می‌کنه،
+  // نه کل هیرو. «حرکت‌کاهی» هم فقط داخل افکت‌ها خونده می‌شه (قبلا state بود و یک
+  // رندر اضافه‌ی کل هیرو هنگام هیدریشن می‌ساخت).
 
   // حلقه‌ها فقط وقتی هیرو واقعا دیده می‌شه
   useEffect(() => {
@@ -103,18 +194,6 @@ export function LandingHero({ section = null }: { section?: SectionKey | null })
     return () => io.disconnect();
   }, []);
 
-  useEffect(() => {
-    if (!inView || reduced) return;
-    const id = setInterval(() => setWord((w) => (w + 1) % ROT_WORDS.length), 2600);
-    return () => clearInterval(id);
-  }, [inView, reduced]);
-
-  useEffect(() => {
-    if (!inView || reduced) return;
-    const id = setInterval(() => setStep((s) => (s + 1) % 8), 1150);
-    return () => clearInterval(id);
-  }, [inView, reduced]);
-
   // حرکت لایه‌ها (پارالاکس نشانگر + شناوری آرام کارت‌ها) — با JS، نه
   // transition/animation ـ CSS: هر فریم مقدار نهایی روی پیکسل کامل دستگاه
   // گرد می‌شه (با حساب zoom ـ صحنه و devicePixelRatio) و فقط وقتی عوض شده
@@ -123,7 +202,7 @@ export function LandingHero({ section = null }: { section?: SectionKey | null })
   useEffect(() => {
     const sec = sectionRef.current;
     const stage = stageRef.current;
-    if (!sec || !stage || reduced || !inView) return;
+    if (!sec || !stage || !inView || prefersReducedMotion()) return;
     const layers = Array.from(stage.querySelectorAll<HTMLElement>(".lh-layer")).map((el) => ({
       el,
       d: Number(el.dataset.d || 0),
@@ -142,15 +221,18 @@ export function LandingHero({ section = null }: { section?: SectionKey | null })
         L.bx = r.left - L.tx * k;
         L.by = r.top - L.ty * k;
       }
+      ready = true;
     };
     // مقدار دلخواه (px ـ داخل صحنه) → نزدیک‌ترین مقداری که لبه‌ی لایه رو
     // روی پیکسل کامل دستگاه می‌نشونه
     const snap = (base: number, v: number) => (Math.round((base + v * k) * dpr) / dpr - base) / k;
     let tx = 0, ty = 0, cx = 0, cy = 0;
     let raf = 0;
+    let ready = false;
     let t0 = 0;
     const frame = (now: number) => {
       raf = requestAnimationFrame(frame);
+      if (!ready) return;
       if (!t0) t0 = now;
       const t = (now - t0) / 1000;
       cx += (tx - cx) * 0.08;
@@ -173,28 +255,46 @@ export function LandingHero({ section = null }: { section?: SectionKey | null })
     const onLeave = () => { tx = 0; ty = 0; };
     // جابه‌جایی اسکرول موقعیت نسبی لایه‌ها به پیکسل رو عوض نمی‌کنه (اسکرول
     // همیشه عدد صحیح پیکسل دستگاهه)، ولی تغییر اندازه چرا
-    const ro = typeof ResizeObserver !== "undefined" ? new ResizeObserver(measure) : null;
-    ro?.observe(stage);
-    window.addEventListener("resize", measure);
-    measure();
-    if (parallax) {
-      sec.addEventListener("pointermove", onMove, { passive: true });
-      sec.addEventListener("pointerleave", onLeave);
-    }
-    raf = requestAnimationFrame(frame);
+    //
+    // شروع در زمان بیکاری (بعد از اولین نقاشی)، نه داخل خود commit هیدریشن: اندازه‌گیری
+    // (getComputedStyle/getBoundingClientRect) روی درخت هنوز کثیف یک style+layout همزمان
+    // اجباری روی کل صفحه می‌ساخت (~100ms روی موبایل) و جزو همون تسک طولانی هیدریشن بود.
+    // اولین اندازه‌گیری هم از callback خود ResizeObserver میاد (بعد از layout فریم، پس
+    // بدون اجبار) و حلقه‌ی فریم تا اون موقع هیچ لایه‌ای رو جابه‌جا نمی‌کنه.
+    let ro: ResizeObserver | null = null;
+    let started = false;
+    let idleId = 0;
+    let idleTimer = 0;
+    const w = window as unknown as {
+      requestIdleCallback?: (cb: () => void, o?: { timeout: number }) => number;
+      cancelIdleCallback?: (n: number) => void;
+    };
+    const boot = () => {
+      started = true;
+      ro = typeof ResizeObserver !== "undefined" ? new ResizeObserver(measure) : null;
+      if (ro) ro.observe(stage);
+      else measure();
+      window.addEventListener("resize", measure);
+      if (parallax) {
+        sec.addEventListener("pointermove", onMove, { passive: true });
+        sec.addEventListener("pointerleave", onLeave);
+      }
+      raf = requestAnimationFrame(frame);
+    };
+    if (w.requestIdleCallback) idleId = w.requestIdleCallback(boot, { timeout: 1500 });
+    else idleTimer = window.setTimeout(boot, 300);
     return () => {
+      if (idleId && w.cancelIdleCallback) w.cancelIdleCallback(idleId);
+      if (idleTimer) clearTimeout(idleTimer);
       cancelAnimationFrame(raf);
       ro?.disconnect();
-      window.removeEventListener("resize", measure);
-      sec.removeEventListener("pointermove", onMove);
-      sec.removeEventListener("pointerleave", onLeave);
+      if (started) {
+        window.removeEventListener("resize", measure);
+        sec.removeEventListener("pointermove", onMove);
+        sec.removeEventListener("pointerleave", onLeave);
+      }
     };
-  }, [reduced, inView]);
-
-  const ticked = Math.min(step, PHONE_TASKS.length);
-  const tasks = PHONE_TASKS.map((t, i) => ({ ...t, done: i < ticked }));
-  const pct = Math.round((ticked / PHONE_TASKS.length) * 100);
-  const orbLive = mounted && inView;
+  }, [inView]);
 
   return (
     <section
@@ -218,16 +318,7 @@ export function LandingHero({ section = null }: { section?: SectionKey | null })
             </span>
             <span className="lh-title-main">{H ? H.main : tr("تمام روتینت یک‌جا", "Everything in one place")}</span>
             <span className="lh-title-main lh-title-rot">
-              <span className="lh-rot" aria-hidden="true">
-                {ROT_WORDS.map((w, i) => (
-                  <span
-                    key={w}
-                    className={`lh-rot-word${i === word ? " is-on" : ""}${i === (word + ROT_WORDS.length - 1) % ROT_WORDS.length ? " is-out" : ""}`}
-                  >
-                    {w}
-                  </span>
-                ))}
-              </span>
+              <RotWords words={ROT_WORDS} active={inView} />
               <span className="lh-sr">{H ? H.sr : tr("روتین", "Routine")}</span>
             </span>
           </h1>
@@ -310,49 +401,12 @@ export function LandingHero({ section = null }: { section?: SectionKey | null })
                       <img src="/images/logo-lockup-light-theme.webp" alt="" width={110} height={27} loading="lazy" decoding="async" className="lh-ph-logo lh-ph-logo-light" />
                     </div>
 
-                    <div className="lh-ph-body">
-                      {/* DashHeader */}
-                      <div className="flex flex-row items-center justify-start gap-3 text-start">
-                        <div className="flex flex-col items-center gap-1">
-                          <DashProgressCircle value={pct} size={52} strokeWidth={4.5} />
-                          <span className="whitespace-nowrap text-[9px] text-dash-muted">{tr("پیشرفت امروز", "Today's progress")}</span>
-                        </div>
-                        <div>
-                          <div className="text-[19px] font-bold text-dash-text">{H ? H.phone.title : tr("روتین من", "My Routine")}</div>
-                          <div className="mt-1 text-[11px] text-dash-muted">{H ? H.phone.sub : tr("برنامه‌های روزانه خود را مدیریت و پیگیری کنید.", "Manage and track your daily plans.")}</div>
-                        </div>
-                      </div>
-
-                      {section === "trade" ? (
-                        <>
-                          <MockAccountCard a={{ name: tr("حساب پراپ", "Prop account"), color: "#3E7BFA", balance: "10842$", pct: "8.4", up: true, trades: 24, win: 62, mt: true }} />
-                          <MockAccountCard a={{ name: tr("حساب شخصی", "Personal account"), color: "#00C98D", balance: "2310$", pct: "3.1", up: true, trades: 11, win: 55 }} />
-                          <MockTaskList tasks={tasks} title={tr("چک‌لیست ورود", "Entry checklist")} hideAdd />
-                        </>
-                      ) : (
-                        <>
-                          <div className="flex flex-col gap-2.5">
-                            <MockDateStrip />
-                            <div className="flex flex-wrap items-center gap-2">
-                              <MockFilterButton label={tr("تاریخچه", "History")} icon={<History size={15} />} />
-                              <MockFilterButton label={tr("امروز", "Today")} icon={<Calendar size={15} />} active />
-                              <MockFilterButton label={tr("فیلتر", "Filter")} icon={<Filter size={15} />} />
-                            </div>
-                          </div>
-
-                          <MockTaskList tasks={tasks} />
-
-                          {(!section || section === "routine") && (
-                            <MockMedicationCard meds={[{ name: tr("ویتامین D", "Vitamin D"), every: tr("هر 24 ساعت", "Every 24 hours"), times: "22:00", left: tr("12 روز مونده", "12 days left") }]} />
-                          )}
-                        </>
-                      )}
-                    </div>
+                    <PhoneBody section={section} H={H} base={PHONE_TASKS} active={inView} />
 
                     {/* گو «نومو» — همون جای routine-ai-fab روی صفحه‌ی روتین */}
                     {showFab && (
                       <span className="lh-ph-fab">
-                        {orbLive ? <SiriOrb size="52px" /> : <span className="lh-orb-still" />}
+                        <HeroOrb size="52px" stillClass="lh-orb-still" active={inView} />
                       </span>
                     )}
                   </div>
@@ -462,7 +516,7 @@ export function LandingHero({ section = null }: { section?: SectionKey | null })
             <div className="lh-layer lh-pos-ai" data-d="42" data-f="-4.1">
               <div className="lh-float lh-card lh-card-ai">
                 <div className="routine-ai-title lh-ai-title">
-                  {orbLive ? <SiriOrb size="20px" /> : <span className="lh-orb-still lh-orb-sm" />}
+                  <HeroOrb size="20px" stillClass="lh-orb-still lh-orb-sm" active={inView} />
                   {tr("نومو", "Nomo")}
                 </div>
                 <div className="routine-ai-bubble-user lh-ai-bubble lh-ai-user">{tr("فردا ساعت 7 عصر باشگاه", "Gym tomorrow at 7 pm")}</div>

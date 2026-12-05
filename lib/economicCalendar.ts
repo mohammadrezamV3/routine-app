@@ -232,6 +232,16 @@ export type EconomicEventDto = {
   source: string;
 };
 
+/** ستون‌های خوانده‌شده‌ی رویداد — مشترک بین API درون‌برنامه و صفحه‌ی عمومی تقویم */
+export const ECONOMIC_EVENT_SELECT = {
+  id: true, title: true, country: true, currency: true, impact: true,
+  occursAt: true, actual: true, forecast: true, previous: true, description: true, source: true,
+} as const;
+
+export function toEconomicEventDto<T extends { occursAt: Date }>(e: T): Omit<T, "occursAt"> & { occursAt: string } {
+  return { ...e, occursAt: e.occursAt.toISOString() };
+}
+
 /**
  * جهت actual نسبت به forecast — برای رنگ سبز/قرمز عدد واقعی، دقیقا
  * مثل خود فارکس‌فکتوری. هر دو رشته‌اند و واحد دارند («3.2%»، «215K»،

@@ -33,8 +33,8 @@ import { prisma } from "@/lib/prisma";
 import { PERF_INIT_SCRIPT } from "@/lib/perfTier";
 import { ADMIN_THEME_INIT_SCRIPT } from "@/lib/adminTheme";
 import { TAP_FEEDBACK_INIT_SCRIPT } from "@/lib/tapFeedback";
-import { brandName, BRAND_FA, BRAND_EN, BRAND_CATEGORY_FA, BRAND_TITLE, BRAND_DESC, OG_BASE } from "@/lib/brand";
-import { SITE_URL, organizationJsonLd, websiteJsonLd, softwareApplicationJsonLd, siteNavigationJsonLd } from "@/lib/seo";
+import { brandName, BRAND_FA, BRAND_EN, BRAND_CATEGORY_FA, BRAND_TITLE, BRAND_META_DESC, OG_BASE } from "@/lib/brand";
+import { SITE_URL, withoutImages, organizationJsonLd, websiteJsonLd, softwareApplicationJsonLd, siteNavigationJsonLd } from "@/lib/seo";
 import { PUBLIC_PAGES } from "@/lib/llmsContent";
 import { InlineBootstrap } from "@/components/InlineBootstrap";
 import { InlineMeta } from "@/components/InlineMeta";
@@ -132,14 +132,13 @@ const verification: NonNullable<Metadata["verification"]> = {
 
 const EN_TITLE = `${BRAND_EN} | Daily planner, workout, calorie tracker and trading journal`;
 const EN_DESC =
-  `${BRAND_EN} is an app for managing everyday life: daily and weekly routine, habit and task tracking, ` +
-  `AI-assisted workout plans, calorie counting, and a trading journal, all under one account.`;
+  `Arion is an app for daily routine, habits and tasks, AI workout plans, calorie counting and a trading journal, all in one account.`;
 
 export function generateMetadata(): Metadata {
   // انگلیسی: عنوان/توضیح/کلمات کلیدی انگلیسی؛ فارسی دقیقا همون قبلی
   const en = isEn();
   const title = en ? EN_TITLE : BRAND_TITLE;
-  const desc = en ? EN_DESC : BRAND_DESC;
+  const desc = en ? EN_DESC : BRAND_META_DESC;
   return {
   metadataBase: new URL(SITE_URL),
   title: {
@@ -188,9 +187,8 @@ export function generateMetadata(): Metadata {
   // images این‌جا هم عمدا حذف شده — همون دلیل توضیح زیر twitter؛
   // app/opengraph-image.tsx تصویر ریشه رو خودکار تزریق می‌کنه.
   openGraph: {
-    ...OG_BASE,
+    ...withoutImages(OG_BASE),
     ...(en ? { locale: "en_US", siteName: BRAND_EN } : {}),
-    images: undefined,
     url: SITE_URL,
     title,
     description: desc,

@@ -4,7 +4,7 @@ import dynamic from "next/dynamic";
 import { useEffect, useRef, useState } from "react";
 import { Focus, Play, Square, Target } from "lucide-react";
 import { Spinner } from "@/components/Spinner";
-import { LiveClock, LiveRing } from "@/components/TsLive";
+import { LiveClock, LiveLegend, LiveRing } from "@/components/TsLive";
 import type { StartRoutineTask } from "@/components/TsStartSheet";
 import { colorVar, errMsg, useMq } from "@/components/tsShared";
 import { tr } from "@/lib/i18n";
@@ -16,9 +16,9 @@ const TsGoalSheet = dynamic(() => import("@/components/TsGoalSheet").then((m) =>
 const TsFocus = dynamic(() => import("@/components/TsFocus").then((m) => m.TsFocus), { ssr: false });
 const TsStartSheet = dynamic(() => import("@/components/TsStartSheet").then((m) => m.TsStartSheet), { ssr: false });
 
-// هیرو: حلقه‌ی هدف (ابتدا) + ساعت بزرگ زنده، دکمه‌ی شروع/توقف، آیکون هدف گوشه
+// هیرو: ساعت بزرگ زنده و دکمه‌ی شروع/توقف سمت ابتدا؛ حلقه‌ی هدف + راهنمای زمان (مثل داشبورد) سمت انتها
 // focusRequest: هر بار که والد این عدد رو زیاد کنه (مثلا بعد از شروع از ردیف روتین) حالت تمرکز باز می‌شه
-export function TsTimerCard({ today, isToday = true, tasks, onChanged, focusRequest = 0 }: { today: TsToday; isToday?: boolean; tasks: StartRoutineTask[]; onChanged: () => void; focusRequest?: number }) {
+export function TsTimerCard({ today, tasks, onChanged, past = false, onBackToToday, focusRequest = 0 }: { today: TsToday; tasks: StartRoutineTask[]; onChanged: () => void; past?: boolean; onBackToToday?: () => void; focusRequest?: number }) {
   const run = today.running;
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
@@ -58,29 +58,35 @@ export function TsTimerCard({ today, isToday = true, tasks, onChanged, focusRequ
   }
 
   return (
-    <section ref={heroRef} className={`ts-card ts-hero th-hero${run ? " is-running" : " is-idle"}`}>
+    <section ref={heroRef} className={`ts-card ts-hero th-hero m-rise${past ? " is-past" : run ? " is-running" : " is-idle"}`}>
+      <i className="th-glow" aria-hidden />
+      <div className="th-status">
+        {past ? (
+          <span className="th-pill is-past">{tr("روز گذشته", "Past day")}</span>
+        ) : run ? (
+          <span className="th-pill is-live"><i className="ts-live-dot" aria-hidden />{tr("در حال ثبت", "Tracking")}</span>
+        ) : (
+          <span className="th-pill">{tr("آماده‌ی شروع", "Ready")}</span>
+        )}
+        {past && run && onBackToToday && (
+          <button type="button" className="th-pill is-link" onClick={onBackToToday}><i className="ts-live-dot" aria-hidden />{tr("تایمر روشنه، برو به امروز", "Timer running, go to today")}</button>
+        )}
+      </div>
       {today.canWrite && (
         <button type="button" className="btn btn-ghost btn-icon btn-sm th-goalbtn" aria-label={tr("هدف روزانه", "Daily goal")} onClick={() => setGoalOpen(true)}>
           <Target size={18} aria-hidden />
         </button>
       )}
-      {run && (
+      {run && !past && (
         <button type="button" className="btn btn-ghost btn-icon btn-sm th-goalbtn th-focusbtn" aria-label={tr("حالت تمرکز", "Focus mode")} onClick={openFocus}>
           <Focus size={18} aria-hidden />
         </button>
       )}
       <div className="th-top">
-        <div className="th-ring"><LiveRing today={today} size={ringSize} /></div>
-        {desk && (
-          <dl className="th-stats">
-            <div><dt>{isToday ? tr("امروز", "Today") : tr("این روز", "That day")}</dt><dd className="ts-num">{fmtHM(today.totalMinutes)}</dd></div>
-            <div><dt>{tr("هدف", "Goal")}</dt><dd className="ts-num">{today.goalMinutes ? fmtHM(today.goalMinutes) : "-"}</dd></div>
-            {typeof today.weekMinutes === "number" && <div><dt>{tr("این هفته", "This week")}</dt><dd className="ts-num">{fmtHM(today.weekMinutes)}</dd></div>}
-          </dl>
-        )}
         <div className="th-main">
-          <LiveClock run={run} />
-          {run && (
+          {past ? <StaticClock minutes={today.totalMinutes} /> : <LiveClock run={run} />}
+          {past && <p className="th-caption">{tr("مجموع ثبت‌شده در این روز", "Total tracked on this day")}</p>}
+          {!past && run && (
             <div className="th-body">
               <p className="th-title">{run.title}</p>
               <div className="th-chips">
@@ -91,7 +97,11 @@ export function TsTimerCard({ today, isToday = true, tasks, onChanged, focusRequ
             </div>
           )}
         </div>
-        {run ? (
+        <div className="th-orbit">
+          <div className="th-ring"><LiveRing today={today} size={ringSize} past={past} /></div>
+          <LiveLegend today={today} past={past} onGoal={today.canWrite ? () => setGoalOpen(true) : undefined} />
+        </div>
+        {past ? null : run ? (
           <button type="button" className={`btn btn-danger btn-lg th-act${busy ? " is-loading" : ""}`} disabled={busy || !today.canWrite} onClick={stop}>
             {busy ? <Spinner size={18} label={null} /> : <Square size={16} fill="currentColor" aria-hidden />}{tr("توقف و ذخیره", "Stop and save")}
           </button>
@@ -116,5 +126,16 @@ export function TsTimerCard({ today, isToday = true, tasks, onChanged, focusRequ
         />
       )}
     </section>
+  );
+}
+
+// ساعت ثابت روز گذشته: مجموع روز، هم‌قالب ساعت زنده
+function StaticClock({ minutes }: { minutes: number }) {
+  const hh = Math.floor(minutes / 60);
+  const mm = String(minutes % 60).padStart(2, "0");
+  return (
+    <div dir="ltr" className="th-clock ts-num is-past" role="img" aria-label={fmtHM(minutes)}>
+      <span className="th-hm">{hh}:{mm}</span>
+    </div>
   );
 }
