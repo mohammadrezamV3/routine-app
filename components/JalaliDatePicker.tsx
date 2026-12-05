@@ -13,6 +13,7 @@ import {
 } from "@/lib/jalali";
 import { useLockBodyScroll } from "@/lib/useLockBodyScroll";
 import { tr } from "@/lib/i18n";
+import "./jalali-date-picker.css";
 
 // دراپ‌داون سفارشی ماه/سال — قبلا <select> بومی مرورگر بود که برای
 // لیست بلند سال‌ها (۱۰۰+ گزینه) یه اسکرول‌بار خام مرورگری نشون می‌داد و
