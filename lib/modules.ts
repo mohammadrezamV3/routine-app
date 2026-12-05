@@ -1,4 +1,4 @@
-import { ModuleKey } from "@prisma/client";
+import { ModuleKey } from "@/lib/generated/prisma/client";
 import { tr } from "./i18n";
 
 // ماژول‌های «روتین من» (روتین/خواب/کار روزمره). این لیست باید با seed.ts

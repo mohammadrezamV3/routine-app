@@ -168,7 +168,7 @@ const mods = (): Mod[] => [
 
 const AUTOPLAY_MS = 7000;
 
-const PREVIEWS: Record<ModKey, (p: PreviewProps) => JSX.Element> = {
+const PREVIEWS: Record<ModKey, (p: PreviewProps) => React.JSX.Element> = {
   routine: PreviewRoutine,
   timesheet: PreviewTimesheet,
   streak: PreviewStreak,

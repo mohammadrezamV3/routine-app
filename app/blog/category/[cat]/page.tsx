@@ -44,7 +44,8 @@ export function generateStaticParams() {
   return BLOG_CATEGORY_KEYS.map((cat) => ({ cat }));
 }
 
-export function generateMetadata({ params }: { params: { cat: string } }): Metadata {
+export async function generateMetadata(props: { params: Promise<{ cat: string }> }): Promise<Metadata> {
+  const params = await props.params;
   if (!isBlogCategory(params.cat)) return { title: { absolute: tr("صفحه پیدا نشد", "Page not found") }, robots: { index: false, follow: false } };
   const cat = localizedBlogCategory(params.cat);
   return blogMetadata({
@@ -58,7 +59,8 @@ export function generateMetadata({ params }: { params: { cat: string } }): Metad
   });
 }
 
-export default function BlogCategoryPage({ params }: { params: { cat: string } }) {
+export default async function BlogCategoryPage(props: { params: Promise<{ cat: string }> }) {
+  const params = await props.params;
   if (!isBlogCategory(params.cat)) notFound();
   const key = params.cat;
   // دسته‌ی بخش دیگه: همین‌جا و با بخش صاحب دسته نمایش داده می‌شه (دامنه عوض نمی‌شه)

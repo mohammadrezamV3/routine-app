@@ -1,4 +1,4 @@
-import { Prisma } from "@prisma/client";
+import { Prisma } from "@/lib/generated/prisma/client";
 import { prisma } from "./prisma";
 import {
   detectionPatch, evaluatePropChallenge, readStoredConfig,

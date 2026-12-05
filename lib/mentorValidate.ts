@@ -1,4 +1,4 @@
-import type { MentorProgramType } from "@prisma/client";
+import type { MentorProgramType } from "@/lib/generated/prisma/client";
 import { parseIsoDate, toEnglishDigits } from "@/lib/validate";
 import { tr } from "@/lib/i18n";
 import { NUMBER_LIMITS as NL } from "@/lib/numberLimits";

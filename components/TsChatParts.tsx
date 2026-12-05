@@ -4,7 +4,15 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Copy, CornerUpLeft, Palette, Pencil, Pin, PinOff, Trash2, X } from "lucide-react";
 import { tr } from "@/lib/i18n";
-import type { TsChatBackground, TsChatMessage } from "@/lib/timesheet/types";
+import { TS_COLORS, type TsChatBackground, type TsChatMessage, type TsColor } from "@/lib/timesheet/types";
+
+const MEMBER_COLORS: TsColor[] = TS_COLORS.filter((c) => c !== "gray");
+/** رنگ ثابت هر عضو (از روی شناسه) */
+export const colorOf = (userId: string): TsColor => {
+  let h = 0;
+  for (let i = 0; i < userId.length; i++) h = (h * 31 + userId.charCodeAt(i)) >>> 0;
+  return MEMBER_COLORS[h % MEMBER_COLORS.length];
+};
 import {
   DEFAULT_WALLPAPER, TS_CHAT_PATTERNS, WALLPAPER_SWATCHES, decodeWallpaper, encodeWallpaper, normalizeHex, renderWallpaper,
   type TsChatPattern, type Wallpaper,

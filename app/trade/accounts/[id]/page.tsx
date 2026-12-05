@@ -1,4 +1,5 @@
-"use client";
+"use client";;
+import { use } from "react";
 
 import { useSession } from "next-auth/react";
 import { m as motion } from "framer-motion";
@@ -11,7 +12,8 @@ import { TradeAccountView } from "@/components/TradeAccountView";
 // این صفحه عنوان خودش را از داده حساب می‌سازد، پس برخلاف بقیه‌ی
 // زیرصفحه‌ها از TradePageShell استفاده نمی‌کند — ولی همان سه‌حالتی
 // loading/مهمان/مجاز را عینا تکرار می‌کند تا پرش «وارد شوید» این‌جا هم نباشد.
-export default function TradeAccountPage({ params }: { params: { id: string } }) {
+export default function TradeAccountPage(props: { params: Promise<{ id: string }> }) {
+  const params = use(props.params);
   const { status } = useSession();
 
   return (

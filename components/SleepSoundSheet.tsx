@@ -20,6 +20,7 @@ import {
   MAX_SOUND_LAYERS, SLEEP_SOUND_CATALOG, SLEEP_SOUND_CATEGORIES, soundCategoryName, soundName, soundsOfCategory,
   type SleepSoundCategory, type SleepSoundKind,
 } from "@/lib/sleepSoundCatalog";
+import { useExpandFrom } from "@/lib/useExpandFrom";
 
 // پنجره‌ی صداهای خواب: دسته‌ها، کاشی‌های صدا (ترکیب تا 3 صدا با بلندی جدا)، بلندی کل، تایمر خاموشی و پخش/توقف.
 // پخش در موتور ماژولی می‌مونه و با بسته‌شدن پنجره قطع نمی‌شه.
@@ -45,16 +46,17 @@ export function SleepSoundSheet(props: SleepSoundSheetProps) {
 function SheetBody({ onClose }: { onClose: () => void }) {
   useLockBodyScroll();
   const snd = useSleepSound();
-  const panelRef = useRef<HTMLDivElement>(null);
+  // از دکمه‌ای که باز کرده رشد می‌کنه و به همون برمی‌گرده (lib/sharedExpand.ts)
+  const { panelRef, backdropRef, close } = useExpandFrom<HTMLDivElement>({ onClose, mode: "fit" });
   useSheetFocus(panelRef);
   const [now, setNow] = useState(() => Date.now());
   const [cat, setCat] = useState<SleepSoundCategory>(() => SLEEP_SOUND_CATALOG[snd.kind]);
 
   useEffect(() => {
-    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); };
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") close(); };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [onClose]);
+  }, [close]);
 
   useEffect(() => {
     if (!snd.playing || snd.endsAt == null) return;
@@ -71,11 +73,11 @@ function SheetBody({ onClose }: { onClose: () => void }) {
 
   return (
     <>
-      <div className="modal-overlay open sleep-ov" onClick={onClose} />
+      <div ref={backdropRef} className="modal-overlay open sleep-ov" onClick={() => close()} />
       <div ref={panelRef} tabIndex={-1} className="modal-panel liquid-glass-panel open sleep-scope slg-panel sns-panel" role="dialog" aria-modal="true" aria-label={tr("صداهای خواب", "Sleep sounds")} dir={isEn() ? "ltr" : "rtl"}>
         <div className="modal-head">
           <div className="modal-title">{tr("صداهای خواب", "Sleep sounds")}</div>
-          <button className="nav-close" onClick={onClose} aria-label={tr("بستن", "Close")}>×</button>
+          <button className="nav-close" onClick={() => close()} aria-label={tr("بستن", "Close")}>×</button>
         </div>
 
         <div className="slg-body">

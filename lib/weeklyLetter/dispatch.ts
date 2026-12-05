@@ -8,7 +8,7 @@
 // worker دوم P2002 می‌گیره و رد می‌شه. PENDING قدیمی‌تر از ۱۵ دقیقه (worker
 // وسط کار مرده) دوباره ادعا می‌شه. هیچ‌چیز از این‌جا throw نمی‌کنه.
 
-import { ModuleKey, Prisma } from "@prisma/client";
+import { ModuleKey, Prisma } from "@/lib/generated/prisma/client";
 import { prisma } from "@/lib/prisma";
 import { getFeatureFlags } from "@/lib/featureFlagsServer";
 import { featureKeyAllowed } from "@/lib/featureFlags";

@@ -14,7 +14,8 @@ export function generateMetadata(): Metadata {
 }
 
 // «برنامه تمرینی»: صفحه‌ی کامل و مستقل (داشبورد ورزش جداست). لینک‌های قدیمی ?tab=calorie به /calorie می‌رن.
-export default async function ExercisePage({ searchParams }: { searchParams?: { tab?: string | string[] } }) {
+export default async function ExercisePage(props: { searchParams?: Promise<{ tab?: string | string[] }> }) {
+  const searchParams = await props.searchParams;
   const tab = Array.isArray(searchParams?.tab) ? searchParams?.tab[0] : searchParams?.tab;
   if (tab === "calorie") {
     const session = await getSessionFast();

@@ -1,14 +1,16 @@
 "use client";
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
-import { ArrowUp, CornerUpLeft, Mic, MessagesSquare, Pause, Pin, Play, RotateCw, Trash2, X } from "lucide-react";
+import { ArrowUp, CornerUpLeft, Info, Mic, MessagesSquare, MoreHorizontal, Pause, Pin, Play, RotateCw, Trash2, X } from "lucide-react";
 import "@/components/ts-chat.css";
 import { SmartLink } from "@/components/SmartLink";
 import { ChatBackButton, ChatScreen } from "@/components/ChatScreen";
 import { Spinner } from "@/components/Spinner";
 import { TsEmpty } from "@/components/TsBox";
+import { TsChatPanel } from "@/components/TsChatPanel";
+import { TsGroupAvatar } from "@/components/TsGroupAvatar";
 import { TsGuestPrompt, clockHM, colorVar, errMsg, initialOf, useTsAuth } from "@/components/tsShared";
-import { BgPicker, ChatWallpaper, ComposerBanner, MessageContext, PinnedBar, Quote, replyLabel, useChatViewport, type CtxAction, type CtxState } from "@/components/TsChatParts";
+import { BgPicker, ChatWallpaper, ComposerBanner, colorOf, MessageContext, PinnedBar, Quote, replyLabel, useChatViewport, type CtxAction, type CtxState } from "@/components/TsChatParts";
 import { prefersReducedMotion, useMessageGestures } from "@/components/tsChatGestures";
 import { useVoiceRecorder, VOICE_CONSTRAINTS, VOICE_MAX_SECONDS } from "@/components/useVoiceRecorder";
 import { faNum, isoLocal, jMonthName, weekdayName } from "@/lib/jalali";
@@ -18,13 +20,28 @@ import { entryOffer } from "@/lib/planPricing";
 import { usePlanPricing } from "@/lib/usePlanPricing";
 import { tsApi, TsApiError } from "@/lib/timesheet/client";
 import { jalaliOfDay } from "@/lib/timesheet/days";
-import { TS_COLORS, TS_CHAT_TEXT_MAX, type TsChatBackground, type TsChatMessage, type TsColor, type TsGroupDetail } from "@/lib/timesheet/types";
+import { TS_CHAT_TEXT_MAX, type TsChatBackground, type TsChatMessage, type TsGroupDetail } from "@/lib/timesheet/types";
 
 const POLL_MS = 4000;
 const FULL_SYNC_EVERY = 3; // هر چند دور، یک همگام‌سازی کامل تا حذف‌ها هم دیده بشن
 const NEAR_PX = 90;
+const PANEL_KEY = "arion:tsChatPanel";
+const DESK_Q = "(min-width:1024px)";
+const WIDE_Q = "(min-width:1200px)";
+
+/** دسکتاپ (>=1024) و عرض کافی برای پنل چسبیده (>=1200) */
+function useDeskViewport() {
+  const [vp, setVp] = useState({ desk: false, wide: false });
+  useEffect(() => {
+    const d = window.matchMedia(DESK_Q), w = window.matchMedia(WIDE_Q);
+    const f = () => setVp({ desk: d.matches, wide: w.matches });
+    f();
+    d.addEventListener("change", f); w.addEventListener("change", f);
+    return () => { d.removeEventListener("change", f); w.removeEventListener("change", f); };
+  }, []);
+  return vp;
+}
 const RUN_GAP_MS = 5 * 60 * 1000;
-const MEMBER_COLORS: TsColor[] = TS_COLORS.filter((c) => c !== "gray");
 
 type Pending = {
   tmp: string;
@@ -37,12 +54,6 @@ type Pending = {
   createdAt: string;
   status: "sending" | "failed";
   error?: string;
-};
-
-const colorOf = (userId: string): TsColor => {
-  let h = 0;
-  for (let i = 0; i < userId.length; i++) h = (h * 31 + userId.charCodeAt(i)) >>> 0;
-  return MEMBER_COLORS[h % MEMBER_COLORS.length];
 };
 
 const dayOf = (iso: string) => isoLocal(new Date(iso));
@@ -85,7 +96,7 @@ function Lock() {
 
 
 function Chat({ id }: { id: string }) {
-  const [group, setGroup] = useState<Pick<TsGroupDetail, "name" | "color" | "memberCount"> | null>(null);
+  const [group, setGroup] = useState<TsGroupDetail | null>(null);
   const [messages, setMessages] = useState<TsChatMessage[] | null>(null);
   const [hasMore, setHasMore] = useState(false);
   const [canPost, setCanPost] = useState(true);
@@ -100,6 +111,21 @@ function Chat({ id }: { id: string }) {
   const [ctx, setCtx] = useState<CtxState | null>(null);
   const [replyTo, setReplyTo] = useState<TsChatMessage | null>(null);
   const [editing, setEditing] = useState<TsChatMessage | null>(null);
+
+  const vp = useDeskViewport();
+  const [panelPref, setPanelPref] = useState(true); // دسکتاپ عریض: پنل چسبیده، ذخیره در localStorage
+  const [drawer, setDrawer] = useState(false); // عرض کم: درازکش روی چت
+  useEffect(() => {
+    try { setPanelPref(localStorage.getItem(PANEL_KEY) !== "0"); } catch { /* پیش‌فرض باز */ }
+  }, []);
+  const panelOpen = vp.desk && (vp.wide ? panelPref : drawer);
+  function togglePanel() {
+    if (vp.wide) {
+      const next = !panelPref;
+      setPanelPref(next);
+      try { localStorage.setItem(PANEL_KEY, next ? "1" : "0"); } catch { /* بی‌صدا */ }
+    } else setDrawer((d) => !d);
+  }
 
   const shellRef = useRef<HTMLDivElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
@@ -165,6 +191,15 @@ function Chat({ id }: { id: string }) {
     tsApi.group(id).then((r) => setGroup(r.group)).catch(() => { /* هدر بدون نام می‌مونه */ });
     fetchLatest(true);
   }, [id, fetchLatest]);
+
+  // پنل دسکتاپ: «الان مشغول» تازه بمونه
+  useEffect(() => {
+    if (!panelOpen) return;
+    const t = setInterval(() => {
+      if (document.visibilityState === "visible") tsApi.group(id).then((r) => setGroup(r.group)).catch(() => { /* دفعه‌ی بعد */ });
+    }, 20000);
+    return () => clearInterval(t);
+  }, [panelOpen, id]);
 
   useEffect(() => {
     const tick = () => {
@@ -397,14 +432,23 @@ function Chat({ id }: { id: string }) {
     <div ref={shellRef} className={`tsc-shell${pinned.length ? " has-pin" : ""}`} data-bgk={bg.startsWith("w1:") ? "custom" : bg}>
       <ChatWallpaper value={bg} />
 
+      <div className="tsc-layout">
+      <div className="tsc-main">
       <div className="tsc-top">
         <ChatBackButton fallback={`/timesheet/groups/${id}`} label={tr("برگشت", "Back")} />
-        <span className="ts-avatar tsc-head-av" style={{ ["--c" as string]: colorVar(group?.color) }} aria-hidden>{initialOf(group?.name || "?")}</span>
+        {vp.desk && group
+          ? <TsGroupAvatar name={group.name} color={group.color} icon={group.icon} photoUrl={group.photoUrl} size={38} className="tsc-head-ga" />
+          : <span className="ts-avatar tsc-head-av" style={{ ["--c" as string]: colorVar(group?.color) }} aria-hidden>{initialOf(group?.name || "?")}</span>}
         <div className="tsc-head-t">
           <h1>{group?.name || " "}</h1>
           {group && <span>{tr(`${faNum(group.memberCount)} عضو`, `${group.memberCount} members`)}</span>}
         </div>
         <BgPicker value={bg} onPick={changeBg} />
+        {vp.desk && (
+          <button type="button" className={`btn btn-ghost btn-icon tsc-paneltog${panelOpen ? " is-on" : ""}`} aria-pressed={panelOpen} aria-label={tr("اطلاعات گروه", "Group info")} title={tr("اطلاعات گروه", "Group info")} onClick={togglePanel}>
+            <Info size={18} aria-hidden />
+          </button>
+        )}
       </div>
 
       {pinned.length > 0 && (
@@ -469,6 +513,22 @@ function Chat({ id }: { id: string }) {
           onVoice={(b, d) => enqueue({ kind: "VOICE", blob: b, dur: d })}
         />
       ) : <Lock />}
+      </div>
+
+      {panelOpen && (
+        <>
+          {!vp.wide && <div className="tsc-side-scrim" onClick={() => setDrawer(false)} aria-hidden />}
+          <TsChatPanel
+            id={id}
+            group={group}
+            pinned={pinned}
+            overlay={!vp.wide}
+            onClose={togglePanel}
+            onJump={(mid) => { if (!vp.wide) setDrawer(false); void jumpTo(mid); }}
+          />
+        </>
+      )}
+      </div>
 
       {ctx && (
         <MessageContext
@@ -556,6 +616,12 @@ function MessageRow({ row, first, last, hidden, pinned, canPost, onMenu, onReply
             )}
           </div>
         </div>
+        {live && (
+          <div className="tsc-hact" data-tsc-nogesture>
+            {canPost && <button type="button" className="btn btn-ghost btn-icon btn-sm" aria-label={tr("پاسخ", "Reply")} title={tr("پاسخ", "Reply")} onClick={() => m && onReply(m)}><CornerUpLeft size={15} aria-hidden /></button>}
+            <button type="button" className="btn btn-ghost btn-icon btn-sm" aria-label={tr("بیشتر", "More")} title={tr("بیشتر", "More")} onClick={(e) => { const b = e.currentTarget.closest(".tsc-msg")?.querySelector<HTMLElement>(".tsc-bubble"); if (m && b) onMenu(m, b); }}><MoreHorizontal size={16} aria-hidden /></button>
+          </div>
+        )}
       </div>
     </div>
   );
@@ -680,7 +746,7 @@ function Composer({ reply, editing, onCancelReply, onCancelEdit, onText, onEdit,
     const el = taRef.current;
     if (!el) return;
     el.style.height = "auto";
-    el.style.height = `${Math.min(el.scrollHeight, 128)}px`;
+    el.style.height = `${Math.min(el.scrollHeight, parseFloat(getComputedStyle(el).maxHeight) || 128)}px`;
   }, [text]);
 
   const trimmed = text.trim();

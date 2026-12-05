@@ -10,10 +10,11 @@ import { loadActiveMentorshipFor, makeWeekCtx } from "@/lib/coachWeekServer";
 import { publishToUsers } from "@/lib/realtime";
 import { tr } from "@/lib/i18n";
 
-type Ctx = { params: { id: string } };
+type Ctx = { params: Promise<{ id: string }> };
 
 // GET: هدف فعال و قبلی‌ها (هر دو طرف)
-export async function GET(_req: Request, { params }: Ctx) {
+export async function GET(_req: Request, props: Ctx) {
+  const params = await props.params;
   const g = await requireMentorsUser();
   if (!g.ok) return g.response;
   const found = await loadActiveMentorshipFor(params.id, g.userId);
@@ -25,7 +26,8 @@ export async function GET(_req: Request, { params }: Ctx) {
 }
 
 // POST: هدف تازه (فقط مربی). هدف فعال قبلی ENDED می‌شه.
-export async function POST(req: Request, { params }: Ctx) {
+export async function POST(req: Request, props: Ctx) {
+  const params = await props.params;
   const g = await requireMentorsUser();
   if (!g.ok) return g.response;
   const found = await loadActiveMentorshipFor(params.id, g.userId);
@@ -59,7 +61,8 @@ export async function POST(req: Request, { params }: Ctx) {
 }
 
 // PATCH { action: "end" }: پایان هدف فعال (فقط مربی)
-export async function PATCH(req: Request, { params }: Ctx) {
+export async function PATCH(req: Request, props: Ctx) {
+  const params = await props.params;
   const g = await requireMentorsUser();
   if (!g.ok) return g.response;
   const found = await loadActiveMentorshipFor(params.id, g.userId);

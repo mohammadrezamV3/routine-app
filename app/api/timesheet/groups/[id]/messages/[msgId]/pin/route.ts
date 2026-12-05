@@ -6,10 +6,11 @@ import { canPinMessage, pinsToDrop } from "@/lib/timesheet/chat";
 import { CHAT_SELECT, loadPinned, loadReplyMap, toChatMessage } from "@/lib/timesheet/chatServer";
 
 export const dynamic = "force-dynamic";
-type Ctx = { params: { id: string; msgId: string } };
+type Ctx = { params: Promise<{ id: string; msgId: string }> };
 
 // POST: سنجاق (مدیر یا فرستنده)؛ سقف 5 تا و قدیمی‌ترین برداشته می‌شه. DELETE: برداشتن سنجاق
-async function handle(method: "POST" | "DELETE", { params }: Ctx) {
+async function handle(method: "POST" | "DELETE", props: Ctx) {
+  const params = await props.params;
   if (!idParamOk(params.id) || !idParamOk(params.msgId)) return notFound();
   const g = await writeCtx();
   if (!g.ok) return g.response;

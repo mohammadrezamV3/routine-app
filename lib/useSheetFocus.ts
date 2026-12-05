@@ -6,7 +6,7 @@ import { useEffect, type RefObject } from "react";
 // و موقع بسته شدن فوکوس به عنصر قبلی برمی‌گرده.
 const FOCUSABLE = 'a[href],button:not([disabled]),input:not([disabled]),textarea:not([disabled]),select:not([disabled]),[tabindex]:not([tabindex="-1"])';
 
-export function useSheetFocus(ref: RefObject<HTMLElement>) {
+export function useSheetFocus(ref: RefObject<HTMLElement | null>) {
   useEffect(() => {
     const el = ref.current;
     if (!el) return;

@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { Prisma, VerificationStatus } from "@prisma/client";
+import { Prisma, VerificationStatus } from "@/lib/generated/prisma/client";
 import { prisma } from "@/lib/prisma";
 import { requireAdmin } from "@/lib/requireAdmin";
 import { adminErrorResponse, loadTarget } from "@/lib/adminUsers";
@@ -21,7 +21,8 @@ class Conflict extends Error {}
 class NoChange extends Error {}
 class Incomplete extends Error {}
 
-export async function POST(req: NextRequest, { params }: { params: { profileId: string } }) {
+export async function POST(req: NextRequest, props: { params: Promise<{ profileId: string }> }) {
+  const params = await props.params;
   const g = await requireAdmin("mentors");
   if (!g.ok) return g.response;
 

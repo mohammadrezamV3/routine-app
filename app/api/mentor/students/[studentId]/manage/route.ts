@@ -7,7 +7,8 @@ import { liveLabelIds, readIntakeAnswers, readLabels, readStudentNotes } from "@
 // یک شاگرد فعال: برچسب‌ها، یادداشت‌ها، جواب‌های پذیرش و وضعیت توقف.
 // هیچ‌کدام از این‌ها هرگز به شاگرد برنمی‌گردد (جز جواب‌های خودش و وضعیت توقف
 // که از /api/mentorships می‌بیند).
-export async function GET(_req: Request, { params }: { params: { studentId: string } }) {
+export async function GET(_req: Request, props: { params: Promise<{ studentId: string }> }) {
+  const params = await props.params;
   const g = await requireMentorsUser();
   if (!g.ok) return g.response;
   const me = g.userId;

@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { MentorReportStatus } from "@prisma/client";
+import { MentorReportStatus } from "@/lib/generated/prisma/client";
 import { prisma } from "@/lib/prisma";
 import { requireAdmin } from "@/lib/requireAdmin";
 import { openReportedText } from "@/lib/e2ee/reportServer";

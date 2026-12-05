@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getSection } from "@/lib/sectionServer";
 import { nomoAvailableIn, nomoSectionMessage } from "@/lib/nomoSection";
-import { ModuleKey } from "@prisma/client";
+import { ModuleKey } from "@/lib/generated/prisma/client";
 import { requireModule } from "@/lib/moduleAccess";
 import { featureBlocked } from "@/lib/featureFlagsServer";
 import { checkRateLimit } from "@/lib/rateLimit";

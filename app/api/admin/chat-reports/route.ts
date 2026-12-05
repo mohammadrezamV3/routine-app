@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { TradeChatReportStatus } from "@prisma/client";
+import { TradeChatReportStatus } from "@/lib/generated/prisma/client";
 import { prisma } from "@/lib/prisma";
 import { requireAdmin } from "@/lib/requireAdmin";
 import { writeAuditLog } from "@/lib/adminAnalytics";

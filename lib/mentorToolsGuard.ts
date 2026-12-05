@@ -1,5 +1,5 @@
 import type { NextResponse } from "next/server";
-import type { MentorProfile } from "@prisma/client";
+import type { MentorProfile } from "@/lib/generated/prisma/client";
 import { prisma } from "@/lib/prisma";
 import { requireMentorsUser, forbidden } from "@/lib/mentorGuard";
 import { tr } from "@/lib/i18n";

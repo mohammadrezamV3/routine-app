@@ -12,7 +12,7 @@ vi.mock("@/lib/webPush", () => ({ sendPushToUser: vi.fn(async () => ({ sent: 0, 
 // بخش موثر بیرون از درخواست = روتین (فقط دسته‌ی ROUTINE)؛ این تست مستقل از بخش و روی همه‌ی دسته‌هاست
 vi.mock("@/lib/sectionServer", () => ({ getSection: () => null, getHostSection: () => null }));
 
-import type { MentorProgramStatus, MentorProgramType, ProgramLogStatus } from "@prisma/client";
+import type { MentorProgramStatus, MentorProgramType, ProgramLogStatus } from "@/lib/generated/prisma/client";
 import { prisma } from "@/lib/prisma";
 import { GET as discover } from "@/app/api/mentors/route";
 import { GET as popular } from "@/app/api/mentors/popular/route";

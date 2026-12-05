@@ -12,6 +12,7 @@ import { CustomOccurrence, setSettingChecked } from "@/lib/storage";
 import { SegmentedTabs } from "./SegmentedTabs";
 import { focusNextOnEnter } from "@/lib/formNav";
 import { useLockBodyScroll } from "@/lib/useLockBodyScroll";
+import { useExpandFrom } from "@/lib/useExpandFrom";
 import { TickOption } from "./TickOption";
 import { RoutineChecklistEditor } from "./RoutineChecklistEditor";
 import { RoutineTagField } from "./RoutineTagField";
@@ -53,7 +54,8 @@ export function AddProgramForm({
   useLockBodyScroll();
   const reduceMotion = useReducedMotion();
   const [mounted, setMounted] = useState(false);
-  const [show, setShow] = useState(true);
+  // از دکمه‌ای که باز کرده رشد می‌کنه و به همون برمی‌گرده (lib/sharedExpand.ts)
+  const { panelRef, backdropRef, close: requestClose } = useExpandFrom({ onClose, mode: "fit" });
 
   const [name, setName] = useState("");
   const [tag, setTag] = useState("");
@@ -79,14 +81,6 @@ export function AddProgramForm({
 
   useEffect(() => setMounted(true), []);
 
-  // بستن: اول کلاس open برداشته می‌شه (محو شدن)، بعد از انیمیشن آنمونت
-  const closing = useRef(false);
-  const requestClose = useCallback(() => {
-    if (closing.current) return;
-    closing.current = true;
-    setShow(false);
-    setTimeout(onClose, reduceMotion ? 0 : 260);
-  }, [onClose, reduceMotion]);
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape" && !pickerFor) requestClose();
@@ -280,16 +274,17 @@ export function AddProgramForm({
     if (navigator.vibrate) navigator.vibrate(15);
     setStatus("success");
     onChanged();
-    setTimeout(requestClose, 480);
+    setTimeout(() => requestClose(), 480);
   }
 
   if (!mounted) return null;
 
   return createPortal(
     <>
-      <div className={`wsearch-newform-overlay strong-blur${show ? " open" : ""}`} onClick={requestClose} />
+      <div ref={backdropRef} className="wsearch-newform-overlay strong-blur open" onClick={() => requestClose()} />
       <div
-        className={`wsearch-newform apf-popup dash-scope${show ? " open" : ""}`}
+        ref={panelRef}
+        className="wsearch-newform apf-popup dash-scope open"
         dir={isEn() ? "ltr" : "rtl"}
         role="dialog"
         aria-modal="true"
@@ -412,7 +407,7 @@ export function AddProgramForm({
                 {summary && <div className="apf-summary">{summary}</div>}
                 {formError && <div className="apf-error">{formError}</div>}
                 <div className="apf-actions">
-                  <button type="button" className="account-outline-btn apf-cancel" onClick={requestClose}>
+                  <button type="button" className="account-outline-btn apf-cancel" onClick={() => requestClose()}>
                     {tr("انصراف", "Cancel")}
                   </button>
                   <button

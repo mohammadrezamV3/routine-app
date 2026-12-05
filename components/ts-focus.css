@@ -1,0 +1,39 @@
+/* حالت تمرکز تایم‌شیت (components/TsFocus.tsx). فقط ویژگی‌های منطقی؛ حرکت فقط transform/opacity. */
+.tf-col{ inline-size:100%; max-inline-size:640px; margin-block:auto; display:flex; flex-direction:column; align-items:center; gap:clamp(14px, 3.2vh, 28px); }
+.tf-bar{ inline-size:100%; display:flex; align-items:center; justify-content:space-between; gap:12px; }
+.tf-tag{ display:inline-flex; align-items:center; gap:8px; font-size:13px; font-weight:700; color:var(--muted); }
+.tf-tag i{ inline-size:8px; block-size:8px; border-radius:50%; background:var(--accent); animation:tf-dot 1.8s ease-in-out infinite; }
+@keyframes tf-dot{ 0%,100%{ opacity:1; transform:scale(1); } 50%{ opacity:.4; transform:scale(.75); } }
+html[data-ambient="paused"] .tf-tag i, html[data-ambient="paused"] .tf-breath{ animation-play-state:paused !important; }
+html[data-perf-weak] .tf-tag i, html[data-perf-weak] .tf-breath{ animation:none; }
+@media (prefers-reduced-motion:reduce){ .tf-tag i, .tf-breath{ animation:none; } }
+
+.tf-what{ display:flex; flex-direction:column; align-items:center; gap:10px; text-align:center; max-inline-size:100%; }
+.tf-title{ margin:0; font-size:clamp(18px, 2.4vw, 24px); font-weight:800; line-height:1.4; overflow-wrap:anywhere; }
+.tf-chips{ display:flex; flex-wrap:wrap; justify-content:center; gap:6px; }
+
+/* ساعت غول‌پیکر: ارقام هم‌عرض (tabular) تا نلرزه؛ عرض به اندازه‌ی محتوا تا مقیاس پرواز درست باشه */
+.tf-clockwrap{ inline-size:fit-content; max-inline-size:100%; }
+.tf-clockwrap .th-clock{ font-size:clamp(68px, 21vw, 168px); letter-spacing:-.04em; text-align:center; animation:none; }
+
+.tf-ring{ display:flex; justify-content:center; }
+.tf-breath{ animation:tf-breath 7s ease-in-out infinite; }
+@keyframes tf-breath{ 0%,100%{ transform:scale(1); } 50%{ transform:scale(1.045); } }
+
+.tf-note{ inline-size:100%; display:flex; flex-direction:column; gap:8px; }
+.tf-notelabel{ font-size:13px; font-weight:700; color:var(--muted); }
+textarea.wsearch-newform-name.tf-textarea{ resize:none; scrollbar-width:none; }
+.tf-textarea{ inline-size:100%; min-block-size:112px; resize:none; line-height:1.7; text-align:start; border-radius:var(--field-radius-multi); }
+.tf-notefoot{ display:flex; align-items:center; justify-content:space-between; gap:12px; min-block-size:18px; font-size:12px; color:var(--muted); }
+.tf-status{ display:inline-flex; align-items:center; gap:6px; }
+.tf-status.is-saved{ color:var(--ring-1a, var(--accent)); animation:tf-in .25s ease-out; }
+.tf-status.is-error{ color:var(--danger, #e5484d); }
+@keyframes tf-in{ from{ opacity:0; transform:translateY(3px); } to{ opacity:1; transform:none; } }
+@media (prefers-reduced-motion:reduce){ .tf-status.is-saved{ animation:none; } }
+html[data-perf-weak] .tf-status.is-saved{ animation:none; }
+.tf-count{ margin-inline-start:auto; }
+
+.tf-act{ inline-size:100%; display:flex; }
+.tf-act .btn{ inline-size:100%; }
+@media (min-width:640px){ .tf-act{ justify-content:center; } .tf-act .btn{ inline-size:auto; min-inline-size:220px; } }
+@media (max-height:700px){ .tf-ring{ display:none; } }

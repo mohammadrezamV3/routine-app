@@ -49,6 +49,7 @@ body[data-theme="light"] .btn.btn-ghost.btn-icon.th-goalbtn:not(#_):hover{
 }
 html body .btn.btn-ghost.btn-icon.th-goalbtn:not(#_):hover{ color:var(--accent); }
 /* ساعت یک واحد چپ‌به‌راست با خط پایه‌ی مشترک: ثانیه دقیقا چسبیده‌ی دقیقه، مستقل از جهت صفحه */
+html body .btn.btn-ghost.btn-icon.th-goalbtn.th-focusbtn:not(#_){ inset-inline-end:54px; }
 .th-clock{
   display:inline-flex; align-items:baseline; direction:ltr; unicode-bidi:isolate;
   contain:layout style;
@@ -83,14 +84,20 @@ html body .btn.btn-ghost.btn-icon.th-goalbtn:not(#_):hover{ color:var(--accent);
   .ts-page .ts-card.th-hero{ --ts-card-pad:28px; }
   .th-top{ column-gap:32px; row-gap:18px; }
   .th-orbit{ gap:20px; padding-inline-end:36px; }
-  .th-clock{ font-size:clamp(64px, 7vw, 96px); }
   .th-legend{ gap:10px; }
   .th-legend li, .th-legend .th-legend-goal{ font-size:13px; }
 }
 
 /* ───────── دو باکس زیر هیرو ───────── */
 .ts-page .th-boxes{ display:flex; flex-direction:column; gap:var(--ts-gap); }
-@media (min-width:1024px){ .ts-page .th-boxes{ display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); align-items:start; } }
+/* هر باکس یک کف ارتفاع داره و فقط بزرگ‌تر می‌شه؛ دو باکس دسکتاپ هم‌قدن */
+.ts-page .th-boxes > .th-box{ min-block-size:240px; }
+@media (min-width:1024px){
+  .ts-page .th-boxes{ display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); align-items:stretch; }
+  .ts-page .th-boxes > .th-box{ min-block-size:320px; }
+  .ts-page .th-boxes > .th-box > .ts-box-body{ flex:1 1 auto; display:flex; flex-direction:column; }
+  .ts-page .th-boxes > .th-box .ts-empty2{ margin-block:auto; }
+}
 .th-box .ts-box-total{ font-size:16px; line-height:1; }
 .th-box .ts-empty2{ padding-block:var(--ts-s4); }
 
@@ -156,28 +163,15 @@ button.th-tl-btn:not(#_):focus-visible{ outline:2px solid var(--accent); outline
 }
 .th-dur.is-live{ color:var(--accent); border-color:color-mix(in srgb, var(--accent) 45%, transparent); }
 
-/* ───────── دکمه‌ی شناور ثبت دستی: دایره‌ی کامل ───────── */
-.ts-page .btn.btn-icon.ts-fab, .btn.btn-icon.ts-fab{
-  inline-size:52px; block-size:52px; min-inline-size:52px; min-block-size:52px; max-inline-size:52px; max-block-size:52px;
-  aspect-ratio:1; padding:0; border-radius:50%;
-  place-items:center; flex:none;
-}
-@media (max-width:1023px){ .ts-page .btn.btn-icon.ts-fab, .btn.btn-icon.ts-fab{ display:grid; } }
-.btn.btn-icon.ts-fab > svg{ margin:0; }
-.btn.btn-icon.ts-fab{ transition:transform var(--m-dur-3, .24s) var(--m-ease-out, ease), opacity var(--m-dur-3, .24s) var(--m-ease-out, ease); }
-.btn.btn-icon.ts-fab, .ts-page .btn.btn-icon.ts-fab{ box-shadow:0 8px 22px rgba(0,0,0,.32); background:color-mix(in srgb, var(--bg, #0E1011) 84%, var(--accent) 16%); border-color:color-mix(in srgb, var(--accent) 45%, transparent); color:var(--accent); backdrop-filter:none; -webkit-backdrop-filter:none; }
-.btn.btn-icon.ts-fab[data-hidden]{ transform:translateY(calc(100% + 120px)); opacity:0; pointer-events:none; }
-
 /* ───────── خاموش‌کردن‌ها ───────── */
 html[data-perf="low"] .th-livedot, html[data-perf="low"] .th-node.is-live::after{ animation-timing-function:steps(8); }
 html[data-ambient="paused"] .th-livedot, html[data-ambient="paused"] .th-node.is-live::after{ animation-play-state:paused; }
 @media (prefers-reduced-motion:reduce){
-  .th-livedot, .th-node.is-live::after, .th-pbar2 > i, .btn.btn-icon.ts-fab{ animation:none; transition:none; }
+  .th-livedot, .th-node.is-live::after, .th-pbar2 > i{ animation:none; transition:none; }
   .th-node.is-live::after{ opacity:0; }
 }
-html[data-perf-weak] html[data-perf-weak] .th-livedot, html[data-perf-weak] .th-node.is-live::after, html[data-perf-weak] .th-pbar2 > i{ animation:none; transition:none; }
+html[data-perf-weak] .th-livedot, html[data-perf-weak] .th-node.is-live::after, html[data-perf-weak] .th-pbar2 > i{ animation:none; transition:none; }
 html[data-perf-weak] .th-node.is-live::after{ opacity:0; }
-html[data-perf-weak] .btn.btn-icon.ts-fab{ transition:opacity .15s linear; }
 
 /* ───────── موبایل: هیرو و ردیف‌های برنامه جمع‌وجور ───────── */
 @media (max-width:639px){
@@ -265,7 +259,7 @@ html body .th-pill.is-link:not(#_), html body .th-pill.is-link:not(#_):hover{ cu
 .th-orbit .tsr-orbit{ filter:drop-shadow(0 10px 28px rgba(var(--accent-rgb), .18)); }
 html[data-perf="low"] .th-orbit .tsr-orbit{ filter:none; }
 @media (min-width:1024px){
-  .th-clock{ font-size:clamp(60px, 6vw, 88px); }
+  .th-clock{ font-size:clamp(40px, 4.4vw, 72px); }
 }
 
 /* چیپ‌های آمار */

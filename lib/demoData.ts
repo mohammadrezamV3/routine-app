@@ -1,6 +1,6 @@
 import crypto from "crypto";
 import bcrypt from "bcryptjs";
-import type { MentorProgramStatus, MentorProgramType, MentorshipStatus, Prisma, VerificationStatus } from "@prisma/client";
+import type { MentorProgramStatus, MentorProgramType, MentorshipStatus, Prisma, VerificationStatus } from "@/lib/generated/prisma/client";
 import { prisma } from "@/lib/prisma";
 import { addDaysIso, dateFromIso, feedbackAad, recomputeMentorRating, todayIsoInTz } from "@/lib/mentorServer";
 import { loadMirrorOccurrences, removeProgramMirrors, writeProgramMirror } from "@/lib/mentorProgramMirror";

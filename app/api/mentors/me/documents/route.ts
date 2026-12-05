@@ -69,7 +69,7 @@ async function handlePOST(req: Request) {
         mimeType: v.doc.mimeType,
         sizeBytes: v.doc.sizeBytes,
         sha256: v.doc.sha256,
-        data: v.doc.data,
+        data: new Uint8Array(v.doc.data),
       },
       select: { id: true, kind: true, category: true, fileName: true, mimeType: true, sizeBytes: true, createdAt: true },
     });

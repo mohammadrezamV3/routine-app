@@ -74,6 +74,7 @@ export function DashboardSleep({ sleep, loading, onChanged }: { sleep: DashSleep
       {sheet && (
         <SleepLogSheet
           open
+          expand
           initial={sheet.initial}
           existing={sheet.existing}
           target={sheet.target}

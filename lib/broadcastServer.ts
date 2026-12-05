@@ -1,4 +1,4 @@
-import type { Prisma } from "@prisma/client";
+import type { Prisma } from "@/lib/generated/prisma/client";
 import { prisma } from "@/lib/prisma";
 import { tr, type Locale } from "@/lib/i18n";
 import { getUserLocales } from "@/lib/i18nServer";

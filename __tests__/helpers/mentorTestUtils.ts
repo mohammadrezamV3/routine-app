@@ -221,7 +221,7 @@ export async function requestMentorship(studentId: string, mentorId: string, mes
 
 export async function mentorshipAction(userId: string, id: string, action: string) {
   as(userId);
-  return patchMentorship(req("PATCH", `/api/mentorships/${id}`, { action, ...(action === "accept" ? { acceptMentorTerms: MENTOR_TERMS_VERSION } : {}) }), { params: { id } });
+  return patchMentorship(req("PATCH", `/api/mentorships/${id}`, { action, ...(action === "accept" ? { acceptMentorTerms: MENTOR_TERMS_VERSION } : {}) }), { params: Promise.resolve({ id }) });
 }
 
 /** درخواست + قبول → id رابطه‌ی ACTIVE */
@@ -247,7 +247,7 @@ export async function createProgramId(mentorId: string, mentorshipId: string, ov
 
 export async function transition(userId: string, id: string, action: string, note?: string) {
   as(userId);
-  return postTransition(req("POST", `/api/mentor-programs/${id}/transition`, { action, ...(note !== undefined ? { note } : {}) }), { params: { id } });
+  return postTransition(req("POST", `/api/mentor-programs/${id}/transition`, { action, ...(note !== undefined ? { note } : {}) }), { params: Promise.resolve({ id }) });
 }
 
 /** ساخت + ارسال + قبول → برنامه‌ی ACTIVE */
@@ -262,5 +262,5 @@ export async function activeProgram(mentorId: string, studentId: string, mentors
 
 export async function setPrivacy(studentId: string, mentorshipId: string, body: Record<string, unknown>) {
   as(studentId);
-  return putPrivacy(req("PUT", `/api/mentorships/${mentorshipId}/privacy`, body), { params: { id: mentorshipId } });
+  return putPrivacy(req("PUT", `/api/mentorships/${mentorshipId}/privacy`, body), { params: Promise.resolve({ id: mentorshipId }) });
 }

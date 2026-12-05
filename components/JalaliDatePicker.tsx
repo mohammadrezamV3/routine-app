@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import {
   weekdayShort,
   CAL_WEEK_ORDER,
@@ -13,6 +14,7 @@ import {
 } from "@/lib/jalali";
 import { useLockBodyScroll } from "@/lib/useLockBodyScroll";
 import { tr } from "@/lib/i18n";
+import "./jalali-date-picker.css";
 
 // دراپ‌داون سفارشی ماه/سال — قبلا <select> بومی مرورگر بود که برای
 // لیست بلند سال‌ها (۱۰۰+ گزینه) یه اسکرول‌بار خام مرورگری نشون می‌داد و
@@ -122,7 +124,7 @@ export function JalaliDatePicker({
   const yearOptions: number[] = [];
   for (let y = jNow[0] + 5; y >= jNow[0] - 100; y--) yearOptions.push(y);
 
-  const cells: JSX.Element[] = [];
+  const cells: React.JSX.Element[] = [];
   for (let i = 0; i < leading; i++) cells.push(<div key={"e" + i} className="jdate-cell empty" />);
   for (let d = 1; d <= monthLen; d++) {
     const isToday = view.jy === jNow[0] && view.jm === jNow[1] && d === jNow[2];
@@ -141,7 +143,9 @@ export function JalaliDatePicker({
     );
   }
 
-  return (
+  // پورتال به body: داخل بخش‌هایی که stacking context دارن (مثل .ts-page) زیر پنجره‌ی پورتال‌شده می‌موند
+  if (typeof document === "undefined") return null;
+  return createPortal(
     <>
       <div className="jdate-overlay open" onClick={onClose} />
       <div className="jdate-popup open">
@@ -168,6 +172,7 @@ export function JalaliDatePicker({
         </div>
         <div className="jdate-grid">{cells}</div>
       </div>
-    </>
+    </>,
+    document.body
   );
 }

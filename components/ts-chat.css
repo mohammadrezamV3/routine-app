@@ -16,6 +16,11 @@ html.tsc-lock .ts-page{ transform:none; animation:none; padding:0; gap:0; min-bl
 .tsc-plain{ min-block-size:50dvh; display:grid; place-items:center; }
 .tsc-center{ flex:1 1 auto; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:var(--ts-s3); padding:var(--ts-s5); min-block-size:100%; text-align:center; }
 
+/* ستون اصلی چت + پنل کناری (پنل فقط روی دسکتاپ رندر می‌شه) */
+.tsc-layout{ position:relative; z-index:1; flex:1 1 0; min-block-size:0; display:flex; flex-direction:row; }
+.tsc-main{ position:relative; flex:1 1 0; min-inline-size:0; display:flex; flex-direction:column; }
+.tsc-hact, .tsc-paneltog{ display:none; }
+
 /* پس‌زمینه‌های انتخابی (روی سطح مات خود صفحه) */
 .tsc-bgfx{ position:absolute; inset:0; z-index:0; pointer-events:none; }
 .tsc-bgfx[data-bg="dots"]{ background-image:radial-gradient(color-mix(in srgb, var(--text) 15%, transparent) 1.3px, transparent 1.7px); background-size:22px 22px; }
@@ -39,7 +44,7 @@ html.tsc-lock .ts-page{ transform:none; animation:none; padding:0; gap:0; min-bl
 /* بالا: نوار فشرده‌ی مات با خط پایین؛ پیام‌ها زیرش می‌رن و هیچ‌وقت روی متن‌هاش نمی‌افتن */
 .tsc-top{
   position:absolute; z-index:6; inset-block-start:0; inset-inline:0; box-sizing:border-box; block-size:var(--tsc-bar); display:flex; align-items:center; gap:var(--ts-s2);
-  padding:env(safe-area-inset-top) max(8px, calc((100% - 760px) / 2)) 0; pointer-events:auto;
+  padding:env(safe-area-inset-top) max(8px, calc((100% - var(--tsc-col, 760px)) / 2)) 0; pointer-events:auto;
   background:color-mix(in srgb, var(--bg, #0E1011) 92%, transparent); border-block-end:1px solid var(--ts-line);
   backdrop-filter:blur(14px) saturate(1.2); -webkit-backdrop-filter:blur(14px) saturate(1.2);
 }
@@ -98,7 +103,7 @@ html[dir="rtl"] .tsc-bgview-me{ align-self:flex-start; }
 
 /* نوار سنجاق */
 .ts-page .tsc-pinbar.btn{
-  position:absolute; z-index:5; inset-block-start:calc(var(--tsc-bar) + 6px); inset-inline:max(10px, calc((100% - 740px) / 2)); inline-size:auto; justify-content:flex-start; gap:10px;
+  position:absolute; z-index:5; inset-block-start:calc(var(--tsc-bar) + 6px); inset-inline:max(10px, calc((100% - var(--tsc-col, 760px) + 20px) / 2)); inline-size:auto; justify-content:flex-start; gap:10px;
   min-block-size:44px; block-size:auto; padding:6px 12px; border-radius:14px; text-align:start; font-weight:400;
   border:1px solid var(--ts-line); background:var(--box-glass); backdrop-filter:var(--box-blur); -webkit-backdrop-filter:var(--box-blur); color:var(--text);
   animation:tscDrop .22s ease-out both;
@@ -112,7 +117,7 @@ html[dir="rtl"] .tsc-bgview-me{ align-self:flex-start; }
 .tsc-listwrap{ position:relative; flex:1 1 0; min-block-size:0; display:flex; flex-direction:column; z-index:1; }
 .tsc-list{
   flex:1 1 0; min-block-size:0; overflow-y:auto; overflow-x:hidden; overscroll-behavior:none; -webkit-overflow-scrolling:touch;
-  padding:calc(var(--tsc-bar) + 8px) max(12px, calc((100% - 760px) / 2)) 12px; display:flex; flex-direction:column; scrollbar-width:thin;
+  padding:calc(var(--tsc-bar) + 8px) max(12px, calc((100% - var(--tsc-col, 760px)) / 2)) 12px; display:flex; flex-direction:column; scrollbar-width:thin;
 }
 .tsc-shell.has-pin .tsc-list{ padding-block-start:calc(var(--tsc-bar) + 64px); }
 /* پیام‌ها زیر نوار بالا (و نوار سنجاق) کامل محو می‌شن؛ ماسک روی خود اسکرولر، با اسکرول جابه‌جا نمی‌شه */
@@ -219,13 +224,14 @@ html[dir="ltr"] .tsc-name, html[dir="ltr"] .tsc-bubble{ direction:ltr; }
 /* نوار نوشتن: چسبیده به پایین، فقط safe-area؛ دکمه‌ی ارسال انتهای ورودی (inline-end) */
 .tsc-composer{
   flex:none; position:relative; z-index:6; display:flex; flex-direction:column; gap:6px;
-  padding:8px max(10px, calc((100% - 760px) / 2 + 10px)) calc(8px + env(safe-area-inset-bottom));
+  padding:8px max(10px, calc((100% - var(--tsc-col, 760px)) / 2 + 10px)) calc(8px + env(safe-area-inset-bottom));
   border-block-start:1px solid var(--ts-line);
 }
 .tsc-shell[data-kb="1"] .tsc-composer{ padding-block-end:8px; }
 .tsc-inputrow{ display:flex; flex-direction:row; align-items:flex-end; gap:var(--ts-s2); }
 .tsc-composer textarea.tsc-input{ resize:none; }
-.tsc-input{ flex:1 1 0; min-inline-size:0; resize:none; max-block-size:128px; line-height:1.8; overflow-y:auto; }
+.tsc-input{ flex:1 1 0; min-inline-size:0; resize:none; max-block-size:128px; line-height:1.8; overflow-y:auto; scrollbar-width:none; -ms-overflow-style:none; }
+.tsc-input::-webkit-scrollbar{ display:none; inline-size:0; block-size:0; }
 @media (pointer:coarse){ .tsc-input{ font-size:16px; } }
 .tsc-send, .tsc-mic{ flex:none; min-inline-size:44px; min-block-size:44px; }
 .tsc-count{ align-self:flex-end; font-size:11px; color:var(--muted2); font-variant-numeric:tabular-nums; }
@@ -279,3 +285,87 @@ html[dir="ltr"] .tsc-name, html[dir="ltr"] .tsc-bubble{ direction:ltr; }
   .tsc-row-wrap.is-hl .tsc-rowbox::after{ animation-duration:.01s; opacity:.9; }
 }
 html[data-ambient="paused"] .tsc-rec-dot{ animation-play-state:paused; }
+
+/* ───────── دسکتاپ (>=1024px): ستون چت + پنل اطلاعات، شبیه تلگرام دسکتاپ ───────── */
+@media (min-width:1024px){
+  .ts-page .tsc-shell{ --tsc-bar:60px; --tsc-col:820px; }
+  .tsc-top{ padding:0 20px; gap:var(--ts-s3); }
+  .tsc-top .chat-back.btn{ margin-inline-start:-8px; }
+  .tsc-head-ga{ flex:none; }
+  .tsc-head-t h1{ font-size:15.5px; }
+  .tsc-head-t span{ font-size:12px; }
+  .tsc-bgpick{ margin-inline-start:auto; }
+  .ts-page .tsc-top .btn.tsc-paneltog{ display:inline-flex; color:var(--muted); }
+  .ts-page .tsc-top .btn.tsc-paneltog.is-on{ color:var(--accent); }
+  .tsc-pinbar-t span{ font-size:13.5px; }
+
+  .tsc-list{ padding-block-end:20px; scrollbar-width:thin; }
+  .tsc-day{ padding-block:var(--ts-s4); }
+  .tsc-day span{ font-size:12px; padding:4px 14px; }
+  .tsc-msg{ gap:10px; }
+  .tsc-col{ max-inline-size:min(68%, 620px); }
+  .tsc-bubble{ padding:8px 14px; font-size:14.5px; }
+  .tsc-name{ font-size:12px; }
+  .tsc-meta{ font-size:11px; }
+
+  /* ابزار هاور کنار حباب: پاسخ و منو */
+  .tsc-hact{
+    display:flex; align-items:center; align-self:center; gap:2px; flex:none; margin-block-end:18px;
+    opacity:0; transform:translate3d(0,0,0) scale(.92); transition:opacity .14s ease, transform .14s ease; pointer-events:none;
+  }
+  .tsc-msg.is-me .tsc-hact{ order:-1; }
+  .tsc-rowbox:hover .tsc-hact, .tsc-hact:focus-within{ opacity:1; transform:none; pointer-events:auto; }
+  .tsc-msg.is-lifted .tsc-hact{ visibility:hidden; }
+  .tsc-hact .btn{ color:var(--muted); min-inline-size:32px; min-block-size:32px; }
+  .tsc-hact .btn:hover{ color:var(--text); }
+
+  /* نوار نوشتن */
+  .tsc-composer{ padding-block:12px calc(14px + env(safe-area-inset-bottom)); gap:8px; }
+  .tsc-inputrow{ gap:var(--ts-s3); align-items:flex-end; }
+  .tsc-input{ max-block-size:168px; min-block-size:48px; font-size:15px; padding-block:10px; }
+  .tsc-send, .tsc-mic{ min-inline-size:48px; min-block-size:48px; }
+  .tsc-rec{ min-block-size:52px; }
+
+  /* پنل اطلاعات */
+  .tsc-side{
+    position:relative; z-index:3; flex:none; inline-size:340px; box-sizing:border-box; display:flex; flex-direction:column; gap:var(--ts-s4);
+    overflow-y:auto; overscroll-behavior:contain; scrollbar-width:thin; padding:0 20px 24px;
+    border-inline-start:1px solid var(--ts-line);
+    background:color-mix(in srgb, var(--bg, #0E1011) 78%, transparent); backdrop-filter:blur(18px) saturate(1.2); -webkit-backdrop-filter:blur(18px) saturate(1.2);
+    animation:tscSideIn .22s cubic-bezier(.22,1,.36,1) both;
+  }
+  html[data-perf="low"] .tsc-side{ backdrop-filter:none; -webkit-backdrop-filter:none; background:color-mix(in srgb, var(--bg, #0E1011) 96%, transparent); }
+  .tsc-side-bar{ position:sticky; inset-block-start:0; z-index:2; display:flex; align-items:center; justify-content:space-between; min-block-size:var(--tsc-bar); margin-inline:-20px; padding-inline:20px 12px; border-block-end:1px solid var(--ts-line); background:inherit; backdrop-filter:inherit; -webkit-backdrop-filter:inherit; }
+  .tsc-side-bar b{ font-size:14.5px; font-weight:800; }
+  .ts-page .tsc-side-bar .btn, .ts-page .tsc-side-bar .btn:hover{ background:none; border-color:transparent; box-shadow:none; }
+  .tsc-side-head{ display:flex; flex-direction:column; align-items:center; gap:6px; padding-block:var(--ts-s3) 0; text-align:center; }
+  .tsc-side-head h2{ margin:var(--ts-s2) 0 0; font-size:19px; font-weight:800; line-height:1.4; overflow-wrap:anywhere; }
+  .tsc-side-head > span{ font-size:12.5px; color:var(--muted); }
+  .tsc-side-bio{ margin:var(--ts-s2) 0 0; font-size:13.5px; line-height:1.8; color:var(--muted); overflow-wrap:anywhere; white-space:pre-wrap; text-align:start; align-self:stretch; }
+  .tsc-side-sec{ display:flex; flex-direction:column; gap:var(--ts-s2); }
+  .tsc-side-sec h3{ display:flex; align-items:center; gap:6px; margin:0; font-size:12px; font-weight:800; letter-spacing:.02em; color:var(--muted); }
+  .tsc-side-sec ul{ list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:2px; }
+  .tsc-side-row{ display:flex; align-items:center; gap:10px; padding-block:5px; min-inline-size:0; }
+  .tsc-side-row .ts-avatar.is-round{ inline-size:34px; block-size:34px; font-size:14px; }
+  .tsc-side-t{ display:flex; flex-direction:column; min-inline-size:0; line-height:1.4; }
+  .tsc-side-t b{ font-size:13.5px; font-weight:700; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .tsc-side-t small{ font-size:11.5px; color:var(--muted); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .ts-page .tsc-side-pin.btn{ display:flex; flex-direction:column; align-items:flex-start; gap:1px; inline-size:100%; block-size:auto; min-block-size:44px; padding:6px 10px; border-radius:12px; text-align:start; font-weight:400; }
+  .tsc-side-pin b{ font-size:12px; color:var(--accent); font-weight:800; }
+  .tsc-side-pin span{ font-size:13px; max-inline-size:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:var(--text); }
+  .tsc-side-links{ display:flex; flex-direction:column; gap:var(--ts-s2); margin-block-start:auto; padding-block-start:var(--ts-s3); }
+  .tsc-side-links .btn{ min-block-size:44px; }
+  .tsc-side-scrim{ position:absolute; inset:0; z-index:12; background:rgba(0,0,0,.42); animation:tscFade .18s ease-out both; }
+  @keyframes tscSideIn{ from{ opacity:0; transform:translate3d(10px,0,0); } to{ opacity:1; transform:none; } }
+  html[dir="rtl"] .tsc-side{ animation-name:tscSideInRtl; }
+  @keyframes tscSideInRtl{ from{ opacity:0; transform:translate3d(-10px,0,0); } to{ opacity:1; transform:none; } }
+}
+/* عرض کم (1024 تا 1199): پنل درازکش روی چت */
+@media (min-width:1024px) and (max-width:1199.98px){
+  .tsc-side.is-overlay{
+    position:absolute; inset-block:0; inset-inline-end:0; z-index:14; box-shadow:0 0 40px rgba(0,0,0,.35);
+    background:color-mix(in srgb, var(--bg, #0E1011) 94%, transparent);
+  }
+}
+@media (prefers-reduced-motion:reduce){ .tsc-side, .tsc-side-scrim, .tsc-hact{ animation:none; transition:none; } }
+@media (min-width:1024px){ .tsc-hact .btn, .tsc-hact .btn:hover{ border-color:transparent; } }

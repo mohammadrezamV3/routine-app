@@ -8,7 +8,8 @@ import { sessionFeatureBlocked } from "@/lib/featureFlagsServer";
 // PATCH /api/friends/:id/favorite  { favorite: boolean }  → فیوریت‌کردن یک
 // دوستی تاییدشده، فقط برای سمت خود کاربر (شخصیه، نه دوطرفه — دوست مقابل
 // می‌تونه بدون اطلاع از این، خودش هم جدا فیوریتش کنه یا نکنه).
-export async function PATCH(req: NextRequest, { params }: { params: { id: string } }) {
+export async function PATCH(req: NextRequest, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   { const off = await sessionFeatureBlocked("friends"); if (off) return off; }
   const session = await getServerSession(authOptions);
   const userId = (session?.user as any)?.id;

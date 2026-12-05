@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { formatJalali, isoLocal, jalaliToGregorianApprox, toJalali, JalaliDate } from "@/lib/jalali";
 import { toEnDigits } from "@/lib/schedule";
 import { JalaliDatePicker } from "./JalaliDatePicker";
@@ -15,6 +15,7 @@ import { useLockBodyScroll } from "@/lib/useLockBodyScroll";
 import { focusNextOnEnter } from "@/lib/formNav";
 import { Spinner } from "./Spinner";
 import { tr } from "@/lib/i18n";
+import { useExpandFrom } from "@/lib/useExpandFrom";
 
 const now = new Date();
 
@@ -35,7 +36,16 @@ export function MedicationForm({
   onSave: (med: Medication) => Promise<void> | void;
 }) {
   useLockBodyScroll();
+  // از دکمه‌ی «+» (یا ویرایش) باز می‌شه و به همون برمی‌گرده (lib/sharedExpand.ts)
+  const { panelRef, backdropRef, close } = useExpandFrom({ onClose, mode: "fit" });
   const formRef = useRef<HTMLDivElement>(null);
+  // Escape بستن (با انیمیشن جمع‌شدن)؛ وقتی انتخابگر تاریخ باز است همان را می‌بندد نه فرم
+  const pickerOpenRef = useRef(false);
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape" && !e.defaultPrevented && !pickerOpenRef.current) close(); };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [close]);
 
   const [name, setName] = useState(initial?.name ?? "");
   const [timesPerDay, setTimesPerDay] = useState(String(initial?.timesPerDay ?? 3));
@@ -46,6 +56,7 @@ export function MedicationForm({
     initial ? isoToJalali(initial.startDate) : toJalali(now.getFullYear(), now.getMonth() + 1, now.getDate())
   );
   const [pickerOpen, setPickerOpen] = useState(false);
+  pickerOpenRef.current = pickerOpen;
   // طبق درخواست صریح، هر خطا زیر همون فیلدش نشان داده می‌شه (نه یک پیام
   // کلی مشترک ته فرم) — تا مشخص باشه دقیقا کدوم مقدار مشکل داره.
   const [nameError, setNameError] = useState<string | null>(null);
@@ -119,17 +130,17 @@ export function MedicationForm({
       return;
     }
     setStatus("success");
-    setTimeout(onClose, 350);
+    setTimeout(() => close(), 350);
   }
 
   return (
     <>
-      <div className="wsearch-newform-overlay strong-blur open" onClick={onClose} />
-      <div className="wsearch-newform dash-scope open">
+      <div ref={backdropRef} className="wsearch-newform-overlay strong-blur open" onClick={() => close()} />
+      <div ref={panelRef} className="wsearch-newform dash-scope open">
         <div className="relative z-[1] add-program-glass" ref={formRef} onKeyDown={(e) => focusNextOnEnter(e, formRef)}>
           <div className="wsearch-newform-head">
             <div className="wsearch-newform-title accent">{initial ? tr("ویرایش دارو", "Edit medication") : tr("افزودن دارو", "Add medication")}</div>
-            <button className="nav-close" onClick={onClose} aria-label={tr("بستن", "Close")}>×</button>
+            <button className="nav-close" onClick={() => close()} aria-label={tr("بستن", "Close")}>×</button>
           </div>
 
           <label htmlFor="medName">{tr("اسم دارو", "Medication name")}</label>

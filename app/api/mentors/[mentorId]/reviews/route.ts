@@ -10,7 +10,7 @@ import { tr } from "@/lib/i18n";
 
 const REVIEW_BODY_MAX = 1000;
 
-type Ctx = { params: { mentorId: string } };
+type Ctx = { params: Promise<{ mentorId: string }> };
 
 function validId(id: unknown): id is string {
   return typeof id === "string" && id.length > 0 && id.length <= 64;
@@ -44,7 +44,8 @@ function toReview(r: { id: string; rating: number; body: string | null; createdA
 // POST /api/mentors/:mentorId/reviews → ثبت نظر (یکی به‌ازای هر شاگرد/منتور).
 // فقط شاگردی که رابطه‌اش واقعا شروع شده — وگرنه هرکسی می‌تونست بدون
 // تجربه‌ی واقعی امتیاز یک منتور رو بالا/پایین ببره.
-export async function POST(req: Request, { params }: Ctx) {
+export async function POST(req: Request, props: Ctx) {
+  const params = await props.params;
   const g = await requireMentorsUser();
   if (!g.ok) return g.response;
   const me = g.userId;
@@ -79,7 +80,8 @@ export async function POST(req: Request, { params }: Ctx) {
 
 // PUT /api/mentors/:mentorId/reviews → ویرایش نظر خودم. نظر پنهان‌شده توسط
 // ادمین با ویرایش دوباره نمایان نمی‌شه (status دست نمی‌خوره).
-export async function PUT(req: Request, { params }: Ctx) {
+export async function PUT(req: Request, props: Ctx) {
+  const params = await props.params;
   const g = await requireMentorsUser();
   if (!g.ok) return g.response;
   const me = g.userId;
@@ -99,7 +101,8 @@ export async function PUT(req: Request, { params }: Ctx) {
 }
 
 // DELETE /api/mentors/:mentorId/reviews → حذف نظر خودم
-export async function DELETE(_req: Request, { params }: Ctx) {
+export async function DELETE(_req: Request, props: Ctx) {
+  const params = await props.params;
   const g = await requireMentorsUser();
   if (!g.ok) return g.response;
   if (!validId(params.mentorId)) return notFound();

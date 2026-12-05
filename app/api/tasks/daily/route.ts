@@ -4,7 +4,7 @@ import { getSessionFast } from "@/lib/serverSession";
 import { prisma } from "@/lib/prisma";
 import { parseIsoDate, readJsonBody } from "@/lib/validate";
 import { withLiveSync } from "@/lib/realtime";
-import { ModuleKey } from "@prisma/client";
+import { ModuleKey } from "@/lib/generated/prisma/client";
 import { requireModule } from "@/lib/moduleAccess";
 import { saveDailyTasks } from "@/lib/dailyTasksWrite";
 import { sessionFeatureBlocked } from "@/lib/featureFlagsServer";

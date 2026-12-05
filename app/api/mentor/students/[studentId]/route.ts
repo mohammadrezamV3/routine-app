@@ -109,7 +109,8 @@ async function calorieSummary(studentId: string, p: PrivacySettings, dates: stri
 // GET /api/mentor/students/:studentId?from=&to= → نمای منتور از یک شاگرد فعال.
 // هر داده‌ای از شاگرد فقط از خروجی lib/mentorPrivacy.ts (با تنظیمات *همین*
 // رابطه) یا برنامه‌هایی که خود همین منتور ساخته. رابطه‌ی غیر ACTIVE → ۴۰۴.
-export async function GET(req: NextRequest, { params }: { params: { studentId: string } }) {
+export async function GET(req: NextRequest, props: { params: Promise<{ studentId: string }> }) {
+  const params = await props.params;
   const g = await requireMentorsUser();
   if (!g.ok) return g.response;
   const me = g.userId;

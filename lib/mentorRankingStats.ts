@@ -1,4 +1,4 @@
-import type { Prisma } from "@prisma/client";
+import type { Prisma } from "@/lib/generated/prisma/client";
 import { prisma } from "@/lib/prisma";
 import { MENTOR_CATEGORIES, PROGRAM_TYPE_CATEGORY, effectiveCategories } from "@/lib/mentorCategories";
 import { MENTOR_CARD_INCLUDE, loadMentorStats, loadProgramProgress, toMentorCard, type MentorCard } from "@/lib/mentorServer";

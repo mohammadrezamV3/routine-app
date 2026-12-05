@@ -50,7 +50,7 @@ async function profileOf(userId: string) {
 }
 async function adminVerify(adminId: string, profileId: string, body: Record<string, unknown>) {
   as(adminId);
-  return verify(req("POST", `/api/admin/mentors/${profileId}/verification`, body), { params: { profileId } });
+  return verify(req("POST", `/api/admin/mentors/${profileId}/verification`, body), { params: Promise.resolve({ profileId }) });
 }
 async function makeAdmin(perms: string[] = ["mentors"]) {
   return makeUser({ adminPermissions: perms });
@@ -173,7 +173,7 @@ describe("بررسی ادمین", () => {
     const viewer = await makeUser();
     as(viewer);
     // احراز هویت اجباری است: پیش از تایید، پروفایل عمومی برای غریبه وجود ندارد
-    expect((await mentorPage(req("GET", "/x"), { params: { mentorId: m } })).status).toBe(404);
+    expect((await mentorPage(req("GET", "/x"), { params: Promise.resolve({ mentorId: m }) })).status).toBe(404);
     let card: any;
 
     const r = await adminVerify(admin, prof.id, { kind: "IDENTITY", status: "VERIFIED" });
@@ -190,14 +190,14 @@ describe("بررسی ادمین", () => {
     expect(await prisma.auditLog.count({ where: { actorUserId: admin, action: { in: ["mentor.verify_identity", "mentor.verify_certificate"] } } })).toBe(2);
 
     as(viewer);
-    card = (await j(await mentorPage(req("GET", "/x"), { params: { mentorId: m } }))).mentor;
+    card = (await j(await mentorPage(req("GET", "/x"), { params: Promise.resolve({ mentorId: m }) }))).mentor;
     expect(card.identityVerified).toBe(true);
     expect(card.certifications).toEqual([{ category: "FITNESS", verified: true }]);
 
     // مدرک تاییدشده قابل حذف نیست
     const docId = (await prisma.mentorDocument.findFirst({ where: { profileId: prof.id, kind: "IDENTITY" } }))!.id;
     as(m);
-    expect((await deleteDoc(req("DELETE", "/x"), { params: { docId } })).status).toBe(409);
+    expect((await deleteDoc(req("DELETE", "/x"), { params: Promise.resolve({ docId }) })).status).toBe(409);
 
     // ارسال مدرک تازه بعد از VERIFIED → دوباره PENDING
     await upload(m, fileForm(pngBytes(), "id2.png", "IDENTITY"));
@@ -238,7 +238,7 @@ describe("دانلود مدرک", () => {
     const doc = (await j(await upload(m, fileForm(bytes, "کارت ملی.png", "IDENTITY")))).document;
 
     as(m);
-    const r = await ownerDoc(req("GET", "/x"), { params: { docId: doc.id } });
+    const r = await ownerDoc(req("GET", "/x"), { params: Promise.resolve({ docId: doc.id }) });
     expect(r.status).toBe(200);
     expect(r.headers.get("content-disposition")).toMatch(/^attachment;/);
     expect(r.headers.get("x-content-type-options")).toBe("nosniff");
@@ -248,22 +248,22 @@ describe("دانلود مدرک", () => {
 
     const other = await makeMentor({}, FITNESS_ONLY, { identity: false });
     as(other);
-    expect((await ownerDoc(req("GET", "/x"), { params: { docId: doc.id } })).status).toBe(404);
-    expect((await deleteDoc(req("DELETE", "/x"), { params: { docId: doc.id } })).status).toBe(404);
+    expect((await ownerDoc(req("GET", "/x"), { params: Promise.resolve({ docId: doc.id }) })).status).toBe(404);
+    expect((await deleteDoc(req("DELETE", "/x"), { params: Promise.resolve({ docId: doc.id }) })).status).toBe(404);
     // کاربر عادی روی روت ادمین
-    expect((await adminDoc(req("GET", "/x") as any, { params: { docId: doc.id } })).status).toBe(401);
+    expect((await adminDoc(req("GET", "/x") as any, { params: Promise.resolve({ docId: doc.id }) })).status).toBe(401);
     as(null);
-    expect((await ownerDoc(req("GET", "/x"), { params: { docId: doc.id } })).status).toBe(401);
-    expect((await adminDoc(req("GET", "/x") as any, { params: { docId: doc.id } })).status).toBe(401);
+    expect((await ownerDoc(req("GET", "/x"), { params: Promise.resolve({ docId: doc.id }) })).status).toBe(401);
+    expect((await adminDoc(req("GET", "/x") as any, { params: Promise.resolve({ docId: doc.id }) })).status).toBe(401);
     // ادمین بدون دسترسی mentors
     const support = await makeAdmin(["support"]);
     as(support);
-    expect((await adminDoc(req("GET", "/x") as any, { params: { docId: doc.id } })).status).toBe(403);
+    expect((await adminDoc(req("GET", "/x") as any, { params: Promise.resolve({ docId: doc.id }) })).status).toBe(403);
 
     // ادمین mentors: دریافت + AuditLog + هدرهای امن
     const admin = await makeAdmin();
     as(admin);
-    const ar = await adminDoc(req("GET", "/x") as any, { params: { docId: doc.id } });
+    const ar = await adminDoc(req("GET", "/x") as any, { params: Promise.resolve({ docId: doc.id }) });
     expect(ar.status).toBe(200);
     expect(ar.headers.get("x-content-type-options")).toBe("nosniff");
     expect(ar.headers.get("cache-control")).toBe("private, no-store");
@@ -275,7 +275,7 @@ describe("دانلود مدرک", () => {
     const m = await makeMentor({}, FITNESS_ONLY, { identity: false });
     const doc = (await j(await upload(m, fileForm(pngBytes(), "id.png", "IDENTITY")))).document;
     as(m);
-    expect((await deleteDoc(req("DELETE", "/x"), { params: { docId: doc.id } })).status).toBe(200);
+    expect((await deleteDoc(req("DELETE", "/x"), { params: Promise.resolve({ docId: doc.id }) })).status).toBe(200);
     expect((await profileOf(m)).identityStatus).toBe("NOT_PROVIDED");
   });
 });

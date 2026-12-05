@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireFeature } from "@/lib/featureFlagsServer";
 import { requireModule } from "@/lib/moduleAccess";
-import { ModuleKey } from "@prisma/client";
+import { ModuleKey } from "@/lib/generated/prisma/client";
 import { computePlanProgress, normalizePlan, sanitizeStepProgress } from "@/lib/roadmapPlan";
 import { buildStatusOf } from "@/lib/roadmapBuilder";
 import { withLiveSync } from "@/lib/realtime";
@@ -15,7 +15,8 @@ import { withLiveSync } from "@/lib/realtime";
  * کوئری هم همیشه `{ id, userId }` است، نه فقط `{ id }` — وگرنه با عوض‌کردن
  * id در URL می‌شود مسیر کاربر دیگری را دید.
  */
-export async function GET(req: NextRequest, { params }: { params: { id: string } }) {
+export async function GET(req: NextRequest, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const guard = await requireFeature("roadmaps");
   if (!guard.ok) return guard.response;
   // رودمپ ماژول پولیه — وقتی فلگ برای همه روشن شد، دسترسی ماژول هم لازمه
@@ -50,7 +51,8 @@ export async function GET(req: NextRequest, { params }: { params: { id: string }
   });
 }
 
-async function handleDELETE(req: NextRequest, { params }: { params: { id: string } }) {
+async function handleDELETE(req: NextRequest, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const guard = await requireFeature("roadmaps");
   if (!guard.ok) return guard.response;
   // رودمپ ماژول پولیه — وقتی فلگ برای همه روشن شد، دسترسی ماژول هم لازمه

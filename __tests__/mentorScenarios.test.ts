@@ -60,7 +60,7 @@ afterAll(async () => {
   await cleanupUsers();
 });
 
-const P = (id: string) => ({ params: { id } });
+const P = (id: string) => ({ params: Promise.resolve({ id }) });
 
 describe("سناریو ۱ — مسیر کامل منتور/شاگرد با برنامه‌ی تمرینی", () => {
   it("ثبت‌نام → کشف → درخواست → قبول → اجازه → برنامه‌ی WORKOUT → قبول → اجرا → پایش منتور → فیدبک → اعلان شاگرد", async () => {
@@ -84,7 +84,7 @@ describe("سناریو ۱ — مسیر کامل منتور/شاگرد با بر�
     expect(r.status).toBe(200);
     const msId = (await j(r)).mentorship.id;
     as(student);
-    expect((await j(await mentorPage(req("GET", "/x"), { params: { mentorId: mentor } }))).myMentorship).toMatchObject({ id: msId, status: "PENDING" });
+    expect((await j(await mentorPage(req("GET", "/x"), { params: Promise.resolve({ mentorId: mentor }) }))).myMentorship).toMatchObject({ id: msId, status: "PENDING" });
 
     // منتور درخواست را در داشبورد می‌بیند و قبول می‌کند
     as(mentor);
@@ -97,7 +97,7 @@ describe("سناریو ۱ — مسیر کامل منتور/شاگرد با بر�
     // شاگرد اجازه‌ی بدنسازی می‌دهد
     expect((await setPrivacy(student, msId, { sharedPrograms: ["module:EXERCISE"] })).status).toBe(200);
     as(mentor);
-    const sv = await j(await studentView(req("GET", `/api/mentor/students/${student}`), { params: { studentId: student } }));
+    const sv = await j(await studentView(req("GET", `/api/mentor/students/${student}`), { params: Promise.resolve({ studentId: student }) }));
     expect(sv.modules.exercise).toEqual({ hasPlan: false });
     expect(sv.modules.calorie).toBeNull();
 
@@ -176,7 +176,7 @@ describe("سناریو ۱ — مسیر کامل منتور/شاگرد با بر�
     as(mentor);
     expect((await postTransition(req("POST", "/x", { action: "complete" }), P(pid))).status).toBe(200);
     as(student);
-    expect((await j(await mentorPage(req("GET", "/x"), { params: { mentorId: mentor } }))).mentor.completedPrograms).toBe(1);
+    expect((await j(await mentorPage(req("GET", "/x"), { params: Promise.resolve({ mentorId: mentor }) }))).mentor.completedPrograms).toBe(1);
   });
 });
 
@@ -212,7 +212,7 @@ describe("سناریو ۲ — سه منتور با اجازه‌های متفا�
     async function everything(mentor: string): Promise<string> {
       const out: unknown[] = [];
       as(mentor);
-      out.push(await j(await studentView(req("GET", `/api/mentor/students/${student}`), { params: { studentId: student } })));
+      out.push(await j(await studentView(req("GET", `/api/mentor/students/${student}`), { params: Promise.resolve({ studentId: student }) })));
       as(mentor);
       out.push(await j(await dashboard()));
       as(mentor);
@@ -243,11 +243,11 @@ describe("سناریو ۲ — سه منتور با اجازه‌های متفا�
 
     // شکل اسلات‌ها
     as(A);
-    const va = await j(await studentView(req("GET", `/api/mentor/students/${student}`), { params: { studentId: student } }));
+    const va = await j(await studentView(req("GET", `/api/mentor/students/${student}`), { params: Promise.resolve({ studentId: student }) }));
     expect(va.routine.slots.map((s: any) => s.title).sort()).toEqual([...WORKOUT_NAMES].sort());
     expect(va.routine.slots.every((s: any) => s.program === "Workout")).toBe(true);
     as(C);
-    const vc = await j(await studentView(req("GET", `/api/mentor/students/${student}`), { params: { studentId: student } }));
+    const vc = await j(await studentView(req("GET", `/api/mentor/students/${student}`), { params: Promise.resolve({ studentId: student }) }));
     expect(vc.routine.slots).toEqual([]);
   });
 });
@@ -283,7 +283,7 @@ describe("سناریو ۳ — دست‌کاری idها توسط منتور مه�
       return r;
     };
 
-    await run("studentView", () => studentView(req("GET", "/x"), { params: { studentId: victim } }));
+    await run("studentView", () => studentView(req("GET", "/x"), { params: Promise.resolve({ studentId: victim }) }));
     await run("createOnVictimMs", () => postProgram(req("POST", "/x", { mentorshipId: vMs, type: "ROUTINE", title: "x", items: [] })));
     await run("getProgram", () => getProgram(req("GET", "/x"), P(vProg)));
     await run("getDraft", () => getProgram(req("GET", "/x"), P(vDraft)));
@@ -354,7 +354,7 @@ describe("سناریو ۴ — تایید مدرک توسط ادمین", () => {
 
     const admin = await makeUser({ adminPermissions: ["mentors"] });
     as(admin);
-    const v = await verify(req("POST", "/x", { kind: "CERTIFICATE", category: "FITNESS", status: "VERIFIED" }) as any, { params: { profileId } });
+    const v = await verify(req("POST", "/x", { kind: "CERTIFICATE", category: "FITNESS", status: "VERIFIED" }) as any, { params: Promise.resolve({ profileId }) });
     expect(v.status).toBe(200);
 
     as(user);
@@ -364,15 +364,15 @@ describe("سناریو ۴ — تایید مدرک توسط ادمین", () => {
 
     // کاربر عادی: روت صاحب ۴۰۴، روت ادمین ۴۰۱؛ منتور دیگر هم همین
     as(user);
-    expect((await ownerDoc(req("GET", "/x"), { params: { docId } })).status).toBe(404);
+    expect((await ownerDoc(req("GET", "/x"), { params: Promise.resolve({ docId }) })).status).toBe(404);
     as(user);
-    expect((await adminDoc(req("GET", "/x") as any, { params: { docId } })).status).toBe(401);
+    expect((await adminDoc(req("GET", "/x") as any, { params: Promise.resolve({ docId }) })).status).toBe(401);
     const otherMentor = await makeMentor();
     as(otherMentor);
-    expect((await ownerDoc(req("GET", "/x"), { params: { docId } })).status).toBe(404);
+    expect((await ownerDoc(req("GET", "/x"), { params: Promise.resolve({ docId }) })).status).toBe(404);
     // خود منتور به فایل دسترسی دارد
     as(mentor);
-    const own = await ownerDoc(req("GET", "/x"), { params: { docId } });
+    const own = await ownerDoc(req("GET", "/x"), { params: Promise.resolve({ docId }) });
     expect(own.status).toBe(200);
     expect(own.headers.get("content-type")).toBe("application/pdf");
 

@@ -39,7 +39,7 @@ async function befriend(a: string, b: string): Promise<string> {
   const r = await addFriend(req("POST", "/api/friends", { userId: b }));
   const id = (await j(r)).friendshipId as string;
   as(b);
-  expect((await acceptFriend(req("PATCH", `/api/friends/${id}`), { params: { id } })).status).toBe(200);
+  expect((await acceptFriend(req("PATCH", `/api/friends/${id}`), { params: Promise.resolve({ id }) })).status).toBe(200);
   return id;
 }
 
@@ -104,23 +104,23 @@ describe("API دوستان", () => {
     await befriend(me, friend);
 
     as(me);
-    const pf = (await j(await getProfile(req("GET", `/api/users/${friend}/profile`), { params: { id: friend } }))).profile;
+    const pf = (await j(await getProfile(req("GET", `/api/users/${friend}/profile`), { params: Promise.resolve({ id: friend }) }))).profile;
     expect(pf.relation).toBe("friends");
     expect(pf.today).not.toBeNull();
     expect(pf.week).toHaveLength(7);
 
-    const ps = (await j(await getProfile(req("GET", `/api/users/${stranger}/profile`), { params: { id: stranger } }))).profile;
+    const ps = (await j(await getProfile(req("GET", `/api/users/${stranger}/profile`), { params: Promise.resolve({ id: stranger }) }))).profile;
     expect(ps.relation).toBe("none");
     expect(ps.friendshipId).toBeNull();
     expect(ps.today).toBeNull();
     expect(ps.week).toBeNull();
 
     await addFriend(req("POST", "/api/friends", { userId: stranger }));
-    const pp = (await j(await getProfile(req("GET", `/api/users/${stranger}/profile`), { params: { id: stranger } }))).profile;
+    const pp = (await j(await getProfile(req("GET", `/api/users/${stranger}/profile`), { params: Promise.resolve({ id: stranger }) }))).profile;
     expect(pp.relation).toBe("pending_sent");
     expect(pp.today).toBeNull();
     as(stranger);
-    const back = (await j(await getProfile(req("GET", `/api/users/${me}/profile`), { params: { id: me } }))).profile;
+    const back = (await j(await getProfile(req("GET", `/api/users/${me}/profile`), { params: Promise.resolve({ id: me }) }))).profile;
     expect(back.relation).toBe("pending_received");
   });
 });

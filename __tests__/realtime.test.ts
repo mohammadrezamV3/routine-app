@@ -202,8 +202,8 @@ describe("realtime — انتشار", () => {
   it("withLiveSync: کلید پویا از params (settings/[key])", async () => {
     const { withLiveSync } = await import("@/lib/realtime");
     const cookie = await sessionCookie({ userId: "user_b" });
-    const h = withLiveSync((_req: Request, ctx: { params: { key: string } }) => [ctx.params.key], async () => new Response(null, { status: 204 }));
-    await h(new Request("http://x/api/settings/wakeSleepTimes", { method: "POST", headers: { cookie } }), { params: { key: "wakeSleepTimes" } });
+    const h = withLiveSync(async (_req: Request, ctx: { params: Promise<{ key: string }> }) => [(await ctx.params).key], async () => new Response(null, { status: 204 }));
+    await h(new Request("http://x/api/settings/wakeSleepTimes", { method: "POST", headers: { cookie } }), { params: Promise.resolve({ key: "wakeSleepTimes" }) });
     await vi.waitFor(() => expect(executeRaw).toHaveBeenCalledTimes(1));
     expect(notifiedPayloads()[0].e.keys).toEqual(["wakeSleepTimes"]);
   });

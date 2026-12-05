@@ -9,9 +9,9 @@
 .ts-sheet-head{ display:flex; align-items:center; justify-content:space-between; gap:var(--ts-s3); padding:var(--ts-s4) var(--ts-s4) var(--ts-s2); }
 .ts-sheet-title{ display:flex; align-items:center; gap:10px; min-inline-size:0; font-size:15px; font-weight:800; }
 .ts-sheet-title > span:last-child{ min-inline-size:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-/* آیکون سرتیتر پنجره: همان کاشی 30px ts-box-ico (کپی ظاهر، بدون وابستگی به timesheet.css) */
-.ts-sheet-ico{ display:inline-grid; place-items:center; inline-size:30px; block-size:30px; flex:none; border-radius:10px; color:var(--accent); border:1px solid color-mix(in srgb, var(--accent) 30%, transparent); }
-.ts-sheet-ico svg{ inline-size:16px; block-size:16px; }
+/* آیکون سرتیتر پنجره: مثل ts-box-ico، فقط آیکون بدون قاب */
+.ts-sheet-ico{ display:inline-flex; align-items:center; flex:none; color:var(--accent); border:0; }
+.ts-sheet-ico svg{ inline-size:18px; block-size:18px; }
 /* فیلدها: برچسب بالای فیلد با فاصله‌ی 6px، بین فیلدها 16px (gap بدنه‌ی پنجره) */
 .ts-sheet .ts-field{ gap:6px; }
 .ts-sheet-hint{ display:flex; align-items:center; gap:8px; margin:0; padding:10px 12px; border:1px dashed color-mix(in srgb, var(--accent) 35%, transparent); border-radius:12px; font-size:12.5px; line-height:1.5; color:var(--muted); }
@@ -63,7 +63,8 @@ button.tss-row:not(#_):focus-visible{ outline:2px solid var(--accent); outline-o
 }
 
 /* روی لمسی بلور پنجره خاموشه؛ سطح پنجره باید تقریبا توپر باشه تا صفحه‌ی پشتش دیده نشه */
-html[data-perf="low"] body[data-theme] .modal-panel.ts-sheet{ background:color-mix(in srgb, rgb(var(--bg-rgb)) 94%, var(--accent) 6%); }
+/* پنجره‌های تایم‌شیت همیشه تقریبا توپرن تا محتوای صفحه از پشتشون دیده نشه (بلور همه‌جا روشن نیست) */
+html body[data-theme] .modal-panel.ts-sheet{ background:color-mix(in srgb, rgb(var(--bg-rgb)) 94%, var(--accent) 6%); }
 
 /* نسخه‌ی عریض (گزارش): موبایل تقریبا تمام‌قد، دسکتاپ پنل پهن وسط */
 .modal-panel.ts-sheet.ts-sheet-wide{

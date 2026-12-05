@@ -2,7 +2,7 @@
 // جدا از NavDrawer تا باندل هر صفحه سنگین نشه (فقط کشو/پروفایل/صفحه‌هایی
 // که ICONS رو می‌خوان لودش می‌کنن).
 
-export const ICONS: Record<string, JSX.Element> = {
+export const ICONS: Record<string, React.JSX.Element> = {
   home: (
     <svg viewBox="0 0 24 24" fill="none"><path d="M4 11.5 12 4l8 7.5" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"/><path d="M6 10v9a1 1 0 0 0 1 1h3v-5.5a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1V20h3a1 1 0 0 0 1-1v-9" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"/></svg>
   ),

@@ -8,7 +8,7 @@ import { windowFor } from "@/lib/mentorProgress";
 import { publishToUsers } from "@/lib/realtime";
 import { tr } from "@/lib/i18n";
 
-type Ctx = { params: { id: string } };
+type Ctx = { params: Promise<{ id: string }> };
 const NOTE_MAX = 500;
 const manualStatusGone = () => tr("وضعیت اجرا خودکار از تیک‌های روتین خوانده می‌شود و دستی ثبت نمی‌شود", "Status is read automatically from routine checkmarks and can't be logged manually");
 
@@ -20,7 +20,8 @@ const manualStatusGone = () => tr("وضعیت اجرا خودکار از تیک�
 // یادداشت اختیاری شاگرد برای منتور روی یک روز برنامه (upsert روی programId+date؛
 // note خالی = حذف). فقط شاگرد، فقط برنامه‌ی ACTIVE، فقط روزهای تا امروز در بازه‌ی برنامه.
 // هر بدنه‌ای که status/setsDone داشته باشد با ۴۱۰ رد می‌شود.
-export async function POST(req: Request, { params }: Ctx) {
+export async function POST(req: Request, props: Ctx) {
+  const params = await props.params;
   const g = await requireMentorsUser();
   if (!g.ok) return g.response;
   const me = g.userId;

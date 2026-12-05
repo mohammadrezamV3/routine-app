@@ -3,7 +3,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { checkRateLimit } from "@/lib/rateLimit";
 import { requireModule } from "@/lib/moduleAccess";
-import { ModuleKey, AiFeatureKey } from "@prisma/client";
+import { ModuleKey, AiFeatureKey } from "@/lib/generated/prisma/client";
 import { getExercisePlan, guessFallbackGoal, ExerciseLevel } from "@/lib/exercisePlans";
 import { generateExercisePlan } from "@/lib/aiClient";
 import { checkAndConsumeAiQuota } from "@/lib/aiQuota";

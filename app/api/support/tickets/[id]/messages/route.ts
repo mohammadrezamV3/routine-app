@@ -9,7 +9,8 @@ import { checkRateLimit } from "@/lib/rateLimit";
 // POST /api/support/tickets/:id/messages — پیام جدید کاربر روی تیکت خودش.
 // اگه تیکت قبلا ANSWERED یا CLOSED شده بود، با این پیام دوباره OPEN می‌شه —
 // یعنی گفت‌وگو ادامه‌دار می‌مونه، کاربر مجبور نیست تیکت تازه بسازه.
-export async function POST(req: NextRequest, { params }: { params: { id: string } }) {
+export async function POST(req: NextRequest, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const session = await getServerSession(authOptions);
   const userId = (session?.user as any)?.id as string | undefined;
   if (!userId) return NextResponse.json({ error: "unauthorized" }, { status: 401 });

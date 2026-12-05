@@ -12,6 +12,7 @@ import { useLockBodyScroll } from "@/lib/useLockBodyScroll";
 import { useSheetFocus } from "@/lib/useSheetFocus";
 import { isEn, tr } from "@/lib/i18n";
 import { NAP_PRESETS, formatCountdown, napClockOf, napWakeClock, normalizeNapLatency, useNapTimer } from "@/lib/sleepNap";
+import { useExpandFrom } from "@/lib/useExpandFrom";
 
 // چرت: انتخاب مدت، نمایش ساعت بیدارشدن، شمارش معکوس بزرگ و صفحه‌ی «بیدار شو».
 
@@ -35,14 +36,15 @@ function SheetBody({ onClose, latency }: SleepNapSheetProps) {
   const [minutes, setMinutes] = useState<number>(20);
   const [now, setNow] = useState(() => Date.now());
   const [perm, setPerm] = useState<NotificationPermission | "unsupported">("unsupported");
-  const panelRef = useRef<HTMLDivElement>(null);
+  // از دکمه‌ای که باز کرده رشد می‌کنه و به همون برمی‌گرده (lib/sharedExpand.ts)
+  const { panelRef, backdropRef, close } = useExpandFrom<HTMLDivElement>({ onClose, mode: "fit" });
   useSheetFocus(panelRef);
 
   useEffect(() => {
-    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); };
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") close(); };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [onClose]);
+  }, [close]);
 
   useEffect(() => {
     try { setPerm(typeof Notification === "undefined" ? "unsupported" : Notification.permission); } catch { setPerm("unsupported"); }
@@ -64,11 +66,11 @@ function SheetBody({ onClose, latency }: SleepNapSheetProps) {
 
   return (
     <>
-      <div className="modal-overlay open sleep-ov" onClick={onClose} />
+      <div ref={backdropRef} className="modal-overlay open sleep-ov" onClick={() => close()} />
       <div ref={panelRef} tabIndex={-1} className="modal-panel liquid-glass-panel open sleep-scope slg-panel" role="dialog" aria-modal="true" aria-label={tr("چرت", "Nap")} dir={isEn() ? "ltr" : "rtl"}>
         <div className="modal-head">
           <div className="modal-title">{tr("چرت", "Nap")}</div>
-          <button className="nav-close" onClick={onClose} aria-label={tr("بستن", "Close")}>×</button>
+          <button className="nav-close" onClick={() => close()} aria-label={tr("بستن", "Close")}>×</button>
         </div>
 
         <div className="slg-body stl-body">

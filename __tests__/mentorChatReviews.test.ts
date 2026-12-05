@@ -36,7 +36,7 @@ async function send(userId: string | null, id: string, body: unknown) {
     }
   }
   as(userId);
-  return postMessage(req("POST", `/api/mentorships/${id}/messages`, payload), { params: { id } });
+  return postMessage(req("POST", `/api/mentorships/${id}/messages`, payload), { params: Promise.resolve({ id }) });
 }
 /** متن پیام‌های یک GET از دید viewer (رمزگشایی روی «دستگاه» او) */
 async function texts(viewerId: string, id: string, v: any): Promise<string[]> {
@@ -49,7 +49,7 @@ async function texts(viewerId: string, id: string, v: any): Promise<string[]> {
 }
 async function read(userId: string | null, id: string) {
   as(userId);
-  return getMessages(req("GET", `/api/mentorships/${id}/messages`), { params: { id } });
+  return getMessages(req("GET", `/api/mentorships/${id}/messages`), { params: Promise.resolve({ id }) });
 }
 async function unread(userId: string) {
   as(userId);
@@ -58,11 +58,11 @@ async function unread(userId: string) {
 async function review(userId: string, mentorId: string, body: Record<string, unknown>, method: "POST" | "PUT" = "POST") {
   as(userId);
   const fn = method === "POST" ? postReview : putReview;
-  return fn(req(method, `/api/mentors/${mentorId}/reviews`, body), { params: { mentorId } });
+  return fn(req(method, `/api/mentors/${mentorId}/reviews`, body), { params: Promise.resolve({ mentorId }) });
 }
 async function page(userId: string, mentorId: string) {
   as(userId);
-  return j(await mentorPage(req("GET", "/x"), { params: { mentorId } }));
+  return j(await mentorPage(req("GET", "/x"), { params: Promise.resolve({ mentorId }) }));
 }
 
 describe("چت", () => {
@@ -216,7 +216,7 @@ describe("نظرها", () => {
     expect(prof!.ratingAvg).toBeCloseTo(4.5);
 
     as(s2);
-    expect((await deleteReview(req("DELETE", "/x"), { params: { mentorId: m } })).status).toBe(200);
+    expect((await deleteReview(req("DELETE", "/x"), { params: Promise.resolve({ mentorId: m }) })).status).toBe(200);
     prof = await prisma.mentorProfile.findUnique({ where: { userId: m } });
     expect(prof!.ratingAvg).toBeCloseTo(5);
     expect(prof!.ratingCount).toBe(1);
@@ -225,7 +225,7 @@ describe("نظرها", () => {
     const x = await makeUser();
     expect((await review(x, m, { rating: 1 }, "PUT")).status).toBe(404);
     as(x);
-    expect((await deleteReview(req("DELETE", "/x"), { params: { mentorId: m } })).status).toBe(404);
+    expect((await deleteReview(req("DELETE", "/x"), { params: Promise.resolve({ mentorId: m }) })).status).toBe(404);
   });
 });
 

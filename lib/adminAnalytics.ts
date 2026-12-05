@@ -13,7 +13,7 @@ import { planDisplayName } from "@/lib/subscriptionI18n";
 import { prisma } from "@/lib/prisma";
 import { countRowProgress } from "@/lib/roadmapPlan";
 import { latestDate } from "@/lib/tehranTime";
-import { ModuleKey } from "@prisma/client";
+import { ModuleKey } from "@/lib/generated/prisma/client";
 
 // ============================================================================
 // کش

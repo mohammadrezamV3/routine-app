@@ -7,7 +7,7 @@ import { validateLabelName } from "@/lib/mentorAvailability";
 import { readLabels } from "@/lib/mentorManageServer";
 import { tr } from "@/lib/i18n";
 
-type Ctx = { params: { labelId: string } };
+type Ctx = { params: Promise<{ labelId: string }> };
 
 /** برچسب خود همین منتور (ضد IDOR: where با profile سشن) */
 async function ownLabel(userId: string, labelId: string) {
@@ -16,7 +16,8 @@ async function ownLabel(userId: string, labelId: string) {
 }
 
 // PATCH /api/mentor/labels/:labelId { name } → تغییر نام
-export async function PATCH(req: Request, { params }: Ctx) {
+export async function PATCH(req: Request, props: Ctx) {
+  const params = await props.params;
   const g = await requireMentorsUser();
   if (!g.ok) return g.response;
   const label = await ownLabel(g.userId, params.labelId);
@@ -36,7 +37,8 @@ export async function PATCH(req: Request, { params }: Ctx) {
 }
 
 // DELETE /api/mentor/labels/:labelId → حذف برچسب و برداشتنش از روی همه‌ی شاگردها
-export async function DELETE(_req: Request, { params }: Ctx) {
+export async function DELETE(_req: Request, props: Ctx) {
+  const params = await props.params;
   const g = await requireMentorsUser();
   if (!g.ok) return g.response;
   const label = await ownLabel(g.userId, params.labelId);

@@ -6,7 +6,8 @@ export const runtime = "nodejs";
 export const size = OG_IMAGE_SIZE;
 export const contentType = "image/png";
 
-export default async function Image({ params }: { params: { slug: string } }) {
+export default async function Image(props: { params: Promise<{ slug: string }> }) {
+  const params = await props.params;
   const post = getPost(params.slug);
   return renderOgImage(post?.title || "مقاله‌های آریون");
 }

@@ -9,6 +9,7 @@ import { tasksForDate, ScheduleTask, isDayOver } from "@/lib/schedule";
 import { DailyRecord, getDaily, setDaily, getOutingDates, toggleOutingDate } from "@/lib/storage";
 import { DEFAULT_SLEEP, DEFAULT_WAKE, isWakeOnTime as isWakeOnTimeShared, timeToMinutes } from "@/lib/wakeSleep";
 import { useLockBodyScroll } from "@/lib/useLockBodyScroll";
+import { useExpandFrom } from "@/lib/useExpandFrom";
 import { keyMatches, useLiveRefresh } from "@/lib/liveSync";
 
 const todayKey = isoLocal(new Date());
@@ -29,6 +30,7 @@ export function DayModal({
   sleep?: string;
 }) {
   useLockBodyScroll();
+  const { panelRef, backdropRef, close } = useExpandFrom({ onClose, mode: "fit", escape: true });
   const wakeMinutes = timeToMinutes(wake);
   const isWakeOnTime = (iso: string) => isWakeOnTimeShared(iso, wakeMinutes);
   const iso = isoLocal(date);
@@ -85,8 +87,8 @@ export function DayModal({
 
   return (
     <>
-      <div className="modal-overlay open" onClick={onClose} />
-      <div className="modal-panel open">
+      <div ref={backdropRef} className="modal-overlay open" onClick={() => close()} />
+      <div ref={panelRef} className="modal-panel open">
         <div className="modal-head">
           <div>
             <div className="modal-eyebrow">
@@ -99,7 +101,7 @@ export function DayModal({
               {faNum(jd[2])} {jMonthName(jd[1] - 1)} {faNum(jd[0])}
             </div>
           </div>
-          <button className="nav-close" onClick={onClose} aria-label={tr("بستن", "Close")}>×</button>
+          <button className="nav-close" onClick={() => close()} aria-label={tr("بستن", "Close")}>×</button>
         </div>
 
         <div className="modal-body">

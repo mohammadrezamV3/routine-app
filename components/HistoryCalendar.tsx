@@ -10,6 +10,7 @@ import { getCustomOccurrences, getDailyRange, getRemovedOccurrences, getOutingDa
 import { keyMatches, useLiveRefresh } from "@/lib/liveSync";
 import { DEFAULT_SLEEP, DEFAULT_WAKE } from "@/lib/wakeSleep";
 import dynamic from "next/dynamic";
+import "@/components/history-calendar.css";
 // تنبل: فقط با کنش کاربر باز می‌شه و کدش توی باندل اولیه نیست
 const DayModal = dynamic(() => import("@/components/DayModal").then((m) => m.DayModal), { ssr: false });
 
@@ -102,7 +103,7 @@ export function HistoryCalendar({
   const firstG = jalaliToGregorianApprox(calYear, calMonth, 1);
   const startCol = (firstG.getDay() + 1) % 7;
 
-  const cells: JSX.Element[] = [];
+  const cells: React.JSX.Element[] = [];
   for (let i = 0; i < startCol; i++) cells.push(<div key={"e" + i} className="cal-cell empty" />);
   for (let d = 1; d <= monthLen; d++) {
     const gd = jalaliToGregorianApprox(calYear, calMonth, d);

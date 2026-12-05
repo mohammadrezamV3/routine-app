@@ -1,4 +1,4 @@
-import type { AiFeatureKey } from "@prisma/client";
+import type { AiFeatureKey } from "@/lib/generated/prisma/client";
 import { tr } from "./i18n";
 
 // دوره‌ی آزمایشی حساب تازه — منبع واحد همه‌ی عددهای «تریال».

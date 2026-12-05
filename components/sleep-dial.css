@@ -73,6 +73,8 @@ body[data-theme="light"] .sld-moon-lit{ fill:#e8a62c; }
 .sld-moon-name{ font-weight:600; color:var(--sh-sub); }
 .sld .slp-stats-link{ margin-inline-start:0; flex:none; color:var(--sh-link); font-size:13px; padding:8px 2px; }
 .sld .slp-stats-link svg{ width:16px; height:16px; }
+.sld .sld-focus{ color:var(--sh-link); }
+.sld .sld-focus svg{ width:17px; height:17px; }
 @media (min-width:1024px){ .sld-greet b{ font-size:16px; } }
 
 /* صفحه‌ی ساعت یک مربع واقعیه: عرض مشخص و ارتفاع از خود SVG (viewBox) میاد؛ هیچ

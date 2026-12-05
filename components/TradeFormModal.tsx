@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { TickButton } from "./TickButton";
 import { createPortal } from "react-dom";
+import { useExpandFrom } from "@/lib/useExpandFrom";
 import { AlertTriangle, Camera, ChevronDown, ChevronLeft, ChevronRight, Info, Smile, Tags, Trash2, Wand2, X } from "lucide-react";
 import { LockBodyScroll } from "./LockBodyScroll";
 import { SegmentedTabs } from "./SegmentedTabs";
@@ -30,7 +31,7 @@ type Checklist = { id: string; name: string; color: string; required: boolean; a
 
 type TabKey = "core" | "reasons" | "checklist" | "images" | "tags" | "emotions";
 
-const TABS: { key: TabKey; label: { fa: string; en: string }; icon: JSX.Element }[] = [
+const TABS: { key: TabKey; label: { fa: string; en: string }; icon: React.JSX.Element }[] = [
   { key: "core", label: { fa: "اطلاعات", en: "Information" }, icon: <Info size={14} /> },
   { key: "reasons", label: { fa: "دلایل ورود و خروج", en: "Entry and exit reasons" }, icon: <Wand2 size={14} /> },
   { key: "checklist", label: { fa: "چک‌لیست", en: "Checklist" }, icon: <AlertTriangle size={14} /> },
@@ -258,7 +259,18 @@ export function TradeFormModal({
 
   // چسباندن مستقیم اسکرین‌شات با Ctrl+V — رایج‌ترین کاری که تریدر بعد از
   // گرفتن عکس از چارت انجام می‌دهد
-  const panelRef = useRef<HTMLDivElement>(null);
+  // پنجره از دکمه‌ی «ثبت معامله» (یا ویرایش) باز می‌شود و به همان برمی‌گردد (lib/sharedExpand.ts)
+  const { panelRef, backdropRef, close } = useExpandFrom({ onClose });
+  // Escape بستن (با انیمیشن جمع‌شدن)؛ وقتی انتخابگر تاریخ یا نمای بزرگ عکس بالای فرم است همان بسته می‌شود
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "Escape" || e.defaultPrevented) return;
+      if (document.querySelector(".jdate-popup, .jdate-overlay.open, .trade-lightbox, .photo-lightbox")) return;
+      close();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [close]);
   useEffect(() => {
     function onPaste(e: ClipboardEvent) {
       const files = Array.from(e.clipboardData?.files || []).filter((f) => f.type.startsWith("image/"));
@@ -269,8 +281,9 @@ export function TradeFormModal({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [form.images.length]);
 
+  const savedOnce = useRef(false);
   async function save() {
-    if (saving) return;
+    if (saving || savedOnce.current) return;
     // خطا همیشه در بخش «اطلاعات» است: به همان بخش می‌پریم و فیلد را فوکوس می‌کنیم
     const jumpTo = (field: string) => {
       setTab("core");
@@ -308,7 +321,8 @@ export function TradeFormModal({
       });
       const data = await res.json().catch(() => null);
       if (!res.ok) { setError(data?.error || tr("خطا در ثبت معامله", "Could not save the trade")); return; }
-      onSaved();
+      savedOnce.current = true;
+      close(onSaved);
     } catch {
       setError(tr("ارتباط با سرور برقرار نشد — دوباره تلاش کن", "Could not reach the server. Try again"));
     } finally {
@@ -321,14 +335,14 @@ export function TradeFormModal({
   return createPortal(
     <>
       <LockBodyScroll />
-      <div className="modal-overlay open" onClick={onClose} />
+      <div ref={backdropRef} className="modal-overlay open" onClick={() => close()} />
       <div className="modal-panel open trade-form-panel" role="dialog" aria-modal="true" ref={panelRef}>
         <div className="modal-head">
           <div>
             <div className="modal-eyebrow">{account.name}</div>
             <div className="modal-title">{entry ? tr("ویرایش معامله", "Edit trade") : tr("ثبت معامله", "Log trade")}</div>
           </div>
-          <button type="button" className="trade-icon-btn" onClick={onClose} aria-label={tr("بستن", "Close")}><X size={16} /></button>
+          <button type="button" className="trade-icon-btn" onClick={() => close()} aria-label={tr("بستن", "Close")}><X size={16} /></button>
         </div>
 
         <div className="trade-form-tabs-wrap">
@@ -756,7 +770,7 @@ export function TradeFormModal({
         {error && <div className="trade-form-error">{error}</div>}
 
         <div className="trade-modal-actions">
-          <button type="button" className="btn btn-ghost" onClick={onClose}>{tr("لغو", "Cancel")}</button>
+          <button type="button" className="btn btn-ghost" onClick={() => close()}>{tr("لغو", "Cancel")}</button>
           <button type="button" className="btn btn-primary" onClick={save} disabled={saving}>
             {saving ? <Spinner size={14} /> : entry ? tr("ذخیره تغییرات", "Save changes") : tr("ثبت معامله", "Log trade")}
           </button>

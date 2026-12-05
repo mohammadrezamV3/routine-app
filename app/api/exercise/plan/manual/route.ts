@@ -2,7 +2,7 @@ import { tr, iso } from "@/lib/i18n";
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireModule } from "@/lib/moduleAccess";
-import { ModuleKey } from "@prisma/client";
+import { ModuleKey } from "@/lib/generated/prisma/client";
 import { FA_WEEKDAY } from "@/lib/jalali";
 import { ExerciseDay } from "@/lib/exercisePlans";
 import { withLiveSync } from "@/lib/realtime";

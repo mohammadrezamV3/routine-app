@@ -3,7 +3,7 @@
 // اشتراک نداره پنهان می‌شه؛ اعلان‌های حساب و سیستم (پیام ادمین، آنالیز هفتگی، ...) و
 // اعلان‌هایی که به رابطه‌ی مشخصی وصل نیستن همیشه دیده می‌شن. دامنه‌ی اصلی (null) فیلتر نداره.
 // تشخیص از url اعلان: /mentorship/<id> و /mentor-programs/<id> (قرارداد notifyUser).
-import type { Prisma } from "@prisma/client";
+import type { Prisma } from "@/lib/generated/prisma/client";
 import { prisma } from "@/lib/prisma";
 import { SECTION_META, type SectionKey } from "@/lib/sections";
 import { intersectsCategories } from "@/lib/mentorCategories";

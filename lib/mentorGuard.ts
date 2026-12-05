@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import type { Mentorship, MentorProfile } from "@prisma/client";
+import type { Mentorship, MentorProfile } from "@/lib/generated/prisma/client";
 import { prisma } from "@/lib/prisma";
 import { requireFeature, FeatureGuardResult } from "@/lib/featureFlagsServer";
 import { tr } from "@/lib/i18n";

@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { ModuleKey } from "@prisma/client";
+import { ModuleKey } from "@/lib/generated/prisma/client";
 import { prisma } from "@/lib/prisma";
 import { requireModule } from "@/lib/moduleAccess";
 import { sessionFeatureBlocked } from "@/lib/featureFlagsServer";
@@ -7,7 +7,8 @@ import { tr } from "@/lib/i18n";
 
 // جزئیات کامل یک معامله — تنها جایی که عکس‌ها و اسنپ‌شات چک‌لیست هم
 // برگردانده می‌شوند. لیست معاملات عمدا این‌ها را ندارد تا سبک بماند.
-export async function GET(_req: NextRequest, { params }: { params: { id: string } }) {
+export async function GET(_req: NextRequest, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   { const off = await sessionFeatureBlocked("tradeJournal"); if (off) return off; }
   const guard = await requireModule(ModuleKey.TRADE);
   if (!guard.ok) return guard.response;

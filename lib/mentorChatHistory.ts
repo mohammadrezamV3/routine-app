@@ -1,5 +1,5 @@
 import { intersectsCategories } from "@/lib/mentorCategories";
-import type { Mentorship } from "@prisma/client";
+import type { Mentorship } from "@/lib/generated/prisma/client";
 import { prisma } from "@/lib/prisma";
 import { PUBLIC_USER_SELECT, toPublicUser, type PublicUser } from "@/lib/mentorServer";
 

@@ -19,7 +19,7 @@ import { tr } from "@/lib/i18n";
 // پذیرش نوبت = همان POST /api/mentorships (درخواست عادی با سؤال‌های پذیرش)؛
 // نوبت زنده سقف ظرفیت را برای همان کاربر باز می‌کند.
 
-type Ctx = { params: { mentorId: string } };
+type Ctx = { params: Promise<{ mentorId: string }> };
 const blockedMsg = () => tr("امکان ارسال درخواست به این کاربر وجود ندارد", "A request to this user is not possible");
 const REREQUEST_COOLDOWN_MS = 7 * 24 * 60 * 60 * 1000;
 
@@ -27,7 +27,8 @@ function validMentorId(v: unknown): v is string {
   return typeof v === "string" && !!v && v.length <= 64;
 }
 
-export async function GET(_req: Request, { params }: Ctx) {
+export async function GET(_req: Request, props: Ctx) {
+  const params = await props.params;
   const g = await requireMentorsUser();
   if (!g.ok) return g.response;
   if (!validMentorId(params.mentorId)) return notFound();
@@ -36,7 +37,8 @@ export async function GET(_req: Request, { params }: Ctx) {
   return NextResponse.json({ waitlist: await loadMyWaitlist(params.mentorId, g.userId) });
 }
 
-export async function POST(req: Request, { params }: Ctx) {
+export async function POST(req: Request, props: Ctx) {
+  const params = await props.params;
   const g = await requireMentorsUser();
   if (!g.ok) return g.response;
   const me = g.userId;
@@ -124,7 +126,8 @@ export async function POST(req: Request, { params }: Ctx) {
   return NextResponse.json({ waitlist: await loadMyWaitlist(mentorId, me) });
 }
 
-export async function DELETE(_req: Request, { params }: Ctx) {
+export async function DELETE(_req: Request, props: Ctx) {
+  const params = await props.params;
   const g = await requireMentorsUser();
   if (!g.ok) return g.response;
   const me = g.userId;

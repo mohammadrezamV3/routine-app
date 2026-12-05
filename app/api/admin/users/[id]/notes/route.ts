@@ -4,7 +4,8 @@ import { adminErrorResponse, addUserNote, deleteUserNote } from "@/lib/adminUser
 
 // یادداشت خصوصی ادمین‌ها — هیچ‌وقت به خود کاربر نشون داده نمی‌شه
 // POST { body } · DELETE ?noteId=
-export async function POST(req: NextRequest, { params }: { params: { id: string } }) {
+export async function POST(req: NextRequest, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const guard = await requireAdmin("users.edit");
   if (!guard.ok) return guard.response;
   const body = await req.json().catch(() => null);
@@ -14,7 +15,8 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
   } catch (e) { return adminErrorResponse(e); }
 }
 
-export async function DELETE(req: NextRequest, { params }: { params: { id: string } }) {
+export async function DELETE(req: NextRequest, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const guard = await requireAdmin("users.edit");
   if (!guard.ok) return guard.response;
   try {

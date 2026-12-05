@@ -18,6 +18,7 @@ import { RoutineChecklistEditor } from "./RoutineChecklistEditor";
 import { RoutineTagField } from "./RoutineTagField";
 import { checklistOf, type ChecklistItem } from "@/lib/routineChecklist";
 import { Spinner } from "./Spinner";
+import { useExpandFrom } from "@/lib/useExpandFrom";
 
 const IMPORTANCE_EN: Record<Importance, string> = { low: "Low", medium: "Medium", high: "High", veryHigh: "Very high" };
 
@@ -47,6 +48,7 @@ export function EditOccurrenceForm({
   onChanged: () => void;
 }) {
   useLockBodyScroll();
+  const { panelRef, backdropRef, close } = useExpandFrom({ onClose, mode: "fit", escape: true });
   const parts = String(occ.time).split(/[–—-]/);
   const [rows, setRows] = useState<EditRow[]>([
     { jsDays: [occ.jsDay], start: (parts[0] || "").trim(), end: (parts[1] || "").trim() },
@@ -186,17 +188,17 @@ export function EditOccurrenceForm({
     if (navigator.vibrate) navigator.vibrate(15);
     setStatus("success");
     onChanged();
-    setTimeout(onClose, 480);
+    setTimeout(() => close(), 480);
   }
 
   return (
     <>
-      <div className="wsearch-newform-overlay occ-edit-overlay strong-blur open" onClick={onClose} />
-      <div className="wsearch-newform occ-edit-form dash-scope open">
+      <div ref={backdropRef} className="wsearch-newform-overlay occ-edit-overlay strong-blur open" onClick={() => close()} />
+      <div ref={panelRef} className="wsearch-newform occ-edit-form dash-scope open">
         <div className="relative z-[1] add-program-glass" ref={formRef} onKeyDown={(e) => focusNextOnEnter(e, formRef)}>
           <div className="wsearch-newform-head">
             <div className="wsearch-newform-title accent">{tr(`ویرایش «${name}»`, `Edit "${iso(name)}"`)}</div>
-            <button className="nav-close" onClick={onClose} aria-label={tr("بستن", "Close")}>×</button>
+            <button className="nav-close" onClick={() => close()} aria-label={tr("بستن", "Close")}>×</button>
           </div>
 
           <TickOption checked={isList} onChange={setIsList} className="mb-2">

@@ -15,7 +15,7 @@ type Props = {
   showMentor: boolean;
   showAdmin: boolean;
   onClose: () => void;
-  panelRef: React.RefObject<HTMLDivElement>;
+  panelRef: React.RefObject<HTMLDivElement | null>;
 };
 
 export default function NavProfileMenu({ state, anchor, showMentor, showAdmin, onClose, panelRef }: Props) {

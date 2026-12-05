@@ -1,4 +1,4 @@
-import type { Mentorship } from "@prisma/client";
+import type { Mentorship } from "@/lib/generated/prisma/client";
 import { prisma } from "@/lib/prisma";
 import { tr } from "@/lib/i18n";
 import { SETTING_KEYS } from "@/lib/userSettingKeys";

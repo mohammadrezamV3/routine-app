@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { ModuleKey } from "@prisma/client";
+import { ModuleKey } from "@/lib/generated/prisma/client";
 import { requireAdmin } from "@/lib/requireAdmin";
 import { parseAdminRange } from "@/lib/adminRangeParams";
 import { getProductAnalytics } from "@/lib/adminAnalytics";
@@ -7,7 +7,8 @@ import { tr } from "@/lib/i18n";
 
 const VALID_MODULES: ModuleKey[] = [ModuleKey.ROUTINE, ModuleKey.EXERCISE, ModuleKey.CALORIE, ModuleKey.TRADE, ModuleKey.ROADMAP];
 
-export async function GET(req: NextRequest, { params }: { params: { module: string } }) {
+export async function GET(req: NextRequest, props: { params: Promise<{ module: string }> }) {
+  const params = await props.params;
   const guard = await requireAdmin("analytics");
   if (!guard.ok) return guard.response;
 

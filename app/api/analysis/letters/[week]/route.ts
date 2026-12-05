@@ -1,6 +1,6 @@
 import { tr } from "@/lib/i18n";
 import { NextRequest, NextResponse } from "next/server";
-import { ModuleKey } from "@prisma/client";
+import { ModuleKey } from "@/lib/generated/prisma/client";
 import { prisma } from "@/lib/prisma";
 import { requireModule } from "@/lib/moduleAccess";
 import { featureBlocked } from "@/lib/featureFlagsServer";
@@ -13,7 +13,8 @@ import type { WeeklyLetterData } from "@/lib/weeklyLetter/types";
 // prev = شماره‌ی قدیمی‌تر، next = جدیدتر (weekStart).
 const WEEK_RE = /^\d{4}-\d{2}-\d{2}$/;
 
-export async function GET(_req: NextRequest, { params }: { params: { week: string } }) {
+export async function GET(_req: NextRequest, props: { params: Promise<{ week: string }> }) {
+  const params = await props.params;
   try {
     const guard = await requireModule(ModuleKey.AI_INSIGHT);
     if (!guard.ok) return guard.response;

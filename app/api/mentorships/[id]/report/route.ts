@@ -8,7 +8,7 @@ import { clearedBeforeFor } from "@/lib/mentorChatHistory";
 import { sealReportMessage, verifyConversationMessages } from "@/lib/mentorConversationReport";
 import { tr } from "@/lib/i18n";
 
-type Ctx = { params: { id: string } };
+type Ctx = { params: Promise<{ id: string }> };
 const REASON_MAX = 200;
 const DETAILS_MAX = 2000;
 
@@ -16,7 +16,8 @@ const DETAILS_MAX = 2000;
 // «گزارش گفت‌وگو»: هر پیام پیوست جداگانه با فرانکینگ تایید می‌شود
 // (lib/mentorConversationReport.ts). یکی نخواند = کل گزارش رد. ادمین فقط همین
 // پیام‌ها را می‌بیند؛ متنشان رمزشده در حال سکون در MentorReportMessage می‌ماند.
-export async function POST(req: Request, { params }: Ctx) {
+export async function POST(req: Request, props: Ctx) {
+  const params = await props.params;
   const g = await requireMentorsUser();
   if (!g.ok) return g.response;
   const me = g.userId;

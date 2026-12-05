@@ -160,6 +160,10 @@ export function CoachSettingsPage() {
 
   const profile = self.profile;
   const close = () => setSheet(null);
+  // جمع‌شدن پنجره به دکمه‌اش چند لحظه طول می‌کشه؛ تا اون موقع محتوای آخرین پنجره می‌مونه (نه پنل خالی)
+  const lastSheet = useRef<SheetKey | null>(null);
+  if (sheet) lastSheet.current = sheet;
+  const shown = sheet ?? lastSheet.current;
   const patch = (p: Partial<Loaded>) => setState((x) => (x.kind === "ok" ? { ...x, ...p } : x));
 
   async function setPublished(v: boolean) {
@@ -239,26 +243,26 @@ export function CoachSettingsPage() {
   return (
     <CoachPanelShell title={tr("صفحه‌ی من", "My page")}>
       {body}
-      <CoachSheet open={sheet !== null} onClose={close} title={sheet ? sheetTitle()[sheet] : undefined} size={sheet === "profile" || sheet === "verification" || sheet === "templates" ? "lg" : "md"}>
-        {sheet === "profile" && (
+      <CoachSheet open={sheet !== null} onClose={close} title={shown ? sheetTitle()[shown] : undefined} size={shown === "profile" || shown === "verification" || shown === "templates" ? "lg" : "md"}>
+        {shown === "profile" && (
           <ProfileForm profile={profile} onSaved={(p) => { const first = !profile; setMentorSelf(p); if (first) load(); }} />
         )}
-        {sheet === "verification" && <Verification profile={profile} onChanged={() => self.reload(true)} />}
-        {sheet === "availability" && okData && (
+        {shown === "verification" && <Verification profile={profile} onChanged={() => self.reload(true)} />}
+        {shown === "availability" && okData && (
           <div className="ch-sheet-body">
             <AvailabilityQuick bare initial={okData.settings} onChange={(d) => patch({ settings: d })} />
             <SettingsForm key="capacity" section="capacity" initial={okData.settings} onSaved={(d) => patch({ settings: d })} onDone={() => { /* ادامه‌ی همین پنجره */ }} />
           </div>
         )}
-        {sheet === "intake" && okData && (
+        {shown === "intake" && okData && (
           <div className="ch-sheet-body">
             <SettingsForm key="response" section="response" initial={okData.settings} onSaved={(d) => patch({ settings: d })} onDone={() => { /* ادامه‌ی همین پنجره */ }} />
             <SettingsForm key="intake" section="intake" initial={okData.settings} onSaved={(d) => patch({ settings: d })} onDone={close} />
           </div>
         )}
-        {sheet === "alerts" && okData && <AlertsSettings initial={okData.alert} onSaved={(v) => patch({ alert: v })} onDone={close} />}
-        {sheet === "labels" && okData && <LabelManager initial={okData.labels} onChange={(l) => patch({ labels: l })} />}
-        {sheet === "templates" && (
+        {shown === "alerts" && okData && <AlertsSettings initial={okData.alert} onSaved={(v) => patch({ alert: v })} onDone={close} />}
+        {shown === "labels" && okData && <LabelManager initial={okData.labels} onChange={(l) => patch({ labels: l })} />}
+        {shown === "templates" && (
           <div className="ch-sheet-body">
             <SegmentedTabs<MsgTab>
               active={msgTab} onChange={setMsgTab} ariaLabel={tr("نوع پیام", "Message type")}

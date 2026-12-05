@@ -3,7 +3,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireFeature } from "@/lib/featureFlagsServer";
 import { requireModule } from "@/lib/moduleAccess";
-import { AiFeatureKey, ModuleKey } from "@prisma/client";
+import { AiFeatureKey, ModuleKey } from "@/lib/generated/prisma/client";
 import { checkAndConsumeAiQuota } from "@/lib/aiQuota";
 import { buildStatusOf } from "@/lib/roadmapBuilder";
 import { generateRoadmapGuide, generateStageDetail, STAGE_REGEN_TIMEOUT_MS } from "@/lib/aiClient";
@@ -29,7 +29,8 @@ const WINDOW_MS = 30 * 60_000;
  * هدف، محدوده‌ی مرحله‌ها) هیچ‌وقت عوض نمی‌شود — وگرنه بقیه‌ی مرحله‌ها با
  * آن ناهم‌خوان می‌شدند.
  */
-async function handlePOST(req: NextRequest, { params }: { params: { id: string } }) {
+async function handlePOST(req: NextRequest, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const guard = await requireFeature("roadmaps");
   if (!guard.ok) return guard.response;
   // رودمپ ماژول پولیه — وقتی فلگ برای همه روشن شد، دسترسی ماژول هم لازمه

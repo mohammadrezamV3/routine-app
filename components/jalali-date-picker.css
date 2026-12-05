@@ -1,0 +1,64 @@
+/* تقویم جلالی: استایل مشترک (کپی دقیق قاعده‌های روتین) تا در هر بخش یکسان دیده بشه */
+.jdate-btn.placeholder{color:var(--muted2); font-family:var(--font-latin), var(--font-vazir), sans-serif; direction:rtl;}
+
+/* وقتی همین پاپ‌آپ پشت‌سرهم برای دو فیلد (مثلا شروع بعد پایان) دوباره
+     باز می‌مونه، فقط عوض‌شدن متن به چشم نمیاد — با key={title} روی این
+     المان (توی JalaliDatePicker) هر بار عنوان عوض بشه دوباره mount می‌شه و
+     انیمیشن pop از نو اجرا می‌شه، تا واضح باشه که context عوض شده. */
+
+.jdate-popup-title{
+    color:var(--accent); font-size:12.5px; font-weight:700; text-align:center;
+    margin-bottom:10px; animation:wnsPop .35s cubic-bezier(.34,1.56,.64,1);
+  }
+
+.jdate-popup-head{display:flex; align-items:center; justify-content:space-between; margin-bottom:12px;}
+
+.jdate-popup-title-nav{display:flex; align-items:center; gap:6px;}
+
+/* دراپ‌داون سفارشی ماه/سال — بک‌گراندش هم‌رنگ حالت انتخاب‌شده‌ی بقیه‌ی
+     اپ (همون accent-dim که day-pill.on و امثالش استفاده می‌کنن)، به‌جای
+     بک‌گراند خنثی قبلی jdate-select. */
+
+.jdate-mini-select{ position:relative; }
+
+.jdate-mini-btn{
+    display:flex; align-items:center; gap:4px; padding:6px 12px; border-radius:10px;
+    background:var(--accent-dim); border:1px solid var(--accent); color:var(--accent);
+    font-family:var(--font-latin), var(--font-vazir), sans-serif; font-size:12.5px; font-weight:700; cursor:pointer;
+    transition:opacity .15s ease;
+  }
+
+.jdate-mini-item{
+    padding:8px 10px; border-radius:8px; font-size:12.5px; font-family:var(--font-latin), var(--font-vazir), sans-serif;
+    text-align:center; cursor:pointer; color:var(--text); transition:background .12s ease;
+  }
+
+@media (hover:hover) {
+  .jdate-mini-item:hover{ background:rgba(var(--bg-rgb),.4); }
+  body:not([data-theme="light"]) .jdate-mini-item:hover{ background:rgba(255,255,255,.06); } }
+
+.jdate-mini-item.active{ background:var(--accent-dim); color:var(--accent); font-weight:700; }
+
+.jdate-popup-close{background:none; border:none; color:var(--muted); font-size:18px; cursor:pointer; line-height:1; padding:0;}
+
+@media (hover:hover) {
+  body[data-theme="light"] .jdate-popup-close:hover, body:not([data-theme="light"]) .jdate-popup-close:hover{
+    background:none;
+  } }
+
+.jdate-weekdays{display:grid; grid-template-columns:repeat(7,1fr); gap:4px; margin-bottom:6px;}
+
+.jdate-weekday{font-size:10px; text-align:center; color:var(--accent); font-family:var(--font-latin), var(--font-vazir), sans-serif;}
+
+.jdate-grid{display:grid; grid-template-columns:repeat(7,1fr); gap:4px;}
+
+.jdate-cell{
+    aspect-ratio:1; display:flex; align-items:center; justify-content:center; border-radius:8px; font-size:12px;
+    font-family:var(--font-latin), var(--font-vazir), sans-serif; cursor:pointer; color:var(--text); transition:.15s; border:1px solid transparent;
+  }
+
+.jdate-cell.empty{cursor:default; visibility:hidden;}
+
+@media (hover:hover) {
+  .jdate-cell.disabled:hover{border-color:transparent;} }
+@keyframes wnsPop{ 0%{transform:scale(.3);} 60%{transform:scale(1.3);} 100%{transform:scale(1);} }

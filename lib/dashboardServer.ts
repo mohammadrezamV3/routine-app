@@ -10,7 +10,7 @@
 // «امروز» از کلاینت میاد (date + tz) تا با روتین مرورگر یکی باشه؛ روت
 // اعتبارسنجی و محدودش می‌کنه (±۲ روز از الان).
 
-import { ModuleKey, Prisma, SubscriptionStatus } from "@prisma/client";
+import { ModuleKey, Prisma, SubscriptionStatus } from "@/lib/generated/prisma/client";
 import { LEGACY_ROUTINE_TRIAL_DAYS } from "./trial";
 import { prisma } from "./prisma";
 import { NAME_STYLE_SELECT, nameFlags } from "./nameStyle";

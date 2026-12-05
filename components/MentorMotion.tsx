@@ -67,6 +67,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import { X } from "lucide-react";
 import { LockBodyScroll } from "./LockBodyScroll";
 import { tr } from "@/lib/i18n";
+import { useExpandFrom } from "@/lib/useExpandFrom";
 
 export const M_EASE = [0.22, 1, 0.36, 1] as const;
 export const M_DUR = { fast: 0.16, base: 0.22, slow: 0.32 } as const;
@@ -252,9 +253,11 @@ function useIsNarrow(bp = 719) {
 const FOCUSABLE = 'a[href],button:not([disabled]),input:not([disabled]):not([type="hidden"]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])';
 
 export function MentorSheet({
-  open, onClose, title, labelledBy, size = "md", dismissible = true, role = "dialog", children,
+  open, onClose, title, labelledBy, size = "md", dismissible = true, role = "dialog", expand = false, children,
 }: {
   open: boolean;
+  /** true: از دکمه‌ای که باز کرده رشد می‌کنه و به همون برمی‌گرده (lib/sharedExpand.ts) به‌جای حرکت framer */
+  expand?: boolean;
   onClose: () => void;
   /** عنوان سر شیت با دکمه‌ی بستن؛ بدون آن سر نمایش داده نمی‌شود */
   title?: string;
@@ -266,7 +269,9 @@ export function MentorSheet({
   children: React.ReactNode;
 }) {
   const narrow = useIsNarrow();
-  const panelRef = useRef<HTMLDivElement>(null);
+  const ownRef = useRef<HTMLDivElement>(null);
+  const ex = useExpandFrom<HTMLDivElement, HTMLDivElement>({ open, onClose, enabled: expand, mode: "fit" });
+  const panelRef = expand ? ex.panelRef : ownRef;
   const titleId = useId();
   const [mounted, setMounted] = useState(false);
   useEffect(() => setMounted(true), []);
@@ -310,6 +315,38 @@ export function MentorSheet({
   }, [open]);
 
   if (!mounted) return null;
+  if (expand) {
+    return createPortal(
+      ex.present ? (
+        <div className={`m-sheet-wrap${narrow ? " is-bottom" : ""}`}>
+          <LockBodyScroll />
+          <div ref={ex.backdropRef} className="m-sheet-backdrop" aria-hidden onClick={() => dismissible && onClose()} />
+          <div
+            ref={ex.panelRef}
+            tabIndex={-1}
+            role={role}
+            aria-modal="true"
+            aria-labelledby={labelledBy ?? (title ? titleId : undefined)}
+            className={`modal-panel open m-sheet is-${size}`}
+          >
+            {narrow && <span className="m-sheet-grip" aria-hidden />}
+            {title && (
+              <div className="m-sheet-head">
+                <h2 id={titleId} className="m-sheet-title">{title}</h2>
+                {dismissible && (
+                  <button type="button" className="trade-icon-btn mentor-icon-btn" aria-label={tr("بستن", "Close")} onClick={onClose}>
+                    <X size={16} strokeWidth={1.75} aria-hidden />
+                  </button>
+                )}
+              </div>
+            )}
+            {children}
+          </div>
+        </div>
+      ) : null,
+      document.body,
+    );
+  }
   const from = narrow ? { opacity: 1, y: "100%" } : { opacity: 0, y: 8, scale: 0.98 };
   const to = narrow ? { opacity: 1, y: 0 } : { opacity: 1, y: 0, scale: 1 };
 

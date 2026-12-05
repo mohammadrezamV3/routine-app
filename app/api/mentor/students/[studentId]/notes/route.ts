@@ -9,10 +9,11 @@ import { createStudentNote, readStudentNotes } from "@/lib/mentorManageServer";
 import { faNum } from "@/lib/jalali";
 import { tr } from "@/lib/i18n";
 
-type Ctx = { params: { studentId: string } };
+type Ctx = { params: Promise<{ studentId: string }> };
 
 // GET /api/mentor/students/:studentId/notes → یادداشت‌های خصوصی منتور، تازه‌ترین اول
-export async function GET(_req: Request, { params }: Ctx) {
+export async function GET(_req: Request, props: Ctx) {
+  const params = await props.params;
   const g = await requireMentorsUser();
   if (!g.ok) return g.response;
   const m = await getActiveMentorshipAsMentor(g.userId, params.studentId);
@@ -21,7 +22,8 @@ export async function GET(_req: Request, { params }: Ctx) {
 }
 
 // POST /api/mentor/students/:studentId/notes { body } → { note }
-export async function POST(req: Request, { params }: Ctx) {
+export async function POST(req: Request, props: Ctx) {
+  const params = await props.params;
   const g = await requireMentorsUser();
   if (!g.ok) return g.response;
   const me = g.userId;

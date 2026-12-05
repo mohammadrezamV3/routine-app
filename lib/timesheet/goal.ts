@@ -1,5 +1,5 @@
 // هدف روزانه‌ی تایم‌شیت: UserSetting کلید tsDailyGoal (مقدار = دقیقه). نبودن ردیف = بدون هدف.
-import type { PrismaClient } from "@prisma/client";
+import type { PrismaClient } from "@/lib/generated/prisma/client";
 import { prisma } from "@/lib/prisma";
 import { isInLimit } from "@/lib/numberLimits";
 

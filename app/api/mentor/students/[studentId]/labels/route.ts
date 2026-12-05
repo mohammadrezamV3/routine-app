@@ -8,7 +8,8 @@ import { tr } from "@/lib/i18n";
 
 // PUT /api/mentor/students/:studentId/labels { labelIds } → جایگزینی برچسب‌های این شاگرد.
 // فقط برچسب‌های خود همین منتور پذیرفته می‌شود.
-export async function PUT(req: Request, { params }: { params: { studentId: string } }) {
+export async function PUT(req: Request, props: { params: Promise<{ studentId: string }> }) {
+  const params = await props.params;
   const g = await requireMentorsUser();
   if (!g.ok) return g.response;
   const me = g.userId;

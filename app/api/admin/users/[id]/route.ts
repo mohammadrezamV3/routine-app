@@ -5,7 +5,8 @@ import { getUserProfileExtras } from "@/lib/adminUserProfile";
 import { adminErrorResponse, hardDelete, restoreUser, setBlocked, softDelete, updateProfile } from "@/lib/adminUsers";
 import { tr } from "@/lib/i18n";
 
-export async function GET(_req: NextRequest, { params }: { params: { id: string } }) {
+export async function GET(_req: NextRequest, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const guard = await requireAdmin("users.view");
   if (!guard.ok) return guard.response;
 
@@ -16,7 +17,8 @@ export async function GET(_req: NextRequest, { params }: { params: { id: string 
 }
 
 // PATCH { blocked?: boolean, profile?: {...}, restore?: true }
-export async function PATCH(req: NextRequest, { params }: { params: { id: string } }) {
+export async function PATCH(req: NextRequest, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const body = await req.json().catch(() => null);
   if (!body || typeof body !== "object") return NextResponse.json({ error: tr("ورودی نامعتبر است", "Invalid input") }, { status: 400 });
 
@@ -39,7 +41,8 @@ export async function PATCH(req: NextRequest, { params }: { params: { id: string
 }
 
 // DELETE ?mode=soft|hard — پیش‌فرض soft
-export async function DELETE(req: NextRequest, { params }: { params: { id: string } }) {
+export async function DELETE(req: NextRequest, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const guard = await requireAdmin("users.delete");
   if (!guard.ok) return guard.response;
   try {

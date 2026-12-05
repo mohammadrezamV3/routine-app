@@ -13,7 +13,7 @@ import { staggerFieldsIn } from "@/lib/uiAnim";
  * مخفی می‌شن و بعد استگر شروع می‌شه. یک تایمر ایمنی هم هست که اگه به هر
  * دلیلی انیمیشن اجرا نشد، فیلدی برای همیشه نامرئی نمونه.
  */
-export function useAuthFieldsStagger(ref: React.RefObject<HTMLElement>) {
+export function useAuthFieldsStagger(ref: React.RefObject<HTMLElement | null>) {
   useLayoutEffect(() => {
     const el = ref.current;
     if (!el) return;

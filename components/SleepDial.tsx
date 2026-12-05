@@ -4,7 +4,7 @@ import { SleepScoreInfoButton } from "./SleepScoreInfo";
 import "./sleep-dial.css";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { m as motion, useReducedMotion } from "framer-motion";
-import { BarChart3, Check, ChevronLeft, Moon, Repeat2, Sparkles, Sun, Clock } from "lucide-react";
+import { BarChart3, Check, ChevronLeft, Focus, Moon, Repeat2, Sparkles, Sun, Clock } from "lucide-react";
 import { SmartLink as Link } from "@/components/SmartLink";
 import { Spinner } from "./Spinner";
 import { faNum, jMonthName, toJalali, weekdayName } from "@/lib/jalali";
@@ -124,6 +124,8 @@ export function SleepDial({
   onLog,
   onWakeUp,
   onEditGoal,
+  onTrackStart,
+  onOpenFocus,
   latency = 15,
   onOpenCycles,
   onPreloadCycles,
@@ -142,6 +144,10 @@ export function SleepDial({
   onLog: () => void;
   onWakeUp: () => void;
   onEditGoal: () => void;
+  /** «دارم می‌خوابم» زده شد (ردیابی شروع شده): والد نمای شب رو باز می‌کنه */
+  onTrackStart?: () => void;
+  /** باز کردن نمای شب در حین ردیابی */
+  onOpenFocus?: () => void;
   /** زمان به خواب رفتن (دقیقه) برای مرز چرخه‌ها */
   latency?: number;
   onOpenCycles?: () => void;
@@ -285,6 +291,9 @@ export function SleepDial({
           </span>
         </div>
         <div className="sld-head-end">
+          {tracking && onOpenFocus && (
+            <button type="button" className="btn btn-ghost btn-icon btn-sm sld-focus" aria-label={tr("نمای شب", "Night view")} onClick={onOpenFocus}><Focus aria-hidden /></button>
+          )}
           {showLast && <SleepScoreInfoButton />}
           {showStats && (
             <Link href="/analysis/weekly#sleep" prefetch={false} className="slp-stats-link">
@@ -462,7 +471,7 @@ export function SleepDial({
             </>
           ) : phase === "winddown" || phase === "bedtime" || phase === "night" ? (
             <>
-              <button type="button" className="btn btn-primary sld-cta" onClick={() => startTracking()}><Moon aria-hidden />{tr("دارم می‌خوابم", "I'm going to sleep")}</button>
+              <button type="button" className="btn btn-primary sld-cta" onClick={() => { startTracking(); onTrackStart?.(); }}><Moon aria-hidden />{tr("دارم می‌خوابم", "I'm going to sleep")}</button>
               <button type="button" className="btn btn-outline sld-secondary" onClick={onLog}>{lastNight ? tr("ویرایش دیشب", "Edit last night") : tr("ثبت دیشب", "Log last night")}</button>
             </>
           ) : (

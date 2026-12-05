@@ -4,7 +4,8 @@ import { adminErrorResponse, grantModuleDays } from "@/lib/adminUsers";
 import { prisma } from "@/lib/prisma";
 
 // POST { modules: string[], days } — اعطا/تمدید دسترسی ماژول‌ها برای N روز
-export async function POST(req: NextRequest, { params }: { params: { id: string } }) {
+export async function POST(req: NextRequest, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const guard = await requireAdmin("users.access");
   if (!guard.ok) return guard.response;
   const body = await req.json().catch(() => null);

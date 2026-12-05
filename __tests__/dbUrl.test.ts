@@ -65,3 +65,20 @@ describe("tuneDatabaseUrl", () => {
     expect(tuneDatabaseUrl("", EMPTY)).toBe("");
   });
 });
+
+describe("poolSettingsFromUrl (Prisma 7 + pg)", () => {
+  it("بودجه را به گزینه‌های pg.Pool ترجمه و پارامترهای مخصوص Prisma را حذف می‌کند", async () => {
+    const { poolSettingsFromUrl } = await import("@/lib/dbUrl");
+    const s = poolSettingsFromUrl("postgresql://u:p@db:5432/r?schema=app&sslmode=require", { WEB_CONCURRENCY: "2", DB_POOL_TIMEOUT: "15" });
+    expect(s.max).toBe(5);
+    expect(s.connectionTimeoutMillis).toBe(15000);
+    expect(s.schema).toBe("app");
+    expect(s.connectionString).toBe("postgresql://u:p@db:5432/r?sslmode=require");
+  });
+
+  it("رمز دارای کاراکتر خاص دست نمی‌خورد و بدون query برگردانده می‌شود", async () => {
+    const { poolSettingsFromUrl } = await import("@/lib/dbUrl");
+    const raw = "postgresql://routine:aB%23c%2Fd@db:5432/routine";
+    expect(poolSettingsFromUrl(raw, {}).connectionString).toBe(raw);
+  });
+});

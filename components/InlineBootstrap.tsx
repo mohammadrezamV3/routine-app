@@ -23,7 +23,7 @@ import { tr } from "@/lib/i18n";
  * برای مهمان‌ها هیچ کوئری‌ای نمی‌زند و هیچ چیزی رندر نمی‌کند.
  */
 export async function InlineBootstrap() {
-  const jar = cookies();
+  const jar = await cookies();
   // کوکی راهنما ارزان‌ترین در است: مهمان‌ها اصلا به رمزگشایی JWT هم نمی‌رسند.
   if (jar.get(AUTH_HINT_COOKIE)?.value !== "1") return null;
 

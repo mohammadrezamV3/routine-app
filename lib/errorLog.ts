@@ -1,4 +1,4 @@
-import { ErrorSeverity } from "@prisma/client";
+import { ErrorSeverity } from "@/lib/generated/prisma/client";
 import { prisma } from "@/lib/prisma";
 
 // ثبت رخدادهای خطای واقعی سیستم برای بخش «خطاها»ی پنل Owner — فقط از

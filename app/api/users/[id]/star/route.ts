@@ -7,7 +7,8 @@ import { prisma } from "@/lib/prisma";
 // PATCH /api/users/:id/star { starred: boolean } — استاردادن/برداشتن
 // استار از یک دوست. فقط بین دوستان تاییدشده معنا دارد (جلوگیری از
 // اسپم‌کردن استار به هر کاربر discoverable).
-export async function PATCH(req: NextRequest, { params }: { params: { id: string } }) {
+export async function PATCH(req: NextRequest, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const session = await getServerSession(authOptions);
   const userId = (session?.user as any)?.id;
   if (!userId) return NextResponse.json({ error: "unauthorized" }, { status: 401 });

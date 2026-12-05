@@ -1,4 +1,4 @@
-import { Prisma, type MentorProgramStatus, type MentorProgram, type MentorFeedback } from "@prisma/client";
+import { Prisma, type MentorProgramStatus, type MentorProgram, type MentorFeedback } from "@/lib/generated/prisma/client";
 import { prisma } from "@/lib/prisma";
 import { NAME_STYLE_SELECT, nameFlags, type NameStyleRow } from "@/lib/nameStyle";
 import { openAtRest } from "@/lib/e2ee/server";

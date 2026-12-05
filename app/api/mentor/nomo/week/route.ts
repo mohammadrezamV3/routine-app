@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import type { Prisma } from "@prisma/client";
+import type { Prisma } from "@/lib/generated/prisma/client";
 import { prisma } from "@/lib/prisma";
 import { badRequest, conflict } from "@/lib/mentorGuard";
 import { WEEK_SYSTEM_PROMPT, sanitizeWeekSummary, weekFacts } from "@/lib/coachNomo";

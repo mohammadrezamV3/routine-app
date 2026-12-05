@@ -34,7 +34,7 @@ afterAll(async () => {
   await cleanupUsers();
 });
 
-const p = (id: string) => ({ params: { id } });
+const p = (id: string) => ({ params: Promise.resolve({ id }) });
 
 // ───────────────────────── توابع خالص ─────────────────────────
 

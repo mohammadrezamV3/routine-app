@@ -6,6 +6,7 @@ export function generateMetadata(): Metadata {
   return { title: tr("پیوستن به گروه | تایم‌شیت", "Join group | Timesheet") };
 }
 
-export default function Page({ params }: { params: { code: string } }) {
+export default async function Page(props: { params: Promise<{ code: string }> }) {
+  const params = await props.params;
   return <TsJoin code={decodeURIComponent(params.code)} />;
 }

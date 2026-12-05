@@ -1,5 +1,5 @@
 // فقط سمت سرور — وضعیت کلیدهای یک کاربر برای /api/e2ee/* (docs/mentor-e2ee.md).
-import type { Prisma } from "@prisma/client";
+import type { Prisma } from "@/lib/generated/prisma/client";
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { MAX_ACTIVE_KEYS } from "./core";

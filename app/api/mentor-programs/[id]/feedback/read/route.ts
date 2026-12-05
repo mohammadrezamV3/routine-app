@@ -6,7 +6,8 @@ import { publishToUsers } from "@/lib/realtime";
 
 // POST /api/mentor-programs/:id/feedback/read → شاگرد همه‌ی فیدبک‌های
 // خوانده‌نشده‌ی این برنامه رو خوانده‌شده علامت می‌زنه.
-export async function POST(_req: Request, { params }: { params: { id: string } }) {
+export async function POST(_req: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const g = await requireMentorsUser();
   if (!g.ok) return g.response;
   if (typeof params.id !== "string" || !params.id || params.id.length > 64) return notFound();

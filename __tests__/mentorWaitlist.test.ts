@@ -41,17 +41,17 @@ async function settings(mentorId: string, body: Record<string, unknown>) {
 
 async function join(userId: string, mentorId: string, terms = true) {
   as(userId);
-  return joinWaitlist(req("POST", `/api/mentors/${mentorId}/waitlist`, terms ? { acceptMentorTerms: MENTOR_TERMS_VERSION } : {}), { params: { mentorId } });
+  return joinWaitlist(req("POST", `/api/mentors/${mentorId}/waitlist`, terms ? { acceptMentorTerms: MENTOR_TERMS_VERSION } : {}), { params: Promise.resolve({ mentorId }) });
 }
 
 async function mine(userId: string, mentorId: string) {
   as(userId);
-  return (await j(await getMyWaitlist(req("GET", `/api/mentors/${mentorId}/waitlist`), { params: { mentorId } }))).waitlist;
+  return (await j(await getMyWaitlist(req("GET", `/api/mentors/${mentorId}/waitlist`), { params: Promise.resolve({ mentorId }) }))).waitlist;
 }
 
 async function leave(userId: string, mentorId: string) {
   as(userId);
-  return leaveWaitlist(req("DELETE", `/api/mentors/${mentorId}/waitlist`), { params: { mentorId } });
+  return leaveWaitlist(req("DELETE", `/api/mentors/${mentorId}/waitlist`), { params: Promise.resolve({ mentorId }) });
 }
 
 async function entry(mentorId: string, userId: string) {
@@ -133,7 +133,7 @@ describe("صف انتظار — ورود، جایگاه، خروج", () => {
     expect((await j(noTerms)).code).toBe("MENTOR_TERMS_REQUIRED");
 
     as(null);
-    expect((await getMyWaitlist(req("GET", `/api/mentors/${m}/waitlist`), { params: { mentorId: m } })).status).toBe(401);
+    expect((await getMyWaitlist(req("GET", `/api/mentors/${m}/waitlist`), { params: Promise.resolve({ mentorId: m }) })).status).toBe(401);
   });
 
   it("FIFO: «نفر N در صف»، تکراری ۴۰۹، خروج و ورود دوباره ته صف", async () => {
@@ -159,7 +159,7 @@ describe("صف انتظار — ورود، جایگاه، خروج", () => {
 
     // پروفایل عمومی: وضعیت من + تعداد
     as(a);
-    const d = await j(await mentorDetail(req("GET", `/api/mentors/${m}`), { params: { mentorId: m } }));
+    const d = await j(await mentorDetail(req("GET", `/api/mentors/${m}`), { params: Promise.resolve({ mentorId: m }) }));
     expect(d.mentor.availability).toBe("FULL");
     expect(d.waitlist).toMatchObject({ status: "WAITING", position: 2 });
     expect(d.waitlistCount).toBe(2);
@@ -312,14 +312,14 @@ describe("صف انتظار — سمت مربی", () => {
     const ea = await entry(m, a);
 
     as(other);
-    expect((await mentorRemove(req("DELETE", `/api/mentor/waitlist/${ea!.id}`), { params: { entryId: ea!.id } })).status).toBe(404);
+    expect((await mentorRemove(req("DELETE", `/api/mentor/waitlist/${ea!.id}`), { params: Promise.resolve({ entryId: ea!.id }) })).status).toBe(404);
     as(m);
-    expect((await mentorRemove(req("DELETE", `/api/mentor/waitlist/${ea!.id}`), { params: { entryId: ea!.id } })).status).toBe(200);
+    expect((await mentorRemove(req("DELETE", `/api/mentor/waitlist/${ea!.id}`), { params: Promise.resolve({ entryId: ea!.id }) })).status).toBe(200);
     expect((await entry(m, a))?.status).toBe("CANCELLED");
     expect(await prisma.inAppNotification.count({ where: { userId: a, type: "mentor.waitlist.removed" } })).toBe(1);
     expect((await entry(m, b))?.status).toBe("OFFERED");
     as(m);
-    expect((await mentorRemove(req("DELETE", `/api/mentor/waitlist/${ea!.id}`), { params: { entryId: ea!.id } })).status).toBe(404);
+    expect((await mentorRemove(req("DELETE", `/api/mentor/waitlist/${ea!.id}`), { params: Promise.resolve({ entryId: ea!.id }) })).status).toBe(404);
 
     // کاربر بدون پروفایل مربی
     as(a);

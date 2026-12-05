@@ -15,6 +15,7 @@ import {
 } from "@/lib/tradeTypes";
 import { TickButton } from "./TickButton";
 import { tr, iso } from "@/lib/i18n";
+import { useExpandFrom } from "@/lib/useExpandFrom";
 
 // جزئیات کامل یک معامله. عمدا کشویی (نه صفحه‌ی جدا): کاربر معمولا چند
 // معامله را پشت‌سرهم مرور می‌کند و برگشتن به لیست نباید هربار یک ناوبری
@@ -45,6 +46,8 @@ export function TradeDetailDrawer({
   const [loading, setLoading] = useState(true);
   const [lightbox, setLightbox] = useState<string | null>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
+  // پنل از همان ردیفی که زده شد باز می‌شود و به همان برمی‌گردد (lib/sharedExpand.ts)
+  const { panelRef, backdropRef, close, settled } = useExpandFrom({ onClose });
 
   useEffect(() => {
     let cancelled = false;
@@ -61,11 +64,11 @@ export function TradeDetailDrawer({
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== "Escape") return;
       if (lightbox) setLightbox(null);
-      else onClose();
+      else close();
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [lightbox, onClose]);
+  }, [lightbox, close]);
 
   if (typeof document === "undefined") return null;
 
@@ -110,8 +113,8 @@ export function TradeDetailDrawer({
   return createPortal(
     <>
       <LockBodyScroll />
-      <div className="modal-overlay open" onClick={onClose} />
-      <div className="trade-drawer open" role="dialog" aria-modal="true">
+      <div ref={backdropRef} className="modal-overlay open" onClick={() => close()} />
+      <div ref={panelRef} className="trade-drawer open" role="dialog" aria-modal="true" style={entry && settled ? undefined : { minHeight: "min(380px, 60dvh)" }}>
         <div className="trade-drawer-head">
           <div>
             <div className="modal-eyebrow mono">{entry?.symbol || "..."}</div>
@@ -133,15 +136,15 @@ export function TradeDetailDrawer({
             {onDelete && (
               <button type="button" className="trade-icon-btn danger" onClick={() => setConfirmDelete(true)} aria-label={tr("حذف", "Delete")}><Trash2 size={16} /></button>
             )}
-            <button type="button" className="trade-icon-btn" onClick={onClose} aria-label={tr("بستن", "Close")} autoFocus><X size={16} /></button>
+            <button type="button" className="trade-icon-btn" onClick={() => close()} aria-label={tr("بستن", "Close")} autoFocus><X size={16} /></button>
           </div>
         </div>
 
-        {loading && <div className="item-line is-loading">{tr("در حال بارگذاری...", "Loading...")}</div>}
-        {!loading && !entry && <div className="item-line empty">{tr("معامله پیدا نشد", "Trade not found")}</div>}
+        {(loading || (!!entry && !settled)) && <div className="item-line is-loading">{tr("در حال بارگذاری...", "Loading...")}</div>}
+        {!loading && !entry && settled && <div className="item-line empty">{tr("معامله پیدا نشد", "Trade not found")}</div>}
 
-        {entry && (
-          <>
+        {entry && settled && (
+          <div className="trade-form-body">
             <Section title={tr("اطلاعات", "Information")}>
               <div className="trade-detail-grid">
                 {coreRows.map(([k, v]) => (
@@ -226,7 +229,7 @@ export function TradeDetailDrawer({
             )}
 
             {entry.note && <Section title={tr("نکات معامله", "Trade notes")}><p className="trade-detail-note">{entry.note}</p></Section>}
-          </>
+          </div>
         )}
 
         {confirmDelete && onDelete && (

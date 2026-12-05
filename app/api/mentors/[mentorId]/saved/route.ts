@@ -4,7 +4,7 @@ import { checkRateLimit } from "@/lib/rateLimit";
 import { SAVED_MENTORS_MAX, saveMentor, unsaveMentor, type SaveResult } from "@/lib/savedMentors";
 import { tr } from "@/lib/i18n";
 
-type Ctx = { params: { mentorId: string } };
+type Ctx = { params: Promise<{ mentorId: string }> };
 
 // PUT    /api/mentors/:mentorId/saved → ذخیره (سقف ۱۰؛ عبور → ۴۰۹ با پیام روشن)
 // DELETE /api/mentors/:mentorId/saved → برداشتن
@@ -23,13 +23,15 @@ async function guard() {
   return g;
 }
 
-export async function PUT(_req: Request, { params }: Ctx) {
+export async function PUT(_req: Request, props: Ctx) {
+  const params = await props.params;
   const g = await guard();
   if (!g.ok) return g.response;
   return respond(await saveMentor(g.userId, params.mentorId));
 }
 
-export async function DELETE(_req: Request, { params }: Ctx) {
+export async function DELETE(_req: Request, props: Ctx) {
+  const params = await props.params;
   const g = await guard();
   if (!g.ok) return g.response;
   return respond(await unsaveMentor(g.userId, params.mentorId));

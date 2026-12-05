@@ -1,4 +1,4 @@
-import { ModuleKey, SubscriptionStatus, type Prisma } from "@prisma/client";
+import { ModuleKey, SubscriptionStatus, type Prisma } from "@/lib/generated/prisma/client";
 import { nameFlags } from "@/lib/nameStyle";
 
 // شکل واحد `user` در پاسخ حساب — /api/account، /api/bootstrap و InlineBootstrap

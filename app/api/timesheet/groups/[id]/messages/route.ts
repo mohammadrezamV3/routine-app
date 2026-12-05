@@ -8,10 +8,11 @@ import { tr } from "@/lib/i18n";
 import { CHAT_SELECT, loadChatPage, loadReplyMap, pruneOldVoice, toChatMessage } from "@/lib/timesheet/chatServer";
 
 export const dynamic = "force-dynamic";
-type Ctx = { params: { id: string } };
+type Ctx = { params: Promise<{ id: string }> };
 
 // GET ?after=<id> (پولینگ) | ?before=<id> (قدیمی‌تر) | بدون پارامتر = جدیدترین صفحه
-async function handleGET(req: NextRequest, { params }: Ctx) {
+async function handleGET(req: NextRequest, props: Ctx) {
+  const params = await props.params;
   if (!idParamOk(params.id)) return notFound();
   const g = await readCtx();
   if (!g.ok) return g.response;
@@ -31,7 +32,8 @@ async function handleGET(req: NextRequest, { params }: Ctx) {
 }
 
 // POST { text }
-async function handlePOST(req: NextRequest, { params }: Ctx) {
+async function handlePOST(req: NextRequest, props: Ctx) {
+  const params = await props.params;
   if (!idParamOk(params.id)) return notFound();
   const g = await writeCtx();
   if (!g.ok) return g.response;

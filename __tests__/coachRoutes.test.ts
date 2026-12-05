@@ -42,7 +42,7 @@ afterAll(async () => {
   await cleanupUsers();
 });
 
-const p = (id: string) => ({ params: { id } });
+const p = (id: string) => ({ params: Promise.resolve({ id }) });
 const goalBody = (over: Record<string, unknown> = {}) => ({ title: "هفته‌ای 3 جلسه", metric: "WORKOUT_SESSIONS", target: 3, weeks: 4, ...over });
 
 async function mkRel() {
@@ -502,7 +502,7 @@ describe("mentor today inbox and students", () => {
 
 describe("GET /api/mentors/by-username/[username]", () => {
   const uname = () => "cu" + Math.random().toString(36).slice(2, 10);
-  const call = (u: string) => getByUsername(req("GET", "x"), { params: { username: u } });
+  const call = (u: string) => getByUsername(req("GET", "x"), { params: Promise.resolve({ username: u }) });
 
   it("published mentor resolves (case-insensitive); unpublished/suspended/unknown/invalid are 404", async () => {
     const name = uname();

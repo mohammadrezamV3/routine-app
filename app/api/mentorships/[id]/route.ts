@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import type { MentorshipStatus, Prisma } from "@prisma/client";
+import type { MentorshipStatus, Prisma } from "@/lib/generated/prisma/client";
 import { prisma } from "@/lib/prisma";
 import { requireMentorsUser, getMentorshipForUser, roleIn, notFound, forbidden, conflict, badRequest } from "@/lib/mentorGuard";
 import { readJsonBody } from "@/lib/validate";
@@ -13,7 +13,7 @@ import { publishToUsers } from "@/lib/realtime";
 import { advanceWaitlist, countReservedSeats } from "@/lib/mentorWaitlistServer";
 import { tr, iso } from "@/lib/i18n";
 
-type Ctx = { params: { id: string } };
+type Ctx = { params: Promise<{ id: string }> };
 const ACTIONS = ["accept", "reject", "cancel", "end", "block", "unblock"] as const;
 type Action = (typeof ACTIONS)[number];
 
@@ -37,7 +37,8 @@ async function closeOpenPrograms(mentorshipId: string, studentId: string): Promi
 
 // PATCH /api/mentorships/:id { action, reason? } → accept | reject | cancel | end | block | unblock
 // reason فقط برای end (دلیل پایان، اختیاری) — به طرف مقابل نشون داده می‌شه.
-export async function PATCH(req: Request, { params }: Ctx) {
+export async function PATCH(req: Request, props: Ctx) {
+  const params = await props.params;
   const g = await requireMentorsUser();
   if (!g.ok) return g.response;
   const me = g.userId;

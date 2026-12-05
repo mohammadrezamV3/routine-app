@@ -1,4 +1,4 @@
-import { ModuleKey } from "@prisma/client";
+import { ModuleKey } from "@/lib/generated/prisma/client";
 import { prisma } from "@/lib/prisma";
 import { BASIC_MODULES } from "@/lib/modules";
 import { ROUTINE_TRIAL_MS, TRIAL_MODULE_KEYS, TRIAL_MS, trialMsFor } from "@/lib/trial";

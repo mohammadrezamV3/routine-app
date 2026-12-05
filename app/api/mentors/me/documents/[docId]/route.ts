@@ -3,7 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { requireMentorsUser, notFound, conflict } from "@/lib/mentorGuard";
 import { tr } from "@/lib/i18n";
 
-type Ctx = { params: { docId: string } };
+type Ctx = { params: Promise<{ docId: string }> };
 
 function validId(id: unknown): id is string {
   return typeof id === "string" && id.length > 0 && id.length <= 64;
@@ -12,7 +12,8 @@ function validId(id: unknown): id is string {
 // GET /api/mentors/me/documents/:docId → خود فایل، فقط برای صاحبش.
 // هیچ مسیر ذخیره‌سازی برنمی‌گرده؛ بایت‌ها از دیتابیس و با هدرهایی سرو
 // می‌شن که مرورگر نه اجراشون کنه (nosniff + attachment) نه کش‌شون کنه.
-export async function GET(_req: Request, { params }: Ctx) {
+export async function GET(_req: Request, props: Ctx) {
+  const params = await props.params;
   const g = await requireMentorsUser();
   if (!g.ok) return g.response;
   if (!validId(params.docId)) return notFound();
@@ -38,7 +39,8 @@ export async function GET(_req: Request, { params }: Ctx) {
 
 // DELETE /api/mentors/me/documents/:docId → فقط وقتی وضعیت مربوط VERIFIED نیست
 // (مدرکی که تایید فعلی بهش تکیه داره نباید بی‌صدا پاک بشه).
-export async function DELETE(_req: Request, { params }: Ctx) {
+export async function DELETE(_req: Request, props: Ctx) {
+  const params = await props.params;
   const g = await requireMentorsUser();
   if (!g.ok) return g.response;
   if (!validId(params.docId)) return notFound();

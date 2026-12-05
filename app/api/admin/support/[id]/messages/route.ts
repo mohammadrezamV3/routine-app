@@ -8,7 +8,8 @@ import { tr } from "@/lib/i18n";
 // POST /api/admin/support/:id/messages — جواب ادمین روی هر تیکتی. تیکت
 // خودکار ANSWERED می‌شه (منتظر کاربر) — برخلاف پیام کاربر که تیکت رو
 // OPEN می‌کنه (منتظر ادمین).
-export async function POST(req: NextRequest, { params }: { params: { id: string } }) {
+export async function POST(req: NextRequest, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const guard = await requireAdmin("support");
   if (!guard.ok) return guard.response;
 

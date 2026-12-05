@@ -12,6 +12,7 @@ import { focusNextOnEnter } from "@/lib/formNav";
 import { useLockBodyScroll } from "@/lib/useLockBodyScroll";
 import { Spinner } from "./Spinner";
 import { tr, iso } from "@/lib/i18n";
+import { useExpandFrom } from "@/lib/useExpandFrom";
 
 type Occ = { dayName: string; jsDay: number; time: string; id: string; custom?: boolean; importance?: Importance; tag?: string };
 type ScheduleOpts = { removedOccurrences: Set<string>; customOccurrences: CustomOccurrence[] };
@@ -42,6 +43,7 @@ export function MoveOccurrenceModal({
   onChanged: () => void;
 }) {
   useLockBodyScroll();
+  const { panelRef, backdropRef, close } = useExpandFrom({ onClose, mode: "fit", escape: true });
   const parts = String(occ.time).split(/[–—-]/);
   const [targetJalali, setTargetJalali] = useState<JalaliDate | null>(null);
   const [pickerOpen, setPickerOpen] = useState(false);
@@ -131,17 +133,17 @@ export function MoveOccurrenceModal({
     if (navigator.vibrate) navigator.vibrate(15);
     setStatus("success");
     onChanged();
-    setTimeout(onClose, 480);
+    setTimeout(() => close(), 480);
   }
 
   return (
     <>
-      <div className="wsearch-newform-overlay strong-blur open" onClick={onClose} />
-      <div className="wsearch-newform dash-scope open">
+      <div ref={backdropRef} className="wsearch-newform-overlay strong-blur open" onClick={() => close()} />
+      <div ref={panelRef} className="wsearch-newform dash-scope open">
         <div className="relative z-[1] add-program-glass" ref={formRef} onKeyDown={(e) => focusNextOnEnter(e, formRef)}>
           <div className="wsearch-newform-head">
             <div className="wsearch-newform-title accent">{tr(`انتقال «${name}» به یک روز دیگر`, `Move "${iso(name)}" to another day`)}</div>
-            <button className="nav-close" onClick={onClose} aria-label={tr("بستن", "Close")}>×</button>
+            <button className="nav-close" onClick={() => close()} aria-label={tr("بستن", "Close")}>×</button>
           </div>
 
           <label>{tr("انتقال به روز:", "Move to day:")}</label>

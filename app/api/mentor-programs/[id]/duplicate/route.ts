@@ -9,7 +9,7 @@ import { rangeDuration, shiftedRange, isoDay } from "@/lib/mentorProgramCopy";
 import { validId } from "@/lib/mentorToolsGuard";
 import { tr } from "@/lib/i18n";
 
-type Ctx = { params: { id: string } };
+type Ctx = { params: Promise<{ id: string }> };
 const MAX_DRAFTS_PER_MENTOR = 200; // همان سقف POST /api/mentor-programs
 
 // POST /api/mentor-programs/:id/duplicate { mentorshipId, startDate?: "YYYY-MM-DD" | null, title? }
@@ -17,7 +17,8 @@ const MAX_DRAFTS_PER_MENTOR = 200; // همان سقف POST /api/mentor-programs
 // یک شاگرد فعال — همان شاگرد برای دوره‌ی بعد، یا شاگرد دیگر. آیتم‌ها،
 // توضیح و یادداشت کپی می‌شوند؛ لاگ، بازخورد و وضعیت نه. با startDate، پایان
 // با همان طول بازه‌ی مبدا جابه‌جا می‌شود؛ بدون آن برنامه بی‌تاریخ است.
-export async function POST(req: Request, { params }: Ctx) {
+export async function POST(req: Request, props: Ctx) {
+  const params = await props.params;
   const g = await requireMentorsUser();
   if (!g.ok) return g.response;
   const me = g.userId;

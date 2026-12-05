@@ -16,7 +16,8 @@ function auditSnapshot(r: Record<string, unknown>) {
 }
 
 // PATCH → ویرایش (هر فیلد نفرستاده دست نمی‌خوره)
-export async function PATCH(req: NextRequest, { params }: { params: { id: string } }) {
+export async function PATCH(req: NextRequest, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const guard = await requireAdmin("content");
   if (!guard.ok) return guard.response;
 
@@ -41,7 +42,8 @@ export async function PATCH(req: NextRequest, { params }: { params: { id: string
 }
 
 // DELETE → حذف کامل (بسته‌شدن‌ها با cascade پاک می‌شن)
-export async function DELETE(_req: NextRequest, { params }: { params: { id: string } }) {
+export async function DELETE(_req: NextRequest, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const guard = await requireAdmin("content");
   if (!guard.ok) return guard.response;
 

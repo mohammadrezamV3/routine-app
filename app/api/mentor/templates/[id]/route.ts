@@ -5,12 +5,13 @@ import { readJsonBody } from "@/lib/validate";
 import { requireMentorTools, validId } from "@/lib/mentorToolsGuard";
 import { toTemplateDetail, toTemplateRow, validateTemplateName } from "@/lib/mentorTemplates";
 
-type Ctx = { params: { id: string } };
+type Ctx = { params: Promise<{ id: string }> };
 
 // هر سه متد فقط روی قالب خود منتور (where: { id, profileId }) — ضد IDOR.
 
 // GET /api/mentor/templates/:id → قالب با آیتم‌ها
-export async function GET(_req: Request, { params }: Ctx) {
+export async function GET(_req: Request, props: Ctx) {
+  const params = await props.params;
   const g = await requireMentorTools();
   if (!g.ok) return g.response;
   if (!validId(params.id)) return notFound();
@@ -20,7 +21,8 @@ export async function GET(_req: Request, { params }: Ctx) {
 }
 
 // PATCH /api/mentor/templates/:id { name } → تغییر نام
-export async function PATCH(req: Request, { params }: Ctx) {
+export async function PATCH(req: Request, props: Ctx) {
+  const params = await props.params;
   const g = await requireMentorTools({ write: true });
   if (!g.ok) return g.response;
   if (!validId(params.id)) return notFound();
@@ -36,7 +38,8 @@ export async function PATCH(req: Request, { params }: Ctx) {
 }
 
 // DELETE /api/mentor/templates/:id → برنامه‌هایی که از قالب ساخته شده‌اند دست نمی‌خورند
-export async function DELETE(_req: Request, { params }: Ctx) {
+export async function DELETE(_req: Request, props: Ctx) {
+  const params = await props.params;
   const g = await requireMentorTools();
   if (!g.ok) return g.response;
   if (!validId(params.id)) return notFound();

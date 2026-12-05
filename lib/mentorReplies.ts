@@ -1,4 +1,4 @@
-import type { MentorSavedReply } from "@prisma/client";
+import type { MentorSavedReply } from "@/lib/generated/prisma/client";
 import { tr } from "@/lib/i18n";
 
 // پاسخ آماده‌ی منتور — اعتبارسنجی و شکل پاسخ. فقط ذخیره‌ی متن است؛ درج در

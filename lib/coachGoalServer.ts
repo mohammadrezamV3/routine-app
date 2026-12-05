@@ -1,4 +1,4 @@
-import type { MentorGoal } from "@prisma/client";
+import type { MentorGoal } from "@/lib/generated/prisma/client";
 import { prisma } from "@/lib/prisma";
 import { dateFromIso, isoDate } from "@/lib/mentorServer";
 import type { CoachGoal, CoachGoalStatus } from "@/lib/coachTypes";

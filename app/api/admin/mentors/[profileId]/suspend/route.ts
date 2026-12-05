@@ -9,7 +9,8 @@ import { tr } from "@/lib/i18n";
 // POST /api/admin/mentors/:profileId/suspend  بدنه { suspend: bool, reason? }
 // فقط «منتوری» رو تعلیق می‌کنه (از کشف حذف، پذیرش شاگرد/ساخت برنامه بسته)؛
 // مسدودکردن کل حساب از /admin/users. قوانین «کی روی کی» از lib/adminUsers.
-export async function POST(req: NextRequest, { params }: { params: { profileId: string } }) {
+export async function POST(req: NextRequest, props: { params: Promise<{ profileId: string }> }) {
+  const params = await props.params;
   const g = await requireAdmin("mentors");
   if (!g.ok) return g.response;
 

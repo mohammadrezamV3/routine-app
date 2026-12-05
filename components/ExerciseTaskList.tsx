@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { m as motion } from "framer-motion";
 import { TickButton } from "./TickButton";
-import { Check, Dumbbell, Lock, Pencil, Play, Plus, Repeat2, RotateCw, Timer, X } from "lucide-react";
+import { Check, Dumbbell, Focus, Lock, Pencil, Play, Plus, Repeat2, RotateCw, Timer, X } from "lucide-react";
 import { DashCard } from "./DashCard";
 import type { ExerciseDay } from "@/lib/exercisePlans";
 import { isoLocal } from "@/lib/jalali";
@@ -19,7 +19,11 @@ import { EXERCISE_TUTORIAL_SEEN_KEY } from "@/lib/tutorialSeen";
 // فقط با شروع تمرین / زدن یک حرکت لازم می‌شن — کدشون توی باندل اولیه نیست
 const ExerciseSetTrackerModal = dynamic(() => import("./ExerciseSetTrackerModal").then((m) => m.ExerciseSetTrackerModal), { ssr: false });
 const ExerciseSetTutorial = dynamic(() => import("./ExerciseSetTutorial").then((m) => m.ExerciseSetTutorial), { ssr: false });
+// نمای تمرکز جلسه: فقط وقتی تمرین شروع شد
+const loadExerciseFocus = () => import("./ExerciseFocus").then((m) => m.ExerciseFocus);
+const ExerciseFocus = dynamic(loadExerciseFocus, { ssr: false });
 import { Spinner } from "./Spinner";
+import { useExpandFrom } from "@/lib/useExpandFrom";
 import { isEn, tr } from "@/lib/i18n";
 import { exerciseDisplayName, focusDisplay, useExerciseEn } from "@/lib/exerciseI18n";
 
@@ -93,6 +97,12 @@ export function ExerciseTaskList({
   const [setTrackerItem, setSetTrackerItem] = useState<string | null>(null);
   const [confirmEnd, setConfirmEnd] = useState(false);
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  // نمای تمرکز: از دکمه‌ی «شروع تمرین» باز می‌شه و داخل تایمر بالای کارت جمع می‌شه.
+  // دکمه‌ی شروع با فعال‌شدن جلسه از DOM می‌ره، پس مبدا باز شدن یک سایه‌ی هم‌اندازه‌ست.
+  const [focusMounted, setFocusMounted] = useState(false);
+  const [focusOpen, setFocusOpen] = useState(false);
+  const listRef = useRef<HTMLDivElement>(null);
+  const ghostRef = useRef<HTMLElement | null>(null);
   const localRef = useRef(local);
   localRef.current = local;
 
@@ -153,6 +163,31 @@ export function ExerciseTaskList({
   const sessionNoRef = useRef(sessionNo);
   sessionNoRef.current = sessionNo;
 
+  function rememberStartRect(el: Element | null) {
+    ghostRef.current?.remove(); ghostRef.current = null;
+    if (!el || typeof document === "undefined") return;
+    const r = el.getBoundingClientRect();
+    const g = document.createElement("div");
+    g.setAttribute("aria-hidden", "true");
+    g.style.cssText = `position:fixed;pointer-events:none;visibility:hidden;left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px`;
+    document.body.appendChild(g);
+    ghostRef.current = g;
+  }
+  const focusSource = () => {
+    const g = ghostRef.current;
+    if (g && g.isConnected) return g;
+    return document.querySelector(".exercise-chrono") ?? listRef.current;
+  };
+  function openFocus() {
+    setFocusMounted(true); setFocusOpen(true);
+    // سایه فقط برای همین باز شدن لازمه؛ بعدش جمع‌شدن داخل تایمر می‌ره
+    window.setTimeout(() => { ghostRef.current?.remove(); ghostRef.current = null; }, 800);
+  }
+  // جلسه تموم یا برگشت خورد (خطای سرور): نما هم جمع می‌شه
+  useEffect(() => { if (!active && focusOpen) setFocusOpen(false); }, [active, focusOpen]);
+  useEffect(() => { if (active) void loadExerciseFocus(); }, [active]);
+  useEffect(() => () => { ghostRef.current?.remove(); }, []);
+
   function startWorkout(newSession = false) {
     if (!editable) return;
     const no = newSession ? nextSessionNo(localRef.current) : sessionNo;
@@ -162,6 +197,7 @@ export function ExerciseTaskList({
     setSessionNo(no);
     setElapsed(0);
     setLocal(applySessionWrite(before, { session: no, started: true }));
+    openFocus();
     // ثبت «شروع/ادامه» — بدون این، حالت «ماندن» (lib/exerciseProgression.ts) همین
     // تمرین را فردا دوباره می‌آورد. روی جلسه‌ی ناقص پایان‌خورده یعنی «ادامه».
     post({ started: true }).then((ok) => {
@@ -170,8 +206,9 @@ export function ExerciseTaskList({
     });
   }
 
-  function handleStartClick(newSession = false) {
+  function handleStartClick(newSession = false, from?: Element | null) {
     if (!editable) return;
+    rememberStartRect(from ?? null);
     let seen = false;
     try { seen = localStorage.getItem(EXERCISE_TUTORIAL_SEEN_KEY) === "1"; } catch {}
     if (!seen) { setTutorialFor(newSession ? "new" : "start"); return; }
@@ -224,9 +261,14 @@ export function ExerciseTaskList({
       <div className="flex items-center justify-between">
         <h2 className="text-[16px] font-bold text-dash-text sm:text-[22px]">{title}</h2>
         {active ? (
-          <div className="exercise-chrono" dir="ltr">
-            <Timer className="h-[13px] w-[13px] sm:h-[15px] sm:w-[15px]" />
-            <span className="mono">{formatElapsed(elapsed)}</span>
+          <div className="flex items-center gap-2">
+            <button type="button" className="btn btn-ghost btn-icon btn-sm" aria-label={tr("نمای تمرکز", "Focus view")} onClick={openFocus} onPointerEnter={() => { void loadExerciseFocus(); }}>
+              <Focus size={17} aria-hidden />
+            </button>
+            <div className="exercise-chrono" dir="ltr">
+              <Timer className="h-[13px] w-[13px] sm:h-[15px] sm:w-[15px]" />
+              <span className="mono">{formatElapsed(elapsed)}</span>
+            </div>
           </div>
         ) : (
           <button
@@ -267,7 +309,7 @@ export function ExerciseTaskList({
               پس اسکرولر هیچ‌وقت اسکرول نمی‌کرد و ردیف‌ها از کارت بیرون می‌زدن.
               حالا max-height مستقیم روی خود عنصر overflow نشسته. */}
           <div className="mt-4 shrink-0" dir="ltr">
-          <div className="exercise-list-scroll thin-scroll overflow-y-auto overflow-x-hidden px-1" dir={isEn() ? "ltr" : "rtl"} style={{ maxHeight: 360 }}>
+          <div ref={listRef} className="exercise-list-scroll thin-scroll overflow-y-auto overflow-x-hidden px-1" dir={isEn() ? "ltr" : "rtl"} style={{ maxHeight: 360 }}>
             <table className="exercise-plan-table">
               {active && (
                 <thead>
@@ -359,7 +401,7 @@ export function ExerciseTaskList({
                 {tr("انجام شد", "Completed")}
               </div>
               {canAddSession && (
-                <button type="button" className="btn btn-ghost btn-sm w-full" onClick={() => handleStartClick(true)}>
+                <button type="button" className="btn btn-ghost btn-sm w-full" onClick={(e) => handleStartClick(true, e.currentTarget)}>
                   <Plus size={14} />
                   {tr("جلسه‌ی جدید", "New session")}
                 </button>
@@ -370,12 +412,12 @@ export function ExerciseTaskList({
             <div className="mt-5 flex shrink-0 flex-col gap-2.5">
               {editable ? (
                 <>
-                  <button type="button" className="btn btn-primary w-full" onClick={() => handleStartClick(false)}>
+                  <button type="button" className="btn btn-primary w-full" onClick={(e) => handleStartClick(false, e.currentTarget)}>
                     <Play size={16} />
                     {tr("ادامه‌ی تمرین", "Continue workout")}
                   </button>
                   {canAddSession && (
-                    <button type="button" className="btn btn-ghost btn-sm w-full" onClick={() => handleStartClick(true)}>
+                    <button type="button" className="btn btn-ghost btn-sm w-full" onClick={(e) => handleStartClick(true, e.currentTarget)}>
                       <Plus size={14} />
                       {tr("جلسه‌ی جدید", "New session")}
                     </button>
@@ -405,7 +447,7 @@ export function ExerciseTaskList({
               <div className="mt-5 shrink-0">
                 <button
                   type="button"
-                  onClick={() => handleStartClick(false)}
+                  onClick={(e) => handleStartClick(false, e.currentTarget)}
                   className="flex w-full items-center justify-center gap-2 rounded-2xl border py-3 text-[13px] font-bold sm:text-[15px]"
                   style={{ borderColor: "var(--accent)", color: "var(--accent)" }}
                 >
@@ -426,12 +468,12 @@ export function ExerciseTaskList({
       )}
 
       {confirmEnd && createPortal(
-        <>
-          <div className="modal-overlay open" onClick={() => setConfirmEnd(false)} />
-          <div className="modal-panel liquid-glass-panel dash-scope open">
+        <EndConfirmShell onClose={() => setConfirmEnd(false)}>
+          {(close) => (
+          <>
             <div className="modal-head">
               <div className="modal-title">{tr("هنوز تمرین مونده", "Workout not finished")}</div>
-              <button className="nav-close" onClick={() => setConfirmEnd(false)} aria-label={tr("بستن", "Close")}>×</button>
+              <button className="nav-close" onClick={() => close()} aria-label={tr("بستن", "Close")}>×</button>
             </div>
             <div className="modal-body">
               <div className="text-[12.5px] leading-relaxed text-dash-text sm:text-[13.5px]">
@@ -441,7 +483,7 @@ export function ExerciseTaskList({
               <div className="mt-4 flex flex-col gap-2.5">
                 <button
                   type="button"
-                  onClick={() => setConfirmEnd(false)}
+                  onClick={() => close()}
                   className="flex w-full items-center justify-center gap-2 rounded-2xl py-3 text-[13px] font-bold sm:text-[14px]"
                   style={{ background: "var(--accent)", color: "var(--sec-on-accent, var(--bg))", boxShadow: "0 8px 22px rgba(var(--accent-rgb),.3)" }}
                 >
@@ -458,9 +500,20 @@ export function ExerciseTaskList({
                 </button>
               </div>
             </div>
-          </div>
-        </>,
+          </>
+          )}
+        </EndConfirmShell>,
         document.body
+      )}
+
+      {focusMounted && todayPlan && (
+        <ExerciseFocus
+          open={focusOpen} title={focusDisplay(todayPlan.focus)} elapsedText={formatElapsed(elapsed)}
+          items={todayPlan.items} checked={checked} canStart={active && !ended} ending={ending}
+          onStartItem={setSetTrackerItem} onFinish={requestEndWorkout}
+          onClose={() => setFocusOpen(false)} onClosed={() => { setFocusMounted(false); setFocusOpen(false); }}
+          getSource={focusSource} getClockSource={() => document.querySelector(".exercise-chrono .mono")}
+        />
       )}
 
       {setTrackerItem && createPortal(
@@ -474,5 +527,19 @@ export function ExerciseTaskList({
         document.body
       )}
     </DashCard>
+  );
+}
+
+// پنجره‌ی تایید پایان تمرین: از دکمه‌ی «پایان» باز می‌شه و به همون برمی‌گرده (lib/sharedExpand.ts).
+// کلاس‌های modal-overlay/modal-panel + open بمونن تا z-index روی نمای تمرکز (exercise-focus.css) برقرار باشه.
+function EndConfirmShell({ onClose, children }: { onClose: () => void; children: (close: () => void) => React.ReactNode }) {
+  const { panelRef, backdropRef, close } = useExpandFrom({ onClose, mode: "fit", escape: true });
+  return (
+    <>
+      <div ref={backdropRef} className="modal-overlay open" onClick={() => close()} />
+      <div ref={panelRef} className="modal-panel liquid-glass-panel dash-scope open">
+        {children(() => close())}
+      </div>
+    </>
   );
 }

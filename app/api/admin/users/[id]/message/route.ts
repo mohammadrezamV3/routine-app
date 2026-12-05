@@ -4,7 +4,8 @@ import { adminErrorResponse, sendUserMessage } from "@/lib/adminUsers";
 import { tr } from "@/lib/i18n";
 
 // POST { title, body, url? } — اعلان درون‌برنامه‌ای (زنگوله) به همین کاربر
-export async function POST(req: NextRequest, { params }: { params: { id: string } }) {
+export async function POST(req: NextRequest, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const guard = await requireAdmin("users.edit");
   if (!guard.ok) return guard.response;
   const body = await req.json().catch(() => null);

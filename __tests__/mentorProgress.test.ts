@@ -166,7 +166,7 @@ describe("mentorProgressCore — مشتق‌سازی", () => {
 
 // ───────────────────────── با دیتابیس ─────────────────────────
 
-const P = (id: string) => ({ params: { id } });
+const P = (id: string) => ({ params: Promise.resolve({ id }) });
 
 async function getP(userId: string, id: string, qs = "") {
   as(userId);

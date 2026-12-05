@@ -2,7 +2,7 @@ import { tr } from "@/lib/i18n";
 import { NextRequest, NextResponse } from "next/server";
 import bcrypt from "bcryptjs";
 import { prisma } from "@/lib/prisma";
-import { Market } from "@prisma/client";
+import { Market } from "@/lib/generated/prisma/client";
 import { provisionTrialAccess } from "@/lib/trialAccess";
 import { checkRateLimit, getClientIp } from "@/lib/rateLimit";
 import { isValidIranPhone, isValidPersianName, isValidUsername, validatePassword, clampText } from "@/lib/validate";

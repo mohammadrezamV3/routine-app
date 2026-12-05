@@ -8,7 +8,8 @@ import { loadActiveMentorshipFor } from "@/lib/coachWeekServer";
 import { tr } from "@/lib/i18n";
 
 // POST { weekStart } → علامت «دیده شد» (فقط مربی)
-export async function POST(req: Request, { params }: { params: { id: string } }) {
+export async function POST(req: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const g = await requireMentorsUser();
   if (!g.ok) return g.response;
   const found = await loadActiveMentorshipFor(params.id, g.userId);

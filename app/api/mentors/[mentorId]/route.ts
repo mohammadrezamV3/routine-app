@@ -19,7 +19,8 @@ function toReview(r: ReviewRow) {
 // دیده می‌شه اگه: خودم باشم، یا پروفایل منتشرشده/غیرمعلق باشه، یا با این
 // منتور رابطه‌ای (هر وضعیتی جز BLOCKED) داشته باشم تا شاگرد فعلی/قبلی بتونه
 // صفحه‌ی منتورش رو باز کنه. صاحب مسدود/حذف‌شده یا بلاک دوطرفه → ۴۰۴.
-export async function GET(_req: Request, { params }: { params: { mentorId: string } }) {
+export async function GET(_req: Request, props: { params: Promise<{ mentorId: string }> }) {
+  const params = await props.params;
   const g = await requireMentorsUser();
   if (!g.ok) return g.response;
   const me = g.userId;

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, use } from "react";
 import { TradePageShell } from "@/components/TradePageShell";
 import { TradeMtAccountPanel } from "@/components/TradeMtAccountPanel";
 import { tr } from "@/lib/i18n";
@@ -14,7 +14,8 @@ import { tr } from "@/lib/i18n";
 //
 // `useSearchParams` عمدا استفاده نشده تا این صفحه نیازی به Suspense نداشته
 // باشد — همان قاعده‌ی بقیه‌ی صفحه‌های پروژه (نگاه کن به app/auth/login).
-export default function TradeMetaTraderAccountPage({ params }: { params: { id: string } }) {
+export default function TradeMetaTraderAccountPage(props: { params: Promise<{ id: string }> }) {
+  const params = use(props.params);
   const [fromAccount, setFromAccount] = useState(false);
 
   useEffect(() => {

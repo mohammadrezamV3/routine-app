@@ -7,6 +7,7 @@ import { jMonthName, weekdayName, faNum, toJalali } from "@/lib/jalali";
 import { addDaysIso } from "@/lib/schedule";
 import { useDayStrip, useDesktopDayStrip } from "@/lib/useDayStrip";
 import { tr, isEn } from "@/lib/i18n";
+import "@/components/dash-datebar.css";
 
 // محوشدن لبه‌ها — با mask-image روی *خود* نوار اسکرول، نه لایه‌های
 // backdrop-filter روی آن (آن‌ها روی کروم اندروید لبه‌ی مستطیلی تیره و

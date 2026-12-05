@@ -7,14 +7,15 @@ import { PUBLIC_USER_SELECT } from "@/lib/mentorServer";
 import { PAUSE_REASON_MAX, validateOptionalText } from "@/lib/mentorAvailability";
 import { tr, iso } from "@/lib/i18n";
 
-type Ctx = { params: { studentId: string } };
+type Ctx = { params: Promise<{ studentId: string }> };
 
 // توقف موقت همکاری با یک شاگرد: رابطه ACTIVE می‌ماند (گفت‌وگو، دسترسی‌ها و
 // برنامه‌های فعلی دست نمی‌خورند) ولی به شاگرد اعلام می‌شود که همکاری متوقف
 // است و دلیلش چیست؛ در پنل منتور هم از هشدارهای پایبندی کنار گذاشته می‌شود.
 
 // POST /api/mentor/students/:studentId/pause { reason? } → توقف
-export async function POST(req: Request, { params }: Ctx) {
+export async function POST(req: Request, props: Ctx) {
+  const params = await props.params;
   const g = await requireMentorsUser();
   if (!g.ok) return g.response;
   const me = g.userId;
@@ -44,7 +45,8 @@ export async function POST(req: Request, { params }: Ctx) {
 }
 
 // DELETE /api/mentor/students/:studentId/pause → ادامه‌ی همکاری
-export async function DELETE(_req: Request, { params }: Ctx) {
+export async function DELETE(_req: Request, props: Ctx) {
+  const params = await props.params;
   const g = await requireMentorsUser();
   if (!g.ok) return g.response;
   const me = g.userId;

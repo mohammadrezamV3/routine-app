@@ -1,0 +1,40 @@
+/* قاعده‌های تقویم تاریخچه (HistoryCalendar): کپی همان قاعده‌های app/_area/weekly.css تا در هر بخش بدون بارگذاری فایل بخش روتین هم یک‌شکل باشه */
+.cal-controls{display:flex; align-items:center; justify-content:space-between; margin:20px 0 16px;}
+
+@media (min-width:701px) {
+  .cal-controls{position:relative;} }
+
+.cal-grid{display:grid; grid-template-columns:repeat(7,1fr); gap:7px;}
+
+.cal-weekday{font-family:var(--font-latin), var(--font-vazir), sans-serif; font-size:13.5px; font-weight:700; color:var(--accent); text-align:center; padding-bottom:6px;}
+
+@media (hover:hover) {
+  .cal-cell:hover{border-color:var(--accent); transform:translateY(-1px);}
+  .cal-cell:hover .cal-daynum{color:var(--accent);} }
+
+.cal-cell.empty{border-color:transparent; cursor:default; background:transparent; backdrop-filter:none; -webkit-backdrop-filter:none; box-shadow:none;}
+
+@media (hover:hover) {
+  .cal-cell.empty:hover{border-color:transparent; transform:none;} }
+
+.cal-cell.today{border-color:var(--accent); box-shadow:0 0 0 1px var(--accent), 0 0 14px rgba(var(--accent-rgb),.25);}
+
+.cal-cell.today .cal-daynum{color:var(--accent); font-weight:700;}
+
+.cal-cell.done{
+    background:linear-gradient(155deg, rgba(var(--accent-rgb),.24), rgba(var(--accent-rgb),.06));
+    border-color:var(--accent);
+  }
+
+.cal-cell.done .cal-daynum{color:var(--accent); font-weight:700;}
+
+.cal-cell.missed{
+    background:linear-gradient(155deg, rgba(224,82,82,.18), rgba(224,82,82,.05));
+    border-color:rgba(224,82,82,.5);
+  }
+
+.cal-cell.selected{ border-color:var(--secondary); box-shadow:0 0 0 1px var(--secondary); }
+@media (pointer: coarse) { .cal-cell{ backdrop-filter:blur(13px) saturate(180%); -webkit-backdrop-filter:blur(13px) saturate(180%); } }
+@supports not (aspect-ratio:1) { .cal-cell{ min-height:40px; } }
+@media (hover:hover) { .wsearch-newform-submit:hover{background:var(--accent); color:var(--sec-on-accent, var(--bg));} }
+.tm-extra{margin-top:22px;}

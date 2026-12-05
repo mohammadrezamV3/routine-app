@@ -58,3 +58,45 @@ export function tuneDatabaseUrl(
   if (!additions.length) return raw;
   return raw + (raw.includes("?") ? "&" : "?") + additions.join("&");
 }
+
+/**
+ * Prisma 7 با آداپتور pg کار می‌کنه و پارامترهای مخصوص Prisma داخل URL
+ * (connection_limit / pool_timeout / connect_timeout / schema) رو نمی‌شناسه.
+ * همون بودجه‌ی `tuneDatabaseUrl` رو به گزینه‌های `pg.Pool` ترجمه می‌کنیم و
+ * اون پارامترها رو از connectionString برمی‌داریم (بقیه‌ی query، مثل sslmode،
+ * دست‌نخورده می‌مونه). رمز URL هم بازسازی/encode دوباره نمی‌شه.
+ */
+export interface PgPoolSettings {
+  connectionString: string;
+  max: number;
+  /** صبر برای گرفتن کانکشن از پول (و ساخت کانکشن)، میلی‌ثانیه */
+  connectionTimeoutMillis: number;
+  /** مقدار `schema=` اگه توی URL بود (آداپتور جدا می‌گیره) */
+  schema?: string;
+}
+
+export function poolSettingsFromUrl(
+  raw: string,
+  env: Record<string, string | undefined> = process.env
+): PgPoolSettings {
+  const tuned = tuneDatabaseUrl(raw, env) as string;
+  const q = tuned.indexOf("?");
+  const base = q === -1 ? tuned : tuned.slice(0, q);
+  const params = q === -1 ? [] : tuned.slice(q + 1).split("&").filter(Boolean);
+  const pick = (key: string) => {
+    const hit = params.find((p) => p.startsWith(`${key}=`));
+    return hit ? decodeURIComponent(hit.slice(key.length + 1)) : undefined;
+  };
+  const num = (v: string | undefined, fallback: number) => {
+    const n = Number(v);
+    return Number.isFinite(n) && n > 0 ? n : fallback;
+  };
+  const PRISMA_ONLY = ["connection_limit", "pool_timeout", "connect_timeout", "schema"];
+  const rest = params.filter((p) => !PRISMA_ONLY.some((k) => p.startsWith(`${k}=`)));
+  return {
+    connectionString: rest.length ? `${base}?${rest.join("&")}` : base,
+    max: Math.floor(num(pick("connection_limit"), 3)),
+    connectionTimeoutMillis: Math.round(num(pick("pool_timeout"), 20) * 1000),
+    schema: pick("schema"),
+  };
+}

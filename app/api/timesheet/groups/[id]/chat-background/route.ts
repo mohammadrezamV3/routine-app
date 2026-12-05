@@ -5,10 +5,11 @@ import { badRequest, idParamOk, jsonBody, notFound, readCtx, requireMember } fro
 import { parseChatBackground } from "@/lib/timesheet/chat";
 
 export const dynamic = "force-dynamic";
-type Ctx = { params: { id: string } };
+type Ctx = { params: Promise<{ id: string }> };
 
 // PUT { background }: ترجیح شخصی همین عضو (نوشتن محتوا نیست، پس فقط عضویت لازمه)
-async function handlePUT(req: NextRequest, { params }: Ctx) {
+async function handlePUT(req: NextRequest, props: Ctx) {
+  const params = await props.params;
   if (!idParamOk(params.id)) return notFound();
   const g = await readCtx();
   if (!g.ok) return g.response;

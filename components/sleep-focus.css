@@ -1,0 +1,78 @@
+/* نمای شب خواب (components/SleepNightFocus.tsx روی FocusStage). پوسته‌ی رصدخانه‌ی خواب (همان توکن‌های sleep-sheet.css)،
+   فقط ویژگی‌های منطقی؛ حرکت فقط transform/opacity؛ خاموش با reduced-motion و data-perf-weak، مکث با data-ambient=paused. */
+.sf-stage{
+  --sh-line:rgba(169,155,255,.26); --sh-ink:#eceaf6; --sh-sub:#a6a2c4;
+  --sh-star:rgba(230,234,255,.85);
+  --sh-cta-a:#7b6bff; --sh-cta-b:#4fa8ff; --sh-cta-fg:#0b0a1a;
+  --sh-aur-a:rgba(124,92,255,.38); --sh-aur-b:rgba(64,180,255,.16);
+  --accent:#8b7bff; --accent-rgb:139,123,255; --secondary:#4fa8ff; --sec-on-accent:#0b0a1a;
+  --text:var(--sh-ink); --muted:var(--sh-sub); --slp-sub:var(--sh-sub);
+  --box-bg:#0d0b22; --box-line:rgba(169,155,255,.2); --line:rgba(169,155,255,.2);
+}
+body[data-theme="light"] .sf-stage{
+  --sh-line:rgba(99,82,200,.26); --sh-ink:#241a4a; --sh-sub:#51467a;
+  --sh-star:rgba(122,98,216,.55);
+  --sh-cta-a:#6a55f0; --sh-cta-b:#3f8fe8; --sh-cta-fg:#fff;
+  --sh-aur-a:rgba(150,120,255,.34); --sh-aur-b:rgba(255,170,140,.3);
+  --accent:#5b49d8; --accent-rgb:91,73,216; --secondary:#3f8fe8; --sec-on-accent:#fff;
+  --box-bg:#f6e6f4; --box-line:rgba(99,82,200,.2); --line:rgba(99,82,200,.2);
+}
+/* سطح: آسمان شب با ستاره‌های ثابت (گرادیان شعاعی)؛ ردیف html[data-perf=low] هسته رو هم باید بزنه */
+html body .sf-stage .fs-panel{
+  background:
+    radial-gradient(1.5px 1.5px at 14% 9%, var(--sh-star) 50%, transparent 52%),
+    radial-gradient(1px 1px at 82% 6%, var(--sh-star) 50%, transparent 52%),
+    radial-gradient(1.5px 1.5px at 92% 21%, var(--sh-star) 50%, transparent 52%),
+    radial-gradient(1px 1px at 37% 3%, var(--sh-star) 50%, transparent 52%),
+    radial-gradient(1px 1px at 61% 14%, var(--sh-star) 50%, transparent 52%),
+    radial-gradient(1.5px 1.5px at 7% 38%, var(--sh-star) 50%, transparent 52%),
+    radial-gradient(1px 1px at 95% 52%, var(--sh-star) 50%, transparent 52%),
+    radial-gradient(1px 1px at 24% 71%, var(--sh-star) 50%, transparent 52%),
+    radial-gradient(1.5px 1.5px at 76% 84%, var(--sh-star) 50%, transparent 52%),
+    radial-gradient(ellipse 80% 38% at 25% 0%, var(--sh-aur-a), transparent 72%),
+    radial-gradient(ellipse 70% 32% at 85% 4%, var(--sh-aur-b), transparent 72%),
+    linear-gradient(180deg,#171236 0%,#0d0b22 62%,#0a0918 100%);
+  backdrop-filter:none; -webkit-backdrop-filter:none;
+}
+html body[data-theme="light"] .sf-stage .fs-panel{
+  background:
+    radial-gradient(1.5px 1.5px at 14% 9%, var(--sh-star) 50%, transparent 52%),
+    radial-gradient(1px 1px at 82% 6%, var(--sh-star) 50%, transparent 52%),
+    radial-gradient(1.5px 1.5px at 92% 21%, var(--sh-star) 50%, transparent 52%),
+    radial-gradient(1px 1px at 24% 71%, var(--sh-star) 50%, transparent 52%),
+    radial-gradient(ellipse 80% 36% at 22% 0%, var(--sh-aur-a), transparent 72%),
+    radial-gradient(ellipse 80% 34% at 90% 100%, var(--sh-aur-b), transparent 72%),
+    linear-gradient(180deg,#ece4ff 0%,#f6e6f4 55%,#ffe9dc 100%);
+}
+.sf-stage .fs-backdrop{ background:rgba(6,5,22,.62); }
+body[data-theme="light"] .sf-stage .fs-backdrop{ background:rgba(40,28,90,.34); }
+/* دکمه‌ی اصلی: همون گرادیان دکمه‌ی اصلی صفحه‌ی خواب */
+html body .sf-stage .btn-primary{
+  --btn-bg:linear-gradient(90deg, var(--sh-cta-a), var(--sh-cta-b)); --btn-bd:transparent; --btn-fg:var(--sh-cta-fg);
+  background-origin:border-box; background-clip:border-box;
+}
+
+.sf-col{ inline-size:100%; max-inline-size:480px; margin-block:auto; display:flex; flex-direction:column; align-items:center; gap:clamp(16px, 3.6vh, 32px); text-align:center; }
+.sf-bar{ inline-size:100%; display:flex; align-items:center; justify-content:space-between; gap:12px; }
+.sf-tag{ display:inline-flex; align-items:center; gap:8px; font-size:13px; font-weight:700; color:var(--sh-sub); }
+.sf-tag i{ inline-size:8px; block-size:8px; border-radius:50%; background:var(--accent); animation:sf-dot 2.4s ease-in-out infinite; }
+@keyframes sf-dot{ 0%,100%{ opacity:1; transform:scale(1); } 50%{ opacity:.4; transform:scale(.75); } }
+
+.sf-moonwrap{ inline-size:clamp(104px, 26vmin, 168px); aspect-ratio:1; display:grid; place-items:center; animation:sf-breath 9s ease-in-out infinite; }
+@keyframes sf-breath{ 0%,100%{ transform:scale(1); } 50%{ transform:scale(1.05); } }
+.sf-moon{ inline-size:100%; block-size:100%; overflow:visible; }
+.sf-moon-dark{ fill:color-mix(in srgb, var(--sh-ink) 14%, transparent); }
+.sf-moon-lit{ fill:#efe9ff; }
+body[data-theme="light"] .sf-moon-lit{ fill:#e8a62c; }
+
+.sf-time{ display:flex; flex-direction:column; align-items:center; gap:6px; }
+.sf-clock{ font-size:clamp(44px, 12vw, 84px); font-weight:800; letter-spacing:-.02em; line-height:1.05; font-variant-numeric:tabular-nums; color:var(--sh-ink); }
+.sf-since{ font-size:14px; font-weight:600; color:var(--sh-sub); }
+.sf-goal{ margin:0; font-size:13.5px; color:var(--sh-sub); }
+
+.sf-act{ display:flex; flex-direction:column; align-items:center; gap:8px; inline-size:100%; }
+.sf-act .btn-primary{ min-inline-size:220px; }
+
+html[data-ambient="paused"] .sf-tag i, html[data-ambient="paused"] .sf-moonwrap{ animation-play-state:paused !important; }
+html[data-perf-weak] .sf-tag i, html[data-perf-weak] .sf-moonwrap{ animation:none; }
+@media (prefers-reduced-motion:reduce){ .sf-tag i, .sf-moonwrap{ animation:none; } }
