@@ -63,7 +63,8 @@ button.tss-row:not(#_):focus-visible{ outline:2px solid var(--accent); outline-o
 }
 
 /* روی لمسی بلور پنجره خاموشه؛ سطح پنجره باید تقریبا توپر باشه تا صفحه‌ی پشتش دیده نشه */
-html[data-perf="low"] body[data-theme] .modal-panel.ts-sheet{ background:color-mix(in srgb, rgb(var(--bg-rgb)) 94%, var(--accent) 6%); }
+/* پنجره‌های تایم‌شیت همیشه تقریبا توپرن تا محتوای صفحه از پشتشون دیده نشه (بلور همه‌جا روشن نیست) */
+html body[data-theme] .modal-panel.ts-sheet{ background:color-mix(in srgb, rgb(var(--bg-rgb)) 94%, var(--accent) 6%); }
 
 /* نسخه‌ی عریض (گزارش): موبایل تقریبا تمام‌قد، دسکتاپ پنل پهن وسط */
 .modal-panel.ts-sheet.ts-sheet-wide{
