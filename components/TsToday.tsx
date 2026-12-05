@@ -57,31 +57,7 @@ function Lock() {
   );
 }
 
-// نمایش دکمه‌ی شناور: پایین‌کشیدن مخفی، بالاکشیدن (حدود 8px) یا بالای صفحه نمایش می‌ده
-function useFabVisible(): boolean {
-  const [visible, setVisible] = useState(true);
-  useEffect(() => {
-    let last = window.scrollY, tick = false, vis = true;
-    const set = (v: boolean) => { if (v !== vis) { vis = v; setVisible(v); } };
-    const run = () => {
-      tick = false;
-      const y = window.scrollY;
-      const max = document.documentElement.scrollHeight - window.innerHeight;
-      if (y < 24 || max <= 8) set(true);
-      else if (y - last > 8) set(false);
-      else if (last - y > 8) set(true);
-      if (Math.abs(y - last) > 8) last = y;
-    };
-    const on = () => { if (!tick) { tick = true; requestAnimationFrame(run); } };
-    window.addEventListener("scroll", on, { passive: true });
-    window.addEventListener("resize", on, { passive: true });
-    return () => { window.removeEventListener("scroll", on); window.removeEventListener("resize", on); };
-  }, []);
-  return visible;
-}
-
 function Today() {
-  const fabVisible = useFabVisible();
   const [data, setData] = useState<TodayData | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [sheet, setSheet] = useState<{ entry: TsEntry | null } | null>(null);
@@ -234,11 +210,6 @@ function Today() {
           )}
         </TsBox>
       </div>
-      {data.canWrite && (
-        <button type="button" className="btn btn-icon ts-fab" data-hidden={!fabVisible || undefined} tabIndex={fabVisible ? undefined : -1} aria-label={tr("ثبت دستی زمان", "Add time manually")} onClick={() => setSheet({ entry: null })}>
-          <Plus size={22} aria-hidden />
-        </button>
-      )}
       {sheet && <TsEntrySheet today={data} entry={sheet.entry} onClose={() => setSheet(null)} onSaved={() => { setSheet(null); load(); }} onDeleted={() => { setSheet(null); load(); }} />}
     </>
   );

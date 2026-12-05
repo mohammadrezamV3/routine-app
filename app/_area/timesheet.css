@@ -375,11 +375,7 @@ html[data-perf-weak] .ts-pulse > i:first-child{ animation:none; opacity:0; }
 .ts-sec, .ts-kpis, .ts-stats3{ padding:0; border:0; }
 .ts-num b, b.ts-num{ font-family:var(--font-latin), var(--font-vazir), sans-serif; }
 .ts-sec-end{ display:flex; align-items:center; gap:var(--ts-s3); }
-.btn.ts-add-desk{ display:none; }
-@media (min-width:1024px){
-  .btn.ts-fab{ display:none; }
-  .btn.ts-add-desk{ display:inline-flex; }
-}
+.btn.ts-add-desk{ display:inline-flex; }
 
 /* تایمر: برچسب‌ها ابتدا‌تراز، همه‌چیز هم‌عرض */
 .ts-timer .ts-field, .ts-timer .ts-error{ text-align:start; }
