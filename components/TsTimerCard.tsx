@@ -18,7 +18,7 @@ const TsStartSheet = dynamic(() => import("@/components/TsStartSheet").then((m) 
 
 // هیرو: حلقه‌ی هدف (ابتدا) + ساعت بزرگ زنده، دکمه‌ی شروع/توقف، آیکون هدف گوشه
 // focusRequest: هر بار که والد این عدد رو زیاد کنه (مثلا بعد از شروع از ردیف روتین) حالت تمرکز باز می‌شه
-export function TsTimerCard({ today, tasks, onChanged, focusRequest = 0 }: { today: TsToday; tasks: StartRoutineTask[]; onChanged: () => void; focusRequest?: number }) {
+export function TsTimerCard({ today, isToday = true, tasks, onChanged, focusRequest = 0 }: { today: TsToday; isToday?: boolean; tasks: StartRoutineTask[]; onChanged: () => void; focusRequest?: number }) {
   const run = today.running;
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
@@ -73,7 +73,7 @@ export function TsTimerCard({ today, tasks, onChanged, focusRequest = 0 }: { tod
         <div className="th-ring"><LiveRing today={today} size={ringSize} /></div>
         {desk && (
           <dl className="th-stats">
-            <div><dt>{tr("امروز", "Today")}</dt><dd className="ts-num">{fmtHM(today.totalMinutes)}</dd></div>
+            <div><dt>{isToday ? tr("امروز", "Today") : tr("این روز", "That day")}</dt><dd className="ts-num">{fmtHM(today.totalMinutes)}</dd></div>
             <div><dt>{tr("هدف", "Goal")}</dt><dd className="ts-num">{today.goalMinutes ? fmtHM(today.goalMinutes) : "-"}</dd></div>
             {typeof today.weekMinutes === "number" && <div><dt>{tr("این هفته", "This week")}</dt><dd className="ts-num">{fmtHM(today.weekMinutes)}</dd></div>}
           </dl>

@@ -187,3 +187,5 @@ html[data-perf-weak] .btn.btn-icon.ts-fab{ transition:opacity .15s linear; }
   .th-top{ column-gap:10px; }
   .th-clock{ font-size:clamp(28px, 9.6vw, 40px); }
 }
+
+@media (min-width:1024px){ .ts-page .th-boxes.is-single{ grid-template-columns:minmax(0,1fr); } }

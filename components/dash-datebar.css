@@ -1,0 +1,2 @@
+/* نوار روزها: مخفی‌کردن اسکرول‌بار (کپی قاعده‌ی app/_area/dashboard.css تا بیرون بخش داشبورد هم کار کنه) */
+.no-scrollbar::-webkit-scrollbar{ display:none; width:0; height:0; }
