@@ -217,8 +217,8 @@ function Today() {
             <>
               <LiveTotal today={data} />
               {data.canWrite && (
-                <button type="button" className="btn btn-tonal btn-sm ts-add-desk" onClick={() => setSheet({ entry: null })}>
-                  <Plus size={14} aria-hidden />{tr("ثبت دستی", "Add manually")}
+                <button type="button" className="btn btn-tonal btn-sm btn-icon ts-add-desk" aria-label={tr("ثبت دستی", "Add manually")} title={tr("ثبت دستی", "Add manually")} onClick={() => setSheet({ entry: null })}>
+                  <Plus size={16} aria-hidden />
                 </button>
               )}
             </>
@@ -228,11 +228,6 @@ function Today() {
             <TsEmpty
               icon={<Clock />}
               text={tr("امروز هنوز چیزی ثبت نشده.", "Nothing tracked today.")}
-              action={data.canWrite ? (
-                <button type="button" className="btn btn-tonal btn-sm" onClick={() => setSheet({ entry: null })}>
-                  <Plus size={14} aria-hidden />{tr("ثبت دستی", "Add manually")}
-                </button>
-              ) : undefined}
             />
           ) : (
             <TsTimeline listed={listed} running={data.running} colorOf={entryColor} onOpen={(e) => setSheet({ entry: e })} />
