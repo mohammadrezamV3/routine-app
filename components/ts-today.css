@@ -46,19 +46,21 @@
 @media (min-width:1024px){
   .ts-page .ts-card.th-hero{ --ts-card-pad:32px; }
   .th-top{
-    grid-template-columns:auto minmax(0,1fr) auto auto; grid-template-areas:"ring stats act main";
-    column-gap:32px; row-gap:0; padding-block-start:0; padding-inline:8px 40px; min-block-size:220px; align-items:center;
+    grid-template-columns:auto minmax(max-content,1fr) auto auto; grid-template-areas:"ring stats act main";
+    column-gap:clamp(16px, 2.2vw, 32px); row-gap:0; padding-block-start:0; padding-inline:8px 40px; min-block-size:220px; align-items:center;
   }
   .th-ring{ padding-inline-start:0; }
   .th-stats{
     grid-area:stats; justify-self:start; display:flex; flex-direction:column; gap:14px; margin:0;
-    padding-inline-start:28px; border-inline-start:1px solid var(--ts-line);
+    padding-inline-start:clamp(16px, 2vw, 28px); border-inline-start:1px solid var(--ts-line);
   }
   .th-stats > div{ display:flex; flex-direction:column; gap:2px; }
   .th-stats dt{ font-size:12px; color:var(--muted2); }
   .th-stats dd{ margin:0; font-size:22px; font-weight:800; letter-spacing:-.02em; line-height:1.1; }
   .th-main{ align-items:flex-start; text-align:start; justify-self:end; }
-  .th-clock{ font-size:clamp(72px, 7.5vw, 112px); }
+  .th-clock{ font-size:clamp(44px, 4.4vw, 64px); }
+  .th-main{ min-inline-size:max-content; }
+  .th-ring{ flex:none; }
   .th-chips{ justify-content:flex-start; }
   .th-act{ inline-size:auto; justify-self:end; min-inline-size:180px; }
 }

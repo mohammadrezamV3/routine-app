@@ -88,6 +88,9 @@ html[data-perf-weak] .ts-live-dot{ animation:none; }
 .ts-field input.wsearch-newform-name, .ts-field textarea.wsearch-newform-name, .ts-field select.wsearch-newform-name{ width:100%; margin:0; }
 .ts-field .wsearch-add-time{ width:100%; text-align:center; font-variant-numeric:tabular-nums; direction:ltr; margin:0; }
 .ts-field .jdate-btn{ width:100%; text-align:start; margin:0; }
+/* تقویم روی پنجره‌های تایم‌شیت (z 70/71) باید بالاتر بیاد، مثل تقویم روتین روی فرمش */
+.jdate-overlay{ z-index:90; }
+.jdate-popup{ z-index:91; }
 
 /* امروز */
 .ts-today-grid, .ts-gv-grid{ display:flex; flex-direction:column; gap:var(--ts-gap); }

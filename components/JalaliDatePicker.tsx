@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import {
   weekdayShort,
   CAL_WEEK_ORDER,
@@ -142,7 +143,9 @@ export function JalaliDatePicker({
     );
   }
 
-  return (
+  // پورتال به body: داخل بخش‌هایی که stacking context دارن (مثل .ts-page) زیر پنجره‌ی پورتال‌شده می‌موند
+  if (typeof document === "undefined") return null;
+  return createPortal(
     <>
       <div className="jdate-overlay open" onClick={onClose} />
       <div className="jdate-popup open">
@@ -169,6 +172,7 @@ export function JalaliDatePicker({
         </div>
         <div className="jdate-grid">{cells}</div>
       </div>
-    </>
+    </>,
+    document.body
   );
 }
