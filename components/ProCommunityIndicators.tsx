@@ -318,7 +318,7 @@ function MineList({ ctl, version, onEdit }: { ctl: Ctl; version: number; onEdit:
   return (
     <>
       <div className="ps-mine-head">
-        <span className="ps-hint">{list ? `${list.length}${max ? ` / ${max}` : ""}` : ""}</span>
+        <span className="ps-hint" dir="ltr">{list ? `${list.length}${max ? ` / ${max}` : ""}` : ""}</span>
         <button type="button" className="btn btn-primary btn-sm" onClick={() => onEdit(null)}><Plus size={14} />{tr("اندیکاتور جدید", "New indicator")}</button>
       </div>
       {err && <p className="ps-msg is-err">{err}</p>}

@@ -8,7 +8,7 @@
 .pd-bar{
   position:absolute; z-index:7; transform:translateX(-50%); display:flex; align-items:center; flex-wrap:wrap; gap:4px; padding:5px 8px;
   max-width:calc(100% - 8px); width:max-content; border-radius:14px;
-  background:var(--box-glass, var(--surface-2)); backdrop-filter:var(--box-blur); -webkit-backdrop-filter:var(--box-blur);
+  background:var(--surface-2);
   border:1px solid var(--surface-line); box-shadow:0 8px 28px rgba(0,0,0,.3);
 }
 html body .pd-bar .btn{ --btn-h:28px; width:28px; padding:0; }
@@ -30,7 +30,7 @@ html body .pd-width button{ --btn-h:26px; min-width:24px; width:auto; }
 .pd-compact-acts{ display:flex; flex-wrap:wrap; gap:2px; padding-top:6px; border-top:1px solid var(--surface-line); margin-top:6px; }
 
 /* دکمه‌های ناوبری پایین-راست */
-.pc-nav{ position:absolute; z-index:6; inset-inline-end:74px; bottom:34px; display:flex; gap:2px; padding:3px; border-radius:12px; background:var(--box-glass, var(--surface-2)); border:1px solid var(--surface-line); }
+.pc-nav{ position:absolute; z-index:6; inset-inline-end:74px; bottom:34px; display:flex; gap:2px; padding:3px; border-radius:12px; background:var(--surface-2); border:1px solid var(--surface-line); }
 html body .pc-nav .btn{ --btn-h:26px; width:26px; padding:0; }
 .pc-axisbtns{ position:absolute; z-index:6; inset-inline-end:0; bottom:0; display:flex; gap:2px; align-items:center; justify-content:center; height:26px; width:64px; }
 .pc-axisbtns button{ all:unset; cursor:pointer; box-sizing:border-box; min-width:22px; height:18px; line-height:18px; text-align:center; font-size:11px; font-weight:700; color:var(--muted); border-radius:5px; }

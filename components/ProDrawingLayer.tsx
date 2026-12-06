@@ -56,11 +56,15 @@ export function ProDrawingLayer(props: DrawLayerProps) {
   const cursorRef = useRef<DrawPoint | null>(null);
   const dragRef = useRef<Drag | null>(null);
   const downRef = useRef<{ x: number; y: number; started: boolean } | null>(null);
+  const lpRef = useRef<{ timer: number; x: number; y: number } | null>(null);
   const rafRef = useRef(0);
   const sigRef = useRef("");
   const timesRef = useRef<{ src: Candle[]; n: number; times: number[] }>({ src: [], n: -1, times: [] });
   const hoverRef = useRef(false);
-  const [bar, setBar] = useState<{ x: number; y: number } | null>(null);
+  // نوار کوچک: موقعیت در ref و مستقیم روی DOM تا کشیدن رسم هر حرکت یک رندر React نسازه؛ state فقط نمایش/پنهان‌شدنه
+  const [barOn, setBarOn] = useState(false);
+  const barPos = useRef({ x: 0, y: 0 });
+  const barEl = useRef<HTMLDivElement | null>(null);
   const [focusText, setFocusText] = useState(false);
 
   // ── هندسه‌ی فعلی چارت ───────────────────────────
@@ -133,7 +137,7 @@ export function ProDrawingLayer(props: DrawLayerProps) {
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, W, H);
     const g = geom();
-    if (!g) { setBar((b) => (b ? null : b)); return; }
+    if (!g) { setBarOn((b) => (b ? false : b)); return; }
     const { items, selectedId, hideAll } = store;
     const ox = offX();
     ctx.save();
@@ -170,16 +174,20 @@ export function ProDrawingLayer(props: DrawLayerProps) {
     if (sel && selShapes && !hideAll) {
       const bb = shapesBBox(selShapes, g.c.b);
       if (bb) {
-        const nx = Math.round(Math.max(4, Math.min(W - 8, ox + bb.x + bb.w / 2)));
+        const half = Math.min((barEl.current?.offsetWidth ?? 220) / 2, W / 2 - 4);
+        const nx = Math.round(Math.max(half + 4, Math.min(W - half - 4, ox + bb.x + bb.w / 2)));
         let ny = bb.y - 46;
         if (ny < 4) ny = bb.y + bb.h + 10;
         ny = Math.round(Math.max(4, Math.min(H - 48, ny)));
-        setBar((b) => (b && Math.abs(b.x - nx) < 2 && Math.abs(b.y - ny) < 2 ? b : { x: nx, y: ny }));
+        barPos.current = { x: nx, y: ny };
+        if (barEl.current) { barEl.current.style.left = `${nx}px`; barEl.current.style.top = `${ny}px`; }
+        setBarOn((b) => (b ? b : true));
       }
-    } else setBar((b) => (b ? null : b));
+    } else setBarOn((b) => (b ? false : b));
   }, [geom, store]);
 
   const schedule = useCallback(() => { if (!rafRef.current) rafRef.current = requestAnimationFrame(draw); }, [draw]);
+  useEffect(() => { if (barOn) schedule(); }, [barOn, schedule]);
 
   // امضای نمای چارت: اگه عوض شده بود دوباره بکش
   const check = useCallback(() => {
@@ -325,6 +333,20 @@ export function ProDrawingLayer(props: DrawLayerProps) {
       dragRef.current = { kind: hit.handle != null ? "handle" : "move", id: hit.id, i: hit.handle ?? -1, orig: d, startIdx: lg as number, startPrice: pr as number };
       store.beginTx();
       schedule();
+      // لمس طولانی روی رسم = منوی رسم (iOS رویداد contextmenu نمی‌ده)
+      if (e.pointerType === "touch" && P.current.onContextHit) {
+        const id = hit.id, cx = e.clientX, cy = e.clientY;
+        const timer = window.setTimeout(() => {
+          lpRef.current = null;
+          if (!dragRef.current || dragRef.current.id !== id) return;
+          dragRef.current = null;
+          store.endTx();
+          const r = wrap.getBoundingClientRect();
+          P.current.onContextHit?.(id, cx - r.left, cy - r.top);
+          schedule();
+        }, 520);
+        lpRef.current = { timer, x: e.clientX, y: e.clientY };
+      }
     };
 
     // نسخه‌های سازگاری (mouse/touch) رو هم می‌بندیم تا چارت پن نشه
@@ -334,7 +356,9 @@ export function ProDrawingLayer(props: DrawLayerProps) {
       if (claim(e, pt.clientX, pt.clientY) || dragRef.current || creatingRef.current) { e.stopPropagation(); if (e.cancelable) e.preventDefault(); }
     };
 
+    const clearLp = () => { if (lpRef.current) { window.clearTimeout(lpRef.current.timer); lpRef.current = null; } };
     const onWinMove = (e: PointerEvent) => {
+      if (lpRef.current && Math.hypot(e.clientX - lpRef.current.x, e.clientY - lpRef.current.y) > 8) clearLp();
       const p = local(e.clientX, e.clientY);
       const cr = creatingRef.current;
       if (dragRef.current) {
@@ -371,6 +395,7 @@ export function ProDrawingLayer(props: DrawLayerProps) {
     };
 
     const onWinUp = (e: PointerEvent) => {
+      clearLp();
       if (dragRef.current) { dragRef.current = null; store.endTx(); schedule(); return; }
       const cr = creatingRef.current;
       const dn = downRef.current;
@@ -512,8 +537,8 @@ export function ProDrawingLayer(props: DrawLayerProps) {
   return (
     <>
       <canvas ref={canvasRef} className="pd-canvas" aria-hidden />
-      {sel && bar && !store.hideAll && visibleOn(sel, props.tf) && (
-        <div className="pd-ui pd-bar" style={{ left: bar.x, top: bar.y }} dir="ltr" role="toolbar" aria-label={tr("ویرایش ترسیم", "Edit drawing")}>
+      {sel && barOn && !store.hideAll && visibleOn(sel, props.tf) && (
+        <div ref={barEl} className="pd-ui pd-bar" style={{ left: barPos.current.x, top: barPos.current.y }} dir="ltr" role="toolbar" aria-label={tr("ویرایش ترسیم", "Edit drawing")}>
           <div className="pd-swatches">
             {DRAW_COLORS.map((c) => (
               <button key={c} type="button" className={`pd-sw${curColor === c ? " is-on" : ""}`} style={{ background: c }} aria-label={tr("رنگ", "Color") + " " + c} title={tr("رنگ", "Color")} onClick={() => patchStyle({ color: c })} />

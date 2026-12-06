@@ -106,9 +106,6 @@ html[dir="ltr"] .pc-dialog.modal-panel{ direction:ltr; }
 .pc-ind-params{ display:flex; flex-wrap:wrap; gap:8px; margin-top:8px; }
 .pc-param{ display:flex; flex-direction:column; gap:3px; font-size:11px; color:var(--muted); width:82px; }
 .pc-param input{ width:100%; box-sizing:border-box; padding:6px 10px; font-size:13px; }
-@media (max-width:899px){
-  .pc-dialog.pc-sheet{ top:auto; bottom:0; inset-inline-end:0; transform:none; width:100%; max-width:none; border-radius:22px 22px 0 0; }
-}
 .pc-sym-row.pc-ind-row, .pc-sym-row.pc-ind-row:hover{ grid-template-columns:1fr auto; }
 .pc-ind-name{ display:flex; flex-direction:column; align-items:flex-start; gap:1px; min-width:0; text-align:start; direction:inherit; }
 .pc-ind-name em{ font-style:normal; font-size:11px; color:var(--muted); }
@@ -204,7 +201,7 @@ html body .pc-bottom-bar .btn.btn-icon{ --btn-h:28px; width:28px; padding:0; }
 .pc-countdown{ position:absolute; z-index:4; display:none; padding:1px 6px; border-radius:3px; font-size:11px; font-weight:600; font-variant-numeric:tabular-nums; color:#fff; pointer-events:none; min-width:48px; text-align:center; }
 .pc-countdown.is-right{ inset-inline-end:0; }
 .pc-countdown.is-left{ inset-inline-start:0; }
-.pc-favbar{ position:absolute; z-index:5; inset-block-start:8px; inset-inline-start:50%; transform:translateX(-50%); display:flex; gap:2px; padding:3px 6px; border-radius:12px; background:var(--box-glass, var(--surface-2)); border:1px solid var(--surface-line); backdrop-filter:var(--box-blur); -webkit-backdrop-filter:var(--box-blur); }
+.pc-favbar{ position:absolute; z-index:5; inset-block-start:8px; inset-inline-start:50%; transform:translateX(-50%); display:flex; gap:2px; padding:3px 6px; border-radius:12px; background:var(--surface-2); border:1px solid var(--surface-line); }
 html body .pc-favbar .btn.btn-icon{ --btn-h:28px; width:28px; padding:0; }
 .pd-item-row{ display:flex; align-items:center; }
 .pd-item-row .pc-pop-item{ flex:1; }
@@ -217,3 +214,29 @@ html body .pc-favbar .btn.btn-icon{ --btn-h:28px; width:28px; padding:0; }
 
 /* پنجره‌ی شاخص‌ها: سطح غلیظ تا چارت زیرش از لابه‌لای متن دیده نشه */
 .pc-dialog.modal-panel.pc-ind-dialog{ background:var(--surface-2); -webkit-backdrop-filter:none; backdrop-filter:none; }
+
+@keyframes pcSheetIn{ from{ opacity:0; transform:translateY(24px); } to{ opacity:1; transform:none; } }
+
+/* موبایل: همه‌ی پنجره‌های چارت برگه‌ی پایین (rtl و ltr؛ قاعده‌ی ltr سراسری left:50% می‌ذاره) */
+@media (max-width:899px){
+  html body .pc-dialog.modal-panel.open.liquid-glass-panel{
+    top:auto; bottom:0; left:0; right:0; inset-inline:0; transform:none; animation:pcSheetIn .26s ease both;
+    width:100%; max-width:none; border-radius:22px 22px 0 0; max-height:86dvh;
+  }
+  html body .pc-dialog.modal-panel.open.pc-ind-dialog.liquid-glass-panel{ height:min(86dvh,680px); }
+}
+
+/* چیپ‌های دسته: تب‌ها کوچیک نشن و روی هم نیفتن، ردیف اسکرول افقی می‌شه */
+.pc-scroll-x > .auth-tabs{ width:max-content; min-width:100%; margin-top:0; }
+.pc-scroll-x .auth-tab{ flex:1 0 auto; padding-inline:12px; white-space:nowrap; }
+/* پنجره‌های چارت همیشه غلیظ (روی چارت زیرشون دیده نشه) */
+html body .pc-dialog.modal-panel{ background:var(--surface-2); -webkit-backdrop-filter:none; backdrop-filter:none; }
+
+/* دکمه‌های بی‌زمینه: ریست سراسری button در تم روشن بک‌گراند/سایه می‌ذاشت و ردیف‌ها شبیه کارت سفید می‌شدن */
+html body .pc-pop-item, html body .pc-pop-item:hover, html body .pc-sym-row, html body .pc-sym-row:hover,
+html body .pd-star, html body .pd-star:hover, html body .pc-watch-main, html body .pc-watch-main:hover,
+html body .pc-legend-acts button, html body .pc-legend-acts button:hover, html body .pc-axisbtns button, html body .pc-axisbtns button:hover{
+  background:transparent; box-shadow:none; border:0; backdrop-filter:none; -webkit-backdrop-filter:none;
+}
+html body .pc-pop-item:hover, html body .pc-sym-row:hover, html body .pc-legend-acts button:hover{ background:rgba(var(--surface-rgb),.1); }
+html body .pc-axisbtns button:hover{ background:transparent; }

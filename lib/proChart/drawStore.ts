@@ -52,7 +52,8 @@ export class DrawingStore {
 
   /** تراکنش کشیدن: live بدون تاریخچه، end یک مرحله‌ی تاریخچه می‌سازه */
   beginTx() { if (!this.txBase) this.txBase = this.items; }
-  live(next: Drawing[]) { this.items = next; this.emit(); }
+  /** حین کشیدن: فقط items عوض می‌شه، بدون emit؛ رندر ایمپراتیو (canvas) خودش schedule می‌کنه و React تا endTx دست‌نخورده می‌مونه */
+  live(next: Drawing[]) { this.items = next; }
   endTx() {
     const base = this.txBase;
     this.txBase = null;

@@ -54,7 +54,7 @@
 .pp-th{ all:unset; cursor:pointer; font-weight:600; }
 
 /* لایه‌ی روی چارت */
-.pp-overlay{ position:absolute; inset:0; pointer-events:none; z-index:6; direction:inherit; }
+.pp-overlay{ position:absolute; inset:0; pointer-events:none; z-index:7; direction:inherit; }
 .pp-overlay > *{ pointer-events:auto; }
 .pp-overlay > .pp-menu-backdrop{ position:absolute; inset:0; }
 .pp-replay{
@@ -63,7 +63,8 @@
   background:var(--box-glass); backdrop-filter:var(--box-blur); -webkit-backdrop-filter:var(--box-blur); border:1px solid var(--surface-line);
 }
 .pp-replay-pos{ min-width:56px; text-align:center; opacity:.8; font-variant-numeric:tabular-nums; }
-.pp-date{ width:140px; }
+.pp-date{ width:168px; min-width:0; max-width:100%; }
+.is-narrow .pp-replay{ inset-block-end:72px; }
 .pp-menu{
   position:absolute; display:flex; flex-direction:column; gap:2px; padding:6px; border-radius:14px; min-width:180px;
   background:var(--box-glass); backdrop-filter:var(--box-blur); -webkit-backdrop-filter:var(--box-blur); border:1px solid var(--surface-line);
@@ -102,3 +103,6 @@
 .pp-menu{ background:var(--surface-2); backdrop-filter:none; -webkit-backdrop-filter:none; box-shadow:0 12px 34px rgba(0,0,0,.35); z-index:9; }
 .pp-menu .btn{ white-space:nowrap; }
 .pp-replay, .pp-toast{ background:var(--surface-2); }
+
+/* سرتیتر بخش‌های بک‌تست: در تم روشن ریست سراسری button بک‌گراند سفید می‌ذاشت */
+html body .pp-sec-head, html body .pp-sec-head:hover{ background:transparent; border:0; box-shadow:none; backdrop-filter:none; -webkit-backdrop-filter:none; border-radius:0; }
