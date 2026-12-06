@@ -8,10 +8,11 @@ import { SmartLink } from "@/components/SmartLink";
 import { Spinner } from "@/components/Spinner";
 import { TsBox } from "@/components/TsBox";
 import { TsGroupAvatar, GROUP_ICON_MAP } from "@/components/TsGroupAvatar";
+import { TsMemberAvatar } from "@/components/TsMemberAvatar";
 import { TsHead } from "@/components/TsHead";
 import { TsSheet } from "@/components/TsSheet";
 import "@/components/ts-groups.css";
-import { ColorSwatches, TsGuestPrompt, colorVar, errMsg, initialOf, roleLabel, useTsAuth } from "@/components/tsShared";
+import { ColorSwatches, TsGuestPrompt, colorVar, errMsg, roleLabel, useTsAuth } from "@/components/tsShared";
 import { tr } from "@/lib/i18n";
 import { tsApi } from "@/lib/timesheet/client";
 import { compressGroupPhoto } from "@/lib/timesheet/compressPhoto";
@@ -218,7 +219,7 @@ function MembersBox({ g, reload }: { g: TsGroupDetail; reload: () => void }) {
         <ul className="tgs-mlist">
           {g.members.map((m) => (
             <li key={m.userId}>
-              <span className="ts-avatar is-round" style={{ ["--c" as string]: colorVar(g.color) }} aria-hidden>{initialOf(m.name)}</span>
+              <TsMemberAvatar avatar={m.avatar} color={g.color} />
               <span className="tg-pmain">
                 <span className="ts-row-title">{m.name}{m.isMe ? ` (${tr("تو", "you")})` : ""}</span>
                 <span className="ts-row-sub">{roleLabel(m.role)}</span>

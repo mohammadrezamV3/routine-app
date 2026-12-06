@@ -195,7 +195,7 @@ export async function runWeeklyLetters(now: Date = new Date(), opts: RunOptions 
       ...(opts.userId ? { id: opts.userId } : {}),
       OR: [
         { isSuperAdmin: true },
-        { moduleAccess: { some: { module: ModuleKey.AI_INSIGHT, active: true, OR: [{ expiresAt: null }, { expiresAt: { gt: now } }] } } },
+        { moduleAccess: { some: { module: { in: [ModuleKey.AI_INSIGHT, ModuleKey.ROUTINE, ModuleKey.EXERCISE, ModuleKey.CALORIE, ModuleKey.TRADE] }, active: true, OR: [{ expiresAt: null }, { expiresAt: { gt: now } }] } } },
       ],
       weeklyLetters: { none: { weekStart: { gte: lowerBound }, OR: [{ status: "READY" }, { updatedAt: { gt: staleCut } }] } },
     };

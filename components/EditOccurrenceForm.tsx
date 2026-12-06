@@ -53,7 +53,6 @@ export function EditOccurrenceForm({
   const [rows, setRows] = useState<EditRow[]>([
     { jsDays: [occ.jsDay], start: (parts[0] || "").trim(), end: (parts[1] || "").trim() },
   ]);
-  const [noTime, setNoTime] = useState(!String(occ.time ?? "").trim());
   const [importance, setImportance] = useState<Importance>(occ.importance ?? "low");
   const [tag, setTag] = useState(occ.tag ?? "");
   // آیتم‌های برنامه‌ی لیستی — از خود occurrence  ذخیره‌شده (ویرایش نباید پاکشون کنه)
@@ -88,7 +87,6 @@ export function EditOccurrenceForm({
 
   // هشدار زنده‌ی تداخل (غیرمسدودکننده)
   const conflictWarning = (() => {
-    if (noTime) return null;
     const seen: { jsDay: number; startMin: number; endMin: number | null }[] = [];
     for (const r of rows) {
       const startMin = timeStartMinutes(normalizeTimeToFa(r.start));
@@ -111,8 +109,8 @@ export function EditOccurrenceForm({
     rows.forEach((r, i) => {
       const e: { start?: boolean; end?: boolean; days?: boolean; order?: boolean } = {};
       if (!r.jsDays.length) { e.days = true; hasError = true; }
-      // «بدون ساعت» یعنی time خالی؛ وگرنه شروع و پایان لازمه و پایان بعد از شروع
-      const te = rowTimeErrors(r, noTime);
+      // هر دو ساعت خالی یعنی بدون ساعت؛ فقط یکی پر باشه خطاست و پایان بعد از شروع
+      const te = rowTimeErrors(r);
       if (te.start) e.start = true;
       if (te.end) e.end = true;
       if (te.order) e.order = true;
@@ -127,8 +125,8 @@ export function EditOccurrenceForm({
 
     const normalizedRows: { jsDay: number; start: string; end: string }[] = [];
     for (const r of rows) {
-      const startFa = noTime ? "" : normalizeTimeToFa(r.start);
-      const endFa = noTime ? "" : normalizeTimeToFa(r.end);
+      const startFa = r.start.trim() ? normalizeTimeToFa(r.start) : "";
+      const endFa = r.end.trim() ? normalizeTimeToFa(r.end) : "";
       for (const jsDay of r.jsDays) {
         // تداخل زمانی فقط هشدار زنده‌ست (conflictWarning) و جلوی ذخیره رو نمی‌گیره
         normalizedRows.push({ jsDay, start: startFa, end: endFa });
@@ -216,10 +214,6 @@ export function EditOccurrenceForm({
             options={(Object.keys(IMPORTANCE_LABELS) as Importance[]).map((k) => ({ value: k, label: tr(IMPORTANCE_LABELS[k], IMPORTANCE_EN[k]) }))}
           />
 
-          <TickOption checked={noTime} onChange={setNoTime} className="mb-2">
-            {tr("بدون ساعت", "No set time")}
-          </TickOption>
-
           {rows.map((r, ri) => (
             <div key={ri} className="wsearch-newrow">
               <div className="wsearch-newrow-daywrap">
@@ -235,7 +229,7 @@ export function EditOccurrenceForm({
                   ))}
                 </div>
               </div>
-              {!noTime && (<>
+              <>
               <div className={`time-field${rowErrors[ri]?.start || rowErrors[ri]?.order ? " field-error" : ""}`}>
                 <span className="time-field-label">{tr("ساعت شروع", "Start time")}</span>
                 <div className="field-error-wrap">
@@ -248,7 +242,7 @@ export function EditOccurrenceForm({
                   <TimeInput value={r.end} onChange={(v) => updateRow(ri, { end: v })} />
                 </div>
               </div>
-              </>)}
+              </>
               {rows.length > 1 && (
                 <button type="button" className="wsearch-newrow-remove-text" onClick={() => removeRow(ri)}>
                   {tr("حذف این روز", "Remove this day")}

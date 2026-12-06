@@ -612,8 +612,16 @@ model DiscountCode {
   // یعنی سقف تعداد دفعات مصرف این کد برای هر کاربر (رکوردش توی
   // DiscountCodeUsage، یکی به‌ازای هر خرید موفق verify-شده).
   maxUsesPerUser Int?
+  // کد شخصی پاداش اچیومنت‌ها: فقط همین کاربر، فقط خرید یک‌ماهه، یک بار مصرف.
+  // usedAt با updateMany شرطی (usedAt null) اتمی ست می‌شه تا دو چک‌اوت هم‌زمان
+  // هر دو مصرف نکنن. این کدها هیچ‌وقت در endpoint عمومی فهرست نمی‌شن.
+  ownerUserId    String?
+  durationMonths Int?
+  usedAt         DateTime?
   createdAt      DateTime            @default(now())
   usages         DiscountCodeUsage[]
+
+  @@index([ownerUserId])
 
   @@index([code])
 }
@@ -877,6 +885,8 @@ model AchievementReward {
   unlockedAt     DateTime  @default(now())
   usedAt         DateTime?
   subscriptionId String?
+  // کد شخصی یک ماه رایگان (فقط tier full)؛ DiscountCode.id
+  discountCodeId String?   @unique
 
   @@unique([userId, tier])
   @@index([userId])

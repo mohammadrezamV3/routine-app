@@ -2,15 +2,18 @@
 // پذیرفته نمی‌شن)، هر اچیومنتی که تازه باز شد در UserAchievement ثبت می‌شه و
 // دیگه قفل نمی‌شه، و وقتی همه باز شدن User.goldenSince (نام طلایی) ست می‌شه.
 // اضافه‌شدن اچیومنت تازه به کاتالوگ goldenSince کسی رو پس نمی‌گیره.
-// پاداش تخفیف (50٪ → 20٪، 100٪ → 50٪) هم همین‌جا و در چک‌اوت ثبت می‌شه.
+// پاداش تخفیف (50٪ اچیومنت‌ها → 20٪، همه/نام طلایی → یک ماه رایگان) هم همین‌جا و در چک‌اوت ثبت می‌شه.
 
 import { prisma } from "./prisma";
 import { dayInTimezone } from "./dashboardServer";
 import { ACHIEVEMENTS, GOLDEN_REQUIRED_IDS, goldenReached, evaluateAchievements, type AchievementMetrics } from "./achievements";
 import { computeAchievementMetrics } from "./achievementsCompute";
 import type { ScheduleOpts } from "./schedule";
-import { bestUnusedReward, reachedRewardTiers, rewardPercent, rewardStates, type AchievementRewardInfo, type AchievementRewardTier } from "./achievementRewards";
+import { bestUnusedReward, reachedRewardTiersFor, rewardPercent, rewardStates, type AchievementRewardInfo, type AchievementRewardTier } from "./achievementRewards";
 import { clampDisplay } from "./numberLimits";
+import { generateCouponCode, FREE_MONTH_COUPON_DAYS } from "./couponRules";
+import { notifyUser } from "./inAppNotify";
+import { tr } from "./i18n";
 
 export type AchievementsPayload = {
   metrics: AchievementMetrics;
@@ -80,7 +83,7 @@ export async function computeUserAchievements(userId: string): Promise<Achieveme
     prisma.mentorship.count({
       where: { mentorId: userId, startedAt: { not: null }, status: { in: ["ACTIVE", "ENDED"] }, student: { OR: [{ username: null }, { NOT: { username: { startsWith: "demo_" } } }] } },
     }),
-    prisma.achievementReward.findMany({ where: { userId }, select: { tier: true, usedAt: true } }),
+    prisma.achievementReward.findMany({ where: { userId }, select: { tier: true, usedAt: true, discountCodeId: true } }),
   ]);
 
   const set = new Map(settings.map((s) => [s.key, s.value as unknown]));
@@ -160,7 +163,9 @@ export async function computeUserAchievements(userId: string): Promise<Achieveme
   }
 
   // پاداش تخفیف: سطحی که به آستانه رسید یک بار ثبت می‌شه و دیگه پاک نمی‌شه
-  const rewards = await syncRewardRows(userId, unlockedCount, rewardRows);
+  const rewards = await syncRewardRows(userId, unlockedCount, rewardRows, !!goldenSince);
+  const codeIds = rewards.map((r) => (r as { discountCodeId?: string | null }).discountCodeId).filter((x): x is string => !!x);
+  const codes = codeIds.length ? await prisma.discountCode.findMany({ where: { id: { in: codeIds }, ownerUserId: userId }, select: { id: true, code: true, expiresAt: true, usedAt: true } }) : [];
 
   return {
     metrics,
@@ -172,20 +177,29 @@ export async function computeUserAchievements(userId: string): Promise<Achieveme
     golden: !!goldenSince,
     goldenSince: goldenSince ? goldenSince.toISOString() : null,
     fresh,
-    rewards: rewardStates(rewards),
+    rewards: rewardStates(rewards).map((r) => {
+      const row = rewards.find((x) => x.tier === r.tier) as { discountCodeId?: string | null } | undefined;
+      const c = codes.find((x) => x.id === row?.discountCodeId);
+      return c ? { ...r, code: c.code, codeExpiresAt: c.expiresAt ? c.expiresAt.toISOString() : null, expired: !!c.expiresAt && c.expiresAt <= new Date() && !r.used } : r;
+    }),
   };
 }
 
 const ACHIEVEMENT_IDS = ACHIEVEMENTS.map((a) => a.id);
 
-async function syncRewardRows<T extends { tier: string; usedAt: Date | null }>(userId: string, unlockedCount: number, rows: T[]) {
-  const missing = reachedRewardTiers(unlockedCount, ACHIEVEMENTS.length).filter((t) => !rows.some((r) => r.tier === t));
-  if (!missing.length) return rows as { tier: string; usedAt: Date | null }[];
+async function syncRewardRows<T extends { tier: string; usedAt: Date | null }>(userId: string, unlockedCount: number, rows: T[], golden: boolean) {
+  const missing = reachedRewardTiersFor(unlockedCount, ACHIEVEMENTS.length, golden).filter((t) => !rows.some((r) => r.tier === t));
+  if (!missing.length) {
+    // کاربری که ردیف full داره ولی هنوز کدش ساخته نشده (قبل از این قابلیت) همین‌جا کد می‌گیره
+    if (rows.some((r) => r.tier === "full" && !r.usedAt)) await ensureFreeMonthCode(userId);
+    return prisma.achievementReward.findMany({ where: { userId }, select: { tier: true, usedAt: true, discountCodeId: true } });
+  }
   await prisma.achievementReward.createMany({
     data: missing.map((tier) => ({ userId, tier, percent: rewardPercent(tier) })),
     skipDuplicates: true,
   });
-  return prisma.achievementReward.findMany({ where: { userId }, select: { tier: true, usedAt: true } });
+  await ensureFreeMonthCode(userId);
+  return prisma.achievementReward.findMany({ where: { userId }, select: { tier: true, usedAt: true, discountCodeId: true } });
 }
 
 /**
@@ -193,24 +207,67 @@ async function syncRewardRows<T extends { tier: string; usedAt: Date | null }>(u
  * UserAchievement (هیچ‌وقت دوباره قفل نمی‌شه) تا لازم نباشه کل متریک‌ها
  * دوباره ساخته بشن؛ اگه آستانه‌ای رد شده ولی هنوز ثبت نشده، همین‌جا ثبت می‌شه.
  */
-export async function findAchievementReward(userId: string): Promise<{ id: string; tier: AchievementRewardTier; percent: 20 | 50 } | null> {
-  const [count, rows] = await Promise.all([
+export async function findAchievementReward(userId: string): Promise<{ id: string; tier: "half"; percent: 20 } | null> {
+  const [count, rows, u] = await Promise.all([
     prisma.userAchievement.count({ where: { userId, achievementId: { in: ACHIEVEMENT_IDS } } }),
     prisma.achievementReward.findMany({ where: { userId }, select: { id: true, tier: true, usedAt: true } }),
+    prisma.user.findUnique({ where: { id: userId }, select: { goldenSince: true } }),
   ]);
   let list = rows;
-  if (reachedRewardTiers(count, ACHIEVEMENTS.length).some((t) => !rows.some((r) => r.tier === t))) {
-    await syncRewardRows(userId, count, rows);
+  const golden = !!u?.goldenSince;
+  if (reachedRewardTiersFor(count, ACHIEVEMENTS.length, golden).some((t) => !rows.some((r) => r.tier === t))) {
+    await syncRewardRows(userId, count, rows, golden);
     list = await prisma.achievementReward.findMany({ where: { userId }, select: { id: true, tier: true, usedAt: true } });
   }
-  const best = bestUnusedReward(list);
+  // «یک ماه رایگان» (full) با کد شخصی میاد، نه خودکار — فقط سطح half خودکار اعمال می‌شه
+  const best = bestUnusedReward(list.filter((r) => r.tier === "half"));
   if (!best) return null;
-  const tier = best.tier as AchievementRewardTier;
-  return { id: best.id, tier, percent: rewardPercent(tier) };
+  return { id: best.id, tier: "half", percent: 20 };
 }
 
 /** مصرف پاداش بعد از پرداخت موفق — idempotent (فقط اگه هنوز مصرف نشده و مال همین کاربره) */
 export async function consumeAchievementReward(rewardId: string, userId: string, subscriptionId: string): Promise<boolean> {
   const r = await prisma.achievementReward.updateMany({ where: { id: rewardId, userId, usedAt: null }, data: { usedAt: new Date(), subscriptionId } });
   return r.count > 0;
+}
+
+/**
+ * کد شخصی «یک ماه رایگان»: برای هر کاربر دقیقا یکی (AchievementReward.discountCodeId یکتا).
+ * کد تصادفیه، به صاحبش (ownerUserId) بسته‌ست، 100٪، فقط خرید یک‌ماهه، یک‌بارمصرف، 90 روز اعتبار.
+ */
+export async function ensureFreeMonthCode(userId: string): Promise<void> {
+  const row = await prisma.achievementReward.findUnique({ where: { userId_tier: { userId, tier: "full" } }, select: { id: true, usedAt: true, discountCodeId: true } });
+  if (!row || row.discountCodeId || row.usedAt) return;
+  for (let attempt = 0; attempt < 6; attempt++) {
+    let created: { id: string } | null = null;
+    try {
+      created = await prisma.discountCode.create({
+        data: {
+          code: generateCouponCode(),
+          percentOff: 100,
+          ownerUserId: userId,
+          durationMonths: 1,
+          maxUsesPerUser: 1,
+          expiresAt: new Date(Date.now() + FREE_MONTH_COUPON_DAYS * 86_400_000),
+        },
+        select: { id: true },
+      });
+    } catch (e: any) {
+      if (e?.code === "P2002") continue; // برخورد کد یکتا → کد تازه
+      throw e;
+    }
+    // اتصال شرطی: اگه درخواست هم‌زمان زودتر وصل کرده، این کد اضافه پاک می‌شه
+    const linked = await prisma.achievementReward.updateMany({ where: { id: row.id, discountCodeId: null }, data: { discountCodeId: created.id } });
+    if (linked.count === 0) {
+      await prisma.discountCode.delete({ where: { id: created.id } }).catch(() => {});
+      return;
+    }
+    await notifyUser(userId, () => ({
+      type: "achievement.reward",
+      title: tr("یک ماه رایگان برای تو", "A free month for you"),
+      body: tr("همه‌ی اچیومنت‌ها رو باز کردی. کدت توی صفحه‌ی استریک آماده‌ست، موقع خرید یک‌ماهه ازش استفاده کن.", "You unlocked every achievement. Your code is ready on the streak page, use it on a 1-month purchase."),
+      url: "/streak",
+    })).catch(() => {});
+    return;
+  }
 }

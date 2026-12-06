@@ -53,6 +53,10 @@ export default function CheckoutPage() {
     if (sp.get("checkout") === "failed") setFailedReturn(true);
     // کد دعوت دوستی که کاربر با لینکش اومده (lib/invite.ts) — فقط پیش‌پر می‌شه؛
     // اعمال و اعتبارسنجی مثل هر کد دیگه با دکمه‌ی «اعمال» و سمت سرور.
+    // کد شخصی «یک ماه رایگان» (از صفحه‌ی استریک): ?code= یا کلید ذخیره‌شده‌ی همون دستگاه
+    let pre = (sp.get("code") || "").trim().toUpperCase();
+    if (!pre) { try { pre = localStorage.getItem("arion:prefillCode") || ""; } catch { /* ذخیره‌سازی در دسترس نیست */ } }
+    if (pre) setDiscountCode((c) => c || pre);
     const ref = readInviteRef();
     if (ref) { setDiscountCode((c) => c || ref); setFromInvite(true); }
   }, []);
@@ -95,7 +99,7 @@ export default function CheckoutPage() {
   // مبلغ واقعی همیشه سمت سرور، مستقل از این fetch، توی
   // api/subscription/checkout دوباره محاسبه می‌شه.
   const [upgradeOffer, setUpgradeOffer] = useState<UpgradeOffer | null>(null);
-  // پاداش اچیومنت‌ها (20٪ با نصف، 50٪ با همه) — فقط روی گزینه‌ی یک‌ماهه؛ پیش‌نمایش،
+  // پاداش اچیومنت‌ها (20٪ با نصف، یک ماه رایگان با همه) — فقط روی گزینه‌ی یک‌ماهه؛ پیش‌نمایش،
   // تصمیم واقعی همیشه سمت سرور.
   const [achReward, setAchReward] = useState<{ tier: "half" | "full"; percent: number } | null>(null);
   useEffect(() => {
@@ -171,7 +175,7 @@ export default function CheckoutPage() {
       const res = await fetch("/api/subscription/discount-preview", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ code: discountCode.trim(), planKey }),
+        body: JSON.stringify({ code: discountCode.trim(), planKey, months: pricing.durations[duration].months }),
       });
       const data = await res.json().catch(() => ({}));
       if (myGen !== requestGenRef.current) return; // درخواست جدیدتری در راهه/رسیده — این جواب دیگه معتبر نیست

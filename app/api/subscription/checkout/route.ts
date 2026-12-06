@@ -83,7 +83,7 @@ export async function POST(req: NextRequest) {
     let discountApplied = false;
     let resolution: Awaited<ReturnType<typeof resolveDiscountCode>> | null = null;
     if (discountCode?.trim()) {
-      resolution = await resolveDiscountCode(discountCode, userId, planKey);
+      resolution = await resolveDiscountCode(discountCode, userId, planKey, months);
       if (!resolution.ok) {
         // کدی وارد شده ولی نه توی هیچ‌کدوم از دو جدول معتبر بود — به‌جای
         // نادیده‌گرفتن بی‌صدا (که کاربر فکر می‌کنه تخفیف اعمال شده)، صریح خطا می‌دیم.
@@ -140,23 +140,47 @@ export async function POST(req: NextRequest) {
     const amountToCharge = finalAmount - walletApplied;
 
     if (amountToCharge === 0) {
-      // کیفِ اعتبار به‌تنهایی کل قیمت رو پوشش داد — بدونِ تماس با درگاه،
-      // مستقیم فعال‌سازی. amountCharged صفره، پس پاداشِ رفرالی هم روی این
-      // خرید حساب نمی‌شه (قاعده‌ی ضدتورم توی lib/subscriptionActivation.ts).
-      const result = await activateSubscription({
-        userId,
-        planKey,
-        months,
-        discountPercent,
-        referralUsageId,
-        discountCodeId,
-        achievementRewardId,
-        upgradeFromSubId,
-        amountCharged: 0,
-        walletApplied,
-        provider: "wallet",
-      });
-      prisma.analyticsEvent.create({ data: { userId, type: "checkout_start", meta: { planKey, duration, gateway: "wallet" } } }).catch(() => {});
+      // مبلغ صفر (کیفِ اعتبار یا پاداش یک ماه رایگان اچیومنت‌ها): درگاه مبلغ صفر
+      // نمی‌گیره، پس بدونِ تماس با درگاه مستقیم فعال‌سازی. amountCharged صفره، پس
+      // پاداشِ رفرالی هم روی این خرید حساب نمی‌شه (قاعده‌ی ضدتورم توی lib/subscriptionActivation.ts).
+      // کد شخصی یک‌بارمصرف *قبل* از ساخت اشتراک اتمی ادعا می‌شه (updateMany شرطی روی
+      // usedAt null + صاحب + انقضا + مدت) تا دو چک‌اوت هم‌زمان هر دو مصرف نکنن.
+      let claimedCodeId: string | undefined;
+      if (discountCodeId) {
+        const owned = await prisma.discountCode.findUnique({ where: { id: discountCodeId }, select: { ownerUserId: true, durationMonths: true } });
+        if (owned && (owned.ownerUserId || owned.durationMonths != null)) {
+          const claimed = await prisma.discountCode.updateMany({
+            where: { id: discountCodeId, ownerUserId: userId, usedAt: null, active: true, durationMonths: months, OR: [{ expiresAt: null }, { expiresAt: { gt: new Date() } }] },
+            data: { usedAt: new Date() },
+          });
+          if (claimed.count === 0) {
+            return NextResponse.json({ error: tr("این کد قبلا استفاده شده یا معتبر نیست", "This code has already been used or is not valid") }, { status: 409 });
+          }
+          claimedCodeId = discountCodeId;
+        }
+      }
+      let result: Awaited<ReturnType<typeof activateSubscription>>;
+      try {
+        result = await activateSubscription({
+          userId,
+          planKey,
+          months,
+          discountPercent,
+          referralUsageId,
+          discountCodeId,
+          achievementRewardId,
+          upgradeFromSubId,
+          amountCharged: 0,
+          walletApplied,
+          provider: walletApplied > 0 ? "wallet" : claimedCodeId ? "reward" : "wallet",
+        });
+      } catch (err) {
+        // فعال‌سازی نشد: کد برمی‌گرده تا کاربر بتونه دوباره امتحان کنه
+        if (claimedCodeId) await prisma.discountCode.updateMany({ where: { id: claimedCodeId, ownerUserId: userId }, data: { usedAt: null } }).catch(() => {});
+        throw err;
+      }
+      if (claimedCodeId) await prisma.achievementReward.updateMany({ where: { discountCodeId: claimedCodeId, userId }, data: { usedAt: new Date(), subscriptionId: result.subscriptionId } }).catch(() => {});
+      prisma.analyticsEvent.create({ data: { userId, type: "checkout_start", meta: { planKey, duration, gateway: walletApplied > 0 ? "wallet" : "reward" } } }).catch(() => {});
       return NextResponse.json({
         paymentUrl: null,
         redirectUrl: `/subscription?checkout=success&sub=${result.subscriptionId}`,

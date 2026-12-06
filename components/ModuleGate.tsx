@@ -20,7 +20,8 @@ type GateModule = "ROUTINE" | "SLEEP" | "EXERCISE" | "CALORIE" | "TRADE" | "ROAD
  * همون‌طور رد می‌کنه — «اشتراک نداری» با «هنوز حساب نداری» فرق داره؛
  * پیام لاگین رو خود صفحه/کامپوننت فرزند (که از قبل status رو چک می‌کنه) نشون می‌ده.
  */
-export function ModuleGate({ module, children }: { module: GateModule; children: React.ReactNode }) {
+/** module می‌تونه چند ماژول با | باشه: یکی‌شون کافیه */
+export function ModuleGate({ module, children }: { module: GateModule | (string & {}); children: React.ReactNode }) {
   const { status } = useSession();
   const [allowed, setAllowed] = useState<boolean | null>(null);
 
@@ -32,13 +33,13 @@ export function ModuleGate({ module, children }: { module: GateModule; children:
     getAccount()
       .then((data) => {
         if (cancelled) return;
-        setAllowed(!!data?.user && activeModulesOf(data).has(module));
+        setAllowed(!!data?.user && module.split("|").some((m) => activeModulesOf(data).has(m)));
       })
       .catch(() => { if (!cancelled) setAllowed(false); });
     return () => { cancelled = true; };
   }, [status, module]);
 
-  if (allowed === false) return <GateDenied module={module} />;
+  if (allowed === false) return <GateDenied module={module.split("|")[0] as GateModule} />;
 
   // چه سشن هنوز لودینگ/مهمونه، چه دسترسی تاییدشده، چه هنوز در حال چکه —
   // children رو بلافاصله مونت می‌کنیم (نه بعد از رسیدن جواب /api/account).

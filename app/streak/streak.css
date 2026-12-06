@@ -143,6 +143,10 @@ html[dir="ltr"] .stk-ach-bar i{ transform-origin:left; background:linear-gradien
 .stk-reward-state{ font-size:11.5px; font-weight:700; color:var(--muted); display:inline-flex; }
 .stk-reward-state svg{ width:16px; height:16px; }
 .stk-reward-cta{ flex-shrink:0; }
+.stk-reward:has(.stk-reward-free){ flex-wrap:wrap; }
+.stk-reward-free{ flex-basis:100%; display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+.stk-reward-code{ flex:1 1 100%; min-width:0; white-space:nowrap; display:inline-flex; align-items:center; justify-content:space-between; gap:8px; padding:8px 12px; border-radius:var(--field-radius,999px); border:1px dashed color-mix(in srgb, #f5c542 60%, var(--box-line)); background:transparent; color:inherit; font:inherit; font-size:13px; font-weight:800; letter-spacing:.04em; cursor:pointer; }
+.stk-reward-code small{ font-size:11px; font-weight:700; color:var(--muted); letter-spacing:0; }
 .stk-reward.is-locked{ opacity:.7; }
 .stk-reward.is-ready{ border-color:color-mix(in srgb, #f5c542 50%, var(--box-line)); }
 .stk-reward.is-ready .stk-reward-pct{ color:#f5c542; }

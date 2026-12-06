@@ -68,12 +68,12 @@ export function resolveDay(dateRaw: string | null, tzRaw: string | null): { date
   return { date, tz };
 }
 
-type Ctx = { userId: string; date: string; tz: number };
+type Ctx = { userId: string; date: string; tz: number; /** تعداد روز نقشه‌ی ثبات ورزش؛ پیش‌فرض WORKOUT_HEAT_DAYS */ heatSpan?: number };
 
 // ── تمرین ────────────────────────────────────────────────────
 type PlanDay = { day: string; focus?: string; items?: string[] };
 
-export async function buildExercise({ userId, date }: Ctx): Promise<DashExercise> {
+export async function buildExercise({ userId, date, heatSpan = WORKOUT_HEAT_DAYS }: Ctx): Promise<DashExercise> {
   const dayName = FA_WEEKDAY[jsDayOf(date)];
   const last14Days = Array.from({ length: 14 }, (_, i) => isoAdd(date, i - 13));
   const plan = await prisma.exercisePlan.findFirst({
@@ -87,13 +87,13 @@ export async function buildExercise({ userId, date }: Ctx): Promise<DashExercise
       today: { dayName, isGymDay: false, focus: null, itemCount: 0, doneItems: 0, started: false, done: false, items: [] },
       week: { done: 0, target: 0 }, streak: 0,
       last14: last14Days.map((iso) => ({ iso, planned: false, done: false, rest: false })),
-      heat: heatDays(date, WORKOUT_HEAT_DAYS, () => null, isoAdd),
+      heat: heatDays(date, heatSpan, () => null, isoAdd),
     };
   }
   const gymDays = Array.isArray(plan.gymDays) ? (plan.gymDays as unknown[]).filter((d): d is string => typeof d === "string") : [];
   const days = Array.isArray(plan.planData) ? (plan.planData as unknown as PlanDay[]) : [];
   const logsRows = await prisma.exerciseLog.findMany({
-    where: { userId, planId: plan.id, date: { gte: dbDate(isoAdd(date, -120)), lte: dbDate(date) } },
+    where: { userId, planId: plan.id, date: { gte: dbDate(isoAdd(date, -Math.max(120, heatSpan))), lte: dbDate(date) } },
     select: { date: true, completed: true, completedItems: true, startedAt: true },
   });
   const logs: ExerciseLogRange = {};
@@ -144,7 +144,7 @@ export async function buildExercise({ userId, date }: Ctx): Promise<DashExercise
     week: { done: weekDone, target: gymDays.length },
     streak,
     // روز استراحت از خود پلن مشتق و خودکار «انجام‌شده» حساب می‌شه (بدون لاگ).
-    heat: heatDays(date, WORKOUT_HEAT_DAYS, (iso) => {
+    heat: heatDays(date, heatSpan, (iso) => {
       const name = FA_WEEKDAY[jsDayOf(iso)];
       const planned = (days.find((d) => d?.day === name)?.items ?? []).filter((n): n is string => typeof n === "string").length;
       const log = logs[iso];
@@ -162,8 +162,8 @@ export async function buildExercise({ userId, date }: Ctx): Promise<DashExercise
 }
 
 // ── کالری ────────────────────────────────────────────────────
-export async function buildCalorie({ userId, date }: Ctx): Promise<DashCalorie> {
-  const from = isoAdd(date, -(WORKOUT_HEAT_DAYS - 1));
+export async function buildCalorie({ userId, date, heatSpan = WORKOUT_HEAT_DAYS }: Ctx): Promise<DashCalorie> {
+  const from = isoAdd(date, -(heatSpan - 1));
   const weekFrom = isoAdd(date, -6);
   const [target, groups] = await Promise.all([
     prisma.calorieTarget.findFirst({
@@ -199,7 +199,7 @@ export async function buildCalorie({ userId, date }: Ctx): Promise<DashCalorie> 
       return { iso, kcal: Math.round(safeDailyKcal(byIso.get(iso)?._sum.customCalories ?? 0)) };
     }),
     // روز قبل از اولین ثبت یا هدف = خنثی (null)، نه «شکست»
-    heat: heatDays(date, WORKOUT_HEAT_DAYS, (iso) => {
+    heat: heatDays(date, heatSpan, (iso) => {
       if (!startIso || iso < startIso) return null;
       const g = byIso.get(iso);
       return calorieDayPct(safeDailyKcal(g?._sum.customCalories ?? 0), targetKcal, (g?._count._all ?? 0) > 0);

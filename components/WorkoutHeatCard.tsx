@@ -22,11 +22,11 @@ export type WorkoutHeatKind = "exercise" | "calorie";
 
 const titleOf = (kind: WorkoutHeatKind) => (kind === "exercise" ? tr("نقشه‌ی ثبات تمرین", "Workout consistency map") : tr("نقشه‌ی ثبات کالری", "Calorie consistency map"));
 
-function useHeatCells(days: HeatDay[] | null | undefined) {
-  return useMemo(() => buildPctHeat(new Date(), WORKOUT_HEAT_WEEKS, heatDaysToMap(days)), [days]);
+function useHeatCells(days: HeatDay[] | null | undefined, weeks = WORKOUT_HEAT_WEEKS) {
+  return useMemo(() => buildPctHeat(new Date(), weeks, heatDaysToMap(days)), [days, weeks]);
 }
 
-export function WorkoutHeatPanel({ kind, delay, fill, compact }: { kind: WorkoutHeatKind; delay?: number; fill?: boolean; compact?: boolean }) {
+export function WorkoutHeatPanel({ kind, delay, fill, compact, wide }: { kind: WorkoutHeatKind; delay?: number; fill?: boolean; compact?: boolean; wide?: boolean }) {
   const [days, setDays] = useState<HeatDay[] | null>(null);
   const [serverStreak, setServerStreak] = useState<number | null>(null);
   useEffect(() => {
@@ -44,12 +44,13 @@ export function WorkoutHeatPanel({ kind, delay, fill, compact }: { kind: Workout
   }, [kind]);
   const heat = useHeatCells(days);
   const streak = kind === "exercise" && serverStreak !== null ? serverStreak : days ? streakFromHeatmap(heat) : null;
-  return (
-    <DashCard delay={delay} label={titleOf(kind)} className={`db-heat flex flex-col gap-3${fill ? " wheat-fill" : ""}${compact ? " wheat-compact" : ""}`}>
+  const card = (
+    <DashCard delay={delay} label={titleOf(kind)} className={`db-heat flex flex-col gap-3${fill ? " wheat-fill" : ""}${compact ? " wheat-compact" : ""}${wide ? " wheat-wide" : ""}`}>
       <CardHead icon="chart" title={titleOf(kind)} />
       <HeatmapBody heat={heat} streak={streak} ready={days !== null} />
     </DashCard>
   );
+  return wide ? <div className="wheat-wide-box">{card}</div> : card;
 }
 
 export function WorkoutHeatBento({ exercise, calorie, loading }: { exercise: HeatDay[] | null; calorie: HeatDay[] | null; loading: boolean }) {

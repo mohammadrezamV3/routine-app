@@ -29,6 +29,7 @@ import { WorkoutHeatPanel } from "./WorkoutHeatCard";
 import dynamic from "next/dynamic";
 // تنبل: فقط با کنش کاربر باز می‌شه و کدش توی باندل اولیه نیست
 const CalorieTutorial = dynamic(() => import("./CalorieTutorial").then((m) => m.CalorieTutorial), { ssr: false });
+const CalorieWeightSheet = dynamic(() => import("./CalorieWeightSheet").then((m) => m.CalorieWeightSheet), { ssr: false });
 const CalorieGoalModal = dynamic(() => import("./CalorieGoalModal").then((m) => m.CalorieGoalModal), { ssr: false });
 
 const now = new Date();
@@ -107,6 +108,7 @@ export function CaloriePanel({ inSpace = false }: { inSpace?: boolean } = {}) {
   const [goalError, setGoalError] = useState<string | null>(null);
   const [savingGoal, setSavingGoal] = useState(false);
   const [editingGoal, setEditingGoal] = useState(false);
+  const [editingWeight, setEditingWeight] = useState(false);
 
   // تاریخچه — ۳۰ روز واقعی اخیر از «امروز»، مستقل از روزی که کاربر داره
   // می‌بینه؛ چون نمودار هفتگی/ماهانه و روند موفقیت به تاریخ واقعی نیاز دارن
@@ -363,7 +365,7 @@ export function CaloriePanel({ inSpace = false }: { inSpace?: boolean } = {}) {
                 </span>
                 <button
                   type="button"
-                  onClick={() => setEditingGoal(true)}
+                  onClick={() => setEditingWeight(true)}
                   className="text-[11px] font-bold text-dash-green transition hover:brightness-110 sm:text-[12.5px]"
                 >
                   {tr("به‌روزرسانی وزن", "Update weight")}
@@ -412,10 +414,12 @@ export function CaloriePanel({ inSpace = false }: { inSpace?: boolean } = {}) {
                     <CalorieMealBreakdownCard target={target} entries={entries} delay={0.16} />
                     <CalorieMacrosCard entries={entries} target={target} delay={0.19} />
                   </div>
+                  <div className="calorie-col-heat">
+                    <WorkoutHeatPanel kind="calorie" delay={0.22} wide />
+                  </div>
                   <div className="calorie-col-side">
                     {dashboardPrefs.showFriends && <DashFriendsCard delay={0.12} module="calorie" />}
                     <CalorieStreakCard rangeEntries={historyEntries} targetKcal={target.dailyTargetKcal} delay={0.1} />
-                    <WorkoutHeatPanel kind="calorie" delay={0.22} fill />
                   </div>
                 </>
               )}
@@ -448,6 +452,19 @@ export function CaloriePanel({ inSpace = false }: { inSpace?: boolean } = {}) {
             </div>
           </div>
         </>,
+        document.body
+      )}
+
+      {editingWeight && target && createPortal(
+        <CalorieWeightSheet
+          target={target}
+          needsAge={needsAge}
+          initialWeight={goalWeight}
+          heightCm={goalHeight}
+          ageYears={age}
+          onClose={() => setEditingWeight(false)}
+          onSaved={(t) => { setWeightReminder(false); setGoalWeight(""); getBodyMetrics().then(({ data }) => { if (data?.weightKg) setGoalWeight(String(data.weightKg)); }); if (t) setTarget(t); }}
+        />,
         document.body
       )}
 

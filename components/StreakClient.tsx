@@ -56,7 +56,7 @@ function achName(a: unknown): string {
   return r?.name ?? r?.title ?? "";
 }
 
-type Reward = { tier: "half" | "full"; percent: number; unlocked: boolean; used: boolean; usedAt: string | null };
+type Reward = { tier: "half" | "full"; percent: number; unlocked: boolean; used: boolean; usedAt: string | null; code?: string; codeExpiresAt?: string | null; expired?: boolean };
 
 function useAchievements() {
   const [data, setData] = useState<AchievementsPayload | null>(null);
@@ -323,7 +323,20 @@ function AchievementGrid({ data, section }: { data: AchievementsPayload | null; 
   );
 }
 
-// ── پاداش‌ها (50٪ و 100٪ اچیومنت‌ها) ─────────────────────────
+// ── پاداش‌ها (20٪ با نصف اچیومنت‌ها، یک ماه رایگان با همه) ─────────────
+function RewardCode({ code }: { code: string }) {
+  const [copied, setCopied] = useState(false);
+  const copy = async () => {
+    try { await navigator.clipboard.writeText(code); setCopied(true); setTimeout(() => setCopied(false), 1800); } catch { /* کلیپ‌بورد در دسترس نیست */ }
+  };
+  return (
+    <button type="button" className="stk-reward-code" onClick={copy} aria-label={tr("کپی کد", "Copy code")}>
+      <span dir="ltr">{code}</span>
+      <small>{copied ? tr("کپی شد", "Copied") : tr("کپی", "Copy")}</small>
+    </button>
+  );
+}
+
 function RewardsCard({ data }: { data: AchievementsPayload | null }) {
   const rewards = (data as (AchievementsPayload & { rewards?: Reward[] }) | null)?.rewards;
   if (!rewards?.length) return null;
@@ -334,18 +347,41 @@ function RewardsCard({ data }: { data: AchievementsPayload | null }) {
       <CardHead icon="card" title={tr("پاداش اچیومنت‌ها", "Achievement rewards")} />
       <ul className="stk-reward-list">
         {sorted.map((r) => {
-          const state = r.used ? "used" : r.unlocked ? "ready" : "locked";
+          const state = r.used ? "used" : r.expired ? "expired" : r.unlocked ? "ready" : "locked";
+          const free = r.percent >= 100;
+          const prog = data && free ? Math.min(data.goldenUnlocked, data.goldenTotal) : null;
           return (
             <li key={r.tier} className={`stk-reward is-${state}`}>
               <span className="stk-reward-pct" dir="ltr">{r.percent}%</span>
               <span className="stk-reward-text">
-                <strong>{tr(`${r.percent}% تخفیف اشتراک یک‌ماهه`, `${r.percent}% off a one-month subscription`)}</strong>
-                <small>{r.tier === "half" ? tr("با باز کردن نیمی از اچیومنت‌ها", "Unlock half of the achievements") : tr("با باز کردن همه‌ی اچیومنت‌ها", "Unlock all of the achievements")}</small>
+                <strong>{free ? tr("یک ماه اشتراک رایگان", "One month free") : tr(`${r.percent}% تخفیف اشتراک یک‌ماهه`, `${r.percent}% off a one-month subscription`)}</strong>
+                <small>
+                  {r.tier === "half"
+                    ? tr("با باز کردن نیمی از اچیومنت‌ها", "Unlock half of the achievements")
+                    : state === "locked" && prog != null && data
+                      ? tr(`همه‌ی اچیومنت‌ها رو باز کن، یک ماه رایگان بگیر (${prog} از ${data.goldenTotal})`, `Unlock every achievement, get a month free (${prog} of ${data.goldenTotal})`)
+                      : state === "ready"
+                        ? (r.code ? tr("کد شخصی خودته، فقط برای خرید یک‌ماهه", "Your personal code, 1-month purchase only") : tr("هنگام خرید یک‌ماهه خودکار اعمال می‌شه", "Applied automatically on a 1-month purchase"))
+                        : state === "expired"
+                          ? tr("مهلت کد تموم شد", "This code has expired")
+                        : state === "used"
+                          ? tr("استفاده شد", "Used")
+                          : tr("با باز کردن همه‌ی اچیومنت‌ها", "Unlock all of the achievements")}
+                </small>
               </span>
-              {state === "ready" ? (
-                <Link href="/subscription" prefetch className="account-outline-btn mentor-btn is-sm stk-reward-cta">{tr("دریافت", "Claim")}</Link>
-              ) : state === "used" ? (
-                <span className="stk-reward-state">{tr("استفاده شد", "Used")}</span>
+              {state === "ready" && r.code ? (
+                <span className="stk-reward-free">
+                  <RewardCode code={r.code} />
+                  <Link
+                    href={`/subscription?code=${encodeURIComponent(r.code)}`}
+                    onClick={() => { try { localStorage.setItem("arion:prefillCode", r.code!); } catch { /* ذخیره‌سازی در دسترس نیست */ } }}
+                    className="account-outline-btn mentor-btn is-sm stk-reward-cta"
+                  >{tr("خرید با کد", "Buy with code")}</Link>
+                </span>
+              ) : state === "ready" ? (
+                <Link href="/subscription" prefetch className="account-outline-btn mentor-btn is-sm stk-reward-cta">{free ? tr("گرفتن ماه رایگان", "Claim free month") : tr("دریافت", "Claim")}</Link>
+              ) : state === "used" || state === "expired" ? (
+                <span className="stk-reward-state">{state === "used" ? tr("استفاده شد", "Used") : tr("منقضی", "Expired")}</span>
               ) : (
                 <span className="stk-reward-state"><DashIcon name="lock" /></span>
               )}

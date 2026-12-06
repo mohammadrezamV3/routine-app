@@ -904,6 +904,40 @@ html[data-admin-theme="noir"] body:not([data-theme="light"]) .toxic-name{
 @media (min-width:1024px){
   .calorie-dash-grid .calorie-col-side{ align-self:stretch; }
   .calorie-col-side .wheat-fill{ flex:1 1 auto; }
+  /* فقط شبکه‌ی کالری (نه فضا): غذا کنار، بالا ستون وسط (وعده و درشت‌مغذی) و کناری (دوستان و استریک)، و نقشه‌ی ثبات یک کارت عریض زیر هر دو و هم‌تراز ته ستون غذا؛ خانه‌ها مربع و با سقف 30px */
+  .calorie-dash-grid:not(.db-sp-cal){ grid-template-rows:auto 1fr; }
+  .calorie-dash-grid:not(.db-sp-cal) .calorie-col-food{ grid-column:1; grid-row:1 / 3; }
+  .calorie-dash-grid:not(.db-sp-cal) .calorie-col-mid{ grid-column:2; grid-row:1; }
+  .calorie-dash-grid:not(.db-sp-cal) .calorie-col-side{ grid-column:3; grid-row:1; align-self:stretch; }
+  .calorie-dash-grid:not(.db-sp-cal) .calorie-col-side > :first-child{ flex:1 1 auto; }
+  .calorie-dash-grid:not(.db-sp-cal) .calorie-col-side > :last-child{ flex:0 0 auto; }
+  .calorie-dash-grid:not(.db-sp-cal) .calorie-col-heat{ grid-column:2 / 4; grid-row:2; align-self:end; display:flex; flex-direction:column; }
+  .calorie-dash-grid:not(.db-sp-cal) .calorie-col-heat > *{ flex:1 1 auto; }
+  .calorie-col-heat .wheat-wide-box{ display:flex; flex-direction:column; }
+  .calorie-col-heat .wheat-wide-box > *{ flex:1 1 auto; }
+  /* کارت عریض کالری: خانه‌ها کوچیک (حداکثر 18px) مثل داشبورد و هفته‌ها بیشتر تا عرض پر بشه */
+  .calorie-col-heat .wheat-wide .db-heat-wrap > *{ --cell:clamp(10px, calc((100cqi - var(--label) - var(--cols) * var(--gap)) / var(--cols)), 18px); }
+  /* کارت عریض: آمار کنار شبکه سمت انتها (چپ در rtl)، نه زیرش؛ کارت کوتاه‌تر می‌شه */
+  .calorie-col-heat .wheat-wide .db-heat-body{ flex-direction:row; align-items:center; gap:20px; }
+  .calorie-col-heat .wheat-wide .db-heat-wrap{ flex:1 1 0; min-width:0; }
+  .calorie-col-heat .wheat-wide .db-heat-stats dt{ white-space:normal; overflow:visible; text-overflow:clip; }
+  .calorie-col-heat .wheat-wide .db-heat-stats{ flex:0 0 150px; grid-template-columns:1fr; gap:8px; padding:0; padding-inline-start:20px; border-top:0; border-inline-start:1px solid var(--box-line); text-align:start; }
+}
+/* /exercise: نقشه‌ی ثبات زیر دو ستون کناری و ته ستون برنامه (عین کالری) */
+@media (min-width:1024px){
+  .ex-dash-grid{ grid-template-rows:auto 1fr; }
+  .ex-dash-grid > :first-child{ grid-column:1; grid-row:1 / 3; }
+  .ex-dash-grid > .ex-col-cat{ grid-column:2; grid-row:1; }
+  .ex-dash-grid > .ex-col-side{ grid-column:3; grid-row:1; }
+  .ex-dash-grid > .ex-col-heat{ grid-column:2 / 4; grid-row:2; align-self:end; display:flex; flex-direction:column; }
+  .ex-col-heat > *{ flex:1 1 auto; }
+  .ex-col-heat .wheat-wide-box{ display:flex; flex-direction:column; }
+  .ex-col-heat .wheat-wide-box > *{ flex:1 1 auto; }
+  .ex-col-heat .wheat-wide .db-heat-wrap > *{ --cell:clamp(10px, calc((100cqi - var(--label) - var(--cols) * var(--gap)) / var(--cols)), 18px); }
+  .ex-col-heat .wheat-wide .db-heat-body{ flex-direction:row; align-items:center; gap:20px; }
+  .ex-col-heat .wheat-wide .db-heat-wrap{ flex:1 1 0; min-width:0; }
+  .ex-col-heat .wheat-wide .db-heat-stats dt{ white-space:normal; overflow:visible; text-overflow:clip; }
+  .ex-col-heat .wheat-wide .db-heat-stats{ flex:0 0 150px; grid-template-columns:1fr; gap:8px; padding:0; padding-inline-start:20px; border-top:0; border-inline-start:1px solid var(--box-line); text-align:start; }
 }
 /* نقشه‌ی ثبات تمرین کوچیک‌تر: سقف اندازه‌ی خانه‌ها پایین‌تر */
 .wheat-compact .db-heat-wrap > *{ --cell:clamp(10px, calc((100cqi - var(--label) - var(--cols) * var(--gap)) / var(--cols)), 18px); }

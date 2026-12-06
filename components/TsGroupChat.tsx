@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
-import { ArrowUp, CornerUpLeft, Info, Mic, MessagesSquare, MoreHorizontal, Pause, Pin, Play, RotateCw, Trash2, X } from "lucide-react";
+import { ArrowUp, CornerUpLeft, Info, Mic, MessagesSquare, MoreHorizontal, Pause, Pin, Play, RotateCw, Trash2, Users, X } from "lucide-react";
 import "@/components/ts-chat.css";
 import { SmartLink } from "@/components/SmartLink";
 import { ChatBackButton, ChatScreen } from "@/components/ChatScreen";
@@ -9,7 +9,8 @@ import { Spinner } from "@/components/Spinner";
 import { TsEmpty } from "@/components/TsBox";
 import { TsChatPanel } from "@/components/TsChatPanel";
 import { TsGroupAvatar } from "@/components/TsGroupAvatar";
-import { TsGuestPrompt, clockHM, colorVar, errMsg, initialOf, useTsAuth } from "@/components/tsShared";
+import { TsMemberAvatar } from "@/components/TsMemberAvatar";
+import { TsGuestPrompt, clockHM, colorVar, errMsg, useTsAuth } from "@/components/tsShared";
 import { BgPicker, ChatWallpaper, ComposerBanner, colorOf, MessageContext, PinnedBar, Quote, replyLabel, useChatViewport, type CtxAction, type CtxState } from "@/components/TsChatParts";
 import { prefersReducedMotion, useMessageGestures } from "@/components/tsChatGestures";
 import { useVoiceRecorder, VOICE_CONSTRAINTS, VOICE_MAX_SECONDS } from "@/components/useVoiceRecorder";
@@ -438,7 +439,7 @@ function Chat({ id }: { id: string }) {
         <ChatBackButton fallback={`/timesheet/groups/${id}`} label={tr("برگشت", "Back")} />
         {vp.desk && group
           ? <TsGroupAvatar name={group.name} color={group.color} icon={group.icon} photoUrl={group.photoUrl} size={38} className="tsc-head-ga" />
-          : <span className="ts-avatar tsc-head-av" style={{ ["--c" as string]: colorVar(group?.color) }} aria-hidden>{initialOf(group?.name || "?")}</span>}
+          : <span className="ts-avatar tsc-head-av" style={{ ["--c" as string]: colorVar(group?.color) }} aria-hidden><Users size={18} /></span>}
         <div className="tsc-head-t">
           <h1>{group?.name || " "}</h1>
           {group && <span>{tr(`${faNum(group.memberCount)} عضو`, `${group.memberCount} members`)}</span>}
@@ -593,7 +594,7 @@ function MessageRow({ row, first, last, hidden, pinned, canPost, onMenu, onReply
       <div ref={g.swipeRef} className={cls} {...(live ? g.handlers : {})}>
         {!mine && (
           <div className="tsc-av-slot">
-            {last && <span className="ts-avatar is-round tsc-av" style={{ ["--c" as string]: colorVar(colorOf(m!.userId)) }} aria-hidden>{initialOf(m!.userName)}</span>}
+            {last && <TsMemberAvatar className="ts-avatar is-round tsc-av" avatar={m!.avatar} color={colorOf(m!.userId)} />}
           </div>
         )}
         <div className="tsc-col">

@@ -12,6 +12,7 @@ import "@/components/ltr-review.css";
 import "@/components/ltr-admin.css";
 import "@/components/ltr-public.css";
 import "./admin-theme.css";
+import "./admin-theme-vivid.css";
 // لایه‌ی تایپوگرافی فقط انگلیسی (html[lang="en"]) — فارسی را تغییر نمی‌دهد
 import "./en-type.css";
 // سیستم حرکت (توکن‌ها، ابزارها، ورود صفحه/بخش) — بعد از globals تا در اسپسیفیسیتی برابر برنده باشه
@@ -32,6 +33,7 @@ import { cookies } from "next/headers";
 import { prisma } from "@/lib/prisma";
 import { PERF_INIT_SCRIPT } from "@/lib/perfTier";
 import { ADMIN_THEME_INIT_SCRIPT } from "@/lib/adminTheme";
+import { AdminThemeAreaSync } from "@/components/AdminThemeAreaSync";
 import { TAP_FEEDBACK_INIT_SCRIPT } from "@/lib/tapFeedback";
 import { brandName, BRAND_FA, BRAND_EN, BRAND_CATEGORY_FA, BRAND_TITLE, BRAND_META_DESC, OG_BASE } from "@/lib/brand";
 import { SITE_URL, withoutImages, organizationJsonLd, websiteJsonLd, softwareApplicationJsonLd, siteNavigationJsonLd } from "@/lib/seo";
@@ -414,6 +416,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         <AmbientPause />
         {/* ردیف شیشه‌ی مایع سراسری روی <html> — بلاک «شیشه‌ی مایع سراسری» در globals */}
         <GlassTierSync />
+        <AdminThemeAreaSync />
         <I18nProvider locale={locale}>
         <SectionProvider section={section}>
         <AuthSessionProvider session={session}>

@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { ModuleKey } from "@/lib/generated/prisma/client";
 import { requireModule } from "@/lib/moduleAccess";
 import { featureBlocked } from "@/lib/featureFlagsServer";
+import { WORKOUT_HEAT_DAYS, WORKOUT_HEAT_MAX_DAYS } from "@/lib/workoutHeat";
 import { buildCalorie, buildExercise, resolveDay } from "@/lib/dashboardServer";
 
 export const dynamic = "force-dynamic";
@@ -20,7 +21,10 @@ export async function GET(req: NextRequest) {
   if (blocked) return blocked;
 
   const day = resolveDay(req.nextUrl.searchParams.get("date"), req.nextUrl.searchParams.get("tz"));
-  const ctx = { userId: guard.userId, date: day.date, tz: day.tz };
+  // weeks اختیاری (پیش‌فرض 13، سقف 26 هفته) برای کارت عریض دسکتاپ
+  const weeksRaw = Number(req.nextUrl.searchParams.get("weeks"));
+  const heatSpan = Number.isInteger(weeksRaw) && weeksRaw > 13 ? Math.min(weeksRaw * 7, WORKOUT_HEAT_MAX_DAYS) : WORKOUT_HEAT_DAYS;
+  const ctx = { userId: guard.userId, date: day.date, tz: day.tz, heatSpan };
   if (kind === "calorie") {
     const c = await buildCalorie(ctx);
     return NextResponse.json({ kind, heat: c.heat ?? [], hasTarget: !!c.target }, { headers: { "Cache-Control": "private, no-store" } });

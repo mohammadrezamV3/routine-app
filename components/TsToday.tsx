@@ -23,8 +23,9 @@ import { entryOffer } from "@/lib/planPricing";
 import { usePlanPricing } from "@/lib/usePlanPricing";
 import { useDashboardRoutine } from "@/lib/useDashboardRoutine";
 import { tsApi } from "@/lib/timesheet/client";
-import { jalaliOfDay } from "@/lib/timesheet/days";
-import { timeEndMinutes, timeStartMinutes } from "@/lib/schedule";
+import { TS_FUTURE_DAYS, addDays, jalaliOfDay } from "@/lib/timesheet/days";
+import { tasksForDate, timeEndMinutes, timeStartMinutes } from "@/lib/schedule";
+import type { StartRoutineTask } from "@/components/TsStartSheet";
 import { TS_COLORS, type TsColor, type TsEntry, type TsToday as TodayData } from "@/lib/timesheet/types";
 
 const TsReportsSheet = dynamic(() => import("@/components/TsReportsSheet").then((m) => m.TsReportsSheet), { ssr: false });
@@ -151,7 +152,7 @@ function Today({ initialDay }: { initialDay: string | null }) {
 
   const todayMax = todayIso ?? isoLocal(new Date());
   function pick(iso: string) {
-    if (iso > todayMax) return;
+    if (iso > addDays(todayMax, TS_FUTURE_DAYS)) return;
     const next = iso === todayMax ? null : iso;
     if (next === selRef.current) return;
     selRef.current = next;
@@ -178,6 +179,7 @@ function Today({ initialDay }: { initialDay: string | null }) {
   }
 
   const past = !!data && !!todayIso && data.day < todayIso;
+  const future = !!data && !!todayIso && data.day > todayIso;
   const reportBtn = (
     <button type="button" className="btn btn-tonal th-report" onClick={() => setReport({ group: null })}>
       <BarChart3 size={17} aria-hidden />{tr("گزارش", "Report")}
@@ -188,7 +190,6 @@ function Today({ initialDay }: { initialDay: string | null }) {
       activeIso={selected ?? data?.day ?? todayMax}
       isToday={selected === null || selected === todayMax}
       filterActive={tsFilterActive(filter)}
-      maxIso={todayMax}
       recenterKey={recenter}
       onSelect={pick}
       onToday={goToday}
@@ -211,7 +212,9 @@ function Today({ initialDay }: { initialDay: string | null }) {
   const listed: { e: TsEntry; out: boolean }[] = [...done].sort((a, b) => Date.parse(b.startedAt) - Date.parse(a.startedAt)).map((e) => ({ e, out: false }));
   for (const g of [...leaving].filter((x) => passes(x.e, filter)).sort((a, b) => a.at - b.at)) listed.splice(Math.min(g.at, listed.length), 0, { e: g.e, out: true });
   const entryColor = (e: TsEntry) => (e.projectColor ? colorVar(e.projectColor) : e.groupId ? colorVar(data.groups.find((g) => g.id === e.groupId)?.color) : "var(--accent)");
-  const tasks = routine.tasks;
+  // برنامه‌های روز انتخاب‌شده: امروز با وضعیت تیک روتین، روز آینده فقط از برنامه‌ی هفتگی
+  const [fy, fm, fd] = data.day.split("-").map(Number);
+  const tasks: (StartRoutineTask & { done?: boolean })[] = future ? tasksForDate(new Date(fy, fm - 1, fd), routine.opts).map((t) => ({ id: t.id, name: t.name, time: t.time })) : routine.tasks;
   const canAdd = data.canWrite && !(todayIso && data.day > todayIso);
   const runShown = !past && data.running && data.running.day === data.day && passes(data.running, filter) ? data.running : null;
   return (
@@ -221,12 +224,12 @@ function Today({ initialDay }: { initialDay: string | null }) {
       {!data.canWrite && <Lock />}
       <div className={`th-grid${switching ? " is-switching" : ""}`} aria-busy={switching || undefined}>
         <div className="th-col th-col-main">
-          <TsTimerCard key={past ? "past" : "now"} today={data} tasks={tasks} onChanged={load} past={past} onBackToToday={goToday} focusRequest={focusReq} />
-          <TsStats today={data} past={past} />
+          <TsTimerCard key={past ? "past" : future ? "future" : "now"} today={data} tasks={tasks} onChanged={load} past={past} future={future} onBackToToday={goToday} focusRequest={focusReq} />
+          <TsStats today={data} past={past || future} />
           <TsBox
             className="th-box th-s-entries m-rise"
             icon={<History />}
-            title={past ? tr("ثبت‌های این روز", "Entries of this day") : tr("ثبت‌های امروز", "Today's entries")}
+            title={past || future ? tr("ثبت‌های این روز", "Entries of this day") : tr("ثبت‌های امروز", "Today's entries")}
             action={
               <>
                 <LiveTotal today={data} />
@@ -241,7 +244,7 @@ function Today({ initialDay }: { initialDay: string | null }) {
             {listed.length === 0 && !runShown ? (
               <TsEmpty
                 icon={<Clock />}
-                text={tsFilterActive(filter) ? tr("با این فیلتر ثبتی نیست.", "No entries match this filter.") : past ? tr("تو این روز چیزی ثبت نشده.", "Nothing tracked on this day.") : tr("امروز هنوز چیزی ثبت نشده.", "Nothing tracked today.")}
+                text={tsFilterActive(filter) ? tr("با این فیلتر ثبتی نیست.", "No entries match this filter.") : future ? tr("این روز هنوز نرسیده.", "This day is not here yet.") : past ? tr("تو این روز چیزی ثبت نشده.", "Nothing tracked on this day.") : tr("امروز هنوز چیزی ثبت نشده.", "Nothing tracked today.")}
               />
             ) : (
               <TsTimeline listed={listed} running={runShown} colorOf={entryColor} onOpen={(e) => setSheet({ entry: e })} />
@@ -254,7 +257,7 @@ function Today({ initialDay }: { initialDay: string | null }) {
             <TsBox
               className="th-box th-s-routine m-rise"
               icon={<ListChecks />}
-              title={tr("از روتین امروز", "From today's routine")}
+              title={future ? tr("برنامه‌های این روز", "Programs of this day") : tr("از روتین امروز", "From today's routine")}
               action={<SmartLink href="/weekly" className="btn btn-ghost btn-sm">{tr("برنامه روزانه", "Daily plan")}</SmartLink>}
             >
               {!routine.ready ? (
@@ -262,13 +265,13 @@ function Today({ initialDay }: { initialDay: string | null }) {
               ) : tasks.length === 0 ? (
                 <TsEmpty
                   icon={<CalendarPlus />}
-                  text={tr("برنامه‌ای برای امروز نداری.", "No programs for today.")}
+                  text={future ? tr("برای این روز برنامه‌ای نداری.", "No programs for this day.") : tr("برنامه‌ای برای امروز نداری.", "No programs for today.")}
                   action={<SmartLink href="/weekly" className="btn btn-tonal btn-sm">{tr("ساخت برنامه", "Add a program")}</SmartLink>}
                 />
               ) : (
                 <div className={`th-prows${tasks.length > 5 ? " is-more" : ""}`} ref={prowsRef}>
                   {tasks.map((t, i) => {
-                    const isRun = data.running?.routineKey === t.id;
+                    const isRun = !future && data.running?.routineKey === t.id;
                     const slot = slotMinutes(t.time);
                     const planned = slot.start != null && slot.end != null ? (slot.end > slot.start ? slot.end - slot.start : slot.end + 1440 - slot.start) : null;
                     const window = slot.start == null ? "" : slot.end == null ? hm(slot.start) : `${hm(slot.start)} - ${hm(slot.end)}`;
@@ -282,7 +285,7 @@ function Today({ initialDay }: { initialDay: string | null }) {
                           </div>
                           <div className="th-pmeta">
                             <span className="th-pwin ts-num">{window}</span>
-                            <LiveSpent spent={data.byRoutine[t.id] ?? 0} planned={planned} run={isRun ? data.running : null} />
+                            {!future && <LiveSpent spent={data.byRoutine[t.id] ?? 0} planned={planned} run={isRun ? data.running : null} />}
                           </div>
                         </div>
                         {isRun ? (
@@ -290,7 +293,7 @@ function Today({ initialDay }: { initialDay: string | null }) {
                             {rBusy === "stop" ? <Spinner size={16} label={null} /> : <Square size={14} fill="currentColor" aria-hidden />}
                           </button>
                         ) : (
-                          <button type="button" className="btn btn-outline btn-icon th-round th-play" aria-label={tr(`شروع تایمر برای ${t.name}`, `Start timer for ${t.name}`)} disabled={rBusy !== null || !data.canWrite} onClick={() => startRoutine(t.id, t.name)}>
+                          <button type="button" className="btn btn-outline btn-icon th-round th-play" aria-label={tr(`شروع تایمر برای ${t.name}`, `Start timer for ${t.name}`)} disabled={rBusy !== null || !data.canWrite || future} hidden={future} onClick={() => startRoutine(t.id, t.name)}>
                             {rBusy === t.id ? <Spinner size={16} label={null} /> : <Play size={14} fill="currentColor" aria-hidden />}
                           </button>
                         )}
@@ -302,7 +305,7 @@ function Today({ initialDay }: { initialDay: string | null }) {
               {rErr && <p className="ts-error" role="alert">{rErr}</p>}
             </TsBox>
           )}
-          <TsGroupsSection onReport={(group) => setReport({ group })} />
+          <TsGroupsSection />
         </div>
       </div>
       {filterOpen && <TsFilterSheet filter={filter} groups={data.groups} projects={data.projects} onChange={setFilter} onClose={() => setFilterOpen(false)} />}

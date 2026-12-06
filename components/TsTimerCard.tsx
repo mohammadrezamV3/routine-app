@@ -18,7 +18,7 @@ const TsStartSheet = dynamic(() => import("@/components/TsStartSheet").then((m) 
 
 // هیرو: ساعت بزرگ زنده و دکمه‌ی شروع/توقف سمت ابتدا؛ حلقه‌ی هدف + راهنمای زمان (مثل داشبورد) سمت انتها
 // focusRequest: هر بار که والد این عدد رو زیاد کنه (مثلا بعد از شروع از ردیف روتین) حالت تمرکز باز می‌شه
-export function TsTimerCard({ today, tasks, onChanged, past = false, onBackToToday, focusRequest = 0 }: { today: TsToday; tasks: StartRoutineTask[]; onChanged: () => void; past?: boolean; onBackToToday?: () => void; focusRequest?: number }) {
+export function TsTimerCard({ today, tasks, onChanged, past = false, future = false, onBackToToday, focusRequest = 0 }: { today: TsToday; tasks: StartRoutineTask[]; onChanged: () => void; past?: boolean; future?: boolean; onBackToToday?: () => void; focusRequest?: number }) {
   const run = today.running;
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
@@ -58,35 +58,35 @@ export function TsTimerCard({ today, tasks, onChanged, past = false, onBackToTod
   }
 
   return (
-    <section ref={heroRef} className={`ts-card ts-hero th-hero m-rise${past ? " is-past" : run ? " is-running" : " is-idle"}`}>
+    <section ref={heroRef} className={`ts-card ts-hero th-hero m-rise${past || future ? " is-past" : run ? " is-running" : " is-idle"}`}>
       <i className="th-glow" aria-hidden />
-      <div className="th-status">
-        {past ? (
+      {(past || future || run) && <div className="th-status">
+        {future ? (
+          <span className="th-pill">{tr("روز آینده", "Future day")}</span>
+        ) : past ? (
           <span className="th-pill is-past">{tr("روز گذشته", "Past day")}</span>
         ) : run ? (
           <span className="th-pill is-live"><i className="ts-live-dot" aria-hidden />{tr("در حال ثبت", "Tracking")}</span>
-        ) : (
-          <span className="th-pill">{tr("آماده‌ی شروع", "Ready")}</span>
-        )}
+        ) : null}
         {past && run && onBackToToday && (
           <button type="button" className="th-pill is-link" onClick={onBackToToday}><i className="ts-live-dot" aria-hidden />{tr("تایمر روشنه، برو به امروز", "Timer running, go to today")}</button>
         )}
-      </div>
+      </div>}
       {today.canWrite && (
         <button type="button" className="btn btn-ghost btn-icon btn-sm th-goalbtn" aria-label={tr("هدف روزانه", "Daily goal")} onClick={() => setGoalOpen(true)}>
           <Target size={18} aria-hidden />
         </button>
       )}
-      {run && !past && (
+      {run && !past && !future && (
         <button type="button" className="btn btn-ghost btn-icon btn-sm th-goalbtn th-focusbtn" aria-label={tr("حالت تمرکز", "Focus mode")} onClick={openFocus}>
           <Focus size={18} aria-hidden />
         </button>
       )}
       <div className="th-top">
         <div className="th-main">
-          {past ? <StaticClock minutes={today.totalMinutes} /> : <LiveClock run={run} />}
-          {past && <p className="th-caption">{tr("مجموع ثبت‌شده در این روز", "Total tracked on this day")}</p>}
-          {!past && run && (
+          {past || future ? <StaticClock minutes={today.totalMinutes} /> : <LiveClock run={run} />}
+          {(past || future) && <p className="th-caption">{future ? tr("این روز هنوز نرسیده", "This day is not here yet") : tr("مجموع ثبت‌شده در این روز", "Total tracked on this day")}</p>}
+          {!past && !future && run && (
             <div className="th-body">
               <p className="th-title">{run.title}</p>
               <div className="th-chips">
@@ -98,10 +98,10 @@ export function TsTimerCard({ today, tasks, onChanged, past = false, onBackToTod
           )}
         </div>
         <div className="th-orbit">
-          <div className="th-ring"><LiveRing today={today} size={ringSize} past={past} /></div>
-          <LiveLegend today={today} past={past} onGoal={today.canWrite ? () => setGoalOpen(true) : undefined} />
+          <div className="th-ring"><LiveRing today={today} size={ringSize} past={past || future} /></div>
+          <LiveLegend today={today} past={past || future} onGoal={today.canWrite ? () => setGoalOpen(true) : undefined} />
         </div>
-        {past ? null : run ? (
+        {past || future ? null : run ? (
           <button type="button" className={`btn btn-danger btn-lg th-act${busy ? " is-loading" : ""}`} disabled={busy || !today.canWrite} onClick={stop}>
             {busy ? <Spinner size={18} label={null} /> : <Square size={16} fill="currentColor" aria-hidden />}{tr("توقف و ذخیره", "Stop and save")}
           </button>

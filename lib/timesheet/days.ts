@@ -5,6 +5,8 @@ import { addDaysIso, isoToUtcDate, localIso, safeTimezone } from "@/lib/weeklyAn
 import type { TsRangeKind } from "./types";
 
 const DAY_MS = 86_400_000;
+/** تا چند روز جلوتر از امروز قابل دیدنه (فقط‌خواندنی) */
+export const TS_FUTURE_DAYS = 366;
 export { safeTimezone };
 
 export type DayRange = { from: string; to: string };

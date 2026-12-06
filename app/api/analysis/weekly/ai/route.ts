@@ -1,10 +1,10 @@
 import { tr } from "@/lib/i18n";
 import { featureBlocked } from "@/lib/featureFlagsServer";
 import { NextRequest, NextResponse } from "next/server";
-import { AiFeatureKey, ModuleKey } from "@/lib/generated/prisma/client";
+import { AiFeatureKey } from "@/lib/generated/prisma/client";
 import { checkAndConsumeAiQuota } from "@/lib/aiQuota";
 import { prisma } from "@/lib/prisma";
-import { requireModule } from "@/lib/moduleAccess";
+import { requireWeeklyAnalysis } from "@/lib/weeklyLetter/access";
 import { checkRateLimit } from "@/lib/rateLimit";
 import { computeWeeklyAnalysis } from "@/lib/weeklyAnalysis/compute";
 import { getWeekRange } from "@/lib/weeklyAnalysis/week";
@@ -27,7 +27,7 @@ export const maxDuration = 60;
 
 async function handlePOST(req: NextRequest) {
   try {
-    const guard = await requireModule(ModuleKey.AI_INSIGHT);
+    const guard = await requireWeeklyAnalysis();
     if (!guard.ok) return guard.response;
     { const off = await featureBlocked("weeklyAnalysis", guard.userId); if (off) return off; }
     const { userId, isSuperAdmin } = guard;

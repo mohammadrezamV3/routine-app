@@ -74,7 +74,7 @@ describe("آستانه‌ی پاداش", () => {
     const st = rewardStates([{ tier: "half", usedAt: new Date("2026-10-01T00:00:00Z") }]);
     expect(st).toEqual([
       { tier: "half", percent: 20, unlocked: true, used: true, usedAt: "2026-10-01T00:00:00.000Z" },
-      { tier: "full", percent: 50, unlocked: false, used: false, usedAt: null },
+      { tier: "full", percent: 100, unlocked: false, used: false, usedAt: null },
     ]);
   });
 });
@@ -145,7 +145,7 @@ describe("متریک‌های تازه", () => {
 });
 
 describe("پاداش در دیتابیس: ثبت با آستانه و مصرف یک‌باره", () => {
-  it("50٪ → 20٪، 100٪ → 50٪ اول، و هر کدوم فقط یک بار مصرف می‌شه", async () => {
+  it("50٪ → 20٪، همه → 100٪ اول، و هر کدوم فقط یک بار مصرف می‌شه", async () => {
     const userId = await makeUser();
     expect(await findAchievementReward(userId)).toBeNull();
 
@@ -156,13 +156,16 @@ describe("پاداش در دیتابیس: ثبت با آستانه و مصرف �
     expect(half?.percent).toBe(20);
 
     await prisma.userAchievement.createMany({ data: ACHIEVEMENTS.slice(HALF).map((a) => ({ userId, achievementId: a.id })) });
-    const full = await findAchievementReward(userId);
-    expect(full?.percent).toBe(50);
-    expect(full?.tier).toBe("full");
+    // سطح full (یک ماه رایگان) با کد شخصی میاد، نه خودکار: خودکار فقط half
+    const stillHalf = await findAchievementReward(userId);
+    expect(stillHalf?.tier).toBe("half");
+    const fullRow = await prisma.achievementReward.findUnique({ where: { userId_tier: { userId, tier: "full" } } });
+    expect(fullRow?.percent).toBe(100);
+    expect(fullRow?.discountCodeId).toBeTruthy();
 
-    expect(await consumeAchievementReward(full!.id, userId, "sub_1")).toBe(true);
+    expect(await consumeAchievementReward(fullRow!.id, userId, "sub_1")).toBe(true);
     // verify تکراری اثری نداره
-    expect(await consumeAchievementReward(full!.id, userId, "sub_2")).toBe(false);
+    expect(await consumeAchievementReward(fullRow!.id, userId, "sub_2")).toBe(false);
     const next = await findAchievementReward(userId);
     expect(next?.percent).toBe(20);
     // پاداش کاربر دیگه قابل مصرف نیست
@@ -174,7 +177,7 @@ describe("پاداش در دیتابیس: ثبت با آستانه و مصرف �
     const rows = await prisma.achievementReward.findMany({ where: { userId }, orderBy: { percent: "asc" } });
     expect(rows.map((r) => [r.tier, r.percent, !!r.usedAt, r.subscriptionId])).toEqual([
       ["half", 20, true, "sub_3"],
-      ["full", 50, true, "sub_1"],
+      ["full", 100, true, "sub_1"],
     ]);
   });
 });

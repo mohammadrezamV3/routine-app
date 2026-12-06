@@ -3,7 +3,7 @@
 // کمک‌ابزارهای مشترک خواننده و آرشیو هفته‌نامه: آیکون/رنگ هر دامنه، فچ،
 // ورودی‌های حرکتی (reveal، شمارنده، حلقه‌ی تنبل) و گیت صفحه. همه‌ی حرکت‌ها
 // فقط transform/opacity و روی «کاهش حرکت» و html[data-perf="low"] ساده می‌شن.
-import { useEffect, useId, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { useEffect, useMemo, useId, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { animate, m as motion, useInView, useReducedMotion } from "framer-motion";
 import { useSession } from "next-auth/react";
 import {
@@ -13,6 +13,8 @@ import type { AnalysisDomain, Grade } from "@/lib/weeklyAnalysis/types";
 import { AuthGate } from "@/components/AuthGate";
 import { FeatureGate } from "@/components/FeatureGate";
 import { ModuleGate } from "@/components/ModuleGate";
+import { useSection } from "@/components/SectionProvider";
+import { weeklyAnalysisModules } from "@/lib/weeklyLetter/accessModules";
 import { GradientRing, RING_GREEN } from "@/components/GradientRing";
 import { activeModulesOf, getAccount } from "@/lib/accountCache";
 import { tr } from "@/lib/i18n";
@@ -221,16 +223,16 @@ export function GradeStamp({ grade, size = 84, delay = 1, className }: { grade: 
 
 // ---- گیت صفحه (هم‌قاعده‌ی /analysis/weekly) ----
 /** ماژول AI Insight رد شده؟ (null تا مشخص شدن). ModuleGate خودش پیام خرید رو نشون می‌ده؛ این فقط برای فصل‌های بیرون از گیت (خواب) */
-function useAiInsightDenied(enabled: boolean): boolean | null {
+function useAiInsightDenied(enabled: boolean, mods: string[]): boolean | null {
   const [denied, setDenied] = useState<boolean | null>(null);
   useEffect(() => {
     if (!enabled) return;
     let cancelled = false;
     getAccount()
-      .then((data) => { if (!cancelled) setDenied(!(data?.user && activeModulesOf(data).has("AI_INSIGHT"))); })
+      .then((data) => { if (!cancelled) setDenied(!(data?.user && mods.some((m) => activeModulesOf(data).has(m)))); })
       .catch(() => { if (!cancelled) setDenied(null); });
     return () => { cancelled = true; };
-  }, [enabled]);
+  }, [enabled, mods]);
   return denied;
 }
 
@@ -240,11 +242,13 @@ function useAiInsightDenied(enabled: boolean): boolean | null {
  */
 export function WeeklyLetterGate({ children, skeleton, whenLocked }: { children: ReactNode; skeleton: ReactNode; whenLocked?: ReactNode }) {
   const { status } = useSession();
-  const denied = useAiInsightDenied(status === "authenticated" && !!whenLocked);
+  const section = useSection();
+  const mods = useMemo(() => weeklyAnalysisModules(section), [section]);
+  const denied = useAiInsightDenied(status === "authenticated" && !!whenLocked, mods);
   if (status === "authenticated") {
     return (
       <FeatureGate feature="weeklyAnalysis">
-        <ModuleGate module="AI_INSIGHT">{children}</ModuleGate>
+        <ModuleGate module={mods.join("|")}>{children}</ModuleGate>
         {denied === true && whenLocked}
       </FeatureGate>
     );

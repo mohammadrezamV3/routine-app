@@ -17,7 +17,7 @@ export const RING_OVER: RingGrad = ["var(--ring-over)", "var(--ring-over)"];
  * قوس گرادیانی: دو نیم‌دایره با گرادیان خودشون (from→mid و mid→to) که با یک
  * motion value پر می‌شن؛ سر قوس دایره‌ی درخشانی با رنگ همون نقطه‌ست.
  */
-export function GradientArc({ c, r, stroke, value, from, to, delay = 0, trackOpacity = 16 }: { c: number; r: number; stroke: number; value: number; from: string; to: string; delay?: number; trackOpacity?: number }) {
+export function GradientArc({ c, r, stroke, value, from, to, delay = 0, trackOpacity = 16, flatCap = false }: { c: number; r: number; stroke: number; value: number; from: string; to: string; delay?: number; trackOpacity?: number; flatCap?: boolean }) {
   const uid = useId().replace(/:/g, "");
   const reduce = useReducedMotion();
   const mv = useMotionValue(0);
@@ -53,7 +53,7 @@ export function GradientArc({ c, r, stroke, value, from, to, delay = 0, trackOpa
       <circle cx={c} cy={c} r={r} fill="none" strokeWidth={stroke} style={{ stroke: `color-mix(in srgb, ${from} ${trackOpacity}%, transparent)` }} />
       <motion.path d={`M${c} ${top} A${r} ${r} 0 0 1 ${c} ${bottom}`} fill="none" stroke={`url(#ga${uid})`} strokeWidth={stroke} strokeLinecap="round" style={{ pathLength: a, opacity: aOp }} />
       <motion.path d={`M${c} ${bottom} A${r} ${r} 0 0 1 ${c} ${top}`} fill="none" stroke={`url(#gb${uid})`} strokeWidth={stroke} strokeLinecap="round" style={{ pathLength: b, opacity: bOp }} />
-      <motion.circle r={stroke / 2} className="gring-cap" style={{ cx: capX, cy: capY, fill: capFill, opacity: aOp }} />
+      <motion.circle r={stroke / 2} className="gring-cap" style={{ cx: capX, cy: capY, fill: capFill, opacity: aOp, ...(flatCap ? { filter: "none" } : null) }} />
     </g>
   );
 }
@@ -64,8 +64,9 @@ export function GradientRing({ value, size = 64, stroke = 6, grad = RING_GREEN, 
   const v = Math.max(0, Math.min(1, Number.isFinite(value) ? value : 0));
   return (
     <span className={className ? `gring ${className}` : "gring"} style={{ width: size, height: size }}>
-      <svg viewBox={`0 0 ${size} ${size}`} width={size} height={size} style={{ overflow: "visible" }} aria-hidden="true">
-        <GradientArc c={size / 2} r={r} stroke={stroke} value={v} from={grad[0]} to={grad[1]} delay={delay} />
+      <svg viewBox={`0 0 ${size} ${size}`} width={size} height={size} style={{ overflow: "visible" }} shapeRendering="geometricPrecision" aria-hidden="true">
+        {/* حلقه‌ی کوچیک: سایه‌ی سر قوس دورش لک تار و نویزی می‌ساخت، پس بدون سایه */}
+        <GradientArc c={size / 2} r={r} stroke={stroke} value={v} from={grad[0]} to={grad[1]} delay={delay} flatCap={size < 120} />
       </svg>
       {children && <span className="gring-center">{children}</span>}
     </span>

@@ -165,7 +165,7 @@ export type TsReport = {
   /** فقط scope=me: شخصی (key="personal") + هر گروه */
   byGroup: TsBucket[];
   /** فقط scope=group: هر عضو، با ریز پروژه (کلید projectId یا "none") */
-  byMember: { userId: string; name: string; minutes: number; byProject: Record<string, number> }[];
+  byMember: { userId: string; name: string; avatar?: string | null; minutes: number; byProject: Record<string, number> }[];
   /** آخرین ثبت‌ها (حداکثر 200، جدیدترین اول) */
   entries: TsEntry[];
   /** فقط scope=me: هدف روزانه‌ی کاربر (null = ندارد) */
