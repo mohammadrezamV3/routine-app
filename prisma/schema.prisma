@@ -264,6 +264,9 @@ model User {
   tradeNotes             TradeNote[]
   requestReceipts        RequestReceipt[]
   priceAlerts            PriceAlert[]
+  customIndicators       CustomIndicator[]
+  customIndicatorLikes   CustomIndicatorLike[]
+  customIndicatorReports CustomIndicatorReport[]
   tradeMtLinks           TradeMtLink[]
   tradeCashflows         TradeCashflow[]
   tradeChatMessages      TradeChatMessage[]
@@ -3159,4 +3162,56 @@ model PriceAlert {
 
   @@index([active, symbol])
   @@index([userId])
+}
+
+/// اندیکاتور اسکریپتی کاربر (Arion Script، lib/indicatorScript). کد هیچ‌وقت اجرا نمی‌شه جز مفسر امن. name/description/source متن کاربره و هیچ‌وقت لاگ نمی‌شه.
+model CustomIndicator {
+  id            String    @id @default(cuid())
+  userId        String
+  name          String
+  description   String?
+  source        String
+  overlay       Boolean   @default(false)
+  isPublic      Boolean   @default(false)
+  publishedAt   DateTime?
+  usesCount     Int       @default(0)
+  likesCount    Int       @default(0)
+  hiddenByAdmin Boolean   @default(false)
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  user    User                     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  likes   CustomIndicatorLike[]
+  reports CustomIndicatorReport[]
+
+  @@index([isPublic, hiddenByAdmin, likesCount])
+  @@index([userId])
+}
+
+model CustomIndicatorLike {
+  id          String   @id @default(cuid())
+  userId      String
+  indicatorId String
+  createdAt   DateTime @default(now())
+
+  user      User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  indicator CustomIndicator @relation(fields: [indicatorId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, indicatorId])
+  @@index([indicatorId])
+}
+
+model CustomIndicatorReport {
+  id          String   @id @default(cuid())
+  userId      String
+  indicatorId String
+  /// متن کاربره، هیچ‌وقت لاگ نمی‌شه
+  reason      String
+  createdAt   DateTime @default(now())
+
+  user      User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  indicator CustomIndicator @relation(fields: [indicatorId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, indicatorId])
+  @@index([indicatorId])
 }
