@@ -904,6 +904,12 @@ html[data-admin-theme="noir"] body:not([data-theme="light"]) .toxic-name{
 @media (min-width:1024px){
   .calorie-dash-grid .calorie-col-side{ align-self:stretch; }
   .calorie-col-side .wheat-fill{ flex:1 1 auto; }
+  /* نقشه وسط فضای باقی‌مونده می‌شینه و عددها ته کارت، نه یک گروه شناور وسط */
+  .calorie-col-side .wheat-fill .db-heat-body{ justify-content:space-between; }
+  .calorie-col-side .wheat-fill .db-heat-wrap{ flex:1 1 auto; justify-content:center; }
+  /* ستون وسط هم تا پایین ردیف کشیده می‌شه و آخرین کارتش بقیه‌ی ارتفاع رو می‌گیره تا زیر درشت‌مغذی‌ها جای خالی نمونه */
+  .calorie-dash-grid:not(.db-sp-cal) .calorie-col-mid{ align-self:stretch; }
+  .calorie-dash-grid:not(.db-sp-cal) .calorie-col-mid > :last-child{ flex:1 1 auto; }
 }
 /* نقشه‌ی ثبات تمرین کوچیک‌تر: سقف اندازه‌ی خانه‌ها پایین‌تر */
 .wheat-compact .db-heat-wrap > *{ --cell:clamp(10px, calc((100cqi - var(--label) - var(--cols) * var(--gap)) / var(--cols)), 18px); }
