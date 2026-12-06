@@ -909,7 +909,8 @@ html[data-admin-theme="noir"] body:not([data-theme="light"]) .toxic-name{
   .calorie-dash-grid:not(.db-sp-cal) .calorie-col-food{ grid-column:1; grid-row:1 / 3; }
   .calorie-dash-grid:not(.db-sp-cal) .calorie-col-mid{ grid-column:2; grid-row:1; }
   .calorie-dash-grid:not(.db-sp-cal) .calorie-col-side{ grid-column:3; grid-row:1; align-self:stretch; }
-  .calorie-dash-grid:not(.db-sp-cal) .calorie-col-side > :last-child{ flex:1 1 auto; }
+  .calorie-dash-grid:not(.db-sp-cal) .calorie-col-side > :first-child{ flex:1 1 auto; }
+  .calorie-dash-grid:not(.db-sp-cal) .calorie-col-side > :last-child{ flex:0 0 auto; }
   .calorie-dash-grid:not(.db-sp-cal) .calorie-col-heat{ grid-column:2 / 4; grid-row:2; align-self:end; display:flex; flex-direction:column; }
   .calorie-dash-grid:not(.db-sp-cal) .calorie-col-heat > *{ flex:1 1 auto; }
 }
