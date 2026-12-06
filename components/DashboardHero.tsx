@@ -388,12 +388,6 @@ function OrbitRings({ rings, ready, streak, center, unit = "days" }: { rings: { 
   return (
     <div className="db-orbit" style={{ width: size, height: size }}>
       <svg viewBox={`0 0 ${size} ${size}`} width={size} height={size} aria-hidden="true">
-        <defs>
-          <filter id="db-orbit-glow" x="-30%" y="-30%" width="160%" height="160%">
-            <feGaussianBlur stdDeviation="3.4" result="b" />
-            <feMerge><feMergeNode in="b" /><feMergeNode in="SourceGraphic" /></feMerge>
-          </filter>
-        </defs>
         <g className="db-orbit-arcs">
           {rings.map((r, i) => (
             <GradientArc

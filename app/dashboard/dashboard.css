@@ -254,9 +254,8 @@ body[data-theme="light"] .db-hero-phase:not(.is-night){ color:#D98A1E; }
 @media (min-width:1024px){ .db-page .db-hero-orbit{ padding-inline-end:42px; } }
 .db-orbit{ position:relative; flex-shrink:0; }
 @media (max-width:639px){ .db-orbit{ transform:scale(.8); transform-origin:right center; margin-inline-end:-30px; margin-block:-16px; } }
-.db-orbit svg{ display:block; overflow:visible; }
-.db-orbit-arcs{ filter:url(#db-orbit-glow); }
-html[data-perf="low"] .db-orbit-arcs{ filter:none; }
+.db-orbit svg{ display:block; overflow:visible; shape-rendering:geometricPrecision; }
+/* بدون فیلتر blur دور قوس‌ها: لبه‌ی صاف و تمیز (درخواست صریح: دور حلقه نویزی بود) */
 /* روی زمینه‌ی کرمی تم روز گلو هاله‌ی گل‌آلود می‌سازه — فقط رنگ تمیز */
 body[data-theme="light"] .db-orbit-arcs{ filter:none; }
 .db-orbit-center{ position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; }
