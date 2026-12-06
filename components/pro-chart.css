@@ -110,3 +110,56 @@ html[dir="ltr"] .pc-dialog.modal-panel{ direction:ltr; }
   .pc-dialog.pc-sheet{ top:auto; bottom:0; inset-inline-end:0; transform:none; width:100%; max-width:none; border-radius:22px 22px 0 0; }
 }
 .pc-sym-row.pc-ind-row, .pc-sym-row.pc-ind-row:hover{ grid-template-columns:1fr auto; }
+.pc-ind-name{ display:flex; flex-direction:column; align-items:flex-start; gap:1px; min-width:0; text-align:start; direction:inherit; }
+.pc-ind-name em{ font-style:normal; font-size:11px; color:var(--muted); }
+
+/* ── ترمینال تمام‌قد (فلگ tradeProChart) ───────────────────── */
+.pc-root.pc-term{ gap:0; height:var(--pcT-h, calc(100dvh - 130px)); min-height:420px; flex:0 0 auto; background:transparent; }
+@media (min-width:1024px){ .pc-root.pc-term{ min-height:480px; } }
+.pc-root.pc-term .pc-bar{ padding:4px 6px 6px; border-bottom:1px solid var(--surface-line); }
+.pc-root.pc-term .pc-body{ gap:0; }
+.pc-root.pc-term .pc-left{ width:40px; padding:6px 0; gap:3px; border-inline-end:1px solid var(--surface-line); flex-direction:column; }
+html body .pc-term .pc-left .btn.btn-icon{ --btn-h:32px; width:32px; }
+.pc-term .pc-left-sep{ width:20px; height:1px; background:var(--surface-line); margin:3px 0; flex-shrink:0; }
+.pc-term .pc-center{ gap:0; }
+.pc-term .pc-chartwrap{ border-radius:0; min-height:200px; background:transparent; }
+.pc-term .pc-foot{ padding:2px 8px; }
+.pc-term .pc-bottom{ display:flex; flex-direction:column; position:relative; min-height:0; padding-top:0; border-top:1px solid var(--surface-line); }
+.pc-term .pc-bottom.is-open{ flex:0 0 auto; }
+.pc-term .pc-bottom-bar{ padding:4px 8px; }
+.pc-term .pc-bottom-body{ flex:1; min-height:0; max-height:none; overflow-y:auto; padding:8px; }
+
+/* تقسیم‌کننده‌ها */
+.pc-split{ flex-shrink:0; position:relative; z-index:5; touch-action:none; }
+.pc-split::after{ content:""; position:absolute; background:transparent; transition:background .15s; }
+.pc-split:hover::after, .pc-split:focus-visible::after, .pc-split:active::after{ background:rgba(var(--accent-rgb),.55); }
+.pc-split-v{ width:7px; margin-inline:-3px; cursor:col-resize; }
+.pc-split-v::after{ inset-block:0; inset-inline:2px; }
+.pc-split-h{ position:absolute; inset-inline:0; top:-4px; height:8px; cursor:row-resize; }
+.pc-split-h::after{ inset-inline:0; inset-block:2px; }
+.pc-split:focus-visible{ outline:none; }
+
+/* ریل کناری */
+.pc-rail-panel{ width:var(--pc-rail-w, 300px); flex-shrink:0; min-width:0; display:flex; flex-direction:column; border-inline-start:1px solid var(--surface-line); direction:rtl; }
+html[dir="ltr"] .pc-rail-panel{ direction:ltr; }
+.pc-rail-head{ padding:8px 12px; font-size:13px; border-bottom:1px solid var(--surface-line); flex-shrink:0; }
+.pc-rail-body{ flex:1; min-height:0; overflow-y:auto; padding:8px; scrollbar-width:thin; }
+.pc-rail-pane[hidden]{ display:none; }
+.pc-rail-pane .pc-watch{ width:auto; border:0; padding:0; }
+.pc-rail-pane .tv-cell-tools, .pc-rail-pane .trade-chat-panel, .pc-rail-pane .trade-cal-card{ height:auto; max-height:none; }
+.pc-rail-strip{ width:42px; flex-shrink:0; display:flex; flex-direction:column; align-items:center; gap:4px; padding:6px 0; border-inline-start:1px solid var(--surface-line); }
+html body .pc-rail-strip .btn.btn-icon{ --btn-h:34px; width:34px; position:relative; }
+.pc-rail-badge{ position:absolute; top:-2px; inset-inline-end:-2px; }
+.pc-railbar{ display:flex; gap:2px; overflow-x:auto; scrollbar-width:none; padding:4px 6px; border-top:1px solid var(--surface-line); flex-shrink:0; }
+.pc-railbar::-webkit-scrollbar{ display:none; }
+.pc-railbar .btn{ flex:1; min-width:44px; justify-content:center; }
+.is-narrow .pc-hide-narrow{ display:none; }
+.pc-sheet .pc-rail-pane{ max-height:68vh; overflow-y:auto; }
+
+/* تمام‌صفحه */
+.pc-root.is-pfull{ position:fixed; inset:0; z-index:200; height:100dvh; min-height:0; background:var(--bg); }
+.pc-root.is-full.pc-term{ height:100%; }
+.pc-root.pc-term.is-narrow{ min-height:380px; }
+.pc-rail-pane .pc-watch-head > :first-child{ display:none; }
+.pc-rail-pane .pc-watch-head{ justify-content:flex-end; }
+.pc-bottom-tabs{ max-width:100%; overflow-x:auto; }

@@ -819,3 +819,55 @@ export async function deleteSleep(dateIso: string): Promise<void> {
   window.localStorage.removeItem(PREFIX + "sleep:" + dateIso);
   publishLocal("sleep");
 }
+
+// ── چیدمان چارت حرفه‌ای (ترسیم‌ها، شاخص‌ها، سبک) به ازای نماد ──────────────
+// مهمان: localStorage با کلید هر نماد. کاربر واردشده: API (ذخیره با تاخیر 800ms).
+export type StoredChartLayout = import("./proChart/layoutInput").ChartLayoutData;
+
+export async function getChartLayout(symbol: string): Promise<StoredChartLayout | null> {
+  if (await isLoggedIn()) {
+    const res = await fetch(`/api/market/layout?symbol=${encodeURIComponent(symbol)}`, { cache: "no-store" }).catch(() => null);
+    if (!res?.ok) return null;
+    const json = await res.json().catch(() => null);
+    return json?.layout?.data ?? null;
+  }
+  if (typeof window === "undefined" || !hasLocalStorage()) return null;
+  try {
+    const raw = window.localStorage.getItem(PREFIX + "chartLayout:" + symbol);
+    return raw ? (JSON.parse(raw) as StoredChartLayout) : null;
+  } catch { return null; }
+}
+
+const chartLayoutTimers = new Map<string, ReturnType<typeof setTimeout>>();
+const chartLayoutPending = new Map<string, StoredChartLayout>();
+
+async function putChartLayout(symbol: string, data: StoredChartLayout): Promise<boolean> {
+  if (await isLoggedIn()) {
+    const res = await fetch(`/api/market/layout?symbol=${encodeURIComponent(symbol)}`, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(data),
+    }).catch(() => null);
+    return !!res?.ok;
+  }
+  if (typeof window === "undefined" || !hasLocalStorage()) return false;
+  try { window.localStorage.setItem(PREFIX + "chartLayout:" + symbol, JSON.stringify(data)); return true; } catch { return false; }
+}
+
+/** ذخیره با debounce (800ms)؛ `flushChartLayout` برای ترک صفحه یا عوض‌شدن نماد */
+export function saveChartLayout(symbol: string, data: StoredChartLayout): void {
+  chartLayoutPending.set(symbol, data);
+  const old = chartLayoutTimers.get(symbol);
+  if (old) clearTimeout(old);
+  chartLayoutTimers.set(symbol, setTimeout(() => { void flushChartLayout(symbol); }, 800));
+}
+
+export async function flushChartLayout(symbol: string): Promise<void> {
+  const t = chartLayoutTimers.get(symbol);
+  if (t) clearTimeout(t);
+  chartLayoutTimers.delete(symbol);
+  const data = chartLayoutPending.get(symbol);
+  if (!data) return;
+  chartLayoutPending.delete(symbol);
+  await putChartLayout(symbol, data);
+}

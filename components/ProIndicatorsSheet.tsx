@@ -1,31 +1,51 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { createPortal } from "react-dom";
-import { Eye, EyeOff, Plus, Trash2, X } from "lucide-react";
-import { INDICATOR_META } from "@/lib/indicators/meta";
+import { Eye, EyeOff, Plus, Search, Trash2, X } from "lucide-react";
+import { INDICATOR_META, INDICATOR_ORDER, type IndicatorCategory } from "@/lib/indicators/meta";
 import type { IndicatorConfig, IndicatorKind } from "@/lib/marketData/types";
 import { INDICATOR_COLORS, newIndicatorId } from "@/lib/proChart/state";
 import { useLockBodyScroll } from "@/lib/useLockBodyScroll";
 import { SegmentedTabs } from "./SegmentedTabs";
 import { tr } from "@/lib/i18n";
+import type { CustomIndicatorsApi } from "./useCustomIndicators";
+import { ProCommunityIndicators } from "./ProCommunityIndicators";
+import { ProScriptActivePanel } from "./ProScriptActivePanel";
 
-type Group = "overlay" | "pane";
+type Source = "builtin" | "community" | "mine";
+type CatFilter = "all" | IndicatorCategory;
 
-// حجم کارت‌های «افزودن» با فهرست متا همیشه از خود INDICATOR_META میاد
-const KINDS = (Object.keys(INDICATOR_META) as IndicatorKind[]).filter((k) => k !== "volume");
+// ترتیب فهرست = INDICATOR_ORDER (شاخص‌های داخلی سایت)، هر شاخص متا داشته باشه
+const KINDS = INDICATOR_ORDER.filter((k) => k !== "volume" && INDICATOR_META[k]);
+
+const catLabel = (c: CatFilter): string => {
+  switch (c) {
+    case "all": return tr("همه", "All");
+    case "trend": return tr("روند", "Trend");
+    case "momentum": return tr("مومنتوم", "Momentum");
+    case "volatility": return tr("نوسان", "Volatility");
+    case "volume": return tr("حجم", "Volume");
+    case "bands": return tr("باندها", "Bands");
+    default: return tr("سایر", "Other");
+  }
+};
+const CATS: CatFilter[] = ["all", "trend", "momentum", "volatility", "volume", "bands", "other"];
 
 /** پنجره‌ی شاخص‌ها: افزودن، ویرایش پارامتر و رنگ، مخفی و حذف */
 export function ProIndicatorsSheet({
-  host, indicators, onChange, onClose,
+  host, indicators, onChange, onClose, customInd,
 }: {
   host: HTMLElement | null;
   indicators: IndicatorConfig[];
   onChange: (next: IndicatorConfig[]) => void;
   onClose: () => void;
+  customInd?: CustomIndicatorsApi;
 }) {
   useLockBodyScroll(true);
-  const [group, setGroup] = useState<Group>("overlay");
+  const [source, setSource] = useState<Source>("builtin");
+  const [cat, setCat] = useState<CatFilter>("all");
+  const [q, setQ] = useState("");
 
   const add = (kind: IndicatorKind) => {
     const meta = INDICATOR_META[kind];
@@ -41,7 +61,16 @@ export function ProIndicatorsSheet({
     patch(id, { params: { ...cur.params, [key]: Math.max(0, Math.min(1000, n)) } });
   };
 
-  const addable = KINDS.filter((k) => (INDICATOR_META[k].overlay ? "overlay" : "pane") === group);
+  const addable = useMemo(() => {
+    const needle = q.trim().toLowerCase();
+    return KINDS.filter((k) => {
+      const m = INDICATOR_META[k];
+      if (cat !== "all" && m.category !== cat) return false;
+      if (!needle) return true;
+      return `${m.label} ${m.author} ${m.description ?? ""} ${k}`.toLowerCase().includes(needle);
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [q, cat]);
 
   const node = (
     <>
@@ -78,7 +107,7 @@ export function ProIndicatorsSheet({
                   <div className="pc-ind-params">
                     {Object.keys(meta.defaults).map((k) => (
                       <label key={k} className="pc-param">
-                        <span dir="ltr">{k}</span>
+                        <span>{meta.paramLabels[k] || k}</span>
                         <input
                           className="wsearch-newform-name"
                           type="number"
@@ -97,22 +126,55 @@ export function ProIndicatorsSheet({
           </ul>
         )}
 
-        <SegmentedTabs<Group>
-          options={[{ value: "overlay", label: tr("روی قیمت", "On price") }, { value: "pane", label: tr("پنل جدا", "Separate pane") }]}
-          active={group}
-          onChange={setGroup}
-          ariaLabel={tr("نوع شاخص", "Indicator type")}
+        <SegmentedTabs<Source>
+          options={[
+            { value: "builtin", label: tr("داخلی", "Built-in") },
+            { value: "community", label: tr("جامعه", "Community") },
+            { value: "mine", label: tr("من", "Mine") },
+          ]}
+          active={source}
+          onChange={setSource}
+          ariaLabel={tr("منبع شاخص", "Indicator source")}
         />
-        <ul className="pc-sym-list">
-          {addable.map((k) => (
-            <li key={k}>
-              <button type="button" className="pc-sym-row pc-ind-row" onClick={() => add(k)}>
-                <b>{INDICATOR_META[k].label}</b>
-                <Plus size={15} aria-hidden />
-              </button>
-            </li>
-          ))}
-        </ul>
+        {source === "builtin" ? (
+          <>
+            <div className="pc-search-field">
+              <Search size={15} aria-hidden />
+              <input
+                className="wsearch-newform-name pc-search-input"
+                value={q}
+                onChange={(e) => setQ(e.target.value)}
+                placeholder={tr("جست‌وجوی شاخص یا سازنده", "Search indicator or author")}
+                aria-label={tr("جست‌وجوی شاخص", "Search indicators")}
+                autoComplete="off"
+              />
+            </div>
+            <div className="pc-scroll-x">
+              <SegmentedTabs<CatFilter>
+                options={CATS.map((c) => ({ value: c, label: catLabel(c) }))}
+                active={cat}
+                onChange={setCat}
+                ariaLabel={tr("دسته‌بندی", "Category")}
+              />
+            </div>
+            <ul className="pc-sym-list">
+              {addable.map((k) => (
+                <li key={k}>
+                  <button type="button" className="pc-sym-row pc-ind-row" onClick={() => add(k)}>
+                    <span className="pc-ind-name"><b>{INDICATOR_META[k].label}</b><em>{INDICATOR_META[k].author}</em></span>
+                    <Plus size={15} aria-hidden />
+                  </button>
+                </li>
+              ))}
+              {addable.length === 0 && <li className="pc-empty">{tr("شاخصی پیدا نشد", "No indicators found")}</li>}
+            </ul>
+          </>
+        ) : customInd ? (
+          <ProCommunityIndicators host={host} ctl={customInd} onAddBuiltin={add} only={source === "community" ? "community" : "mine"} />
+        ) : (
+          <p className="pc-empty">{tr("به‌زودی", "Coming soon")}</p>
+        )}
+        {customInd && <ProScriptActivePanel ctl={customInd} />}
       </div>
     </>
   );
