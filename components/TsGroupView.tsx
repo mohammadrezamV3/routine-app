@@ -2,20 +2,24 @@
 
 import dynamic from "next/dynamic";
 import { useCallback, useEffect, useState } from "react";
-import { ChevronRight, FolderKanban, MessageCircle, Radio, Settings, Trophy } from "lucide-react";
+import { ChevronLeft, ChevronRight, FolderKanban, MessageCircle, Play, Radio, Settings, Square, Trophy } from "lucide-react";
+import { Spinner } from "@/components/Spinner";
+import { LiveClock } from "@/components/TsLive";
 import { SmartLink } from "@/components/SmartLink";
 import { TsGroupAvatar } from "@/components/TsGroupAvatar";
 import { TsBox } from "@/components/TsBox";
 import { TsHead } from "@/components/TsHead";
+import "@/components/ts-today.css";
 import "@/components/ts-groups.css";
 import { TsGuestPrompt, colorVar, errMsg, initialOf, relTime, roleLabel, useMq, useTsAuth } from "@/components/tsShared";
 import { faNum } from "@/lib/jalali";
 import { tr } from "@/lib/i18n";
 import { tsApi } from "@/lib/timesheet/client";
 import { fmtHM } from "@/lib/timesheet/format";
-import { TS_COLORS, type TsColor, type TsGroupDetail } from "@/lib/timesheet/types";
+import { TS_COLORS, type TsColor, type TsGroupDetail, type TsToday } from "@/lib/timesheet/types";
 
 const MEMBER_COLORS: TsColor[] = TS_COLORS.filter((c) => c !== "gray");
+const TsStartSheet = dynamic(() => import("@/components/TsStartSheet").then((m) => m.TsStartSheet), { ssr: false });
 const TsMemberSheet = dynamic(() => import("@/components/TsMemberSheet").then((m) => m.TsMemberSheet), { ssr: false });
 
 function BigTime({ min }: { min: number }) {
@@ -41,9 +45,20 @@ function View({ id }: { id: string }) {
   const [error, setError] = useState<string | null>(null);
   const [who, setWho] = useState<string | null>(null);
   const desk = useMq("(min-width:1024px)");
+  const [today, setToday] = useState<TsToday | null>(null);
+  const [startOpen, setStartOpen] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [serr, setSerr] = useState<string | null>(null);
 
   const load = useCallback(() => { tsApi.group(id).then((r) => { setG(r.group); setError(null); }).catch((e) => setError(errMsg(e))); }, [id]);
   useEffect(() => { load(); }, [load]);
+  const loadToday = useCallback(() => { tsApi.today().then(setToday).catch(() => setToday(null)); }, []);
+  useEffect(() => { loadToday(); }, [loadToday]);
+  async function stop() {
+    setBusy(true); setSerr(null);
+    try { await tsApi.stop(); loadToday(); load(); } catch (e) { setSerr(errMsg(e)); }
+    setBusy(false);
+  }
 
   if (error) return <><TsHead /><p className="ts-error" role="alert">{error}</p><SmartLink href="/timesheet#groups" className="btn btn-ghost">{tr("گروه‌های من", "My groups")}</SmartLink></>;
   if (!g) return <><TsHead /><div className="ts-skel" /></>;
@@ -63,13 +78,13 @@ function View({ id }: { id: string }) {
       <TsHead />
       <section className="ts-card tgh-hero m-rise">
         <div className="tgh-id">
-          <SmartLink href="/timesheet#groups" className="btn btn-ghost btn-icon btn-sm ts-back" aria-label={tr("برگشت به گروه‌ها", "Back to groups")}><ChevronRight size={18} className="dir-flip" aria-hidden /></SmartLink>
+          <SmartLink href="/timesheet#groups" className="btn btn-ghost btn-icon ts-back" aria-label={tr("برگشت به گروه‌ها", "Back to groups")}><ChevronRight size={20} className="dir-flip" aria-hidden /></SmartLink>
           <TsGroupAvatar name={g.name} color={g.color} icon={g.icon} photoUrl={g.photoUrl} size={desk ? 64 : 52} orbit={{ total: g.memberCount, live }} className="tgh-av" />
           <div className="tgh-title">
             <h2 className="ts-h2">{g.name}</h2>
             <div className="tgh-meta">{tr(`${faNum(g.memberCount)} عضو`, `${g.memberCount} members`)}<span className="ts-rolepill">{roleLabel(g.role)}</span></div>
           </div>
-          <SmartLink href={`/timesheet/groups/${g.id}/settings`} className="btn btn-ghost btn-icon btn-sm tgh-set" aria-label={tr("تنظیمات گروه", "Group settings")} title={tr("تنظیمات گروه", "Group settings")}><Settings size={18} aria-hidden /></SmartLink>
+          <SmartLink href={`/timesheet/groups/${g.id}/settings`} className="btn btn-ghost btn-icon tgh-set" aria-label={tr("تنظیمات گروه", "Group settings")} title={tr("تنظیمات گروه", "Group settings")}><Settings size={20} aria-hidden /></SmartLink>
         </div>
         {g.bio && <p className="tgh-bio">{g.bio}</p>}
         <div className="tgh-stats">
@@ -85,6 +100,25 @@ function View({ id }: { id: string }) {
           )}
           {live > 0 && <span className="tgh-livepill"><i className="ts-live-dot" aria-hidden />{tr(`${faNum(live)} نفر مشغول`, `${live} working`)}</span>}
         </div>
+        {today?.canWrite && (() => {
+          const run = today.running && today.running.groupId === g.id ? today.running : null;
+          return run ? (
+            <div className="tgh-run">
+              <div className="tgh-run-info">
+                <span className="tgh-run-title"><i className="ts-live-dot" aria-hidden />{run.title}{run.projectName ? ` · ${run.projectName}` : ""}</span>
+                <LiveClock run={run} />
+              </div>
+              <button type="button" className={`btn btn-danger${busy ? " is-loading" : ""}`} disabled={busy} onClick={stop}>
+                {busy ? <Spinner size={16} label={null} /> : <Square size={15} fill="currentColor" aria-hidden />}{tr("توقف و ذخیره", "Stop and save")}
+              </button>
+            </div>
+          ) : (
+            <button type="button" className="btn btn-primary tgh-start" onClick={() => setStartOpen(true)}>
+              <Play size={15} fill="currentColor" aria-hidden />{tr("شروع", "Start")}
+            </button>
+          );
+        })()}
+        {serr && <p className="ts-error" role="alert">{serr}</p>}
         <div className="tgh-actions">
           <SmartLink href={`/timesheet/groups/${g.id}/chat`} className="btn btn-primary tgh-chat">
             <MessageCircle size={17} aria-hidden />{tr("گفت‌وگو", "Chat")}
@@ -122,7 +156,7 @@ function View({ id }: { id: string }) {
                       {m.running ? `${tr("الان", "Now")}: ${m.running.title}` : m.lastEntryAt ? `${tr("آخرین ثبت", "Last entry")}: ${relTime(m.lastEntryAt)}` : relTime(null)}
                     </div>
                   </div>
-                  <ChevronRight size={16} className="tg-chev dir-flip" aria-hidden />
+                  <ChevronLeft size={16} className="tg-chev dir-flip" aria-hidden />
                 </div>
               ))}
             </div>
@@ -160,6 +194,7 @@ function View({ id }: { id: string }) {
         </div>
       </div>
 
+      {startOpen && today && <TsStartSheet today={today} tasks={[]} lockGroupId={g.id} onClose={() => setStartOpen(false)} onStarted={() => { setStartOpen(false); loadToday(); load(); }} />}
       {picked && <TsMemberSheet groupId={g.id} userId={picked.userId} name={picked.name} color={MEMBER_COLORS[members.indexOf(picked) % MEMBER_COLORS.length]} onClose={() => setWho(null)} />}
     </>
   );

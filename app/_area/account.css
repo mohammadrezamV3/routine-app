@@ -1049,7 +1049,8 @@ body[data-theme] button.ap-cover-hit:focus-visible{ outline:2px solid var(--acce
 .ap-cover-banner.is-empty .ap-cover-hint{ opacity:1; color:var(--text); background:none; padding-inline:0; margin-inline:16px; }
 .ap-cover-hit:focus-visible .ap-cover-hint{ opacity:1; }
 @media (hover:hover) and (pointer:fine){ .ap-cover-hit:hover .ap-cover-hint{ opacity:1; } }
-.ap-cover-del{ position:absolute; inset-block-start:12px; inset-inline-end:12px; z-index:2; }
+/* .btn خودش position:relative با اسپسیفیسیتی html body می‌ذاره؛ بدون این، دکمه از گوشه‌ی بنر بیرون می‌افتاد */
+html body .btn.ap-cover-del{ position:absolute; inset-block-start:12px; inset-inline-end:12px; z-index:2; }
 .ap-cover-row{ position:relative; display:flex; align-items:flex-end; gap:16px; margin-top:-40px; padding:0 16px 18px; }
 .ap-cover-avatar-wrap{ position:relative; flex-shrink:0; width:84px; height:84px; }
 body[data-theme] button.ap-cover-avatar{
@@ -1207,7 +1208,9 @@ body[data-theme] button.ap-pal-swatch:focus-visible{ outline:2px solid var(--acc
 
 /* ── خروجی گرفتن از داده‌ها (DataExportPanel) ── */
 .ap-export-field{ display:flex; flex-direction:column; gap:6px; min-width:0; }
-.ap-export-field > input{ width:100%; }
+.ap-export-field > input{ width:100%; min-width:0; max-width:100%; box-sizing:border-box; }
+.ap-export-field > input[type="date"]{ -webkit-appearance:none; appearance:none; display:block; }
+@media (max-width:480px){ .ap-field-grid:has(.ap-export-field){ grid-template-columns:1fr; } }
 
 /* ── تنظیمات: یک صفحه، هر بخش یک لنگر ─────────────────────── */
 .ap-anchor{ scroll-margin-top:96px; min-width:0; }

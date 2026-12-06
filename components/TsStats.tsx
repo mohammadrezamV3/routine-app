@@ -23,11 +23,8 @@ export function TsStats({ today, past }: { today: TsToday; past: boolean }) {
     <ul className="th-stats m-stagger" aria-label={tr("آمار", "Stats")}>
       {items.map((it, i) => (
         <li key={i} className="ts-card th-stat">
-          <span className="th-stat-ico" aria-hidden>{it.icon}</span>
-          <span className="th-stat-body">
-            <small>{it.label}</small>
-            <b className="ts-num"><bdi dir="ltr">{it.value}</bdi></b>
-          </span>
+          <span className="th-stat-lab"><span className="th-stat-ico" aria-hidden>{it.icon}</span><small>{it.label}</small></span>
+          <b className="ts-num"><bdi dir="ltr">{it.value}</bdi></b>
         </li>
       ))}
     </ul>
