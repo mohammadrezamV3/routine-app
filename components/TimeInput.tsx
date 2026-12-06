@@ -17,6 +17,8 @@ export function TimeInput({
     <input
       type="text"
       inputMode="numeric"
+      pattern="[0-9:]*"
+      autoComplete="off"
       maxLength={5}
       placeholder={placeholder || "--:--"}
       className={className || "wsearch-add-time"}

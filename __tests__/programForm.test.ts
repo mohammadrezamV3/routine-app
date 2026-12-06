@@ -348,17 +348,18 @@ describe("programForm", () => {
 import { rowTimeErrors, describeSchedule as describeSchedule2, newTimeRow as newTimeRow2 } from "@/lib/programForm";
 
 describe("بدون ساعت و تداخل غیرمسدودکننده", () => {
-  it("noTime هیچ خطای ساعتی نمی‌ده", () => {
-    expect(rowTimeErrors({ start: "", end: "" }, true)).toEqual({});
+  it("هر دو ساعت خالی = بدون ساعت و بدون خطا", () => {
+    expect(rowTimeErrors({ start: "", end: "" })).toEqual({});
   });
-  it("بدون noTime ساعت خالی خطاست و بازه‌ی معکوس order", () => {
-    expect(rowTimeErrors({ start: "", end: "" })).toEqual({ start: true, end: true });
+  it("فقط یکی پر باشه خطای همون یکی دیگه‌ست و بازه‌ی معکوس order", () => {
+    expect(rowTimeErrors({ start: "09:00", end: "" })).toEqual({ end: true });
+    expect(rowTimeErrors({ start: "", end: "09:00" })).toEqual({ start: true });
     expect(rowTimeErrors({ start: "10:00", end: "09:00" })).toEqual({ order: true });
     expect(rowTimeErrors({ start: "09:00", end: "10:00" })).toEqual({});
   });
   it("خلاصه‌ی بدون ساعت", () => {
     const r = { ...newTimeRow2([6, 1]) };
-    expect(describeSchedule2("weekly", [r], { noTime: true })).toContain("بدون ساعت");
-    expect(describeSchedule2("weekly", [newTimeRow2([])], { noTime: true })).toBe("");
+    expect(describeSchedule2("weekly", [r], {})).toContain("بدون ساعت");
+    expect(describeSchedule2("weekly", [newTimeRow2([])], {})).toBe("");
   });
 });

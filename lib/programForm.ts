@@ -44,15 +44,20 @@ export function rowDurationMin(row: Pick<TimeRow, "start" | "end">): number | nu
   return dur;
 }
 
+/** ردیف بدون هیچ ساعتی (شروع و پایان هر دو خالی) = برنامه‌ی بدون ساعت */
+export function isUntimedRow(row: Pick<TimeRow, "start" | "end">): boolean {
+  return !row.start.trim() && !row.end.trim();
+}
+
 /**
- * اعتبارسنجی ساعت یک ردیف. «بدون ساعت» (noTime) یعنی هیچ خطایی نیست و برنامه
- * با time خالی ذخیره می‌شه. تداخل زمانی هیچ‌وقت اینجا خطا نیست (فقط هشدار زنده).
+ * اعتبارسنجی ساعت یک ردیف. هر دو خالی یعنی برنامه‌ی بدون ساعت و هیچ خطایی
+ * نیست (با time خالی ذخیره می‌شه)؛ فقط یکی پر باشه خطای همون یکی دیگه‌ست.
+ * تداخل زمانی هیچ‌وقت اینجا خطا نیست (فقط هشدار زنده).
  */
 export function rowTimeErrors(
-  row: Pick<TimeRow, "start" | "end">,
-  noTime = false
+  row: Pick<TimeRow, "start" | "end">
 ): { start?: boolean; end?: boolean; order?: boolean } {
-  if (noTime) return {};
+  if (isUntimedRow(row)) return {};
   const e: { start?: boolean; end?: boolean; order?: boolean } = {};
   if (!row.start.trim()) e.start = true;
   if (!row.end.trim()) e.end = true;
@@ -112,9 +117,9 @@ export function matchDayPreset(jsDays: number[]): DayPresetKey | null {
 export function describeSchedule(
   kind: ProgramKind,
   rows: TimeRow[],
-  opts: { onceIso?: string | null; periodFromIso?: string | null; periodToIso?: string | null; noTime?: boolean } = {}
+  opts: { onceIso?: string | null; periodFromIso?: string | null; periodToIso?: string | null } = {}
 ): string {
-  if (opts.noTime) return describeNoTime(kind, rows, opts);
+  if (rows.length > 0 && rows.every(isUntimedRow)) return describeNoTime(kind, rows, opts);
   // فقط ردیف‌های کاملی که start/end معتبر دارن و برای اقسام غیر "once" روزها معین باشن
   const validRows = rows.filter((row) => {
     const startMin = parseTimeToMinutes(row.start);

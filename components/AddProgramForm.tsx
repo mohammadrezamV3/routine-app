@@ -24,6 +24,7 @@ import {
   newTimeRow,
   type ProgramKind,
   rowTimeErrors,
+  isUntimedRow,
   type TimeRow,
 } from "@/lib/programForm";
 import { isEn, tr, iso } from "@/lib/i18n";
@@ -62,7 +63,6 @@ export function AddProgramForm({
   // اعلان: روشن = importance "high" (فقط فلگ داخلی اعلان)، خاموش = "medium"
   const [notify, setNotify] = useState(false);
   const [kind, setKind] = useState<ProgramKind>("weekly");
-  const [noTime, setNoTime] = useState(false);
   const [isList, setIsList] = useState(false);
   const [items, setItems] = useState<ChecklistItem[]>([]);
   const [itemsError, setItemsError] = useState(false);
@@ -92,7 +92,7 @@ export function AddProgramForm({
   const onceIso = kind === "once" ? jalaliToIso(...onceJalali) : null;
   const periodFromIso = kind === "period" && startJalali ? jalaliToIso(...startJalali) : null;
   const periodToIso = kind === "period" && endJalali ? jalaliToIso(...endJalali) : null;
-  const usedRows = kind === "once" || noTime ? rows.slice(0, 1) : rows;
+  const usedRows = kind === "once" ? rows.slice(0, 1) : rows;
 
   // تاریخ ثبت: یک روز → همان روز؛ دوره → بازه‌ی انتخاب‌شده؛ هفتگی → از امروز
   function computeDates(today: string): { startDate: string; endDate?: string } {
@@ -128,7 +128,7 @@ export function AddProgramForm({
     const daysOf = (r: TimeRow) => (onceIso ? [jsDayOfIso(onceIso)] : r.jsDays);
     for (const a of norm) {
       out[a.row.id] = null;
-      if (noTime) continue;
+      if (isUntimedRow(a.row)) continue;
       if (a.startMin === null || a.endMin === null || a.endMin <= a.startMin) continue;
       // دوره بدون تاریخ کامل هنوز قابل سنجش نیست
       if (kind === "period" && !(periodFromIso && periodToIso)) continue;
@@ -155,14 +155,14 @@ export function AddProgramForm({
     }
     return out;
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [kind, rows, noTime, onceIso, periodFromIso, periodToIso, scheduleOpts]);
+  }, [kind, rows, onceIso, periodFromIso, periodToIso, scheduleOpts]);
 
   const conflicts = useMemo(computeConflicts, [computeConflicts]);
 
   const summary = useMemo(
-    () => describeSchedule(kind, usedRows, { onceIso, periodFromIso, periodToIso, noTime }),
+    () => describeSchedule(kind, usedRows, { onceIso, periodFromIso, periodToIso }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [kind, rows, onceIso, periodFromIso, periodToIso, noTime]
+    [kind, rows, onceIso, periodFromIso, periodToIso]
   );
 
   const clearRowError = useCallback((rowId: string) => {
@@ -206,8 +206,8 @@ export function AddProgramForm({
     usedRows.forEach((r) => {
       const e: RowError = {};
       if (kind !== "once" && !r.jsDays.length) e.days = true;
-      // ساعت پایان نمی‌تونه زودتر (یا برابر) ساعت شروع باشه؛ «بدون ساعت» همه رو رد می‌کنه
-      Object.assign(e, rowTimeErrors(r, noTime));
+      // ساعت پایان نمی‌تونه زودتر (یا برابر) ساعت شروع باشه؛ هر دو خالی = بدون ساعت
+      Object.assign(e, rowTimeErrors(r));
       if (e.days || e.start || e.end || e.order) rErrs[r.id] = e;
     });
     setRowErrors(rErrs);
@@ -246,8 +246,8 @@ export function AddProgramForm({
     const cleanItems = isList ? items.map((i) => ({ id: i.id, name: i.name.trim() })).filter((i) => i.name) : [];
     const additions: CustomOccurrence[] = [];
     for (const r of usedRows) {
-      const startFa = noTime ? "" : normalizeTimeToFa(r.start);
-      const endFa = noTime ? "" : normalizeTimeToFa(r.end);
+      const startFa = r.start.trim() ? normalizeTimeToFa(r.start) : "";
+      const endFa = r.end.trim() ? normalizeTimeToFa(r.end) : "";
       for (const jsDay of onceIso ? [jsDayOfIso(onceIso)] : r.jsDays) {
         additions.push({
           id: "custom-" + Date.now().toString(36) + Math.random().toString(36).slice(2, 7),
@@ -360,12 +360,6 @@ export function AddProgramForm({
                   )}
                 </div>
 
-                <div className="apf-ticks">
-                  <TickOption checked={noTime} onChange={setNoTime}>
-                    {tr("بدون ساعت", "No set time")}
-                  </TickOption>
-                </div>
-
                 <div className="apf-rows" data-apf-field="rows">
                   <ProgramTimeRows
                     kind={kind}
@@ -373,7 +367,6 @@ export function AddProgramForm({
                     onChange={setRows}
                     errors={rowErrors}
                     conflicts={conflicts}
-                    noTime={noTime}
                     onClearError={clearRowError}
                   />
                 </div>
