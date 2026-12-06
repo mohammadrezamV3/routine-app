@@ -411,6 +411,8 @@ export function CaloriePanel({ inSpace = false }: { inSpace?: boolean } = {}) {
                   <div className="calorie-col-mid">
                     <CalorieMealBreakdownCard target={target} entries={entries} delay={0.16} />
                     <CalorieMacrosCard entries={entries} target={target} delay={0.19} />
+                  </div>
+                  <div className="calorie-col-heat">
                     <WorkoutHeatPanel kind="calorie" delay={0.22} />
                   </div>
                   <div className="calorie-col-side">

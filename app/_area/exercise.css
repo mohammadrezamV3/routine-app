@@ -904,15 +904,14 @@ html[data-admin-theme="noir"] body:not([data-theme="light"]) .toxic-name{
 @media (min-width:1024px){
   .calorie-dash-grid .calorie-col-side{ align-self:stretch; }
   .calorie-col-side .wheat-fill{ flex:1 1 auto; }
-  /* فقط شبکه‌ی کالری (نه فضا): دوستان بقیه‌ی ارتفاع رو می‌گیره و استریک اندازه‌ی خودش رو نگه می‌داره؛ نقشه‌ی ثبات ستون وسط بقیه‌ی ارتفاع رو می‌گیره و ردیف‌های شبکه‌ش بلندتر می‌شن (عددها ته کارت) */
-  .calorie-dash-grid:not(.db-sp-cal) .calorie-col-mid{ align-self:stretch; }
-  .calorie-dash-grid:not(.db-sp-cal) .calorie-col-side > :first-child{ flex:1 1 auto; }
-  .calorie-dash-grid:not(.db-sp-cal) .calorie-col-mid > .db-heat{ flex:1 1 auto; }
-  .calorie-dash-grid:not(.db-sp-cal) .calorie-col-mid .db-heat-body{ justify-content:flex-start; }
-  .calorie-dash-grid:not(.db-sp-cal) .calorie-col-mid .db-heat-wrap{ flex:1 1 auto; }
-  .calorie-dash-grid:not(.db-sp-cal) .calorie-col-mid .db-heat-grid{ flex:1 1 auto; width:max-content; grid-template-rows:auto repeat(7, minmax(var(--cell), 1fr)); }
-  .calorie-dash-grid:not(.db-sp-cal) .calorie-col-mid .db-heat-grid .db-heat-cell{ height:100%; }
-  .calorie-dash-grid:not(.db-sp-cal) .calorie-col-mid .db-heat-stats{ margin-top:auto; }
+  /* فقط شبکه‌ی کالری (نه فضا): غذا کنار، بالا ستون وسط (وعده و درشت‌مغذی) و کناری (دوستان و استریک)، و نقشه‌ی ثبات یک کارت عریض زیر هر دو و هم‌تراز ته ستون غذا؛ خانه‌ها مربع و با سقف 30px */
+  .calorie-dash-grid:not(.db-sp-cal){ grid-template-rows:auto 1fr; }
+  .calorie-dash-grid:not(.db-sp-cal) .calorie-col-food{ grid-column:1; grid-row:1 / 3; }
+  .calorie-dash-grid:not(.db-sp-cal) .calorie-col-mid{ grid-column:2; grid-row:1; }
+  .calorie-dash-grid:not(.db-sp-cal) .calorie-col-side{ grid-column:3; grid-row:1; align-self:stretch; }
+  .calorie-dash-grid:not(.db-sp-cal) .calorie-col-side > :last-child{ flex:1 1 auto; }
+  .calorie-dash-grid:not(.db-sp-cal) .calorie-col-heat{ grid-column:2 / 4; grid-row:2; align-self:end; display:flex; flex-direction:column; }
+  .calorie-dash-grid:not(.db-sp-cal) .calorie-col-heat > *{ flex:1 1 auto; }
 }
 /* نقشه‌ی ثبات تمرین کوچیک‌تر: سقف اندازه‌ی خانه‌ها پایین‌تر */
 .wheat-compact .db-heat-wrap > *{ --cell:clamp(10px, calc((100cqi - var(--label) - var(--cols) * var(--gap)) / var(--cols)), 18px); }
