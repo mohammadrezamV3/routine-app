@@ -106,8 +106,9 @@ export const INDICATOR_META: Record<IndicatorKind, IndicatorMeta> = { ...CORE_ME
 
 /** ترتیب نمایش: شاخص‌های اصلی و مشهور اول، بعد بقیه به تفکیک گروه */
 export const INDICATOR_ORDER: IndicatorKind[] = [
-  "sma", "ema", "wma", "bb", "vwap", "ichimoku", "psar", "supertrend",
-  "rsi", "macd", "stoch", "atr", "cci", "adx", "obv", "mfi", "williams", "volume",
+  // مشهورترین‌ها اول: همون چیزی که اغلب معامله‌گرها اول می‌گردن
+  "rsi", "macd", "bb", "ema", "sma", "ichimoku", "stoch", "atr", "supertrend", "vwap", "adx", "psar",
+  "cci", "williams", "obv", "mfi", "wma", "volume",
   "stochRsi", "keltner", "donchian", "pivots", "zigzag", "aroon", "awesome", "squeeze", "roc", "momentum", "cmf", "fisher",
   "hma", "dema", "tema", "kama", "vwma", "smma", "alma", "lsma", "mcginley",
   "envelopes", "stdChannel", "aroonOsc", "vortex", "fractals", "alligator", "linregSlope", "trix", "dpo",

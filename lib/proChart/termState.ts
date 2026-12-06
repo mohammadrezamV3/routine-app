@@ -1,7 +1,7 @@
 // وضعیت چیدمان ترمینال چارت (ریل کناری و پنل پایین)؛ فقط localStorage همین دستگاه
 export type TermState = { railOpen: boolean; railTab: string; railW: number; bottomOpen: boolean; bottomH: number };
 export const TERM_KEY = "arion:proTerm";
-export const TERM_LIMITS = { railMin: 240, railMax: 560, bottomMin: 110, bottomMax: 520 };
+export const TERM_LIMITS = { railMin: 240, railMax: 560, bottomMin: 110, bottomMax: 640 };
 
 export function clamp(n: number, a: number, b: number) { return Math.max(a, Math.min(b, n)); }
 
@@ -12,7 +12,7 @@ export function normalizeTerm(raw: unknown, wide: boolean): TermState {
     railTab: typeof r.railTab === "string" && r.railTab ? r.railTab : "watch",
     railW: clamp(Number(r.railW) || 300, TERM_LIMITS.railMin, TERM_LIMITS.railMax),
     bottomOpen: typeof r.bottomOpen === "boolean" ? r.bottomOpen : false,
-    bottomH: clamp(Number(r.bottomH) || 230, TERM_LIMITS.bottomMin, TERM_LIMITS.bottomMax),
+    bottomH: clamp(Number(r.bottomH) || 300, TERM_LIMITS.bottomMin, TERM_LIMITS.bottomMax),
   };
 }
 

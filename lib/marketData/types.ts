@@ -83,6 +83,8 @@ export type Drawing = {
   style?: { color?: string; width?: number; dash?: boolean; fill?: string; text?: string; fontSize?: number };
   locked?: boolean;
   hidden?: boolean;
+  /** فقط روی این تایم‌فریم‌ها دیده می‌شه؛ نبودن = همه */
+  tfs?: Timeframe[];
 };
 
 /** چیدمان ذخیره‌شده‌ی چارت یک کاربر برای یک نماد — persistence از lib/storage.ts (مهمان localStorage، کاربر API) */

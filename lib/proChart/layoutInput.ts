@@ -38,7 +38,8 @@ export function sanitizeDrawing(raw: unknown): Drawing | null {
   if (typeof s.fill === "string" && s.fill.length <= 40) style.fill = s.fill;
   if (typeof s.text === "string") style.text = s.text.slice(0, 500);
   if (fin(s.fontSize)) style.fontSize = Math.min(48, Math.max(8, s.fontSize));
-  return { id: r.id, tool: r.tool as DrawingTool, points, style, ...(r.locked ? { locked: true } : {}), ...(r.hidden ? { hidden: true } : {}) };
+  const tfs = Array.isArray(r.tfs) ? r.tfs.filter((t): t is Timeframe => (TIMEFRAMES as readonly string[]).includes(t as string)) : [];
+  return { id: r.id, tool: r.tool as DrawingTool, points, style, ...(r.locked ? { locked: true } : {}), ...(r.hidden ? { hidden: true } : {}), ...(tfs.length > 0 && tfs.length < TIMEFRAMES.length ? { tfs } : {}) };
 }
 
 export function sanitizeDrawings(raw: unknown): Drawing[] {
