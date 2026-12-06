@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildPctHeat, calorieDayPct, exerciseDayPct, heatDays, heatDaysToMap } from "@/lib/workoutHeat";
+import { buildPctHeat, calorieDayPct, exerciseDayPct, heatDays, heatDaysToMap, heatWeeksForWidth } from "@/lib/workoutHeat";
 import { heatLevel, streakFromHeatmap } from "@/lib/dashboardCompute";
 
 const base = { isGymDay: true, isRest: false, hasPlan: true, beforePlan: false, completed: false, doneItems: 0, plannedItems: 5 };
@@ -55,5 +55,14 @@ describe("buildPctHeat", () => {
     const days = heatDays("2026-11-28", 3, (iso) => (iso === "2026-11-28" ? 100 : null), add);
     expect(days.map((d) => d.iso)).toEqual(["2026-11-26", "2026-11-27", "2026-11-28"]);
     expect(heatDaysToMap(days)["2026-11-28"]).toBe(100);
+  });
+});
+
+describe("heatWeeksForWidth", () => {
+  it("بین 13 و 26 هفته می‌مونه", () => {
+    expect(heatWeeksForWidth(0, 18, 5)).toBe(13);
+    expect(heatWeeksForWidth(200, 18, 5)).toBe(13);
+    expect(heatWeeksForWidth(5000, 18, 5)).toBe(26);
+    expect(heatWeeksForWidth(18 + 20 * 23, 18, 5, 18)).toBe(20);
   });
 });

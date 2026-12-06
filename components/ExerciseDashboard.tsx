@@ -17,6 +17,7 @@ import { ExerciseCatalogCard } from "./ExerciseCatalogCard";
 import { ExerciseTaskList } from "./ExerciseTaskList";
 import { ExerciseWeekGrid } from "./ExerciseWeekGrid";
 import { WorkoutHeatPanel } from "./WorkoutHeatCard";
+import { useSyncExternalStore } from "react";
 import { AddExerciseProgramForm } from "./AddExerciseProgramForm";
 import { DashFilterButton } from "./DashFilterButton";
 import { Calendar, History } from "lucide-react";
@@ -44,6 +45,15 @@ function legacySessions(res: { completed?: boolean; completedItems?: string[]; s
 const now = new Date();
 const todayIso = isoLocal(now);
 
+const DESKTOP_MQ = "(min-width:1024px)";
+function useIsDesktop() {
+  return useSyncExternalStore(
+    (cb) => { const m = window.matchMedia(DESKTOP_MQ); m.addEventListener("change", cb); return () => m.removeEventListener("change", cb); },
+    () => window.matchMedia(DESKTOP_MQ).matches,
+    () => false,
+  );
+}
+
 export function ExerciseDashboard({
   plan,
   onPlanChange,
@@ -56,6 +66,7 @@ export function ExerciseDashboard({
   /** داخل «فضای تمرین» داشبورد: فاصله‌ها هم‌اندازه‌ی بنتو و کاتالوگ در حالت جلسه فشرده */
   inSpace?: boolean;
 }) {
+  const isDesktop = useIsDesktop();
   const [selectedIso, setSelectedIso] = useState(todayIso);
   const [recenterKey, setRecenterKey] = useState(0);
 
@@ -291,7 +302,7 @@ export function ExerciseDashboard({
             ? "db-sp-stack flex flex-col lg:grid lg:grid-cols-[2.5fr_0.8fr_1fr] lg:items-stretch"
             : sessionActive
             ? "flex flex-col gap-4 sm:gap-6 lg:grid lg:grid-cols-[2.5fr_1fr] lg:items-start lg:gap-6"
-            : "flex flex-col gap-4 sm:gap-6 lg:grid lg:grid-cols-[2.5fr_0.8fr_1fr] lg:items-stretch lg:gap-6"
+            : "ex-dash-grid flex flex-col gap-4 sm:gap-6 lg:grid lg:grid-cols-[2.5fr_0.8fr_1fr] lg:items-stretch lg:gap-6"
         }
       >
         <ExerciseTaskList
@@ -317,21 +328,28 @@ export function ExerciseDashboard({
 
         {/* «مشاهده حرکات» وقتی تمرین شروع می‌شه هم می‌مونه (فقط آمار/دوستان و
             برنامه‌ی هفتگی پایین صفحه تو حالت تمرکز مخفی می‌شن) */}
-        <div className="order-3 lg:order-2">
+        <div className="ex-col-cat order-3 lg:order-2">
           <ExerciseCatalogCard delay={0.1} compact={inSpace && sessionActive} />
         </div>
 
         {!sessionActive && (
-          <div className={inSpace ? "db-sp-stack order-2 flex flex-col lg:order-3" : "order-2 flex flex-col gap-4 sm:gap-6 lg:order-3"}>
+          <div className={inSpace ? "db-sp-stack order-2 flex flex-col lg:order-3" : "ex-col-side order-2 flex flex-col gap-4 sm:gap-6 lg:order-3"}>
             {dashboardPrefs.showFriends && <DashFriendsCard delay={0.15} module="exercise" />}
             <ExerciseStatsCard sessionsDone={sessionsDone} sessionsTotal={sessionsTotal} todayPct={todayPct} weekPct={weekPct} delay={0.2} />
+          </div>
+        )}
+
+        {/* دسکتاپ: نقشه‌ی ثبات زیر دو ستون کناری (عین /calorie)، ته ستون برنامه */}
+        {!sessionActive && !inSpace && isDesktop && (
+          <div className="ex-col-heat order-4">
+            <WorkoutHeatPanel kind="exercise" delay={0.3} wide />
           </div>
         )}
       </div>
 
       {!sessionActive && <ExerciseWeekGrid planData={weekPlanData} todayName={effectiveTodayDay} dayStatus={weekDayStatus} />}
 
-      {!sessionActive && <WorkoutHeatPanel kind="exercise" delay={0.3} compact />}
+      {!sessionActive && (inSpace || !isDesktop) && <WorkoutHeatPanel kind="exercise" delay={0.3} compact />}
 
       {historyPickerOpen && (
         <>

@@ -7,6 +7,16 @@ import type { HeatCell } from "./dashboardCompute";
 
 export const WORKOUT_HEAT_DAYS = 90;
 export const WORKOUT_HEAT_WEEKS = 13;
+/** سقف سمت سرور برای کارت عریض: 26 هفته */
+export const WORKOUT_HEAT_MAX_WEEKS = 26;
+export const WORKOUT_HEAT_MAX_DAYS = WORKOUT_HEAT_MAX_WEEKS * 7;
+
+/** تعداد هفته‌ها از عرض موجود: عرض / (خانه + فاصله)، بین 13 و 26 */
+export function heatWeeksForWidth(width: number, cell: number, gap: number, label = 0): number {
+  if (!Number.isFinite(width) || width <= 0) return WORKOUT_HEAT_WEEKS;
+  const n = Math.floor((width - label) / (cell + gap));
+  return Math.max(WORKOUT_HEAT_WEEKS, Math.min(WORKOUT_HEAT_MAX_WEEKS, n));
+}
 
 export type HeatDay = { iso: string; pct: number | null };
 
