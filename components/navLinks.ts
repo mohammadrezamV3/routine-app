@@ -1,3 +1,4 @@
+import { weeklyAnalysisModules } from "@/lib/weeklyLetter/accessModules";
 // منبع واحد لینک‌های ناوبری سایت — هم کشوی همبرگری (NavDrawerContent) هم
 // منوی افقی دسکتاپ انگلیسی (DesktopNav) از همین‌جا می‌خونن، تا فیلتر فلگ‌ها،
 // قفل ماژول و ترتیب همیشه یکی بمونه. بدون JSX و بدون وابستگی سنگین.
@@ -96,6 +97,8 @@ export function getVisibleLinks(features: Features, section: SectionKey | null =
       else keyed.push({ id: item.icon, item: { ...item, children: kids } });
       continue;
     }
+    // آنالیز هفتگی: قفل فقط با ماژول همین بخش (یا AI Insight)، نه هر بخشی
+    if (item.href === "/analysis/weekly") { keyed.push({ id: item.href, item: { ...item, module: weeklyAnalysisModules(section).join("|") } }); continue; }
     keyed.push({ id: item.href, item });
   }
   if (section) {
