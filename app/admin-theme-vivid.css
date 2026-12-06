@@ -11,9 +11,9 @@
    ============================================================ */
 
 html[data-admin-theme="vivid"] body{
-  --vh-emerald:#34D399; --vh-emerald-rgb:52,211,153; --vh-emerald-soft:#6DDFB6; --vh-emerald-deep:#1D7454;
-  --vh-green:#4ADE80; --vh-green-rgb:74,222,128; --vh-green-soft:#7DE7A4; --vh-green-deep:#297A46;
-  --vh-lime:#A3E635; --vh-lime-rgb:163,230,53; --vh-lime-soft:#BDED6E; --vh-lime-deep:#5A7F1D;
+  --vh-emerald:#00A86B; --vh-emerald-rgb:0,168,107; --vh-emerald-soft:#5FBE93; --vh-emerald-deep:#00623D;
+  --vh-green:#00A86B; --vh-green-rgb:0,168,107; --vh-green-soft:#5FBE93; --vh-green-deep:#00623D;
+  --vh-lime:#00A86B; --vh-lime-rgb:0,168,107; --vh-lime-soft:#5FBE93; --vh-lime-deep:#00623D;
   --vh-teal:#2DD4BF; --vh-teal-rgb:45,212,191; --vh-teal-soft:#68E0D1; --vh-teal-deep:#197569;
   --vh-cyan:#22D3EE; --vh-cyan-rgb:34,211,238; --vh-cyan-soft:#60DFF3; --vh-cyan-deep:#137483;
   --vh-sky:#38BDF8; --vh-sky-rgb:56,189,248; --vh-sky-soft:#70CFFA; --vh-sky-deep:#1F6888;
@@ -30,9 +30,9 @@ html[data-admin-theme="vivid"] body{
   --vh-on:#06130D;
 }
 html[data-admin-theme="vivid"] body[data-theme="light"]{
-  --vh-emerald:#0B7A4B; --vh-emerald-rgb:11,122,75; --vh-emerald-soft:#3C956F; --vh-emerald-deep:#074F31;
-  --vh-green:#15803D; --vh-green-rgb:21,128,61; --vh-green-soft:#449964; --vh-green-deep:#0E5328;
-  --vh-lime:#4D7C0F; --vh-lime-rgb:77,124,15; --vh-lime-soft:#71963F; --vh-lime-deep:#32510A;
+  --vh-emerald:#00A86B; --vh-emerald-rgb:0,168,107; --vh-emerald-soft:#5FBE93; --vh-emerald-deep:#00623D;
+  --vh-green:#00A86B; --vh-green-rgb:0,168,107; --vh-green-soft:#5FBE93; --vh-green-deep:#00623D;
+  --vh-lime:#00A86B; --vh-lime-rgb:0,168,107; --vh-lime-soft:#5FBE93; --vh-lime-deep:#00623D;
   --vh-teal:#0B766B; --vh-teal-rgb:11,118,107; --vh-teal-soft:#3C9189; --vh-teal-deep:#074D46;
   --vh-cyan:#0E7490; --vh-cyan-rgb:14,116,144; --vh-cyan-soft:#3E90A6; --vh-cyan-deep:#094B5E;
   --vh-sky:#0369A1; --vh-sky-rgb:3,105,161; --vh-sky-soft:#3587B4; --vh-sky-deep:#024469;
