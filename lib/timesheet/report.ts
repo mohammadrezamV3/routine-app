@@ -9,6 +9,7 @@ export type TsRow = {
   id: string;
   userId: string;
   userName: string;
+  userAvatar?: string | null;
   title: string;
   note: string | null;
   groupId: string | null;
@@ -82,7 +83,7 @@ export function buildReport(inp: BuildReportInput): TsReport {
   const proj = new Map<string, Acc>();
   const routine = new Map<string, Acc>();
   const group = new Map<string, Acc>();
-  const member = new Map<string, { userId: string; name: string; minutes: number; byProject: Record<string, number> }>();
+  const member = new Map<string, { userId: string; name: string; avatar: string | null; minutes: number; byProject: Record<string, number> }>();
   let total = 0, count = 0;
   const rows = inp.rows.filter((r) => r.day >= from && r.day <= to);
 
@@ -98,7 +99,7 @@ export function buildReport(inp: BuildReportInput): TsReport {
       else bump(group, PERSONAL_KEY, tr("شخصی", "Personal"), null, min);
     } else {
       let m = member.get(r.userId);
-      if (!m) { m = { userId: r.userId, name: r.userName, minutes: 0, byProject: {} }; member.set(r.userId, m); }
+      if (!m) { m = { userId: r.userId, name: r.userName, avatar: r.userAvatar ?? null, minutes: 0, byProject: {} }; member.set(r.userId, m); }
       m.minutes += min;
       m.byProject[pKey] = (m.byProject[pKey] ?? 0) + min;
     }

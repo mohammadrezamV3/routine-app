@@ -1,7 +1,7 @@
 "use client";
 
 import { Briefcase, BookOpen, Camera, Code2, Coffee, Dumbbell, Heart, Leaf, Music, Palette, Rocket, Users, type LucideIcon } from "lucide-react";
-import { colorVar, initialOf } from "@/components/tsShared";
+import { colorVar } from "@/components/tsShared";
 import type { TsColor, TsGroupIcon } from "@/lib/timesheet/types";
 
 // فهرست ثابت آیکون‌ها (کلید = TS_GROUP_ICONS)؛ import پویای کل lucide نه
@@ -22,7 +22,7 @@ export function TsGroupAvatar({
   name: string; color: TsColor; icon?: TsGroupIcon | null; photoUrl?: string | null; size?: number;
   orbit?: { total: number; live: number }; className?: string;
 }) {
-  const Icon = icon ? GROUP_ICON_MAP[icon] : null;
+  const Icon = icon ? GROUP_ICON_MAP[icon] : Users;
   const tile = orbit ? Math.round(size * 0.62) : size;
   const dots = orbit ? Math.min(Math.max(orbit.total, 1), ORBIT_MAX) : 0;
   const live = orbit ? Math.min(orbit.live, dots) : 0;
@@ -39,7 +39,7 @@ export function TsGroupAvatar({
         </svg>
       )}
       <span className="tga-tile" style={{ inlineSize: tile, blockSize: tile, fontSize: Math.round(tile * 0.44) }}>
-        {photoUrl ? <img src={photoUrl} alt="" decoding="async" /> : Icon ? <Icon size={Math.round(tile * 0.46)} strokeWidth={1.9} /> : <b>{initialOf(name)}</b>}
+        {photoUrl ? <img src={photoUrl} alt="" decoding="async" /> : <Icon size={Math.round(tile * 0.46)} strokeWidth={1.9} />}
       </span>
     </span>
   );

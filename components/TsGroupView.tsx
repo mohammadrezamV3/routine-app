@@ -7,11 +7,12 @@ import { Spinner } from "@/components/Spinner";
 import { LiveClock } from "@/components/TsLive";
 import { SmartLink } from "@/components/SmartLink";
 import { TsGroupAvatar } from "@/components/TsGroupAvatar";
+import { TsMemberAvatar } from "@/components/TsMemberAvatar";
 import { TsBox } from "@/components/TsBox";
 import { TsHead } from "@/components/TsHead";
 import "@/components/ts-today.css";
 import "@/components/ts-groups.css";
-import { TsGuestPrompt, colorVar, errMsg, initialOf, relTime, roleLabel, useMq, useTsAuth } from "@/components/tsShared";
+import { TsGuestPrompt, colorVar, errMsg, relTime, roleLabel, useMq, useTsAuth } from "@/components/tsShared";
 import { faNum } from "@/lib/jalali";
 import { tr } from "@/lib/i18n";
 import { tsApi } from "@/lib/timesheet/client";
@@ -120,7 +121,7 @@ function View({ id }: { id: string }) {
         })()}
         {serr && <p className="ts-error" role="alert">{serr}</p>}
         <div className="tgh-actions">
-          <SmartLink href={`/timesheet/groups/${g.id}/chat`} className="btn btn-primary tgh-chat">
+          <SmartLink href={`/timesheet/groups/${g.id}/chat`} className="btn btn-tonal tgh-chat">
             <MessageCircle size={17} aria-hidden />{tr("گفت‌وگو", "Chat")}
             {unread > 0 && <span className="tg-unread tgh-unread ts-num" aria-label={tr("پیام خوانده‌نشده", "Unread messages")}>{unread > 99 ? "99+" : faNum(unread)}</span>}
           </SmartLink>
@@ -142,10 +143,7 @@ function View({ id }: { id: string }) {
                   onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); setWho(m.userId); } }}
                 >
                   <span className="ts-rank ts-num">{idx + 1}</span>
-                  <span className="ts-avatar is-round" style={{ ["--c" as string]: colorVar(MEMBER_COLORS[idx % MEMBER_COLORS.length]) }} aria-hidden>
-                    {initialOf(m.name)}
-                    {m.running && <i className="ts-onl" />}
-                  </span>
+                  <TsMemberAvatar avatar={m.avatar} color={MEMBER_COLORS[idx % MEMBER_COLORS.length]}>{m.running && <i className="ts-onl" />}</TsMemberAvatar>
                   <div className="ts-lb-main">
                     <div className="ts-lb-top">
                       <span className="ts-row-title">{m.name}{m.isMe ? ` (${tr("تو", "you")})` : ""}</span>

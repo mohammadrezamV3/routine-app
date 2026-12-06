@@ -302,7 +302,7 @@ function Today({ initialDay }: { initialDay: string | null }) {
               {rErr && <p className="ts-error" role="alert">{rErr}</p>}
             </TsBox>
           )}
-          <TsGroupsSection onReport={(group) => setReport({ group })} />
+          <TsGroupsSection />
         </div>
       </div>
       {filterOpen && <TsFilterSheet filter={filter} groups={data.groups} projects={data.projects} onChange={setFilter} onClose={() => setFilterOpen(false)} />}

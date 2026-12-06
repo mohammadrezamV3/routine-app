@@ -9,7 +9,8 @@ import { Spinner } from "@/components/Spinner";
 import { TsEmpty } from "@/components/TsBox";
 import { TsRing } from "@/components/TsRings";
 import { TsSheet } from "@/components/TsSheet";
-import { clockHM, colorVar, errMsg, initialOf, useMq } from "@/components/tsShared";
+import { TsMemberAvatar } from "@/components/TsMemberAvatar";
+import { clockHM, colorVar, errMsg, useMq } from "@/components/tsShared";
 import { faNum, isoLocal, jMonthName, jalaliToIso, weekdayShort } from "@/lib/jalali";
 import { tr } from "@/lib/i18n";
 import { tsApi } from "@/lib/timesheet/client";
@@ -213,7 +214,7 @@ function Content({ r, todayIso, groupColor, meId, onEdit }: { r: TsReport; today
     <div className="trs-body">
       <section className="trs-hero">
         {r.scope === "group" && (
-          <div className="trs-gtag"><span className="trs-av is-lg" style={{ ["--c" as string]: colorVar(groupColor) }} aria-hidden>{initialOf(r.groupName || "?")}</span><b>{r.groupName}</b></div>
+          <div className="trs-gtag"><span className="trs-av is-lg" style={{ ["--c" as string]: colorVar(groupColor) }} aria-hidden><Users size={20} /></span><b>{r.groupName}</b></div>
         )}
         <div className="trs-hero-main">
           <div className="trs-total">
@@ -302,7 +303,7 @@ function Content({ r, todayIso, groupColor, meId, onEdit }: { r: TsReport; today
               <ul className="trs-mem">
                 {members.map((m, mi) => (
                   <li key={m.userId}>
-                    <span className="trs-av" style={{ ["--c" as string]: colorVar(cycleColor(mi)) }} aria-hidden>{initialOf(m.name)}</span>
+                    <TsMemberAvatar className="trs-av" avatar={m.avatar} color={cycleColor(mi)} size={16} />
                     <span className="trs-hname">{m.name}</span>
                     <b className="ts-num">{fmtHM(m.minutes)}</b>
                     <div className="trs-mbar" aria-hidden style={{ inlineSize: `${Math.max(4, (m.minutes / memMax) * 100)}%` }}>

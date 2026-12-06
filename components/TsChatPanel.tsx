@@ -6,7 +6,7 @@ import "@/components/ts-groups.css";
 import { SmartLink } from "@/components/SmartLink";
 import { TsGroupAvatar } from "@/components/TsGroupAvatar";
 import { colorOf } from "@/components/TsChatParts";
-import { colorVar, initialOf } from "@/components/tsShared";
+import { TsMemberAvatar } from "@/components/TsMemberAvatar";
 import { faNum } from "@/lib/jalali";
 import { tr } from "@/lib/i18n";
 import type { TsChatMessage, TsGroupDetail } from "@/lib/timesheet/types";
@@ -43,7 +43,7 @@ export function TsChatPanel({ id, group, pinned, overlay, onJump, onClose }: {
               <ul>
                 {busy.map((m) => (
                   <li key={m.userId} className="tsc-side-row">
-                    <span className="ts-avatar is-round" style={{ ["--c" as string]: colorVar(colorOf(m.userId)) }} aria-hidden>{initialOf(m.name)}<i className="ts-onl" /></span>
+                    <TsMemberAvatar avatar={m.avatar} color={colorOf(m.userId)}><i className="ts-onl" /></TsMemberAvatar>
                     <span className="tsc-side-t"><b>{m.name}</b><small>{m.running?.title}</small></span>
                   </li>
                 ))}
@@ -56,7 +56,7 @@ export function TsChatPanel({ id, group, pinned, overlay, onJump, onClose }: {
             <ul>
               {group.members.map((m) => (
                 <li key={m.userId} className="tsc-side-row">
-                  <span className="ts-avatar is-round" style={{ ["--c" as string]: colorVar(colorOf(m.userId)) }} aria-hidden>{initialOf(m.name)}</span>
+                  <TsMemberAvatar avatar={m.avatar} color={colorOf(m.userId)} />
                   <span className="tsc-side-t">
                     <b>{m.name}{m.isMe ? tr(" (تو)", " (you)") : ""}</b>
                     {m.role !== "MEMBER" && <small>{m.role === "OWNER" ? tr("مالک", "Owner") : tr("مدیر", "Admin")}</small>}

@@ -4,7 +4,8 @@ import { useEffect, useState } from "react";
 import { Pencil, UserRound } from "lucide-react";
 import { TsEntrySheet } from "@/components/TsEntrySheet";
 import { TsSheet } from "@/components/TsSheet";
-import { clockHM, colorVar, errMsg, initialOf, roleLabel } from "@/components/tsShared";
+import { TsMemberAvatar } from "@/components/TsMemberAvatar";
+import { clockHM, colorVar, errMsg, roleLabel } from "@/components/tsShared";
 import { jMonthName, weekdayName } from "@/lib/jalali";
 import { tr } from "@/lib/i18n";
 import { tsApi } from "@/lib/timesheet/client";
@@ -43,7 +44,7 @@ export function TsMemberSheet({ groupId, userId, name, color, onClose }: { group
       {d && (
         <>
           <div className="tgm-top">
-            <span className="ts-avatar is-round tgm-av" style={{ ["--c" as string]: colorVar(color) }} aria-hidden>{initialOf(d.name)}{d.running && <i className="ts-onl" />}</span>
+            <TsMemberAvatar className="ts-avatar is-round tgm-av" avatar={d.avatar} color={color}>{d.running && <i className="ts-onl" />}</TsMemberAvatar>
             <span className="tgm-role">{roleLabel(d.role)}{d.running ? ` · ${tr("الان", "Now")}: ${d.running.title}` : ""}</span>
           </div>
           <div className="tgm-stats">

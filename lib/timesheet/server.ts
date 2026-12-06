@@ -88,13 +88,13 @@ export const NAME_SELECT = { name: true, lastName: true, username: true } as con
 export const ENTRY_INCLUDE = {
   project: { select: { name: true, color: true } },
   group: { select: { name: true } },
-  user: { select: NAME_SELECT },
+  user: { select: { ...NAME_SELECT, avatarUrl: true } },
 } satisfies Prisma.TsEntryInclude;
 export type EntryRow = Prisma.TsEntryGetPayload<{ include: typeof ENTRY_INCLUDE }>;
 
 export function entryRowToTsRow(r: EntryRow): TsRow {
   return {
-    id: r.id, userId: r.userId, userName: displayName(r.user), title: r.title, note: r.note,
+    id: r.id, userId: r.userId, userName: displayName(r.user), userAvatar: safeAvatar(r.user.avatarUrl), title: r.title, note: r.note,
     groupId: r.groupId, groupName: r.group?.name ?? null,
     projectId: r.projectId, projectName: r.project?.name ?? null, projectColor: r.project?.color ?? null,
     routineKey: r.routineKey, routineTitle: r.routineTitle, source: r.source,

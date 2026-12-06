@@ -611,3 +611,8 @@ html[data-perf="low"] .ts-tick{ animation:none; }
   .ts-colorsw{ display:grid; grid-template-columns:repeat(4, minmax(0,1fr)); justify-items:center; gap:var(--ts-s2); }
   .ts-colorsw button{ inline-size:36px; block-size:36px; }
 }
+
+/* نشان عضو: عکس پروفایل یا آیکون کاربر */
+.ts-avatar{ overflow:visible; }
+.ts-avatar .ts-av-img{ inline-size:100%; block-size:100%; border-radius:inherit; object-fit:cover; display:block; }
+.trs-av .ts-av-img{ inline-size:100%; block-size:100%; border-radius:50%; object-fit:cover; display:block; }
