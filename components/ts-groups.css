@@ -56,8 +56,18 @@
 /* ═══ هدر گروه: جمع‌وجور، اندازه‌ی محتوا ═══ */
 .ts-page .ts-card.tgh-hero{ --ts-card-pad:14px; display:flex; flex-direction:column; gap:var(--ts-s3); }
 .tgh-id{ display:flex; align-items:center; gap:var(--ts-s3); min-inline-size:0; }
-.tgh-id .ts-back{ flex:none; margin-inline-start:calc(var(--ts-s2) * -1); }
-.tgh-set{ flex:none; margin-inline-end:calc(var(--ts-s2) * -1); }
+.tgh-id .ts-back, .tgh-set{ flex:none; min-inline-size:36px; min-block-size:36px; padding:0; }
+/* بدون قاب و بک‌گراند در همه‌ی حالت‌ها (لمسی هم) */
+.ts-page .tgh-id .btn.btn-icon.ts-back, .ts-page .tgh-id .btn.btn-icon.tgh-set,
+.ts-page .tgh-id .btn.btn-icon.ts-back:hover, .ts-page .tgh-id .btn.btn-icon.tgh-set:hover,
+.ts-page .tgh-id .btn.btn-icon.ts-back:active, .ts-page .tgh-id .btn.btn-icon.tgh-set:active,
+.ts-page .tgh-id .btn.btn-icon.ts-back:focus, .ts-page .tgh-id .btn.btn-icon.tgh-set:focus{ background:transparent; border-color:transparent; box-shadow:none; -webkit-tap-highlight-color:transparent; }
+.tgh-run{ display:flex; align-items:center; justify-content:space-between; gap:var(--ts-s3); flex-wrap:wrap; }
+.tgh-run-info{ display:flex; flex-direction:column; gap:2px; min-inline-size:0; }
+.tgh-run-title{ display:inline-flex; align-items:center; gap:var(--ts-s2); font-size:13px; font-weight:700; color:var(--accent); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.tgh-run .th-clock{ font-size:28px; }
+.tgh-start{ min-block-size:44px; inline-size:100%; }
+.tg-report{ inline-size:100%; min-block-size:44px; margin-block-end:var(--ts-s2); }
 .tgh-bio{ margin:0; font-size:13px; line-height:1.7; color:var(--muted); overflow-wrap:anywhere; display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; line-clamp:2; overflow:hidden; }
 .tgh-title{ min-inline-size:0; flex:1 1 0; display:flex; flex-direction:column; gap:2px; }
 .tgh-title .ts-h2{ margin:0; font-size:18px; font-weight:800; line-height:1.3; display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; line-clamp:2; overflow:hidden; overflow-wrap:anywhere; }

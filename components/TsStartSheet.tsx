@@ -13,11 +13,11 @@ import { TS_TITLE_MAX, type TsToday } from "@/lib/timesheet/types";
 export type StartRoutineTask = { id: string; name: string; time: string };
 
 // پنجره‌ی کوچک شروع تایمر: اسم دلخواه یا یکی از برنامه‌های امروز، بعد شخصی/گروه و پروژه
-export function TsStartSheet({ today, tasks, onClose, onStarted }: { today: TsToday; tasks: StartRoutineTask[]; onClose: () => void; onStarted: () => void }) {
+export function TsStartSheet({ today, tasks, onClose, onStarted, lockGroupId }: { today: TsToday; tasks: StartRoutineTask[]; onClose: () => void; onStarted: () => void; lockGroupId?: string }) {
   const [mode, setMode] = useState<"name" | "routine">("name");
   const [title, setTitle] = useState("");
   const [routineId, setRoutineId] = useState("");
-  const [groupId, setGroupId] = useState("");
+  const [groupId, setGroupId] = useState(lockGroupId ?? "");
   const [projectId, setProjectId] = useState("");
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
@@ -84,7 +84,7 @@ export function TsStartSheet({ today, tasks, onClose, onStarted }: { today: TsTo
           </div>
         </div>
       )}
-      {today.groups.length > 0 && (
+      {!lockGroupId && today.groups.length > 0 && (
         <div className="ts-field">
           <span className="ts-label">{tr("برای کجا؟", "For")}</span>
           {groupOpts.length <= 3 ? (

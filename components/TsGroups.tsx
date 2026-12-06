@@ -3,7 +3,7 @@
 import dynamic from "next/dynamic";
 import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Archive, ChevronLeft, FolderKanban, FolderPlus, KeyRound, MessageCircle, Pencil, Plus, Users, UsersRound } from "lucide-react";
+import { Archive, BarChart3, ChevronLeft, FolderKanban, FolderPlus, KeyRound, Pencil, Plus, Users, UsersRound } from "lucide-react";
 import { SmartLink } from "@/components/SmartLink";
 import { TsGroupAvatar } from "@/components/TsGroupAvatar";
 import { TsBox, TsEmpty } from "@/components/TsBox";
@@ -20,7 +20,7 @@ const TsProjectSheet = dynamic(() => import("@/components/TsProjectSheet").then(
 const TsGroupJoinSheet = dynamic(() => import("@/components/TsGroupSheets").then((m) => m.TsGroupJoinSheet), { ssr: false });
 
 // بخش «گروه‌ها» و «پروژه‌ها» داخل صفحه‌ی تایم‌شیت (والد وضعیت ورود رو چک کرده)
-export function TsGroupsSection() {
+export function TsGroupsSection({ onReport }: { onReport?: (groupId: string | null) => void }) {
   const router = useRouter();
   const [groups, setGroups] = useState<TsGroupSummary[] | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -54,6 +54,12 @@ export function TsGroupsSection() {
               action={<button type="button" className="btn btn-primary" onClick={() => setSheet("create")}><Plus size={16} aria-hidden />{tr("ساخت گروه", "Create group")}</button>}
             />
           ) : (
+            <>
+            {onReport && (
+              <button type="button" className="btn btn-outline tg-report" onClick={() => onReport(groups[0]?.id ?? null)}>
+                <BarChart3 size={16} aria-hidden />{tr("گزارش گروه", "Group report")}
+              </button>
+            )}
             <div className="tg-list m-stagger">
               {groups.map((g) => {
                 const unread = g.unreadCount ?? 0;
@@ -69,7 +75,6 @@ export function TsGroupsSection() {
                       </span>
                     </span>
                     <span className="tg-end">
-                      <SmartLink href={`/timesheet/groups/${g.id}/chat`} className="btn btn-ghost btn-icon btn-sm tg-chat" aria-label={tr("گفت‌وگوی تیم", "Team chat")} title={tr("گفت‌وگوی تیم", "Team chat")}><MessageCircle size={18} aria-hidden /></SmartLink>
                       {unread > 0 && (
                         <span className="tg-unread ts-num" aria-label={tr(`${faNum(unread)} پیام خوانده‌نشده`, `${unread} unread messages`)}>{unread > 99 ? "99+" : faNum(unread)}</span>
                       )}
@@ -79,6 +84,7 @@ export function TsGroupsSection() {
                 );
               })}
             </div>
+            </>
           )}
         </TsBox>
       )}
