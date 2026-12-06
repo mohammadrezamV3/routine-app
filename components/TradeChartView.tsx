@@ -2,11 +2,15 @@
 
 import { useFeature } from "@/lib/useFeatures";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { getSetting } from "@/lib/storage";
+import { getSetting, setSetting } from "@/lib/storage";
 import { SETTING_KEYS } from "@/lib/userSettingKeys";
 import { CAL_SYSTEM_KEY, CalSystem, TradeAccount, TradeTag } from "@/lib/tradeTypes";
 import { TRADE_PAIRS } from "@/lib/tradePairs";
+import dynamic from "next/dynamic";
+import { findSymbol } from "@/lib/marketData/catalog";
 import { TradingViewChart } from "./TradingViewChart";
+
+const ProChart = dynamic(() => import("./ProChart"), { ssr: false, loading: () => <PanelSkeleton /> });
 import { ChartTradePanel } from "./ChartTradePanel";
 import { ChartCalendarPanel } from "./ChartCalendarPanel";
 import { SymbolChatPanel } from "./SymbolChatPanel";
@@ -54,6 +58,7 @@ const SYMBOL_KEY = SETTING_KEYS.tradeChartSymbol;
  */
 export function TradeChartView() {
   const chatOn = useFeature("tradeChat") === true;
+  const proOn = useFeature("tradeProChart") === true;
   // وقتی از صفحه‌ی یک چک‌لیست کامل («همه‌ی تیک‌ها خورده») اینجا می‌آییم
   // (?checklist=id)، همون چک‌لیست باید از پیش انتخاب شده باشه — طبق قاعده‌ی
   // پروژه (خوندن مستقیم window.location به‌جای useSearchParams+Suspense،
@@ -61,7 +66,12 @@ export function TradeChartView() {
   const [presetChecklistId] = useState<string | null>(() =>
     typeof window === "undefined" ? null : new URLSearchParams(window.location.search).get("checklist")
   );
-  const [symbol, setSymbol] = useState("EURUSD");
+  // ?symbol= (مثلا از لینک اعلان هشدار قیمت) از ذخیره‌شده جلوتره
+  const [urlSymbol] = useState<string | null>(() => {
+    if (typeof window === "undefined") return null;
+    return findSymbol(new URLSearchParams(window.location.search).get("symbol"))?.code ?? null;
+  });
+  const [symbol, setSymbol] = useState(urlSymbol ?? "EURUSD");
   const [accounts, setAccounts] = useState<TradeAccount[]>([]);
   const [tags, setTags] = useState<TradeTag[]>([]);
   const [calSystem, setCalSystem] = useState<CalSystem>("jalali");
@@ -69,8 +79,9 @@ export function TradeChartView() {
 
   useEffect(() => {
     getSetting<CalSystem>(CAL_SYSTEM_KEY, "jalali").then(setCalSystem);
+    if (urlSymbol) { setSetting(SYMBOL_KEY, urlSymbol); return; }
     getSetting<string>(SYMBOL_KEY, "EURUSD").then((v) => {
-      if (v && TRADE_PAIRS.some((p) => p.code === v)) setSymbol(v);
+      if (v && (TRADE_PAIRS.some((p) => p.code === v) || findSymbol(v))) setSymbol(v);
     });
   }, []);
 
@@ -128,7 +139,15 @@ export function TradeChartView() {
           (app/trade/chart/page.tsx)، بالای باکس و زیر لینک بازگشت. */}
       <div className="tv-chart-card">
         <div className="tv-chart-box">
-          <TradingViewChart symbol={symbol} />
+          {proOn ? (
+            <ProChart
+              initialSymbol={urlSymbol ?? undefined}
+              symbol={symbol}
+              onSymbolChange={(code) => { setSymbol(code); setSetting(SYMBOL_KEY, code); }}
+            />
+          ) : (
+            <TradingViewChart symbol={symbol} />
+          )}
         </div>
       </div>
 
