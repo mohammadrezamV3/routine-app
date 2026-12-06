@@ -18,7 +18,8 @@ import { ExerciseTaskList } from "./ExerciseTaskList";
 import { ExerciseWeekGrid } from "./ExerciseWeekGrid";
 import { WorkoutHeatPanel } from "./WorkoutHeatCard";
 import { AddExerciseProgramForm } from "./AddExerciseProgramForm";
-import { SegmentedTabs } from "./SegmentedTabs";
+import { DashFilterButton } from "./DashFilterButton";
+import { Calendar, History } from "lucide-react";
 import { HistoryCalendar } from "./HistoryCalendar";
 import { ExerciseSubstitutePicker } from "./ExerciseSubstitutePicker";
 import { useDashboardPrefs } from "@/lib/dashboardPrefs";
@@ -255,12 +256,17 @@ export function ExerciseDashboard({
         />
 
         <div className="flex flex-wrap items-center gap-2 lg:order-1 lg:shrink-0 lg:flex-nowrap">
-          <SegmentedTabs
-            className="!mt-0 min-w-[200px]"
-            ariaLabel={tr("روز", "Day")}
-            active={isSelectedToday ? "today" : "history"}
-            options={[{ value: "today", label: tr("امروز", "Today") }, { value: "history", label: tr("تاریخچه", "History") }]}
-            onChange={(v) => { if (v === "history") setHistoryPickerOpen(true); else { setSelectedIso(todayIso); setRecenterKey((k) => k + 1); } }}
+          <DashFilterButton
+            label={tr("تاریخچه", "History")}
+            icon={<History size={15} />}
+            active={!isSelectedToday}
+            onClick={() => setHistoryPickerOpen(true)}
+          />
+          <DashFilterButton
+            label={tr("امروز", "Today")}
+            icon={<Calendar size={15} />}
+            active={isSelectedToday}
+            onClick={() => { setSelectedIso(todayIso); setRecenterKey((k) => k + 1); }}
           />
         </div>
       </div>
