@@ -411,11 +411,11 @@ export function CaloriePanel({ inSpace = false }: { inSpace?: boolean } = {}) {
                   <div className="calorie-col-mid">
                     <CalorieMealBreakdownCard target={target} entries={entries} delay={0.16} />
                     <CalorieMacrosCard entries={entries} target={target} delay={0.19} />
-                    <CalorieStreakCard rangeEntries={historyEntries} targetKcal={target.dailyTargetKcal} delay={0.1} />
+                    <WorkoutHeatPanel kind="calorie" delay={0.22} />
                   </div>
                   <div className="calorie-col-side">
                     {dashboardPrefs.showFriends && <DashFriendsCard delay={0.12} module="calorie" />}
-                    <WorkoutHeatPanel kind="calorie" delay={0.22} fill />
+                    <CalorieStreakCard rangeEntries={historyEntries} targetKcal={target.dailyTargetKcal} delay={0.1} />
                   </div>
                 </>
               )}
