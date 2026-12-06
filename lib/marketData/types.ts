@@ -1,0 +1,154 @@
+// قرارداد مشترک پلتفرم چارت حرفه‌ای (بخش ترید). داده، شاخص‌ها، بک‌تست، ترسیم و هشدار
+// همه از همین فایل تایپ می‌گیرن؛ بدون هماهنگی همه‌ی بخش‌ها عوضش نکن.
+// خالص و بدون import سروری (کلاینت و سرور هر دو ازش می‌خونن).
+
+/** دسته‌ی نماد در کاتالوگ */
+export type MarketCategory = "forex" | "metals" | "crypto" | "indices" | "energy" | "stocks";
+
+/** تایم‌فریم‌های پشتیبانی‌شده (4h از 1h و 1W/1M از 1D سمت سرور تجمیع می‌شن اگه منبع نداشت) */
+export const TIMEFRAMES = ["1m", "5m", "15m", "30m", "1h", "4h", "1D", "1W", "1M"] as const;
+export type Timeframe = (typeof TIMEFRAMES)[number];
+
+/** طول هر کندل به ثانیه (1M تقریبی، فقط برای محاسبه‌ی بازه) */
+export const TF_SECONDS: Record<Timeframe, number> = {
+  "1m": 60, "5m": 300, "15m": 900, "30m": 1800, "1h": 3600, "4h": 14400,
+  "1D": 86400, "1W": 604800, "1M": 2592000,
+};
+
+/** یک نماد کاتالوگ. `code` شکل بروکری (EURUSD، XAUUSD، BTCUSD) و کلید همه‌جاست. */
+export type MarketSymbol = {
+  code: string;
+  category: MarketCategory;
+  /** ارقام اعشار نمایش قیمت */
+  digits: number;
+  /** اندازه‌ی پیپ/تیک برای اندازه‌گیری و بک‌تست */
+  pip: number;
+  /** نماد منبع داده (مثلا EURUSD=X برای یاهو) — فقط سمت سرور استفاده می‌شه ولی خالصه */
+  providerSymbol: string;
+  /** برچسب نمایش؛ با getter تا زبان موقع خوندن اعمال بشه */
+  readonly label: string;
+};
+
+/** کندل: time = ثانیه‌ی یونیکس UTC شروع کندل */
+export type Candle = { time: number; open: number; high: number; low: number; close: number; volume?: number };
+
+/** پاسخ GET /api/market/candles?symbol=&tf=&to= (to اختیاری، برای گرفتن تاریخچه‌ی قدیمی‌تر) */
+export type CandlesResponse = {
+  symbol: string;
+  tf: Timeframe;
+  candles: Candle[];
+  /** آیا داده‌ی قدیمی‌تری هست (برای اسکرول به عقب) */
+  hasMore: boolean;
+  /** منبع داده برای نمایش کوچیک زیر چارت */
+  source: string;
+  /** زمان تولید پاسخ (ms) */
+  at: number;
+};
+
+/** قیمت لحظه‌ای برای واچ‌لیست — GET /api/market/quotes?symbols=A,B (حداکثر 100) */
+export type MarketQuote = { code: string; price: number; change: number; changePct: number; at: number };
+export type QuotesResponse = { quotes: MarketQuote[] };
+
+/** نوع نمایش سری اصلی */
+export type ChartStyle = "candles" | "bars" | "hollow" | "heikin" | "line" | "area";
+
+/** شاخص فعال روی چارت (params بسته به نوع) */
+export type IndicatorKind =
+  | "sma" | "ema" | "wma" | "bb" | "vwap" | "ichimoku" | "psar" | "supertrend"
+  | "rsi" | "macd" | "stoch" | "atr" | "cci" | "adx" | "obv" | "mfi" | "williams" | "volume";
+export type IndicatorConfig = { id: string; kind: IndicatorKind; params: Record<string, number>; color?: string; hidden?: boolean };
+
+/** ابزارهای ترسیم */
+export type DrawingTool =
+  | "trend" | "ray" | "extended" | "hline" | "vline" | "hray" | "channel" | "rect" | "ellipse" | "triangle"
+  | "fib" | "fibExt" | "pitchfork" | "long" | "short" | "measure" | "text" | "arrow" | "brush" | "pricenote";
+/** یک نقطه‌ی لنگر ترسیم روی محور زمان/قیمت */
+export type DrawPoint = { time: number; price: number };
+export type Drawing = {
+  id: string;
+  tool: DrawingTool;
+  points: DrawPoint[];
+  style?: { color?: string; width?: number; dash?: boolean; fill?: string; text?: string; fontSize?: number };
+  locked?: boolean;
+  hidden?: boolean;
+};
+
+/** چیدمان ذخیره‌شده‌ی چارت یک کاربر برای یک نماد — persistence از lib/storage.ts (مهمان localStorage، کاربر API) */
+export type ChartLayout = {
+  symbol: string;
+  tf: Timeframe;
+  style: ChartStyle;
+  indicators: IndicatorConfig[];
+  drawings: Drawing[];
+  updatedAt: number;
+};
+
+/** هشدار قیمت (سمت سرور بررسی می‌شه، اعلان با notifyUser) */
+export type AlertCondition = "crossUp" | "crossDown" | "cross" | "above" | "below";
+export type PriceAlertDto = {
+  id: string;
+  symbol: string;
+  condition: AlertCondition;
+  price: number;
+  note?: string | null;
+  /** یک بار و تموم، یا هر بار (با فاصله‌ی حداقل) */
+  once: boolean;
+  active: boolean;
+  triggeredAt?: string | null;
+  createdAt: string;
+};
+
+// ── بک‌تست ─────────────────────────────────────────────
+/** یک سمت شرط: مقدار ثابت، قیمت (close/open/high/low) یا خروجی یک شاخص */
+export type BtOperand =
+  | { type: "value"; value: number }
+  | { type: "price"; field: "open" | "high" | "low" | "close" }
+  | { type: "indicator"; kind: IndicatorKind; params: Record<string, number>; /** خروجی چندتایی مثل macd.signal یا bb.upper */ output?: string };
+export type BtComparator = "crossAbove" | "crossBelow" | ">" | "<" | ">=" | "<=";
+export type BtCondition = { left: BtOperand; op: BtComparator; right: BtOperand };
+/** قوانین ساده بدون کد: همه‌ی شرط‌های هر گروه با هم (AND) */
+export type BtStrategy = {
+  name: string;
+  direction: "long" | "short" | "both";
+  longEntry: BtCondition[];
+  shortEntry: BtCondition[];
+  /** خروج با شرط (اختیاری) */
+  longExit: BtCondition[];
+  shortExit: BtCondition[];
+  /** حد ضرر/سود: پیپ، درصد یا ضریب ATR */
+  stopLoss?: { mode: "pips" | "percent" | "atr"; value: number } | null;
+  takeProfit?: { mode: "pips" | "percent" | "atr" | "rr"; value: number } | null;
+  /** اندازه‌ی پوزیشن: درصد ریسک از موجودی یا لات ثابت */
+  sizing: { mode: "riskPercent" | "fixedLots"; value: number };
+  initialBalance: number;
+  /** کمیسیون هر لات رفت‌وبرگشت (دلار) و اسپرد (پیپ) */
+  commissionPerLot: number;
+  spreadPips: number;
+};
+export type BtTrade = {
+  side: "long" | "short";
+  entryTime: number; entryPrice: number;
+  exitTime: number; exitPrice: number;
+  lots: number; pnl: number; pips: number;
+  reason: "sl" | "tp" | "exit" | "reverse" | "end";
+};
+export type BtResult = {
+  trades: BtTrade[];
+  /** منحنی موجودی (زمان، موجودی) بعد از هر معامله */
+  equity: { time: number; value: number }[];
+  stats: {
+    netProfit: number; netProfitPct: number; trades: number; wins: number; losses: number; winRate: number;
+    profitFactor: number | null; maxDrawdown: number; maxDrawdownPct: number; avgWin: number; avgLoss: number;
+    expectancy: number; largestWin: number; largestLoss: number; sharpe: number | null;
+  };
+};
+
+// ── خروجی شاخص‌ها ──────────────────────────────────────
+/**
+ * lib/indicators/index.ts → `computeIndicator(kind, candles, params): IndicatorOutput`
+ * هر خط هم‌طول candles با null برای کندل‌های گرم‌شدن. `overlay` = روی چارت قیمت، وگرنه پنل جدا.
+ * `levels` خطوط افقی ثابت پنل (مثلا 30/70 برای RSI). `histogram` = نمایش میله‌ای (مثل macd.hist، volume).
+ */
+export type IndicatorLine = { key: string; label: string; values: (number | null)[]; histogram?: boolean };
+export type IndicatorOutput = { overlay: boolean; lines: IndicatorLine[]; levels?: number[] };
+/** پیش‌فرض پارامترها و برچسب هر شاخص: lib/indicators/meta.ts → `INDICATOR_META[kind]` = { label (getter), overlay, defaults, outputs } */
