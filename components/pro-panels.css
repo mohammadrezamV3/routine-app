@@ -1,0 +1,73 @@
+/* پنل‌های چارت حرفه‌ای: هشدار، بک‌تست، بازپخش (پیشوند pp-). فقط ویژگی‌های منطقی؛ بک‌گراند تازه فقط برای باکس‌های شناور */
+.pp-panel{ display:flex; flex-direction:column; gap:10px; min-width:0; color:var(--text); font-size:13px; direction:inherit; text-align:start; }
+.pp-head{ display:flex; align-items:center; gap:8px; }
+.pp-form, .pp-builder{ display:flex; flex-direction:column; gap:8px; }
+.pp-row{ display:flex; align-items:center; gap:6px; min-width:0; }
+.pp-row > input, .pp-row > select{ flex:1; min-width:0; }
+.pp-wrap{ flex-wrap:wrap; }
+.pp-between{ justify-content:space-between; align-items:flex-end; }
+.pp-grow{ flex:1; }
+.pp-err{ margin:0; color:var(--pnl-loss, #ef4444); font-size:12px; }
+.pp-note, .pp-empty{ margin:0; opacity:.7; font-size:12px; }
+.pp-list{ list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:6px; }
+.pp-item{ display:flex; align-items:center; gap:8px; padding:6px 8px; border-radius:12px; border:1px solid var(--surface-line); }
+.pp-item.is-off{ opacity:.55; }
+.pp-item-main{ flex:1; min-width:0; display:flex; flex-direction:column; gap:2px; }
+.pp-item-main small{ opacity:.65; overflow-wrap:anywhere; }
+.pp-sym{ letter-spacing:.3px; }
+
+/* بک‌تست */
+.pp-bt{ padding-block-end:8px; }
+.pp-toolbar{ display:flex; align-items:center; gap:6px; flex-wrap:wrap; }
+.pp-toolbar select{ max-width:200px; }
+.pp-group{ display:flex; flex-direction:column; gap:6px; padding:8px; border-radius:12px; border:1px solid var(--surface-line); }
+.pp-group-head{ display:flex; align-items:center; justify-content:space-between; }
+.pp-cond{ display:flex; align-items:center; gap:6px; flex-wrap:wrap; }
+.pp-and{ font-size:11px; opacity:.6; }
+.pp-operand{ display:flex; align-items:center; gap:4px; flex-wrap:wrap; }
+.pp-operand select{ max-width:170px; }
+.pp-param{ display:flex; align-items:center; gap:3px; font-size:11px; opacity:.9; }
+.pp-num{ width:72px; min-width:0; }
+.pp-op{ max-width:130px; }
+.pp-grid{ display:grid; grid-template-columns:repeat(auto-fill,minmax(210px,1fr)); gap:8px; }
+.pp-field{ display:flex; flex-direction:column; gap:4px; font-size:12px; }
+.pp-field > span{ opacity:.7; }
+.pp-saved{ display:flex; gap:6px; flex-wrap:wrap; }
+.pp-chip{ display:inline-flex; align-items:center; gap:2px; padding-inline-start:10px; border-radius:999px; border:1px solid var(--surface-line); font-size:12px; }
+.pp-results{ display:flex; flex-direction:column; gap:10px; }
+.pp-tiles{ display:grid; grid-template-columns:repeat(auto-fill,minmax(120px,1fr)); gap:6px; }
+.pp-tile{ display:flex; flex-direction:column; gap:2px; padding:8px 10px; border-radius:12px; border:1px solid var(--surface-line); }
+.pp-tile small{ opacity:.65; font-size:11px; }
+.pp-tile b{ font-size:14px; font-variant-numeric:tabular-nums; }
+.pp-tile.is-pos b, .is-pos{ color:var(--pnl-win, #22c55e); }
+.pp-tile.is-neg b, .is-neg{ color:var(--pnl-loss, #ef4444); }
+.pp-equity{ width:min(100%,360px); height:90px; direction:ltr; }
+.pp-equity polyline.is-up{ stroke:var(--pnl-win, #22c55e); }
+.pp-equity polyline.is-down{ stroke:var(--pnl-loss, #ef4444); }
+.pp-table-wrap{ max-height:260px; overflow:auto; scrollbar-width:none; border-radius:12px; border:1px solid var(--surface-line); }
+.pp-table-wrap::-webkit-scrollbar{ display:none; }
+.pp-table{ width:100%; border-collapse:collapse; font-size:12px; }
+.pp-table th, .pp-table td{ padding:5px 8px; text-align:start; white-space:nowrap; }
+.pp-table thead th{ position:sticky; inset-block-start:0; opacity:.8; font-weight:600; }
+.pp-table tbody tr{ cursor:pointer; border-block-start:1px solid var(--surface-line); }
+.pp-table tbody tr:hover, .pp-table tbody tr:focus-visible{ background:rgba(var(--surface-rgb),.1); outline:none; }
+.pp-th{ all:unset; cursor:pointer; font-weight:600; }
+
+/* لایه‌ی روی چارت */
+.pp-overlay{ position:absolute; inset:0; pointer-events:none; z-index:6; direction:inherit; }
+.pp-overlay > *{ pointer-events:auto; }
+.pp-overlay > .pp-menu-backdrop{ position:absolute; inset:0; }
+.pp-replay{
+  position:absolute; inset-inline:0; inset-block-end:34px; margin-inline:auto; width:max-content; max-width:calc(100% - 16px);
+  display:flex; align-items:center; gap:6px; flex-wrap:wrap; justify-content:center; padding:6px 10px; border-radius:14px; font-size:12.5px;
+  background:var(--box-glass); backdrop-filter:var(--box-blur); -webkit-backdrop-filter:var(--box-blur); border:1px solid var(--surface-line);
+}
+.pp-replay-pos{ min-width:56px; text-align:center; opacity:.8; font-variant-numeric:tabular-nums; }
+.pp-date{ width:140px; }
+.pp-menu{
+  position:absolute; display:flex; flex-direction:column; gap:2px; padding:6px; border-radius:14px; min-width:180px;
+  background:var(--box-glass); backdrop-filter:var(--box-blur); -webkit-backdrop-filter:var(--box-blur); border:1px solid var(--surface-line);
+}
+.pp-menu .btn{ justify-content:flex-start; }
+.pp-toasts{ position:absolute; inset-inline-end:10px; inset-block-start:46px; display:flex; flex-direction:column; gap:6px; max-width:min(320px,calc(100% - 20px)); }
+.pp-toast{ padding:8px 12px; border-radius:12px; font-size:12.5px; background:var(--box-glass); backdrop-filter:var(--box-blur); -webkit-backdrop-filter:var(--box-blur); border:1px solid var(--accent); }
