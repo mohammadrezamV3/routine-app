@@ -1,9 +1,8 @@
 import { tr } from "@/lib/i18n";
 import { featureBlocked } from "@/lib/featureFlagsServer";
 import { NextRequest, NextResponse } from "next/server";
-import { ModuleKey } from "@/lib/generated/prisma/client";
 import { prisma } from "@/lib/prisma";
-import { requireModule } from "@/lib/moduleAccess";
+import { requireWeeklyAnalysis } from "@/lib/weeklyLetter/access";
 import { checkRateLimit } from "@/lib/rateLimit";
 import { getWeeklyAnalysis } from "@/lib/weeklyAnalysis/service";
 import { getSection } from "@/lib/sectionServer";
@@ -17,7 +16,7 @@ const MAX_OFFSET_BACK = -52;
 
 export async function GET(req: NextRequest) {
   try {
-    const guard = await requireModule(ModuleKey.AI_INSIGHT);
+    const guard = await requireWeeklyAnalysis();
     if (!guard.ok) return guard.response;
     { const off = await featureBlocked("weeklyAnalysis", guard.userId); if (off) return off; }
     const { userId, isSuperAdmin } = guard;

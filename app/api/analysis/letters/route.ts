@@ -1,8 +1,7 @@
 import { tr } from "@/lib/i18n";
 import { NextResponse } from "next/server";
-import { ModuleKey } from "@/lib/generated/prisma/client";
 import { prisma } from "@/lib/prisma";
-import { requireModule } from "@/lib/moduleAccess";
+import { requireWeeklyAnalysis } from "@/lib/weeklyLetter/access";
 import { checkRateLimit } from "@/lib/rateLimit";
 import { featureBlocked } from "@/lib/featureFlagsServer";
 import { ensureLetterForUser } from "@/lib/weeklyLetter/dispatch";
@@ -21,7 +20,7 @@ export const maxDuration = 30;
 
 export async function GET() {
   try {
-    const guard = await requireModule(ModuleKey.AI_INSIGHT);
+    const guard = await requireWeeklyAnalysis();
     if (!guard.ok) return guard.response;
     { const off = await featureBlocked("weeklyAnalysis", guard.userId); if (off) return off; }
     const { userId, isSuperAdmin } = guard;

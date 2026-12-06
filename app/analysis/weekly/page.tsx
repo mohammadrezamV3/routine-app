@@ -9,6 +9,7 @@ import { getWeekRange, safeTimezone } from "@/lib/weeklyAnalysis/week";
 import type { LiveWeekPayload } from "@/lib/weeklyLetter/types";
 import { tr } from "@/lib/i18n";
 import { getSection } from "@/lib/sectionServer";
+import { weeklyAnalysisModules } from "@/lib/weeklyLetter/accessModules";
 import { WeeklyLetterReader } from "@/components/WeeklyLetterReader";
 
 // صفحه‌ی فقط‌ورودیه، پس ایندکس نمی‌شه (هم‌الگوی /dashboard و بقیه‌ی صفحه‌های حساب).
@@ -49,7 +50,7 @@ export default async function WeeklyAnalysisPage(props: { searchParams?: Promise
           timezone: true,
           isBlocked: true,
           isSuperAdmin: true,
-          moduleAccess: { where: { module: ModuleKey.AI_INSIGHT }, select: { active: true, expiresAt: true } },
+          moduleAccess: { where: { module: { in: weeklyAnalysisModules(getSection()) as ModuleKey[] } }, select: { active: true, expiresAt: true } },
         },
       }),
       isFeatureEnabled("weeklyAnalysis", userId),
@@ -57,8 +58,7 @@ export default async function WeeklyAnalysisPage(props: { searchParams?: Promise
     if (db) {
       const tz = safeTimezone(db.timezone);
       currentWeek = getWeekRange(tz, 0).weekStartIso;
-      const access = db.moduleAccess[0];
-      const hasModule = !!db.isSuperAdmin || (!!access && access.active && (!access.expiresAt || access.expiresAt.getTime() > Date.now()));
+      const hasModule = !!db.isSuperAdmin || db.moduleAccess.some((a) => a.active && (!a.expiresAt || a.expiresAt.getTime() > Date.now()));
       if (!db.isBlocked && enabled && hasModule) {
         const { offset } = resolveWeekOffset(tz, query);
         initial = await buildLiveWeek(userId, { timezone: tz, isSuperAdmin: !!db.isSuperAdmin, offset, section: getSection() });

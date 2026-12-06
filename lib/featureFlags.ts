@@ -79,7 +79,7 @@ export const FEATURE_META: Record<FeatureKey, FeatureMeta> = {
   routineAssistant: { label: "دستیار هوشمند روتین", hint: "دکمه‌ی AI در صفحه‌ی روتین", default: "on", group: "ai", parent: "routine" },
   aiExercisePlan: { label: "ساخت برنامه تمرینی با AI", hint: "ساخت خودکار پلن تمرین؛ برنامه‌ی دستی همچنان کار می‌کنه", default: "on", group: "ai", parent: "exercise" },
   roadmaps: { label: "رودمپ یادگیری", hint: "ساخت رودمپ با هوش مصنوعی و صفحه‌ی /roadmaps", default: "off", group: "ai" },
-  weeklyAnalysis: { label: "آنالیز هفتگی", hint: "صفحه‌ی آنالیز هفتگی (هفته به هفته، با مربی AI، هدف و یادداشت) (همچنان نیازمند ماژول AI Insight)", default: "off", group: "ai" },
+  weeklyAnalysis: { label: "آنالیز هفتگی", hint: "صفحه‌ی آنالیز هفتگی (هفته به هفته، با مربی AI، هدف و یادداشت) (با AI Insight یا ماژول همان بخش)", default: "on", group: "ai" },
 };
 
 /** کلید + همه‌ی مادرهاش (از نزدیک به دور) — همه باید مجاز باشن */
@@ -122,7 +122,7 @@ const FEATURE_EN: Record<FeatureKey, { label: string; hint: string }> = {
   routineAssistant: { label: "Smart routine assistant", hint: "The AI button on the routine page" },
   aiExercisePlan: { label: "AI workout plan builder", hint: "Automatic plan generation; manual plans keep working" },
   roadmaps: { label: "Learning roadmap", hint: "AI roadmap builder and the /roadmaps page" },
-  weeklyAnalysis: { label: "Weekly review", hint: "The weekly review page (week by week, with AI coach, goals and notes); still requires the AI Insight module" },
+  weeklyAnalysis: { label: "Weekly review", hint: "The weekly review page (week by week, with AI coach, goals and notes); needs AI Insight or the section module" },
 };
 
 const FEATURE_GROUP_EN: Record<FeatureGroup, string> = {

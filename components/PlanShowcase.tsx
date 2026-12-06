@@ -83,7 +83,7 @@ export function getCompareRows(): CompareRow[] {
   return [
   // ترتیب ردیف‌ها (درخواست صاحب محصول): اول هرچی پلن روتین فعال می‌کنه (آخرش خواب)، بعد ورزش، بعد ترید،
   // بعد فقط‌مکس، و در آخر «به‌زودی»‌ها. ترکیب پلن‌ها: پلن ترید فقط ترید، پلن بدنسازی از روتین فقط خواب
-  // (migration plan_modules_by_section)؛ آنالیز هفتگی پشت AI_INSIGHT که فقط در مکسه.
+  // (migration plan_modules_by_section)؛ آنالیز هفتگی در همه‌ی پلن‌هاست (AI Insight یا ماژول همون بخش).
   { label: tr("روتین روزانه", "Daily routine"), included: { basic: true, exercise: false, trade: false, max: true }, sections: ["routine"] },
   { label: tr("یادآوری دارو", "Medication reminders"), included: { basic: true, exercise: false, trade: false, max: true }, sections: ["routine"] },
   { label: tr("تایم‌شیت", "Timesheet"), included: { basic: true, exercise: false, trade: false, max: true }, sections: ["routine"] },
@@ -96,7 +96,7 @@ export function getCompareRows(): CompareRow[] {
   { label: tr("چک‌لیست ترید", "Trading checklist"), included: { basic: false, exercise: false, trade: true, max: true }, sections: ["trade"] },
   { label: tr("تقویم اقتصادی", "Economic calendar"), included: { basic: false, exercise: false, trade: true, max: true }, sections: ["trade"] },
   { label: tr("اتصال متاتریدر", "MetaTrader connection"), included: { basic: false, exercise: false, trade: true, max: true }, sections: ["trade"] },
-  { label: tr("آنالیز هفتگی هوشمند", "Smart weekly review"), included: { basic: false, exercise: false, trade: false, max: true } },
+  { label: tr("آنالیز هفتگی هوشمند", "Smart weekly review"), included: { basic: true, exercise: true, trade: true, max: true } },
   { label: tr("اپلیکیشن موبایل", "Mobile app"), included: { basic: false, exercise: false, trade: false, max: true }, upcoming: true },
   { label: tr("یکپارچه‌سازی با ساعت هوشمند", "Smartwatch integration"), included: { basic: false, exercise: false, trade: false, max: true }, upcoming: true },
   { label: tr("تحلیل هوشمند", "Smart analysis"), included: { basic: false, exercise: false, trade: false, max: true }, upcoming: true },

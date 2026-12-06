@@ -45,7 +45,7 @@ describe("normalizeFlags", () => {
   });
 
   it("ردیف قدیمی (فقط شش کلید قبلی) کار می‌کنه و کلیدهای تازه پیش‌فرض می‌گیرن", () => {
-    const old = { roadmaps: "on", weeklyAnalysis: "admins", tradeChat: "off", routineAssistant: "on", mentors: "on", dashboard: "on", _rev: 2 };
+    const old = { roadmaps: "on", weeklyAnalysis: "admins", tradeChat: "off", routineAssistant: "on", mentors: "on", dashboard: "on", _rev: 3 };
     const f = normalizeFlags(old);
     expect(f.roadmaps).toBe("on");
     expect(f.weeklyAnalysis).toBe("admins");
@@ -58,7 +58,7 @@ describe("normalizeFlags", () => {
   it("پیش‌فرض‌های قبلی دست نخوردن", () => {
     const d = defaultFlags();
     expect(d.roadmaps).toBe("off");
-    expect(d.weeklyAnalysis).toBe("off");
+    expect(d.weeklyAnalysis).toBe("on");
     expect(d.dashboard).toBe("on");
     expect(d.tradeChat).toBe("on");
   });
@@ -112,6 +112,13 @@ describe("زنجیره‌ی مادر/زیربخش", () => {
 });
 
 describe("featureFlagsServer", () => {
+  it("آنالیز هفتگی: ردیف قدیمی یک بار on خونده می‌شه و نسخه‌ی 3 انتخاب رو نگه می‌داره", async () => {
+    stored = { weeklyAnalysis: "off", _rev: 2 };
+    expect((await getFeatureFlags()).weeklyAnalysis).toBe("on");
+    stored = { weeklyAnalysis: "off", _rev: 3 };
+    expect((await getFeatureFlags()).weeklyAnalysis).toBe("off");
+  });
+
   it("مهاجرت قدیمی داشبورد (بدون _rev) حفظ شده", async () => {
     stored = { dashboard: "admins" };
     expect((await getFeatureFlags()).dashboard).toBe("on");

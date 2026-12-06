@@ -48,7 +48,7 @@ export const getLinks = (): NavItem[] => [
       { href: "/trade/metatrader", label: tr("اتصال متاتریدر", "MetaTrader connection"), icon: "metatrader", module: "TRADE", feature: "metatrader", sections: ["trade"] },
     ],
   },
-  { href: "/analysis/weekly", label: tr("آنالیز هفتگی", "Weekly review"), icon: "weeklyReport", module: "AI_INSIGHT", feature: "weeklyAnalysis" },
+  { href: "/analysis/weekly", label: tr("آنالیز هفتگی", "Weekly review"), icon: "weeklyReport", module: "AI_INSIGHT|ROUTINE|EXERCISE|CALORIE|TRADE", feature: "weeklyAnalysis" },
   // مربی‌ها: یک آیتم ساده به صفحه‌ی ادغام‌شده‌ی «مربی‌ها» (مربی‌های من + پیدا کردن مربی)؛ «پنل مربی» در پاپ‌آپ پروفایل است.
   { href: "/mentors", label: tr("مربی‌ها", "Mentors"), icon: "mentors", feature: "mentors" },
   {
@@ -118,5 +118,5 @@ export function visibleChildren(group: NavGroup, features: Features): NavLink[] 
 }
 
 export function isLockedModule(activeModules: Set<string> | null, m?: string): boolean {
-  return !!m && activeModules !== null && !activeModules.has(m);
+  return !!m && activeModules !== null && !m.split("|").some((x) => activeModules.has(x));
 }

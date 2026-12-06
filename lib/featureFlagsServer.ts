@@ -13,13 +13,16 @@ const KEY = "feature_flags";
 // (پیش‌فرض قدیمی) رو صریح نگه داشته و عوض‌شدن پیش‌فرض بهش نمی‌رسید. ردیف بی‌نسخه
 // با همون مقدار قدیمی یک بار «on» خونده می‌شه؛ «off» (انتخاب عمدی) دست نمی‌خوره
 // و هر ذخیره‌ی بعدی نسخه رو می‌نویسه، پس «admins»ی که از این به بعد انتخاب بشه می‌مونه.
-const FLAGS_REV = 2;
+// نسخه‌ی 3: آنالیز هفتگی برای هر سه بخش روشنه (پیش‌فرض off قدیمی هر ردیف ذخیره‌شده رو صریح
+// نگه داشته بود)؛ ردیف نسخه‌ی قبل یک بار «on» خونده می‌شه و هر ذخیره‌ی بعدی انتخاب ادمین رو نگه می‌داره.
+const FLAGS_REV = 3;
 
 export async function getFeatureFlags(): Promise<FeatureFlags> {
   const raw = await getAppSetting<unknown>(KEY, null);
   const flags = normalizeFlags(raw);
   const rev = raw && typeof raw === "object" ? (raw as { _rev?: unknown })._rev : undefined;
-  if (rev !== FLAGS_REV && flags.dashboard === "admins") flags.dashboard = "on";
+  if (rev !== FLAGS_REV && flags.dashboard === "admins" && rev !== 2) flags.dashboard = "on";
+  if (rev !== FLAGS_REV && raw) flags.weeklyAnalysis = "on";
   return flags;
 }
 

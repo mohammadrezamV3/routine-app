@@ -1,8 +1,7 @@
 import { tr } from "@/lib/i18n";
 import { NextRequest, NextResponse } from "next/server";
-import { ModuleKey } from "@/lib/generated/prisma/client";
 import { prisma } from "@/lib/prisma";
-import { requireModule } from "@/lib/moduleAccess";
+import { requireWeeklyAnalysis } from "@/lib/weeklyLetter/access";
 import { featureBlocked } from "@/lib/featureFlagsServer";
 import { isoToUtcDate } from "@/lib/weeklyAnalysis/week";
 import type { WeeklyLetterData } from "@/lib/weeklyLetter/types";
@@ -16,7 +15,7 @@ const WEEK_RE = /^\d{4}-\d{2}-\d{2}$/;
 export async function GET(_req: NextRequest, props: { params: Promise<{ week: string }> }) {
   const params = await props.params;
   try {
-    const guard = await requireModule(ModuleKey.AI_INSIGHT);
+    const guard = await requireWeeklyAnalysis();
     if (!guard.ok) return guard.response;
     { const off = await featureBlocked("weeklyAnalysis", guard.userId); if (off) return off; }
     const { userId } = guard;
