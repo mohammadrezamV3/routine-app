@@ -2,6 +2,7 @@ import { prisma } from "@/lib/prisma";
 import { ensureEventDiscounts } from "@/lib/eventDiscountServer";
 import { REFERRAL_DISCOUNT_PERCENT } from "@/lib/referral";
 import { tr } from "@/lib/i18n";
+import { checkOwnedCoupon } from "@/lib/couponRules";
 
 export { REFERRAL_DISCOUNT_PERCENT };
 
@@ -22,7 +23,7 @@ async function hasPaidBefore(userId: string): Promise<boolean> {
   return n > 0;
 }
 
-export async function resolveDiscountCode(rawCode: string, userId: string, planKey: string): Promise<DiscountResolution> {
+export async function resolveDiscountCode(rawCode: string, userId: string, planKey: string, months: number | null = null): Promise<DiscountResolution> {
   const normalizedCode = rawCode.trim().toUpperCase();
   if (!normalizedCode) return { ok: false, error: tr("کد تخفیف را وارد کن", "Enter a discount code") };
 
@@ -30,6 +31,16 @@ export async function resolveDiscountCode(rawCode: string, userId: string, planK
   await ensureEventDiscounts();
 
   const promo = await prisma.discountCode.findUnique({ where: { code: normalizedCode } });
+  // کد شخصی: برای هر کاربر غیرصاحب دقیقا مثل کد ناموجود جواب می‌ده (وجودش لو نره)
+  if (promo && (promo.ownerUserId || promo.durationMonths != null)) {
+    const chk = checkOwnedCoupon(promo, userId, months);
+    if (!chk.ok) {
+      if (chk.reason === "not_owner" || chk.reason === "inactive") return { ok: false, error: tr("کد تخفیف نامعتبر، منقضی‌شده، یا برای این پکیج نیست", "The discount code is invalid, expired, or not valid for this plan") };
+      if (chk.reason === "used") return { ok: false, error: tr("این کد قبلا استفاده شده", "This code has already been used") };
+      if (chk.reason === "expired") return { ok: false, error: tr("این کد منقضی شده", "This code has expired") };
+      return { ok: false, error: tr("این کد فقط برای خرید یک‌ماهه است", "This code only works for a 1-month purchase") };
+    }
+  }
   const promoValid = promo && promo.active && (!promo.expiresAt || promo.expiresAt > new Date())
     && (!promo.planKey || promo.planKey === planKey);
   if (promoValid) {

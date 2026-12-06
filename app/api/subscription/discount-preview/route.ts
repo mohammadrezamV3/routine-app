@@ -22,12 +22,12 @@ export async function POST(req: NextRequest) {
 
   try {
     const body = await req.json();
-    const { code, planKey } = body as { code?: string; planKey?: string };
+    const { code, planKey, months } = body as { code?: string; planKey?: string; months?: number };
     if (!code?.trim() || !planKey) {
       return NextResponse.json({ error: tr("کد تخفیف را وارد کن", "Enter the discount code") }, { status: 400 });
     }
 
-    const resolution = await resolveDiscountCode(code, userId, planKey);
+    const resolution = await resolveDiscountCode(code, userId, planKey, Number.isInteger(months) ? (months as number) : null);
     if (!resolution.ok) {
       return NextResponse.json({ error: resolution.error }, { status: 400 });
     }

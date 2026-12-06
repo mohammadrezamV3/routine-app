@@ -26,7 +26,7 @@ export async function activateSubscription(opts: {
   upgradeFromSubId?: string;
   amountCharged: number; // مبلغِ واقعاً دریافت‌شده از درگاه (۰ یعنی کاملاً از کیف پرداخت شده)
   walletApplied: number; // بخشی از قیمت که از کیفِ خودِ همین خریدار کسر شد
-  provider: "zibal" | "wallet";
+  provider: "zibal" | "wallet" | "reward";
   providerRef?: string;
 }): Promise<{ subscriptionId: string; paymentId: string }> {
   const plan = await prisma.plan.findUnique({
