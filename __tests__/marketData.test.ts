@@ -8,10 +8,19 @@ import { ttlSecondsFor } from "@/lib/marketData/server";
 import type { Candle } from "@/lib/marketData/types";
 
 describe("catalog", () => {
-  it("has exactly 100 unique symbols", () => {
-    expect(MARKET_SYMBOLS.length).toBe(100);
-    expect(new Set(SYMBOL_CODES).size).toBe(100);
-    expect(new Set(MARKET_SYMBOLS.map((s) => s.providerSymbol)).size).toBe(100);
+  it("has exactly 250 unique symbols", () => {
+    expect(MARKET_SYMBOLS.length).toBe(250);
+    expect(new Set(SYMBOL_CODES).size).toBe(250);
+    expect(new Set(MARKET_SYMBOLS.map((s) => s.providerSymbol)).size).toBe(250);
+  });
+  it("has enough symbols per category", () => {
+    const n = (c: string) => MARKET_SYMBOLS.filter((s) => s.category === c).length;
+    expect(n("forex")).toBeGreaterThanOrEqual(70);
+    expect(n("crypto")).toBeGreaterThanOrEqual(30);
+    expect(n("indices")).toBeGreaterThanOrEqual(22);
+    expect(n("commodities")).toBeGreaterThanOrEqual(8);
+    expect(n("stocks")).toBeGreaterThanOrEqual(100);
+    expect(findSymbol("BRKB")!.providerSymbol).toBe("BRK-B");
   });
   it("digits and pip are sane", () => {
     for (const s of MARKET_SYMBOLS) {

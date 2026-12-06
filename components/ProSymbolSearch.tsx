@@ -19,6 +19,7 @@ function catLabel(c: Cat): string {
     case "crypto": return tr("کریپتو", "Crypto");
     case "indices": return tr("شاخص‌ها", "Indices");
     case "energy": return tr("انرژی", "Energy");
+    case "commodities": return tr("کالاها", "Commodities");
     case "stocks": return tr("سهام", "Stocks");
   }
 }
@@ -47,7 +48,7 @@ export function ProSymbolSearch({
 
   const cats = useMemo(() => {
     const present = new Set(MARKET_SYMBOLS.map((s) => s.category));
-    return (["all", "forex", "metals", "crypto", "indices", "energy", "stocks"] as Cat[]).filter((c) => c === "all" || present.has(c));
+    return (["all", "forex", "metals", "crypto", "indices", "energy", "commodities", "stocks"] as Cat[]).filter((c) => c === "all" || present.has(c));
   }, []);
 
   const list: MarketSymbol[] = useMemo(() => {

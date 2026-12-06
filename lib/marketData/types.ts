@@ -3,7 +3,7 @@
 // خالص و بدون import سروری (کلاینت و سرور هر دو ازش می‌خونن).
 
 /** دسته‌ی نماد در کاتالوگ */
-export type MarketCategory = "forex" | "metals" | "crypto" | "indices" | "energy" | "stocks";
+export type MarketCategory = "forex" | "metals" | "crypto" | "indices" | "energy" | "commodities" | "stocks";
 
 /** تایم‌فریم‌های پشتیبانی‌شده (4h از 1h و 1W/1M از 1D سمت سرور تجمیع می‌شن اگه منبع نداشت) */
 export const TIMEFRAMES = ["1m", "5m", "15m", "30m", "1h", "4h", "1D", "1W", "1M"] as const;
