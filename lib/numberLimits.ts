@@ -119,6 +119,8 @@ export const NUMBER_LIMITS = {
   propMinDays: L(0, 365, 0, "حداقل روز معاملاتی", "Minimum trading days"),
   /** چالش پراپ: مهلت فاز به روز (0 = بدون مهلت) */
   propTimeLimitDays: L(0, 3650, 0, "مهلت فاز", "Phase time limit"),
+  /** سطح قیمت هشدار چارت حرفه‌ای */
+  alertPrice: L(0.00000001, 1e9, 8, "قیمت هشدار", "Alert price"),
   /** درصد ریسک در ماشین‌حساب ریسک */
   riskPercent: L(0.01, 100, 2, "درصد ریسک", "Risk percent"),
   /** تعداد پیپ/پوینت در ماشین‌حساب ریسک */
