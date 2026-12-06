@@ -8,14 +8,14 @@
 //    میاد (بدون درخواست اضافه) و با SegmentedTabs بین تمرین و کالری عوض می‌شه.
 
 import "@/app/dashboard/dashboard.css";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { DashCard } from "./DashCard";
 import { BentoCard, CardHead } from "./DashboardKit";
 import { HeatmapBody } from "./DashboardHeatmap";
 import { SegmentedTabs } from "./SegmentedTabs";
 import { isoLocal } from "@/lib/jalali";
 import { streakFromHeatmap } from "@/lib/dashboardCompute";
-import { buildPctHeat, heatDaysToMap, heatWeeksForWidth, WORKOUT_HEAT_WEEKS, type HeatDay } from "@/lib/workoutHeat";
+import { buildPctHeat, heatDaysToMap, WORKOUT_HEAT_WEEKS, type HeatDay } from "@/lib/workoutHeat";
 import { tr } from "@/lib/i18n";
 
 export type WorkoutHeatKind = "exercise" | "calorie";
@@ -26,47 +26,23 @@ function useHeatCells(days: HeatDay[] | null | undefined, weeks = WORKOUT_HEAT_W
   return useMemo(() => buildPctHeat(new Date(), weeks, heatDaysToMap(days)), [days, weeks]);
 }
 
-// کارت عریض دسکتاپ: خانه‌ی حداکثر 18px و تعداد هفته از عرض (13 تا 26)
-const WIDE_CELL = 18;
-const WIDE_GAP = 5;
-const WIDE_PAD = 42; // پدینگ و بوردر کارت
-function useWideWeeks(enabled: boolean) {
-  const ref = useRef<HTMLDivElement>(null);
-  const [weeks, setWeeks] = useState(WORKOUT_HEAT_WEEKS);
-  useEffect(() => {
-    const el = ref.current;
-    if (!enabled || !el || typeof ResizeObserver === "undefined") return;
-    const mq = window.matchMedia("(min-width:1024px)");
-    const update = () => setWeeks(mq.matches ? heatWeeksForWidth(el.clientWidth - WIDE_PAD, WIDE_CELL, WIDE_GAP, 18) : WORKOUT_HEAT_WEEKS);
-    update();
-    const ro = new ResizeObserver(update);
-    ro.observe(el);
-    mq.addEventListener("change", update);
-    return () => { ro.disconnect(); mq.removeEventListener("change", update); };
-  }, [enabled]);
-  return { ref, weeks };
-}
-
 export function WorkoutHeatPanel({ kind, delay, fill, compact, wide }: { kind: WorkoutHeatKind; delay?: number; fill?: boolean; compact?: boolean; wide?: boolean }) {
-  const { ref, weeks } = useWideWeeks(!!wide);
-  const [loadedWeeks, setLoadedWeeks] = useState(WORKOUT_HEAT_WEEKS);
   const [days, setDays] = useState<HeatDay[] | null>(null);
   const [serverStreak, setServerStreak] = useState<number | null>(null);
   useEffect(() => {
     let alive = true;
     const tz = -new Date().getTimezoneOffset();
-    fetch(`/api/workout/heat?kind=${kind}&date=${isoLocal(new Date())}&tz=${tz}${weeks > WORKOUT_HEAT_WEEKS ? `&weeks=${weeks}` : ""}`)
+    fetch(`/api/workout/heat?kind=${kind}&date=${isoLocal(new Date())}&tz=${tz}`)
       .then((r) => (r.ok ? r.json() : null))
       .then((d) => {
         if (!alive || !d) return;
         setDays(Array.isArray(d.heat) ? d.heat : []);
-        setLoadedWeeks(weeks);
         setServerStreak(typeof d.streak === "number" ? d.streak : null);
       })
       .catch(() => {});
     return () => { alive = false; };
-  }, [kind, weeks]);
-  const heat = useHeatCells(days, loadedWeeks);
+  }, [kind]);
+  const heat = useHeatCells(days);
   const streak = kind === "exercise" && serverStreak !== null ? serverStreak : days ? streakFromHeatmap(heat) : null;
   const card = (
     <DashCard delay={delay} label={titleOf(kind)} className={`db-heat flex flex-col gap-3${fill ? " wheat-fill" : ""}${compact ? " wheat-compact" : ""}${wide ? " wheat-wide" : ""}`}>
@@ -74,7 +50,7 @@ export function WorkoutHeatPanel({ kind, delay, fill, compact, wide }: { kind: W
       <HeatmapBody heat={heat} streak={streak} ready={days !== null} />
     </DashCard>
   );
-  return wide ? <div ref={ref} className="wheat-wide-box">{card}</div> : card;
+  return wide ? <div className="wheat-wide-box">{card}</div> : card;
 }
 
 export function WorkoutHeatBento({ exercise, calorie, loading }: { exercise: HeatDay[] | null; calorie: HeatDay[] | null; loading: boolean }) {

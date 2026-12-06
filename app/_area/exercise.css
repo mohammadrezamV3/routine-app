@@ -917,6 +917,11 @@ html[data-admin-theme="noir"] body:not([data-theme="light"]) .toxic-name{
   .calorie-col-heat .wheat-wide-box > *{ flex:1 1 auto; }
   /* کارت عریض کالری: خانه‌ها کوچیک (حداکثر 18px) مثل داشبورد و هفته‌ها بیشتر تا عرض پر بشه */
   .calorie-col-heat .wheat-wide .db-heat-wrap > *{ --cell:clamp(10px, calc((100cqi - var(--label) - var(--cols) * var(--gap)) / var(--cols)), 18px); }
+  /* کارت عریض: آمار کنار شبکه سمت انتها (چپ در rtl)، نه زیرش؛ کارت کوتاه‌تر می‌شه */
+  .calorie-col-heat .wheat-wide .db-heat-body{ flex-direction:row; align-items:center; gap:20px; }
+  .calorie-col-heat .wheat-wide .db-heat-wrap{ flex:1 1 0; min-width:0; }
+  .calorie-col-heat .wheat-wide .db-heat-stats dt{ white-space:normal; overflow:visible; text-overflow:clip; }
+  .calorie-col-heat .wheat-wide .db-heat-stats{ flex:0 0 150px; grid-template-columns:1fr; gap:8px; padding:0; padding-inline-start:20px; border-top:0; border-inline-start:1px solid var(--box-line); text-align:start; }
 }
 /* /exercise: نقشه‌ی ثبات زیر دو ستون کناری و ته ستون برنامه (عین کالری) */
 @media (min-width:1024px){
@@ -929,6 +934,10 @@ html[data-admin-theme="noir"] body:not([data-theme="light"]) .toxic-name{
   .ex-col-heat .wheat-wide-box{ display:flex; flex-direction:column; }
   .ex-col-heat .wheat-wide-box > *{ flex:1 1 auto; }
   .ex-col-heat .wheat-wide .db-heat-wrap > *{ --cell:clamp(10px, calc((100cqi - var(--label) - var(--cols) * var(--gap)) / var(--cols)), 18px); }
+  .ex-col-heat .wheat-wide .db-heat-body{ flex-direction:row; align-items:center; gap:20px; }
+  .ex-col-heat .wheat-wide .db-heat-wrap{ flex:1 1 0; min-width:0; }
+  .ex-col-heat .wheat-wide .db-heat-stats dt{ white-space:normal; overflow:visible; text-overflow:clip; }
+  .ex-col-heat .wheat-wide .db-heat-stats{ flex:0 0 150px; grid-template-columns:1fr; gap:8px; padding:0; padding-inline-start:20px; border-top:0; border-inline-start:1px solid var(--box-line); text-align:start; }
 }
 /* نقشه‌ی ثبات تمرین کوچیک‌تر: سقف اندازه‌ی خانه‌ها پایین‌تر */
 .wheat-compact .db-heat-wrap > *{ --cell:clamp(10px, calc((100cqi - var(--label) - var(--cols) * var(--gap)) / var(--cols)), 18px); }
