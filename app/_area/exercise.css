@@ -904,8 +904,15 @@ html[data-admin-theme="noir"] body:not([data-theme="light"]) .toxic-name{
 @media (min-width:1024px){
   .calorie-dash-grid .calorie-col-side{ align-self:stretch; }
   .calorie-col-side .wheat-fill{ flex:1 1 auto; }
-  /* ستون کناری (دوستان، استریک) تا پایین ستون وسط کشیده می‌شه؛ دو کارت بقیه‌ی ارتفاع رو مساوی می‌گیرن و محتواشون بالا می‌مونه */
-  .calorie-dash-grid:not(.db-sp-cal) .calorie-col-side > *{ flex:1 1 auto; }
+  /* فقط شبکه‌ی کالری (نه فضا): دوستان بقیه‌ی ارتفاع رو می‌گیره و استریک اندازه‌ی خودش رو نگه می‌داره؛ نقشه‌ی ثبات ستون وسط بقیه‌ی ارتفاع رو می‌گیره و ردیف‌های شبکه‌ش بلندتر می‌شن (عددها ته کارت) */
+  .calorie-dash-grid:not(.db-sp-cal) .calorie-col-mid{ align-self:stretch; }
+  .calorie-dash-grid:not(.db-sp-cal) .calorie-col-side > :first-child{ flex:1 1 auto; }
+  .calorie-dash-grid:not(.db-sp-cal) .calorie-col-mid > .db-heat{ flex:1 1 auto; }
+  .calorie-dash-grid:not(.db-sp-cal) .calorie-col-mid .db-heat-body{ justify-content:flex-start; }
+  .calorie-dash-grid:not(.db-sp-cal) .calorie-col-mid .db-heat-wrap{ flex:1 1 auto; }
+  .calorie-dash-grid:not(.db-sp-cal) .calorie-col-mid .db-heat-grid{ flex:1 1 auto; width:max-content; grid-template-rows:auto repeat(7, minmax(var(--cell), 1fr)); }
+  .calorie-dash-grid:not(.db-sp-cal) .calorie-col-mid .db-heat-grid .db-heat-cell{ height:100%; }
+  .calorie-dash-grid:not(.db-sp-cal) .calorie-col-mid .db-heat-stats{ margin-top:auto; }
 }
 /* نقشه‌ی ثبات تمرین کوچیک‌تر: سقف اندازه‌ی خانه‌ها پایین‌تر */
 .wheat-compact .db-heat-wrap > *{ --cell:clamp(10px, calc((100cqi - var(--label) - var(--cols) * var(--gap)) / var(--cols)), 18px); }
