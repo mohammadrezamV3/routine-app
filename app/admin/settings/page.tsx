@@ -7,10 +7,10 @@ import { adminFetch, useAdminToast } from "@/components/admin/useAdminToast";
 import { useAdminAccess } from "@/components/admin/AdminAccess";
 import { formatDateTime, formatNumber } from "@/lib/adminFormat";
 import { NumberInput } from "@/components/NumberInput";
-import { TickOption } from "@/components/TickOption";
 import { AdminMaintenanceCard } from "@/components/AdminMaintenanceCard";
 import { useTheme } from "@/components/ThemeProvider";
-import { readAdminNoir, writeAdminNoir } from "@/lib/adminTheme";
+import { SegmentedTabs } from "@/components/SegmentedTabs";
+import { readAdminTheme, writeAdminTheme, type AdminThemeName } from "@/lib/adminTheme";
 import { tr } from "@/lib/i18n";
 import { MAX_TRIAL_AI_LIMIT, TRIAL_AI_FEATURES, TRIAL_AI_FEATURE_LABELS_FA, TRIAL_DAYS, type TrialAiFeature, type TrialAiLimits } from "@/lib/trial";
 
@@ -43,13 +43,13 @@ export default function AdminSettingsPage() {
   const [nomoSaving, setNomoSaving] = useState(false);
   const [nomoError, setNomoError] = useState<string | null>(null);
   const { theme, toggle: toggleTheme } = useTheme();
-  const [noir, setNoir] = useState(false);
-  useEffect(() => { setNoir(readAdminNoir()); }, []);
-  function changeNoir(on: boolean) {
-    setNoir(on);
-    writeAdminNoir(on);
-    // این تم فقط روی تم تیره اعمال می‌شه؛ با همون مکانیزم تم خود اپ
-    if (on && theme !== "dark") toggleTheme();
+  const [adminTheme, setAdminTheme] = useState<AdminThemeName | "none">("none");
+  useEffect(() => { setAdminTheme(readAdminTheme() ?? "none"); }, []);
+  function changeAdminTheme(v: AdminThemeName | "none") {
+    setAdminTheme(v);
+    writeAdminTheme(v === "none" ? null : v);
+    // نوآر فقط روی تم تیره اعمال می‌شه؛ با همون مکانیزم تم خود اپ (رنگارنگ روی هر دو تم کار می‌کنه)
+    if (v === "noir" && theme !== "dark") toggleTheme();
   }
   const [indexNowBusy, setIndexNowBusy] = useState(false);
   const [indexNowMsg, setIndexNowMsg] = useState<{ text: string; tone: "ok" | "err" } | null>(null);
@@ -227,8 +227,17 @@ export default function AdminSettingsPage() {
 
       <div className="admin-chart-card">
         <div className="admin-chart-head"><span className="admin-chart-title">{tr("تم آزمایشی (فقط برای خودت)", "Experimental theme (just for you)")}</span></div>
-        <TickOption checked={noir} onChange={changeNoir}>{tr("تم نوآر سیاه و سفید", "Noir black and white theme")}</TickOption>
-        <div className="admin-section-hint admin-settings-hint">{tr("فقط روی همین دستگاه ذخیره می‌شود و روی تم تیره اعمال می‌شود.", "Saved on this device only, and applied on the dark theme.")}</div>
+        <SegmentedTabs
+          ariaLabel={tr("تم آزمایشی", "Experimental theme")}
+          active={adminTheme}
+          onChange={changeAdminTheme}
+          options={[
+            { value: "none", label: tr("پیش‌فرض", "Default") },
+            { value: "noir", label: tr("نوآر", "Noir") },
+            { value: "vivid", label: tr("رنگارنگ", "Vivid") },
+          ]}
+        />
+        <div className="admin-section-hint admin-settings-hint">{tr("فقط روی همین دستگاه ذخیره می‌شود. نوآر روی تم تیره اعمال می‌شود و رنگارنگ روی هر دو تم.", "Saved on this device only. Noir applies on the dark theme, Vivid on both.")}</div>
       </div>
 
       <div className="admin-chart-card">

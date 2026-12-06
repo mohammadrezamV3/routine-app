@@ -1,0 +1,136 @@
+/* ============================================================
+   تم آزمایشی «رنگارنگ» (فقط ادمین، فقط همین دستگاه)
+   ------------------------------------------------------------
+   فعال‌سازی: lib/adminTheme.ts (کلید localStorage و اتریبیوت
+   data-admin-theme="vivid" روی html؛ ناحیه‌ی صفحه روی data-vivid-area).
+   روی تم تیره و روشن کار می‌کنه و هیچ بک‌گراند تازه‌ای نمی‌سازه: فقط توکن‌های
+   --accent / --accent-rgb / --accent-soft / --accent-deep / --accent-dim رو
+   برای هر ناحیه و هر کارت جدا می‌کنه تا همه‌ی فرزندها (آیکون سرتیتر، دکمه‌ی
+   tonal/primary، حلقه، تیک، چیپ، فوکوس) خودکار همون رنگ رو بگیرن.
+   فایل با اسکریپت تولید شده؛ رنگ‌ها در جدول بالای همین بلاک‌اند.
+   ============================================================ */
+
+html[data-admin-theme="vivid"] body{
+  --vh-emerald:#34D399; --vh-emerald-rgb:52,211,153; --vh-emerald-soft:#6DDFB6; --vh-emerald-deep:#1D7454;
+  --vh-green:#4ADE80; --vh-green-rgb:74,222,128; --vh-green-soft:#7DE7A4; --vh-green-deep:#297A46;
+  --vh-lime:#A3E635; --vh-lime-rgb:163,230,53; --vh-lime-soft:#BDED6E; --vh-lime-deep:#5A7F1D;
+  --vh-teal:#2DD4BF; --vh-teal-rgb:45,212,191; --vh-teal-soft:#68E0D1; --vh-teal-deep:#197569;
+  --vh-cyan:#22D3EE; --vh-cyan-rgb:34,211,238; --vh-cyan-soft:#60DFF3; --vh-cyan-deep:#137483;
+  --vh-sky:#38BDF8; --vh-sky-rgb:56,189,248; --vh-sky-soft:#70CFFA; --vh-sky-deep:#1F6888;
+  --vh-blue:#60A5FA; --vh-blue-rgb:96,165,250; --vh-blue-soft:#8DBEFB; --vh-blue-deep:#355B8A;
+  --vh-indigo:#818CF8; --vh-indigo-rgb:129,140,248; --vh-indigo-soft:#A4ACFA; --vh-indigo-deep:#474D88;
+  --vh-violet:#A78BFA; --vh-violet-rgb:167,139,250; --vh-violet-soft:#C0ABFB; --vh-violet-deep:#5C4C8A;
+  --vh-fuchsia:#E879F9; --vh-fuchsia-rgb:232,121,249; --vh-fuchsia-soft:#EE9FFB; --vh-fuchsia-deep:#804389;
+  --vh-pink:#F472B6; --vh-pink-rgb:244,114,182; --vh-pink-soft:#F799CA; --vh-pink-deep:#863F64;
+  --vh-rose:#FB7185; --vh-rose-rgb:251,113,133; --vh-rose-soft:#FC99A7; --vh-rose-deep:#8A3E49;
+  --vh-orange:#FB923C; --vh-orange-rgb:251,146,60; --vh-orange-soft:#FCB173; --vh-orange-deep:#8A5021;
+  --vh-amber:#FBBF24; --vh-amber-rgb:251,191,36; --vh-amber-soft:#FCD161; --vh-amber-deep:#8A6914;
+  --vh-gold:#FACC15; --vh-gold-rgb:250,204,21; --vh-gold-soft:#FBDA57; --vh-gold-deep:#8A700C;
+  --vh-slate:#94A3B8; --vh-slate-rgb:148,163,184; --vh-slate-soft:#B2BDCC; --vh-slate-deep:#515A65;
+  --vh-on:#06130D;
+}
+html[data-admin-theme="vivid"] body[data-theme="light"]{
+  --vh-emerald:#0B7A4B; --vh-emerald-rgb:11,122,75; --vh-emerald-soft:#3C956F; --vh-emerald-deep:#074F31;
+  --vh-green:#15803D; --vh-green-rgb:21,128,61; --vh-green-soft:#449964; --vh-green-deep:#0E5328;
+  --vh-lime:#4D7C0F; --vh-lime-rgb:77,124,15; --vh-lime-soft:#71963F; --vh-lime-deep:#32510A;
+  --vh-teal:#0B766B; --vh-teal-rgb:11,118,107; --vh-teal-soft:#3C9189; --vh-teal-deep:#074D46;
+  --vh-cyan:#0E7490; --vh-cyan-rgb:14,116,144; --vh-cyan-soft:#3E90A6; --vh-cyan-deep:#094B5E;
+  --vh-sky:#0369A1; --vh-sky-rgb:3,105,161; --vh-sky-soft:#3587B4; --vh-sky-deep:#024469;
+  --vh-blue:#1D5FD1; --vh-blue-rgb:29,95,209; --vh-blue-soft:#4A7FDA; --vh-blue-deep:#133E88;
+  --vh-indigo:#4F46E5; --vh-indigo-rgb:79,70,229; --vh-indigo-soft:#726BEA; --vh-indigo-deep:#332E95;
+  --vh-violet:#6D3FD8; --vh-violet-rgb:109,63,216; --vh-violet-soft:#8A65E0; --vh-violet-deep:#47298C;
+  --vh-fuchsia:#A21CAF; --vh-fuchsia-rgb:162,28,175; --vh-fuchsia-soft:#B549BF; --vh-fuchsia-deep:#691272;
+  --vh-pink:#BE185D; --vh-pink-rgb:190,24,93; --vh-pink-soft:#CB467D; --vh-pink-deep:#7C103C;
+  --vh-rose:#BE123C; --vh-rose-rgb:190,18,60; --vh-rose-soft:#CB4163; --vh-rose-deep:#7C0C27;
+  --vh-orange:#C2410C; --vh-orange-rgb:194,65,12; --vh-orange-soft:#CE673D; --vh-orange-deep:#7E2A08;
+  --vh-amber:#B45309; --vh-amber-rgb:180,83,9; --vh-amber-soft:#C3753A; --vh-amber-deep:#753606;
+  --vh-gold:#8F6F00; --vh-gold-rgb:143,111,0; --vh-gold-soft:#A58C33; --vh-gold-deep:#5D4800;
+  --vh-slate:#475569; --vh-slate-rgb:71,85,105; --vh-slate-soft:#6C7787; --vh-slate-deep:#2E3744;
+  --vh-on:#FFFFFF;
+}
+
+/* ── رنگ هر ناحیه روی body (سرتیتر، پنجره‌ها و هر چیزی که کارتی نداره) ──
+   :not(#_) برای برد روی پالت و تم مناسبتی که توکن‌ها رو روی body می‌ذارن */
+html[data-admin-theme="vivid"][data-vivid-area="dashboard"] body:not(#_):not(#__){ --accent:var(--vh-lime); --accent-rgb:var(--vh-lime-rgb); --accent-soft:var(--vh-lime-soft); --accent-deep:var(--vh-lime-deep); --accent-dim:rgba(var(--vh-lime-rgb),.18); --sec-on-accent:var(--vh-on); }
+html[data-admin-theme="vivid"][data-vivid-area="routine"] body:not(#_):not(#__){ --accent:var(--vh-emerald); --accent-rgb:var(--vh-emerald-rgb); --accent-soft:var(--vh-emerald-soft); --accent-deep:var(--vh-emerald-deep); --accent-dim:rgba(var(--vh-emerald-rgb),.18); --sec-on-accent:var(--vh-on); }
+html[data-admin-theme="vivid"][data-vivid-area="timesheet"] body:not(#_):not(#__){ --accent:var(--vh-teal); --accent-rgb:var(--vh-teal-rgb); --accent-soft:var(--vh-teal-soft); --accent-deep:var(--vh-teal-deep); --accent-dim:rgba(var(--vh-teal-rgb),.18); --sec-on-accent:var(--vh-on); }
+html[data-admin-theme="vivid"][data-vivid-area="sleep"] body:not(#_):not(#__){ --accent:var(--vh-indigo); --accent-rgb:var(--vh-indigo-rgb); --accent-soft:var(--vh-indigo-soft); --accent-deep:var(--vh-indigo-deep); --accent-dim:rgba(var(--vh-indigo-rgb),.18); --sec-on-accent:var(--vh-on); }
+html[data-admin-theme="vivid"][data-vivid-area="roadmaps"] body:not(#_):not(#__){ --accent:var(--vh-fuchsia); --accent-rgb:var(--vh-fuchsia-rgb); --accent-soft:var(--vh-fuchsia-soft); --accent-deep:var(--vh-fuchsia-deep); --accent-dim:rgba(var(--vh-fuchsia-rgb),.18); --sec-on-accent:var(--vh-on); }
+html[data-admin-theme="vivid"][data-vivid-area="exercise"] body:not(#_):not(#__){ --accent:var(--vh-violet); --accent-rgb:var(--vh-violet-rgb); --accent-soft:var(--vh-violet-soft); --accent-deep:var(--vh-violet-deep); --accent-dim:rgba(var(--vh-violet-rgb),.18); --sec-on-accent:var(--vh-on); }
+html[data-admin-theme="vivid"][data-vivid-area="calorie"] body:not(#_):not(#__){ --accent:var(--vh-orange); --accent-rgb:var(--vh-orange-rgb); --accent-soft:var(--vh-orange-soft); --accent-deep:var(--vh-orange-deep); --accent-dim:rgba(var(--vh-orange-rgb),.18); --sec-on-accent:var(--vh-on); }
+html[data-admin-theme="vivid"][data-vivid-area="trade"] body:not(#_):not(#__){ --accent:var(--vh-blue); --accent-rgb:var(--vh-blue-rgb); --accent-soft:var(--vh-blue-soft); --accent-deep:var(--vh-blue-deep); --accent-dim:rgba(var(--vh-blue-rgb),.18); --sec-on-accent:var(--vh-on); }
+html[data-admin-theme="vivid"][data-vivid-area="analysis"] body:not(#_):not(#__){ --accent:var(--vh-cyan); --accent-rgb:var(--vh-cyan-rgb); --accent-soft:var(--vh-cyan-soft); --accent-deep:var(--vh-cyan-deep); --accent-dim:rgba(var(--vh-cyan-rgb),.18); --sec-on-accent:var(--vh-on); }
+html[data-admin-theme="vivid"][data-vivid-area="mentor"] body:not(#_):not(#__){ --accent:var(--vh-rose); --accent-rgb:var(--vh-rose-rgb); --accent-soft:var(--vh-rose-soft); --accent-deep:var(--vh-rose-deep); --accent-dim:rgba(var(--vh-rose-rgb),.18); --sec-on-accent:var(--vh-on); }
+html[data-admin-theme="vivid"][data-vivid-area="account"] body:not(#_):not(#__){ --accent:var(--vh-slate); --accent-rgb:var(--vh-slate-rgb); --accent-soft:var(--vh-slate-soft); --accent-deep:var(--vh-slate-deep); --accent-dim:rgba(var(--vh-slate-rgb),.18); --sec-on-accent:var(--vh-on); }
+html[data-admin-theme="vivid"][data-vivid-area="streak"] body:not(#_):not(#__){ --accent:var(--vh-gold); --accent-rgb:var(--vh-gold-rgb); --accent-soft:var(--vh-gold-soft); --accent-deep:var(--vh-gold-deep); --accent-dim:rgba(var(--vh-gold-rgb),.18); --sec-on-accent:var(--vh-on); }
+html[data-admin-theme="vivid"][data-vivid-area="admin"] body:not(#_):not(#__){ --accent:var(--vh-slate); --accent-rgb:var(--vh-slate-rgb); --accent-soft:var(--vh-slate-soft); --accent-deep:var(--vh-slate-deep); --accent-dim:rgba(var(--vh-slate-rgb),.18); --sec-on-accent:var(--vh-on); }
+
+/* ── کارت‌ها و باکس‌ها: هرکدوم رنگ خودش ── */
+html[data-admin-theme="vivid"] :is(.db-today, .th-s-routine, .tg-live){ --accent:var(--vh-emerald); --accent-rgb:var(--vh-emerald-rgb); --accent-soft:var(--vh-emerald-soft); --accent-deep:var(--vh-emerald-deep); --accent-dim:rgba(var(--vh-emerald-rgb),.18); --sec-on-accent:var(--vh-on); }
+html[data-admin-theme="vivid"] :is(.db-heat){ --accent:var(--vh-lime); --accent-rgb:var(--vh-lime-rgb); --accent-soft:var(--vh-lime-soft); --accent-deep:var(--vh-lime-deep); --accent-dim:rgba(var(--vh-lime-rgb),.18); --sec-on-accent:var(--vh-on); }
+html[data-admin-theme="vivid"] :is(.db-ex, .th-s-groups, .tgs-members){ --accent:var(--vh-violet); --accent-rgb:var(--vh-violet-rgb); --accent-soft:var(--vh-violet-soft); --accent-deep:var(--vh-violet-deep); --accent-dim:rgba(var(--vh-violet-rgb),.18); --sec-on-accent:var(--vh-on); }
+html[data-admin-theme="vivid"] :is(.db-cal){ --accent:var(--vh-orange); --accent-rgb:var(--vh-orange-rgb); --accent-soft:var(--vh-orange-soft); --accent-deep:var(--vh-orange-deep); --accent-dim:rgba(var(--vh-orange-rgb),.18); --sec-on-accent:var(--vh-on); }
+html[data-admin-theme="vivid"] :is(.db-sleep){ --accent:var(--vh-indigo); --accent-rgb:var(--vh-indigo-rgb); --accent-soft:var(--vh-indigo-soft); --accent-deep:var(--vh-indigo-deep); --accent-dim:rgba(var(--vh-indigo-rgb),.18); --sec-on-accent:var(--vh-on); }
+html[data-admin-theme="vivid"] :is(.db-trade){ --accent:var(--vh-blue); --accent-rgb:var(--vh-blue-rgb); --accent-soft:var(--vh-blue-soft); --accent-deep:var(--vh-blue-deep); --accent-dim:rgba(var(--vh-blue-rgb),.18); --sec-on-accent:var(--vh-on); }
+html[data-admin-theme="vivid"] :is(.db-market, .th-s-entries){ --accent:var(--vh-cyan); --accent-rgb:var(--vh-cyan-rgb); --accent-soft:var(--vh-cyan-soft); --accent-deep:var(--vh-cyan-deep); --accent-dim:rgba(var(--vh-cyan-rgb),.18); --sec-on-accent:var(--vh-on); }
+html[data-admin-theme="vivid"] :is([data-card="friends"], .th-s-projects, .tg-projects, .stk-stats){ --accent:var(--vh-amber); --accent-rgb:var(--vh-amber-rgb); --accent-soft:var(--vh-amber-soft); --accent-deep:var(--vh-amber-deep); --accent-dim:rgba(var(--vh-amber-rgb),.18); --sec-on-accent:var(--vh-on); }
+html[data-admin-theme="vivid"] :is(.db-ts, .db-tools, .th-hero){ --accent:var(--vh-teal); --accent-rgb:var(--vh-teal-rgb); --accent-soft:var(--vh-teal-soft); --accent-deep:var(--vh-teal-deep); --accent-dim:rgba(var(--vh-teal-rgb),.18); --sec-on-accent:var(--vh-on); }
+html[data-admin-theme="vivid"] :is(.db-mentor){ --accent:var(--vh-rose); --accent-rgb:var(--vh-rose-rgb); --accent-soft:var(--vh-rose-soft); --accent-deep:var(--vh-rose-deep); --accent-dim:rgba(var(--vh-rose-rgb),.18); --sec-on-accent:var(--vh-on); }
+html[data-admin-theme="vivid"] :is(.db-road){ --accent:var(--vh-fuchsia); --accent-rgb:var(--vh-fuchsia-rgb); --accent-soft:var(--vh-fuchsia-soft); --accent-deep:var(--vh-fuchsia-deep); --accent-dim:rgba(var(--vh-fuchsia-rgb),.18); --sec-on-accent:var(--vh-on); }
+html[data-admin-theme="vivid"] :is(.db-inbox, .tgs-invite){ --accent:var(--vh-sky); --accent-rgb:var(--vh-sky-rgb); --accent-soft:var(--vh-sky-soft); --accent-deep:var(--vh-sky-deep); --accent-dim:rgba(var(--vh-sky-rgb),.18); --sec-on-accent:var(--vh-on); }
+html[data-admin-theme="vivid"] :is(.db-lock, .tgs-profile){ --accent:var(--vh-slate); --accent-rgb:var(--vh-slate-rgb); --accent-soft:var(--vh-slate-soft); --accent-deep:var(--vh-slate-deep); --accent-dim:rgba(var(--vh-slate-rgb),.18); --sec-on-accent:var(--vh-on); }
+html[data-admin-theme="vivid"] :is(.stk-hero, .stk-ach, .stk-golden, .stk-rewards, .tg-board){ --accent:var(--vh-gold); --accent-rgb:var(--vh-gold-rgb); --accent-soft:var(--vh-gold-soft); --accent-deep:var(--vh-gold-deep); --accent-dim:rgba(var(--vh-gold-rgb),.18); --sec-on-accent:var(--vh-on); }
+
+/* ── منوی اصلی: هر آیتم رنگ خودش (آیکون از --accent خودش رنگ می‌گیره) ── */
+html[data-admin-theme="vivid"] :is(.nav-link[href="/dashboard"], .nav-link-sub-item[href="/dashboard"], .profile-menu-item[href="/dashboard"]){ --accent:var(--vh-lime); --accent-rgb:var(--vh-lime-rgb); --accent-soft:var(--vh-lime-soft); --accent-deep:var(--vh-lime-deep); --accent-dim:rgba(var(--vh-lime-rgb),.18); --sec-on-accent:var(--vh-on); }
+html[data-admin-theme="vivid"] :is(.nav-link[href="/weekly"], .nav-link-sub-item[href="/weekly"], .profile-menu-item[href="/weekly"]){ --accent:var(--vh-emerald); --accent-rgb:var(--vh-emerald-rgb); --accent-soft:var(--vh-emerald-soft); --accent-deep:var(--vh-emerald-deep); --accent-dim:rgba(var(--vh-emerald-rgb),.18); --sec-on-accent:var(--vh-on); }
+html[data-admin-theme="vivid"] :is(.nav-link[href="/timesheet"], .nav-link-sub-item[href="/timesheet"], .profile-menu-item[href="/timesheet"]){ --accent:var(--vh-teal); --accent-rgb:var(--vh-teal-rgb); --accent-soft:var(--vh-teal-soft); --accent-deep:var(--vh-teal-deep); --accent-dim:rgba(var(--vh-teal-rgb),.18); --sec-on-accent:var(--vh-on); }
+html[data-admin-theme="vivid"] :is(.nav-link[href="/sleep"], .nav-link-sub-item[href="/sleep"], .profile-menu-item[href="/sleep"]){ --accent:var(--vh-indigo); --accent-rgb:var(--vh-indigo-rgb); --accent-soft:var(--vh-indigo-soft); --accent-deep:var(--vh-indigo-deep); --accent-dim:rgba(var(--vh-indigo-rgb),.18); --sec-on-accent:var(--vh-on); }
+html[data-admin-theme="vivid"] :is(.nav-link[href="/roadmaps"], .nav-link-sub-item[href="/roadmaps"], .profile-menu-item[href="/roadmaps"]){ --accent:var(--vh-fuchsia); --accent-rgb:var(--vh-fuchsia-rgb); --accent-soft:var(--vh-fuchsia-soft); --accent-deep:var(--vh-fuchsia-deep); --accent-dim:rgba(var(--vh-fuchsia-rgb),.18); --sec-on-accent:var(--vh-on); }
+html[data-admin-theme="vivid"] :is(.nav-link[href="/exercise"], .nav-link-sub-item[href="/exercise"], .profile-menu-item[href="/exercise"]){ --accent:var(--vh-violet); --accent-rgb:var(--vh-violet-rgb); --accent-soft:var(--vh-violet-soft); --accent-deep:var(--vh-violet-deep); --accent-dim:rgba(var(--vh-violet-rgb),.18); --sec-on-accent:var(--vh-on); }
+html[data-admin-theme="vivid"] :is(.nav-link[href="/calorie"], .nav-link-sub-item[href="/calorie"], .profile-menu-item[href="/calorie"]){ --accent:var(--vh-orange); --accent-rgb:var(--vh-orange-rgb); --accent-soft:var(--vh-orange-soft); --accent-deep:var(--vh-orange-deep); --accent-dim:rgba(var(--vh-orange-rgb),.18); --sec-on-accent:var(--vh-on); }
+html[data-admin-theme="vivid"] :is(.nav-link[href="/trade"], .nav-link-sub-item[href="/trade"], .profile-menu-item[href="/trade"]){ --accent:var(--vh-blue); --accent-rgb:var(--vh-blue-rgb); --accent-soft:var(--vh-blue-soft); --accent-deep:var(--vh-blue-deep); --accent-dim:rgba(var(--vh-blue-rgb),.18); --sec-on-accent:var(--vh-on); }
+html[data-admin-theme="vivid"] :is(.nav-link[href="/trade/chart"], .nav-link-sub-item[href="/trade/chart"], .profile-menu-item[href="/trade/chart"]){ --accent:var(--vh-cyan); --accent-rgb:var(--vh-cyan-rgb); --accent-soft:var(--vh-cyan-soft); --accent-deep:var(--vh-cyan-deep); --accent-dim:rgba(var(--vh-cyan-rgb),.18); --sec-on-accent:var(--vh-on); }
+html[data-admin-theme="vivid"] :is(.nav-link[href="/trade/journal"], .nav-link-sub-item[href="/trade/journal"], .profile-menu-item[href="/trade/journal"]){ --accent:var(--vh-indigo); --accent-rgb:var(--vh-indigo-rgb); --accent-soft:var(--vh-indigo-soft); --accent-deep:var(--vh-indigo-deep); --accent-dim:rgba(var(--vh-indigo-rgb),.18); --sec-on-accent:var(--vh-on); }
+html[data-admin-theme="vivid"] :is(.nav-link[href="/trade/checklists"], .nav-link-sub-item[href="/trade/checklists"], .profile-menu-item[href="/trade/checklists"]){ --accent:var(--vh-green); --accent-rgb:var(--vh-green-rgb); --accent-soft:var(--vh-green-soft); --accent-deep:var(--vh-green-deep); --accent-dim:rgba(var(--vh-green-rgb),.18); --sec-on-accent:var(--vh-on); }
+html[data-admin-theme="vivid"] :is(.nav-link[href="/trade/notes"], .nav-link-sub-item[href="/trade/notes"], .profile-menu-item[href="/trade/notes"]){ --accent:var(--vh-amber); --accent-rgb:var(--vh-amber-rgb); --accent-soft:var(--vh-amber-soft); --accent-deep:var(--vh-amber-deep); --accent-dim:rgba(var(--vh-amber-rgb),.18); --sec-on-accent:var(--vh-on); }
+html[data-admin-theme="vivid"] :is(.nav-link[href="/trade/risk"], .nav-link-sub-item[href="/trade/risk"], .profile-menu-item[href="/trade/risk"]){ --accent:var(--vh-rose); --accent-rgb:var(--vh-rose-rgb); --accent-soft:var(--vh-rose-soft); --accent-deep:var(--vh-rose-deep); --accent-dim:rgba(var(--vh-rose-rgb),.18); --sec-on-accent:var(--vh-on); }
+html[data-admin-theme="vivid"] :is(.nav-link[href="/trade/money"], .nav-link-sub-item[href="/trade/money"], .profile-menu-item[href="/trade/money"]){ --accent:var(--vh-gold); --accent-rgb:var(--vh-gold-rgb); --accent-soft:var(--vh-gold-soft); --accent-deep:var(--vh-gold-deep); --accent-dim:rgba(var(--vh-gold-rgb),.18); --sec-on-accent:var(--vh-on); }
+html[data-admin-theme="vivid"] :is(.nav-link[href="/trade/metatrader"], .nav-link-sub-item[href="/trade/metatrader"], .profile-menu-item[href="/trade/metatrader"]){ --accent:var(--vh-slate); --accent-rgb:var(--vh-slate-rgb); --accent-soft:var(--vh-slate-soft); --accent-deep:var(--vh-slate-deep); --accent-dim:rgba(var(--vh-slate-rgb),.18); --sec-on-accent:var(--vh-on); }
+html[data-admin-theme="vivid"] :is(.nav-link[href="/analysis/weekly"], .nav-link-sub-item[href="/analysis/weekly"], .profile-menu-item[href="/analysis/weekly"]){ --accent:var(--vh-cyan); --accent-rgb:var(--vh-cyan-rgb); --accent-soft:var(--vh-cyan-soft); --accent-deep:var(--vh-cyan-deep); --accent-dim:rgba(var(--vh-cyan-rgb),.18); --sec-on-accent:var(--vh-on); }
+html[data-admin-theme="vivid"] :is(.nav-link[href="/mentors"], .nav-link-sub-item[href="/mentors"], .profile-menu-item[href="/mentors"]){ --accent:var(--vh-rose); --accent-rgb:var(--vh-rose-rgb); --accent-soft:var(--vh-rose-soft); --accent-deep:var(--vh-rose-deep); --accent-dim:rgba(var(--vh-rose-rgb),.18); --sec-on-accent:var(--vh-on); }
+html[data-admin-theme="vivid"] :is(.nav-link[href="/trade/calendar"], .nav-link-sub-item[href="/trade/calendar"], .profile-menu-item[href="/trade/calendar"]){ --accent:var(--vh-orange); --accent-rgb:var(--vh-orange-rgb); --accent-soft:var(--vh-orange-soft); --accent-deep:var(--vh-orange-deep); --accent-dim:rgba(var(--vh-orange-rgb),.18); --sec-on-accent:var(--vh-on); }
+html[data-admin-theme="vivid"] :is(.nav-link[href="/trade/clock"], .nav-link-sub-item[href="/trade/clock"], .profile-menu-item[href="/trade/clock"]){ --accent:var(--vh-teal); --accent-rgb:var(--vh-teal-rgb); --accent-soft:var(--vh-teal-soft); --accent-deep:var(--vh-teal-deep); --accent-dim:rgba(var(--vh-teal-rgb),.18); --sec-on-accent:var(--vh-on); }
+html[data-admin-theme="vivid"] :is(.nav-link[href="/blog"], .nav-link-sub-item[href="/blog"], .profile-menu-item[href="/blog"]){ --accent:var(--vh-sky); --accent-rgb:var(--vh-sky-rgb); --accent-soft:var(--vh-sky-soft); --accent-deep:var(--vh-sky-deep); --accent-dim:rgba(var(--vh-sky-rgb),.18); --sec-on-accent:var(--vh-on); }
+html[data-admin-theme="vivid"] :is(.nav-link[href="/about"], .nav-link-sub-item[href="/about"], .profile-menu-item[href="/about"]){ --accent:var(--vh-slate); --accent-rgb:var(--vh-slate-rgb); --accent-soft:var(--vh-slate-soft); --accent-deep:var(--vh-slate-deep); --accent-dim:rgba(var(--vh-slate-rgb),.18); --sec-on-accent:var(--vh-on); }
+html[data-admin-theme="vivid"] :is(.nav-link[href="/streak"], .nav-link-sub-item[href="/streak"], .profile-menu-item[href="/streak"]){ --accent:var(--vh-gold); --accent-rgb:var(--vh-gold-rgb); --accent-soft:var(--vh-gold-soft); --accent-deep:var(--vh-gold-deep); --accent-dim:rgba(var(--vh-gold-rgb),.18); --sec-on-accent:var(--vh-on); }
+html[data-admin-theme="vivid"] :is(.nav-link[href="/auth/login"], .nav-link-sub-item[href="/auth/login"], .profile-menu-item[href="/auth/login"]){ --accent:var(--vh-sky); --accent-rgb:var(--vh-sky-rgb); --accent-soft:var(--vh-sky-soft); --accent-deep:var(--vh-sky-deep); --accent-dim:rgba(var(--vh-sky-rgb),.18); --sec-on-accent:var(--vh-on); }
+html[data-admin-theme="vivid"] :is(.nav-link[href="/auth/signup"], .nav-link-sub-item[href="/auth/signup"], .profile-menu-item[href="/auth/signup"]){ --accent:var(--vh-emerald); --accent-rgb:var(--vh-emerald-rgb); --accent-soft:var(--vh-emerald-soft); --accent-deep:var(--vh-emerald-deep); --accent-dim:rgba(var(--vh-emerald-rgb),.18); --sec-on-accent:var(--vh-on); }
+
+/* ── پنل کاربری: ردیف‌ها و لینک‌های کناری در یک چرخه‌ی رنگ ── */
+html[data-admin-theme="vivid"] :is(.ap-row-wrap:nth-child(8n+1) .ap-row:not(.is-danger), .ap-nav-links .ap-nav-link:nth-child(8n+1):not(.is-danger)){ --accent:var(--vh-sky); --accent-rgb:var(--vh-sky-rgb); --accent-soft:var(--vh-sky-soft); --accent-deep:var(--vh-sky-deep); --accent-dim:rgba(var(--vh-sky-rgb),.18); --sec-on-accent:var(--vh-on); }
+html[data-admin-theme="vivid"] :is(.ap-row-wrap:nth-child(8n+2) .ap-row:not(.is-danger), .ap-nav-links .ap-nav-link:nth-child(8n+2):not(.is-danger)){ --accent:var(--vh-emerald); --accent-rgb:var(--vh-emerald-rgb); --accent-soft:var(--vh-emerald-soft); --accent-deep:var(--vh-emerald-deep); --accent-dim:rgba(var(--vh-emerald-rgb),.18); --sec-on-accent:var(--vh-on); }
+html[data-admin-theme="vivid"] :is(.ap-row-wrap:nth-child(8n+3) .ap-row:not(.is-danger), .ap-nav-links .ap-nav-link:nth-child(8n+3):not(.is-danger)){ --accent:var(--vh-violet); --accent-rgb:var(--vh-violet-rgb); --accent-soft:var(--vh-violet-soft); --accent-deep:var(--vh-violet-deep); --accent-dim:rgba(var(--vh-violet-rgb),.18); --sec-on-accent:var(--vh-on); }
+html[data-admin-theme="vivid"] :is(.ap-row-wrap:nth-child(8n+4) .ap-row:not(.is-danger), .ap-nav-links .ap-nav-link:nth-child(8n+4):not(.is-danger)){ --accent:var(--vh-amber); --accent-rgb:var(--vh-amber-rgb); --accent-soft:var(--vh-amber-soft); --accent-deep:var(--vh-amber-deep); --accent-dim:rgba(var(--vh-amber-rgb),.18); --sec-on-accent:var(--vh-on); }
+html[data-admin-theme="vivid"] :is(.ap-row-wrap:nth-child(8n+5) .ap-row:not(.is-danger), .ap-nav-links .ap-nav-link:nth-child(8n+5):not(.is-danger)){ --accent:var(--vh-rose); --accent-rgb:var(--vh-rose-rgb); --accent-soft:var(--vh-rose-soft); --accent-deep:var(--vh-rose-deep); --accent-dim:rgba(var(--vh-rose-rgb),.18); --sec-on-accent:var(--vh-on); }
+html[data-admin-theme="vivid"] :is(.ap-row-wrap:nth-child(8n+6) .ap-row:not(.is-danger), .ap-nav-links .ap-nav-link:nth-child(8n+6):not(.is-danger)){ --accent:var(--vh-teal); --accent-rgb:var(--vh-teal-rgb); --accent-soft:var(--vh-teal-soft); --accent-deep:var(--vh-teal-deep); --accent-dim:rgba(var(--vh-teal-rgb),.18); --sec-on-accent:var(--vh-on); }
+html[data-admin-theme="vivid"] :is(.ap-row-wrap:nth-child(8n+7) .ap-row:not(.is-danger), .ap-nav-links .ap-nav-link:nth-child(8n+7):not(.is-danger)){ --accent:var(--vh-orange); --accent-rgb:var(--vh-orange-rgb); --accent-soft:var(--vh-orange-soft); --accent-deep:var(--vh-orange-deep); --accent-dim:rgba(var(--vh-orange-rgb),.18); --sec-on-accent:var(--vh-on); }
+html[data-admin-theme="vivid"] :is(.ap-row-wrap:nth-child(8n+8) .ap-row:not(.is-danger), .ap-nav-links .ap-nav-link:nth-child(8n+8):not(.is-danger)){ --accent:var(--vh-indigo); --accent-rgb:var(--vh-indigo-rgb); --accent-soft:var(--vh-indigo-soft); --accent-deep:var(--vh-indigo-deep); --accent-dim:rgba(var(--vh-indigo-rgb),.18); --sec-on-accent:var(--vh-on); }
+html[data-admin-theme="vivid"] :is(.ap-row.is-danger){ --accent:var(--vh-rose); --accent-rgb:var(--vh-rose-rgb); --accent-soft:var(--vh-rose-soft); --accent-deep:var(--vh-rose-deep); --accent-dim:rgba(var(--vh-rose-rgb),.18); --sec-on-accent:var(--vh-on); }
+
+/* ── کاشی‌های آمار: هر کاشی یک رنگ ── */
+html[data-admin-theme="vivid"] :is(.th-stats > .th-stat:nth-child(4n+1), .tgh-stats > :nth-child(4n+1), .ts-kpi:nth-child(4n+1), .ts-stat:nth-child(4n+1)){ --accent:var(--vh-teal); --accent-rgb:var(--vh-teal-rgb); --accent-soft:var(--vh-teal-soft); --accent-deep:var(--vh-teal-deep); --accent-dim:rgba(var(--vh-teal-rgb),.18); --sec-on-accent:var(--vh-on); }
+html[data-admin-theme="vivid"] :is(.th-stats > .th-stat:nth-child(4n+2), .tgh-stats > :nth-child(4n+2), .ts-kpi:nth-child(4n+2), .ts-stat:nth-child(4n+2)){ --accent:var(--vh-indigo); --accent-rgb:var(--vh-indigo-rgb); --accent-soft:var(--vh-indigo-soft); --accent-deep:var(--vh-indigo-deep); --accent-dim:rgba(var(--vh-indigo-rgb),.18); --sec-on-accent:var(--vh-on); }
+html[data-admin-theme="vivid"] :is(.th-stats > .th-stat:nth-child(4n+3), .tgh-stats > :nth-child(4n+3), .ts-kpi:nth-child(4n+3), .ts-stat:nth-child(4n+3)){ --accent:var(--vh-amber); --accent-rgb:var(--vh-amber-rgb); --accent-soft:var(--vh-amber-soft); --accent-deep:var(--vh-amber-deep); --accent-dim:rgba(var(--vh-amber-rgb),.18); --sec-on-accent:var(--vh-on); }
+html[data-admin-theme="vivid"] :is(.th-stats > .th-stat:nth-child(4n+4), .tgh-stats > :nth-child(4n+4), .ts-kpi:nth-child(4n+4), .ts-stat:nth-child(4n+4)){ --accent:var(--vh-sky); --accent-rgb:var(--vh-sky-rgb); --accent-soft:var(--vh-sky-soft); --accent-deep:var(--vh-sky-deep); --accent-dim:rgba(var(--vh-sky-rgb),.18); --sec-on-accent:var(--vh-on); }
+
+/* ── کنش‌ها بر اساس معنی: شروع سبز، گفت‌وگو آبی آسمانی، گزارش کهربایی ── */
+html[data-admin-theme="vivid"] :is(.tgh-start, .th-play, .ts-start-btn){ --accent:var(--vh-green); --accent-rgb:var(--vh-green-rgb); --accent-soft:var(--vh-green-soft); --accent-deep:var(--vh-green-deep); --accent-dim:rgba(var(--vh-green-rgb),.18); --sec-on-accent:var(--vh-on); }
+html[data-admin-theme="vivid"] :is(.tgh-chat, .tg-chat-btn){ --accent:var(--vh-sky); --accent-rgb:var(--vh-sky-rgb); --accent-soft:var(--vh-sky-soft); --accent-deep:var(--vh-sky-deep); --accent-dim:rgba(var(--vh-sky-rgb),.18); --sec-on-accent:var(--vh-on); }
+html[data-admin-theme="vivid"] :is(.tgh-actions a[href*="report=1"], a.ts-report-btn){ --accent:var(--vh-amber); --accent-rgb:var(--vh-amber-rgb); --accent-soft:var(--vh-amber-soft); --accent-deep:var(--vh-amber-deep); --accent-dim:rgba(var(--vh-amber-rgb),.18); --sec-on-accent:var(--vh-on); }
+html[data-admin-theme="vivid"] :is(.tgh-set){ --accent:var(--vh-slate); --accent-rgb:var(--vh-slate-rgb); --accent-soft:var(--vh-slate-soft); --accent-deep:var(--vh-slate-deep); --accent-dim:rgba(var(--vh-slate-rgb),.18); --sec-on-accent:var(--vh-on); }
+
+/* قرمز خطر (btn-danger و مرز ضرر) دست نمی‌خوره؛ بالاتر فقط ap-row.is-danger به رز رفته تا از چرخه جدا باشه */
+
+/* دکمه‌ی outline گزارش گروه: کهربایی (تنها دکمه‌ای که بی‌رنگ می‌موند) */
+html[data-admin-theme="vivid"] .tgh-actions a[href*="report=1"].btn-outline{ --btn-fg:var(--accent); --btn-bd:rgba(var(--accent-rgb),.55); }
