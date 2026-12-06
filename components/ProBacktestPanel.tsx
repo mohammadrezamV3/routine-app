@@ -3,7 +3,7 @@
 // تب «بک‌تست» پنل پایین چارت حرفه‌ای: سازنده‌ی بدون کد، اجرای غیرمسدودکننده، آمار، منحنی موجودی، جدول معاملات و علامت روی چارت.
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createSeriesMarkers, type ISeriesMarkersPluginApi, type SeriesMarker, type Time, type UTCTimestamp } from "lightweight-charts";
-import { Plus, X, Play, Save, Trash2, Eye, EyeOff } from "lucide-react";
+import { Plus, X, Play, Save, Trash2, Eye, EyeOff, ChevronDown } from "lucide-react";
 import "./pro-panels.css";
 import { SegmentedTabs } from "./SegmentedTabs";
 import { NumberInput } from "./NumberInput";
@@ -134,6 +134,7 @@ export default function ProBacktestPanel({ api }: { api: ProChartApi | null }) {
   const [openBuilder, setOpenBuilder] = useState(true);
   const markersRef = useRef<{ plugin: ISeriesMarkersPluginApi<Time>; series: unknown } | null>(null);
   const runSeq = useRef(0);
+  const rootRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => { setSaved(loadSavedStrategies()); }, []);
   const patch = (p: Partial<StrategyDraft>) => setDraft((d) => ({ ...d, ...p }));
@@ -172,7 +173,7 @@ export default function ProBacktestPanel({ api }: { api: ProChartApi | null }) {
       const r = await runBacktestAsync(candles, built.value, { pip: sym.pip, digits: sym.digits });
       if (runSeq.current !== my) return;
       setResult({ r, count: candles.length, from: candles[0].time, to: candles[candles.length - 1].time, digits: sym.digits });
-      setOpenBuilder(false);
+      if ((rootRef.current?.clientWidth ?? 0) < 860) setOpenBuilder(false);
       if (r.stats.trades === 0) setNote(tr("روی این کندل‌ها معامله‌ای رخ نداد. شرط‌ها رو باز‌تر کن یا تاریخچه‌ی بیشتری بارگذاری کن.", "No trades on these candles. Loosen the rules or load more history."));
     } catch { if (runSeq.current === my) setError(tr("اجرای بک‌تست ممکن نشد", "Couldn't run the backtest")); }
     finally { if (runSeq.current === my) setRunning(false); }
@@ -229,7 +230,7 @@ export default function ProBacktestPanel({ api }: { api: ProChartApi | null }) {
   );
 
   return (
-    <div className="pp-panel pp-bt">
+    <div className="pp-panel pp-bt" ref={rootRef}>
       <div className="pp-toolbar">
         <select className="wsearch-newform-name trade-glass-field" value={presetId} aria-label={tr("استراتژی آماده", "Preset")}
           onChange={(e) => { const id = e.target.value; setPresetId(id); const p = BT_PRESETS.find((x) => x.id === id); if (p) load(p.build()); }}>
@@ -242,7 +243,6 @@ export default function ProBacktestPanel({ api }: { api: ProChartApi | null }) {
             {saved.map((s) => <option key={s.name} value={s.name}>{s.name}</option>)}
           </select>
         )}
-        <button type="button" className="btn btn-ghost btn-sm" onClick={() => setOpenBuilder((o) => !o)}>{openBuilder ? tr("جمع کردن", "Collapse") : tr("ویرایش استراتژی", "Edit strategy")}</button>
         <span className="pp-grow" />
         <button type="button" className="btn btn-tonal btn-sm" onClick={save}><Save size={14} />{tr("ذخیره", "Save")}</button>
         <button type="button" className={`btn btn-primary btn-sm ${running ? "is-loading" : ""}`} disabled={running} onClick={run}>{running ? <Spinner size={14} /> : <Play size={14} />}{tr("اجرا", "Run")}</button>
@@ -251,11 +251,17 @@ export default function ProBacktestPanel({ api }: { api: ProChartApi | null }) {
       {note && !error && <p className="pp-note">{note}</p>}
       {api && <p className="pp-note">{tr(`روی ${api.getCandles().length} کندل فعلی چارت اجرا می‌شه. برای تاریخچه‌ی بیشتر چارت رو به عقب بکش تا بارگذاری بشه و دوباره اجرا کن.`, `Runs on the ${api.getCandles().length} candles currently loaded. Scroll the chart back to load more history, then run again.`)}</p>}
 
-      {openBuilder && (
+      <div className="pp-bt-cols">
+        <section className="pp-bt-set" aria-label={tr("تنظیمات استراتژی", "Strategy settings")}>
+          <button type="button" className="pp-sec-head" aria-expanded={openBuilder} onClick={() => setOpenBuilder((o) => !o)}>
+            <b>{tr("استراتژی", "Strategy")}</b>
+            <ChevronDown size={15} className={openBuilder ? "" : "is-closed"} aria-hidden />
+          </button>
+        {openBuilder && (
         <div className="pp-builder">
           <div className="pp-row pp-wrap">
             <input className="wsearch-newform-name trade-glass-field" maxLength={60} value={draft.name} placeholder={tr("نام استراتژی", "Strategy name")} onChange={(e) => patch({ name: e.target.value })} />
-            <SegmentedTabs ariaLabel={tr("جهت", "Direction")} active={draft.direction} onChange={(v) => patch({ direction: v })}
+            <SegmentedTabs className="pp-seg" ariaLabel={tr("جهت", "Direction")} active={draft.direction} onChange={(v) => patch({ direction: v })}
               options={[{ value: "long", label: tr("خرید", "Long") }, { value: "short", label: tr("فروش", "Short") }, { value: "both", label: tr("هر دو", "Both") }]} />
           </div>
           {COND_GROUPS.filter((g) => (g.startsWith("long") ? showLong : showShort)).map((g) => (
@@ -266,7 +272,7 @@ export default function ProBacktestPanel({ api }: { api: ProChartApi | null }) {
             {stopRow(tr("حد سود", "Take profit"), "tp", ["pips", "percent", "atr", "rr"])}
             <div className="pp-field"><span>{tr("اندازه‌ی پوزیشن", "Sizing")}</span>
               <div className="pp-row pp-wrap">
-                <SegmentedTabs ariaLabel={tr("اندازه‌ی پوزیشن", "Sizing")} active={draft.sizingMode} onChange={(v) => patch({ sizingMode: v })}
+                <SegmentedTabs className="pp-seg" ariaLabel={tr("اندازه‌ی پوزیشن", "Sizing")} active={draft.sizingMode} onChange={(v) => patch({ sizingMode: v })}
                   options={[{ value: "riskPercent", label: tr("درصد ریسک", "Risk %") }, { value: "fixedLots", label: tr("لات ثابت", "Lots") }]} />
                 <NumberInput className="wsearch-newform-name trade-glass-field pp-num" decimal limit={draft.sizingMode === "riskPercent" ? "riskPercent" : "btSize"} value={draft.sizingValue} onChange={(v) => patch({ sizingValue: v })} />
               </div>
@@ -284,7 +290,9 @@ export default function ProBacktestPanel({ api }: { api: ProChartApi | null }) {
           )}
         </div>
       )}
-
+        </section>
+        <section className="pp-bt-res" aria-label={tr("نتیجه", "Results")}>
+          {!result && <p className="pp-empty pp-bt-hint">{tr("استراتژی رو تنظیم کن و «اجرا» رو بزن تا آمار، منحنی موجودی و معاملات اینجا بیاد.", "Set up a strategy and press Run to see stats, the equity curve and trades here.")}</p>}
       {result && st && (
         <div className="pp-results">
           <div className="pp-tiles">
@@ -313,6 +321,8 @@ export default function ProBacktestPanel({ api }: { api: ProChartApi | null }) {
           )}
         </div>
       )}
+        </section>
+      </div>
     </div>
   );
 }

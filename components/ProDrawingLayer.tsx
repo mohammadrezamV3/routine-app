@@ -21,6 +21,14 @@ export type DrawLayerProps = {
   tool: DrawingTool | null;
   keep: boolean;
   magnet: boolean;
+  /** فاصله‌ی چسبیدن مغناطیس به پیکسل (ضعیف کم، قوی زیاد) */
+  magnetPx?: number;
+  /** مقیاس قیمت چپ: بوم باید به اندازه‌ی عرض محور جابه‌جا بشه */
+  side?: "right" | "left";
+  /** دابل‌کلیک روی ترسیم → پنجره‌ی تنظیمات */
+  onOpenSettings?: (id: string) => void;
+  /** راست‌کلیک روی ترسیم (مختصات نسبت به ظرف چارت) */
+  onContextHit?: (id: string, x: number, y: number) => void;
   tf: Timeframe;
   digits: number;
   pip: number;
@@ -36,6 +44,7 @@ export type DrawLayerProps = {
 type Creating = { tool: DrawingTool; pts: DrawPoint[]; px: Pt[]; brush?: boolean };
 type Drag = { kind: "handle" | "move"; id: string; i: number; orig: Drawing; startIdx: number; startPrice: number };
 const HIT_TOL = 7;
+const visibleOn = (d: { hidden?: boolean; tfs?: Timeframe[] }, tf: Timeframe) => !d.hidden && (!d.tfs || d.tfs.length === 0 || d.tfs.includes(tf));
 
 export function ProDrawingLayer(props: DrawLayerProps) {
   const P = useRef(props); P.current = props;
@@ -78,9 +87,14 @@ export function ProDrawingLayer(props: DrawLayerProps) {
     return { c, times, chart, series };
   }, []);
 
+  /** عرض محور چپ (فقط وقتی مقیاس قیمت سمت چپه) */
+  const offX = (): number => {
+    if (P.current.side !== "left") return 0;
+    try { return P.current.getChart()?.priceScale("left").width() ?? 0; } catch { return 0; }
+  };
   const local = (cx: number, cy: number): Pt => {
     const r = canvasRef.current!.getBoundingClientRect();
-    return { x: cx - r.left, y: cy - r.top };
+    return { x: cx - r.left - offX(), y: cy - r.top };
   };
 
   /** نقطه‌ی پیکسلی → زمان/قیمت (با مغناطیس اختیاری) */
@@ -98,7 +112,7 @@ export function ProDrawingLayer(props: DrawLayerProps) {
       const cd = candles[i];
       if (cd) {
         time = cd.time;
-        const sp = snapOHLC(cd, p.y, (v) => g.series.priceToCoordinate(v), 60);
+        const sp = snapOHLC(cd, p.y, (v) => g.series.priceToCoordinate(v), P.current.magnetPx ?? 60);
         if (sp != null) price = sp;
       }
     }
@@ -121,12 +135,14 @@ export function ProDrawingLayer(props: DrawLayerProps) {
     const g = geom();
     if (!g) { setBar((b) => (b ? null : b)); return; }
     const { items, selectedId, hideAll } = store;
+    const ox = offX();
     ctx.save();
+    ctx.translate(ox, 0);
     ctx.beginPath(); ctx.rect(0, 0, g.c.b.w, g.c.b.h); ctx.clip();
     let selShapes: Shape[] | null = null;
     if (!hideAll) {
       for (const d of items) {
-        if (d.hidden) continue;
+        if (!visibleOn(d, P.current.tf)) continue;
         const shapes = buildShapes(d, g.c);
         renderShapes(ctx, shapes, { color: d.style?.color ?? P.current.color });
         if (d.id === selectedId) selShapes = shapes;
@@ -148,13 +164,13 @@ export function ProDrawingLayer(props: DrawLayerProps) {
       renderShapes(ctx, buildShapes(pd, g.c), { color: P.current.color, alpha: 0.5 });
     }
     const sel = store.get(selectedId);
-    if (sel && !sel.hidden && !hideAll && !sel.locked) renderHandles(ctx, handlesFor(sel, g.c), sel.style?.color ?? P.current.color, dragRef.current?.i);
+    if (sel && visibleOn(sel, P.current.tf) && !hideAll && !sel.locked) renderHandles(ctx, handlesFor(sel, g.c), sel.style?.color ?? P.current.color, dragRef.current?.i);
     ctx.restore();
     // جای نوار کوچک
     if (sel && selShapes && !hideAll) {
       const bb = shapesBBox(selShapes, g.c.b);
       if (bb) {
-        const nx = Math.round(Math.max(4, Math.min(W - 8, bb.x + bb.w / 2)));
+        const nx = Math.round(Math.max(4, Math.min(W - 8, ox + bb.x + bb.w / 2)));
         let ny = bb.y - 46;
         if (ny < 4) ny = bb.y + bb.h + 10;
         ny = Math.round(Math.max(4, Math.min(H - 48, ny)));
@@ -241,13 +257,13 @@ export function ProDrawingLayer(props: DrawLayerProps) {
       const g = geom();
       if (!g || store.hideAll) return null;
       const sel = store.get(store.selectedId);
-      if (sel && !sel.hidden && !sel.locked) {
+      if (sel && visibleOn(sel, P.current.tf) && !sel.locked) {
         for (const h of handlesFor(sel, g.c)) if (Math.hypot(h.x - p.x, h.y - p.y) <= 10) return { id: sel.id, handle: h.i };
       }
       const items = store.items;
       for (let i = items.length - 1; i >= 0; i--) {
         const d = items[i];
-        if (d.hidden) continue;
+        if (!visibleOn(d, P.current.tf)) continue;
         if (hitShapes(buildShapes(d, g.c), p, HIT_TOL)) return { id: d.id, handle: null };
       }
       return null;
@@ -407,6 +423,7 @@ export function ProDrawingLayer(props: DrawLayerProps) {
       const hit = hitTest(p);
       const d = hit && store.get(hit.id);
       if (d && (d.tool === "text" || d.tool === "pricenote")) setFocusText(true);
+      else if (d && P.current.onOpenSettings) P.current.onOpenSettings(d.id);
     };
 
     wrap.addEventListener("pointerdown", onDown, true);
@@ -415,6 +432,17 @@ export function ProDrawingLayer(props: DrawLayerProps) {
     wrap.addEventListener("pointermove", onWrapMove);
     wrap.addEventListener("pointerleave", onLeave);
     wrap.addEventListener("dblclick", onDbl);
+    const onCtx = (e: MouseEvent) => {
+      const p = local(e.clientX, e.clientY);
+      if (P.current.tool || !inPlot(p) || !P.current.onContextHit) return;
+      const hit = hitTest(p);
+      if (!hit) return;
+      e.preventDefault(); e.stopPropagation();
+      store.select(hit.id);
+      const r = wrap.getBoundingClientRect();
+      P.current.onContextHit(hit.id, e.clientX - r.left, e.clientY - r.top);
+    };
+    wrap.addEventListener("contextmenu", onCtx, true);
     window.addEventListener("pointermove", onWinMove);
     window.addEventListener("pointerup", onWinUp);
     window.addEventListener("pointercancel", onWinUp);
@@ -448,6 +476,7 @@ export function ProDrawingLayer(props: DrawLayerProps) {
       wrap.removeEventListener("pointermove", onWrapMove);
       wrap.removeEventListener("pointerleave", onLeave);
       wrap.removeEventListener("dblclick", onDbl);
+      wrap.removeEventListener("contextmenu", onCtx, true);
       window.removeEventListener("pointermove", onWinMove);
       window.removeEventListener("pointerup", onWinUp);
       window.removeEventListener("pointercancel", onWinUp);
@@ -483,7 +512,7 @@ export function ProDrawingLayer(props: DrawLayerProps) {
   return (
     <>
       <canvas ref={canvasRef} className="pd-canvas" aria-hidden />
-      {sel && bar && !store.hideAll && !sel.hidden && (
+      {sel && bar && !store.hideAll && visibleOn(sel, props.tf) && (
         <div className="pd-ui pd-bar" style={{ left: bar.x, top: bar.y }} dir="ltr" role="toolbar" aria-label={tr("ویرایش ترسیم", "Edit drawing")}>
           <div className="pd-swatches">
             {DRAW_COLORS.map((c) => (

@@ -158,6 +158,8 @@ export function ProScriptEditor({
 
   const fnList = useMemo(() => Array.from(FUNCTIONS.entries()).map(([k, v]) => `${k}(${v.params.join(", ")})`), []);
 
+  useEffect(() => { document.body.classList.add("ps-editing"); return () => document.body.classList.remove("ps-editing"); }, []);
+
   const node = (
     <>
       <div className="modal-overlay open pc-ov ps-ov" onClick={onClose} />

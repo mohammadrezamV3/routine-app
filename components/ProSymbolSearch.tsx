@@ -26,20 +26,21 @@ function catLabel(c: Cat): string {
 
 /** پنجره‌ی جست‌وجوی نماد با تب دسته‌ها؛ انتخاب = onPick(code) و بسته شدن. */
 export function ProSymbolSearch({
-  host, current, title, onPick, onClose,
+  host, current, title, initialQuery, onPick, onClose,
 }: {
   host: HTMLElement | null;
   current?: string;
   title?: string;
+  initialQuery?: string;
   onPick: (code: string) => void;
   onClose: () => void;
 }) {
   useLockBodyScroll(true);
-  const [q, setQ] = useState("");
+  const [q, setQ] = useState(initialQuery ?? "");
   const [cat, setCat] = useState<Cat>("all");
   const inputRef = useRef<HTMLInputElement>(null);
 
-  useEffect(() => { inputRef.current?.focus(); }, []);
+  useEffect(() => { const el = inputRef.current; if (!el) return; el.focus(); const n = el.value.length; try { el.setSelectionRange(n, n); } catch { /* */ } }, []);
   useEffect(() => {
     const k = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); };
     window.addEventListener("keydown", k);

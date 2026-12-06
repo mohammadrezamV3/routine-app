@@ -13,7 +13,7 @@ import type { CustomIndicatorsApi } from "./useCustomIndicators";
 import { ProCommunityIndicators } from "./ProCommunityIndicators";
 import { ProScriptActivePanel } from "./ProScriptActivePanel";
 
-type Source = "builtin" | "community" | "mine";
+type Source = "active" | "builtin" | "community" | "mine";
 type CatFilter = "all" | IndicatorCategory;
 
 // ترتیب فهرست = INDICATOR_ORDER (شاخص‌های داخلی سایت)، هر شاخص متا داشته باشه
@@ -34,16 +34,19 @@ const CATS: CatFilter[] = ["all", "trend", "momentum", "volatility", "volume", "
 
 /** پنجره‌ی شاخص‌ها: افزودن، ویرایش پارامتر و رنگ، مخفی و حذف */
 export function ProIndicatorsSheet({
-  host, indicators, onChange, onClose, customInd,
+  host, indicators, onChange, onClose, customInd, initialTab = "builtin",
 }: {
   host: HTMLElement | null;
   indicators: IndicatorConfig[];
   onChange: (next: IndicatorConfig[]) => void;
   onClose: () => void;
   customInd?: CustomIndicatorsApi;
+  initialTab?: Source;
 }) {
   useLockBodyScroll(true);
-  const [source, setSource] = useState<Source>("builtin");
+  const [source, setSource] = useState<Source>(initialTab);
+  const activeTotal = indicators.length + (customInd?.active.length ?? 0);
+  const counts = useMemo(() => { const m: Record<string, number> = {}; for (const i of indicators) m[i.kind] = (m[i.kind] ?? 0) + 1; return m; }, [indicators]);
   const [cat, setCat] = useState<CatFilter>("all");
   const [q, setQ] = useState("");
 
@@ -75,12 +78,50 @@ export function ProIndicatorsSheet({
   const node = (
     <>
       <div className="modal-overlay open pc-ov" onClick={onClose} />
-      <div className="modal-panel liquid-glass-panel open pc-dialog" role="dialog" aria-label={tr("شاخص‌ها", "Indicators")}>
+      <div className="modal-panel liquid-glass-panel open pc-dialog pc-ind-dialog" role="dialog" aria-label={tr("شاخص‌ها", "Indicators")}>
         <div className="pc-dialog-head">
           <h3>{tr("شاخص‌ها", "Indicators")}</h3>
           <button type="button" className="btn btn-icon btn-bare btn-sm" aria-label={tr("بستن", "Close")} onClick={onClose}><X size={16} /></button>
         </div>
 
+        <SegmentedTabs<Source>
+          options={[
+            { value: "active", label: <>{tr("فعال", "Active")}{activeTotal > 0 && <i className="pc-count pc-count-inline">{activeTotal}</i>}</> },
+            { value: "builtin", label: tr("داخلی", "Built-in") },
+            { value: "community", label: tr("جامعه", "Community") },
+            { value: "mine", label: tr("من", "Mine") },
+          ]}
+          active={source}
+          onChange={setSource}
+          ariaLabel={tr("منبع شاخص", "Indicator source")}
+        />
+        {source === "builtin" && (
+          <div className="pc-ind-filters">
+            <div className="pc-search-field">
+              <Search size={15} aria-hidden />
+              <input
+                className="wsearch-newform-name pc-search-input"
+                value={q}
+                onChange={(e) => setQ(e.target.value)}
+                placeholder={tr("جست‌وجوی شاخص یا سازنده", "Search indicator or author")}
+                aria-label={tr("جست‌وجوی شاخص", "Search indicators")}
+                autoComplete="off"
+              />
+            </div>
+            <div className="pc-scroll-x">
+              <SegmentedTabs<CatFilter>
+                options={CATS.map((c) => ({ value: c, label: catLabel(c) }))}
+                active={cat}
+                onChange={setCat}
+                ariaLabel={tr("دسته‌بندی", "Category")}
+              />
+            </div>
+          </div>
+        )}
+        <div className="pc-ind-scroll">
+          {source === "active" ? (
+            <>
+              {activeTotal === 0 && <p className="pc-empty">{tr("هنوز شاخصی روی چارت نیست. از تب «داخلی» یا «جامعه» اضافه کن.", "No indicators on the chart yet. Add one from Built-in or Community.")}</p>}
         {indicators.length > 0 && (
           <ul className="pc-ind-active">
             {indicators.map((ind) => {
@@ -125,56 +166,31 @@ export function ProIndicatorsSheet({
             })}
           </ul>
         )}
-
-        <SegmentedTabs<Source>
-          options={[
-            { value: "builtin", label: tr("داخلی", "Built-in") },
-            { value: "community", label: tr("جامعه", "Community") },
-            { value: "mine", label: tr("من", "Mine") },
-          ]}
-          active={source}
-          onChange={setSource}
-          ariaLabel={tr("منبع شاخص", "Indicator source")}
-        />
-        {source === "builtin" ? (
-          <>
-            <div className="pc-search-field">
-              <Search size={15} aria-hidden />
-              <input
-                className="wsearch-newform-name pc-search-input"
-                value={q}
-                onChange={(e) => setQ(e.target.value)}
-                placeholder={tr("جست‌وجوی شاخص یا سازنده", "Search indicator or author")}
-                aria-label={tr("جست‌وجوی شاخص", "Search indicators")}
-                autoComplete="off"
-              />
-            </div>
-            <div className="pc-scroll-x">
-              <SegmentedTabs<CatFilter>
-                options={CATS.map((c) => ({ value: c, label: catLabel(c) }))}
-                active={cat}
-                onChange={setCat}
-                ariaLabel={tr("دسته‌بندی", "Category")}
-              />
-            </div>
-            <ul className="pc-sym-list">
-              {addable.map((k) => (
-                <li key={k}>
-                  <button type="button" className="pc-sym-row pc-ind-row" onClick={() => add(k)}>
-                    <span className="pc-ind-name"><b>{INDICATOR_META[k].label}</b><em>{INDICATOR_META[k].author}</em></span>
-                    <Plus size={15} aria-hidden />
-                  </button>
-                </li>
-              ))}
+              {customInd && <ProScriptActivePanel ctl={customInd} />}
+            </>
+          ) : source === "builtin" ? (
+            <ul className="pc-sym-list pc-ind-list">
+              {addable.map((k) => {
+                const m = INDICATOR_META[k];
+                return (
+                  <li key={k}>
+                    <button type="button" className="pc-sym-row pc-ind-row" onClick={() => add(k)} aria-label={`${tr("افزودن", "Add")} ${m.label}`}>
+                      <span className="pc-ind-name"><b>{m.label}</b><em>{m.author}</em></span>
+                      <span className="pc-ind-chip">{catLabel(m.category)}</span>
+                      {counts[k] ? <i className="pc-count">{counts[k]}</i> : <span />}
+                      <Plus size={15} aria-hidden />
+                    </button>
+                  </li>
+                );
+              })}
               {addable.length === 0 && <li className="pc-empty">{tr("شاخصی پیدا نشد", "No indicators found")}</li>}
             </ul>
-          </>
-        ) : customInd ? (
-          <ProCommunityIndicators host={host} ctl={customInd} onAddBuiltin={add} only={source === "community" ? "community" : "mine"} />
-        ) : (
-          <p className="pc-empty">{tr("به‌زودی", "Coming soon")}</p>
-        )}
-        {customInd && <ProScriptActivePanel ctl={customInd} />}
+          ) : customInd ? (
+            <ProCommunityIndicators host={host} ctl={customInd} onAddBuiltin={add} only={source === "community" ? "community" : "mine"} />
+          ) : (
+            <p className="pc-empty">{tr("به‌زودی", "Coming soon")}</p>
+          )}
+        </div>
       </div>
     </>
   );

@@ -123,7 +123,7 @@ export function ProReplayBar({ ctrl }: { ctrl: ReplayCtrl }) {
         {ctrl.playing ? <Pause size={15} /> : <Play size={15} />}
       </button>
       <button type="button" className="btn btn-icon btn-bare btn-sm" aria-label={tr("یک کندل جلو", "Step forward")} disabled={atEnd} onClick={ctrl.step}><SkipForward size={15} /></button>
-      <SegmentedTabs ariaLabel={tr("سرعت", "Speed")} active={ctrl.speed} onChange={ctrl.setSpeed} options={REPLAY_SPEEDS.map((s) => ({ value: s, label: `${s}x` }))} />
+      <SegmentedTabs className="pp-seg" ariaLabel={tr("سرعت", "Speed")} active={ctrl.speed} onChange={ctrl.setSpeed} options={REPLAY_SPEEDS.map((s) => ({ value: s, label: `${s}x` }))} />
       <span className="pp-replay-pos" dir="ltr">{ctrl.cursor + 1}/{ctrl.total}</span>
       <button type="button" className="btn btn-ghost btn-sm" onClick={ctrl.stop}><Square size={13} />{tr("خروج", "Exit")}</button>
     </div>

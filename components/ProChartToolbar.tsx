@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import {
   AreaChart, BarChart3, CandlestickChart, Camera, ChevronDown, Maximize, Minimize, LineChart, List, History, PanelRightClose, PanelRightOpen, SlidersHorizontal, Waves, BarChartHorizontal,
+  Settings,
 } from "lucide-react";
 import { TIMEFRAMES, type ChartStyle, type Timeframe } from "@/lib/marketData/types";
 import { tr } from "@/lib/i18n";
@@ -54,7 +55,7 @@ function Popover({
 
 export function ProChartToolbar({
   host, symbol, tf, style, volume, fullscreen, watchOpen, indicatorCount,
-  onOpenSymbol, onTf, onStyle, onOpenIndicators, onVolume, onScreenshot, onFullscreen, onWatch,
+  onOpenSymbol, onSettings, onTf, onStyle, onOpenIndicators, onVolume, onScreenshot, onFullscreen, onWatch,
   drawSlot, onReplay, replayActive, terminal, railOpen, onRail,
 }: {
   host: HTMLElement | null;
@@ -66,6 +67,7 @@ export function ProChartToolbar({
   watchOpen: boolean;
   indicatorCount: number;
   onOpenSymbol: () => void;
+  onSettings?: () => void;
   onTf: (tf: Timeframe) => void;
   onStyle: (s: ChartStyle) => void;
   onOpenIndicators: () => void;
@@ -88,7 +90,7 @@ export function ProChartToolbar({
 
   return (
     <div className="pc-bar" role="toolbar" aria-label={tr("نوار ابزار چارت", "Chart toolbar")}>
-      <button type="button" className="btn btn-tonal btn-sm pc-symbtn" onClick={onOpenSymbol} aria-label={tr("تغییر نماد", "Change symbol")}>
+      <button type="button" className="btn btn-tonal btn-sm pc-symbtn" onClick={onOpenSymbol} aria-label={tr("تغییر نماد", "Change symbol")} title={tr("تغییر نماد", "Change symbol")}>
         <span dir="ltr">{symbol}</span><ChevronDown size={14} />
       </button>
       {drawSlot}
@@ -107,7 +109,7 @@ export function ProChartToolbar({
         className="btn btn-ghost btn-sm"
         aria-haspopup="menu"
         aria-expanded={menu === "style"}
-        aria-label={tr("نوع چارت", "Chart style")}
+        aria-label={tr("نوع چارت", "Chart style")} title={tr("نوع چارت", "Chart style")}
         onClick={() => setMenu(menu === "style" ? null : "style")}
       >
         {cur.icon}<span className="pc-hide-sm">{cur.label()}</span><ChevronDown size={13} />
@@ -121,21 +123,22 @@ export function ProChartToolbar({
           ))}
         </Popover>
       )}
-      <button type="button" className="btn btn-ghost btn-sm" onClick={onOpenIndicators} aria-label={tr("شاخص‌ها", "Indicators")}>
+      <button type="button" className="btn btn-ghost btn-sm" onClick={onOpenIndicators} aria-label={tr("شاخص‌ها", "Indicators")} title={tr("شاخص‌ها", "Indicators")}>
         <SlidersHorizontal size={16} /><span className="pc-hide-sm">{tr("شاخص‌ها", "Indicators")}</span>
         {indicatorCount > 0 && <i className="pc-count">{indicatorCount}</i>}
       </button>
-      <button type="button" className={`btn btn-sm ${volume ? "btn-tonal" : "btn-ghost"}`} aria-pressed={volume} onClick={onVolume} aria-label={tr("حجم", "Volume")}>
+      <button type="button" className={`btn btn-sm ${volume ? "btn-tonal" : "btn-ghost"}`} aria-pressed={volume} onClick={onVolume} aria-label={tr("حجم", "Volume")} title={tr("حجم", "Volume")}>
         <BarChart3 size={16} /><span className="pc-hide-sm">{tr("حجم", "Volume")}</span>
       </button>
       {onReplay && (
-        <button type="button" className={`btn btn-sm ${replayActive ? "btn-tonal" : "btn-ghost"}`} aria-pressed={!!replayActive} onClick={onReplay} aria-label={tr("بازپخش", "Replay")}>
+        <button type="button" className={`btn btn-sm ${replayActive ? "btn-tonal" : "btn-ghost"}`} aria-pressed={!!replayActive} onClick={onReplay} aria-label={tr("بازپخش", "Replay")} title={tr("بازپخش", "Replay")}>
           <History size={16} /><span className="pc-hide-sm">{tr("بازپخش", "Replay")}</span>
         </button>
       )}
       <span className="pc-grow" />
-      <button type="button" className="btn btn-icon btn-bare btn-sm" onClick={onScreenshot} aria-label={tr("ذخیره‌ی تصویر چارت", "Save chart image")}><Camera size={16} /></button>
-      <button type="button" className="btn btn-icon btn-bare btn-sm" onClick={onFullscreen} aria-label={tr("تمام‌صفحه", "Fullscreen")}>
+      {onSettings && <button type="button" className="btn btn-icon btn-bare btn-sm" onClick={onSettings} aria-label={tr("تنظیمات چارت", "Chart settings")} title={tr("تنظیمات چارت", "Chart settings")}><Settings size={16} /></button>}
+      <button type="button" className="btn btn-icon btn-bare btn-sm" onClick={onScreenshot} aria-label={tr("ذخیره‌ی تصویر چارت", "Save chart image")} title={tr("ذخیره‌ی تصویر چارت", "Save chart image")}><Camera size={16} /></button>
+      <button type="button" className="btn btn-icon btn-bare btn-sm" onClick={onFullscreen} aria-label={tr("تمام‌صفحه", "Fullscreen")} title={tr("تمام‌صفحه", "Fullscreen")}>
         {fullscreen ? <Minimize size={16} /> : <Maximize size={16} />}
       </button>
       {terminal ? (
@@ -143,7 +146,7 @@ export function ProChartToolbar({
           {railOpen ? <PanelRightClose size={16} /> : <PanelRightOpen size={16} />}
         </button>
       ) : (
-        <button type="button" className={`btn btn-icon btn-bare btn-sm ${watchOpen ? "btn-tonal" : ""}`} aria-pressed={watchOpen} onClick={onWatch} aria-label={tr("واچ‌لیست", "Watchlist")}>
+        <button type="button" className={`btn btn-icon btn-bare btn-sm ${watchOpen ? "btn-tonal" : ""}`} aria-pressed={watchOpen} onClick={onWatch} aria-label={tr("واچ‌لیست", "Watchlist")} title={tr("واچ‌لیست", "Watchlist")}>
           <List size={16} />
         </button>
       )}

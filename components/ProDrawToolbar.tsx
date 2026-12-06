@@ -3,12 +3,13 @@
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import {
-  AlignJustify, ArrowUpRight, Brush, Circle, Crosshair, Eye, EyeOff, GitFork, ListOrdered, Magnet, Minus, MoveUpRight, Pencil, Pin,
+  AlignJustify, ArrowUpRight, Star, Brush, Circle, Crosshair, Eye, EyeOff, GitFork, ListOrdered, Magnet, Minus, MoveUpRight, Pencil, Pin,
   Redo2, Ruler, SeparatorVertical, Square, StickyNote, Tag, Trash2, TrendingDown, TrendingUp, Triangle, Type, Undo2, ArrowRight, Columns2,
 } from "lucide-react";
 import type { DrawingTool } from "@/lib/marketData/types";
 import type { DrawingStore } from "@/lib/proChart/drawStore";
 import { tr } from "@/lib/i18n";
+import type { MagnetMode } from "@/lib/proChart/chartSettings";
 
 type ToolDef = { tool: DrawingTool; label: () => string; icon: React.ReactNode };
 type Group = { id: string; label: () => string; tools: ToolDef[] };
@@ -96,28 +97,40 @@ type Common = {
   onTool: (t: DrawingTool | null) => void;
   keep: boolean;
   onKeep: () => void;
-  magnet: boolean;
+  magnet: MagnetMode;
   onMagnet: () => void;
+  /** ابزارهای محبوب (نوار شناور) */
+  favs?: DrawingTool[];
+  onFav?: (t: DrawingTool) => void;
   host: HTMLElement | null;
 };
 
-function ToolItems({ g, tool, onPick }: { g: Group; tool: DrawingTool | null; onPick: (t: DrawingTool) => void }) {
+function ToolItems({ g, tool, onPick, favs, onFav }: { g: Group; tool: DrawingTool | null; onPick: (t: DrawingTool) => void; favs?: DrawingTool[]; onFav?: (t: DrawingTool) => void }) {
   return (
     <>
       {g.tools.map((t) => (
-        <button key={t.tool} type="button" role="menuitem" className={`pc-pop-item${tool === t.tool ? " is-on" : ""}`} aria-label={t.label()} title={t.label()} onClick={() => onPick(t.tool)}>
-          {t.icon}<span>{t.label()}</span>
-        </button>
+        <div key={t.tool} className="pd-item-row">
+          <button type="button" role="menuitem" className={`pc-pop-item${tool === t.tool ? " is-on" : ""}`} aria-label={t.label()} title={t.label()} onClick={() => onPick(t.tool)}>
+            {t.icon}<span>{t.label()}</span>
+          </button>
+          {onFav && (
+            <button type="button" className={`pd-star${favs?.includes(t.tool) ? " is-on" : ""}`} aria-pressed={!!favs?.includes(t.tool)} aria-label={tr("افزودن به ابزارهای محبوب", "Add to favorites")} title={tr("ابزار محبوب", "Favorite")} onClick={() => onFav(t.tool)}>
+              <Star size={13} />
+            </button>
+          )}
+        </div>
       ))}
     </>
   );
 }
 
+const magnetLabel = (m: MagnetMode) => (m === "off" ? tr("خاموش", "Off") : m === "weak" ? tr("ضعیف", "Weak") : tr("قوی", "Strong"));
+
 function Actions({ store, keep, onKeep, magnet, onMagnet, version }: Pick<Common, "store" | "keep" | "onKeep" | "magnet" | "onMagnet" | "version">) {
   void version;
   return (
     <>
-      <button type="button" className={`btn btn-icon btn-bare btn-sm ${magnet ? "btn-tonal" : ""}`} aria-pressed={magnet} aria-label={tr("مغناطیس به قیمت کندل", "Magnet to candle prices")} title={tr("مغناطیس", "Magnet")} onClick={onMagnet}><Magnet size={16} /></button>
+      <button type="button" className={`btn btn-icon btn-bare btn-sm pd-magnet ${magnet !== "off" ? "btn-tonal" : ""}`} data-mode={magnet} aria-pressed={magnet !== "off"} aria-label={tr("مغناطیس به قیمت کندل", "Magnet to candle prices") + ": " + magnetLabel(magnet)} title={`${tr("مغناطیس", "Magnet")}: ${magnetLabel(magnet)}`} onClick={onMagnet}><Magnet size={16} />{magnet === "strong" && <i className="pd-magnet-dot" aria-hidden />}</button>
       <button type="button" className={`btn btn-icon btn-bare btn-sm ${keep ? "btn-tonal" : ""}`} aria-pressed={keep} aria-label={tr("ادامه‌ی ترسیم با همان ابزار", "Keep drawing")} title={tr("ادامه‌ی ترسیم", "Keep drawing")} onClick={onKeep}><Pin size={16} /></button>
       <button type="button" className={`btn btn-icon btn-bare btn-sm ${store.hideAll ? "btn-tonal" : ""}`} aria-pressed={store.hideAll} aria-label={tr("پنهان‌کردن همه‌ی ترسیم‌ها", "Hide all drawings")} title={tr("پنهان‌کردن همه", "Hide all")} onClick={() => store.setHideAll(!store.hideAll)}>{store.hideAll ? <EyeOff size={16} /> : <Eye size={16} />}</button>
       <button type="button" className="btn btn-icon btn-bare btn-sm" disabled={!store.canUndo} aria-label={tr("برگشت", "Undo")} title="Ctrl+Z" onClick={() => store.undo()}><Undo2 size={16} /></button>
@@ -156,7 +169,7 @@ export function ProDrawToolbar(props: Common) {
             <button type="button" className="pd-more" aria-label={g.label()} title={g.label()} onClick={() => setOpen(open === g.id ? null : g.id)}><span aria-hidden>›</span></button>
             {open === g.id && (
               <Pop anchor={refs.current[g.id]} host={host} side="end" onClose={() => setOpen(null)}>
-                <ToolItems g={g} tool={tool} onPick={(t) => { onTool(t); setMem(g.id, t); setOpen(null); }} />
+                <ToolItems g={g} tool={tool} favs={props.favs} onFav={props.onFav} onPick={(t) => { onTool(t); setMem(g.id, t); setOpen(null); }} />
               </Pop>
             )}
           </div>
@@ -186,7 +199,7 @@ export function ProDrawCompact(props: Common) {
             {DRAW_GROUPS.map((g) => (
               <div key={g.id}>
                 <div className="pd-compact-h">{g.label()}</div>
-                <ToolItems g={g} tool={tool} onPick={(t) => { onTool(t); setOpen(false); }} />
+                <ToolItems g={g} tool={tool} favs={props.favs} onFav={props.onFav} onPick={(t) => { onTool(t); setOpen(false); }} />
               </div>
             ))}
             <div className="pd-compact-acts"><Actions {...props} /></div>
@@ -195,4 +208,10 @@ export function ProDrawCompact(props: Common) {
       )}
     </>
   );
+}
+
+/** آیکون و برچسب یک ابزار (برای نوار محبوب‌ها) */
+export function drawToolMeta(tool: DrawingTool): { label: string; icon: React.ReactNode } | null {
+  const t = DRAW_GROUPS.flatMap((g) => g.tools).find((x) => x.tool === tool);
+  return t ? { label: t.label(), icon: t.icon } : null;
 }
