@@ -82,8 +82,15 @@ html body .btn.btn-ghost.btn-icon.th-goalbtn.th-focusbtn:not(#_){ inset-inline-e
 }
 @media (min-width:1024px){
   .ts-page .ts-card.th-hero{ --ts-card-pad:28px; }
-  .th-top{ column-gap:32px; row-gap:18px; }
-  .th-orbit{ gap:20px; padding-inline-end:36px; }
+  /* دسکتاپ: حلقه + راهنما بالا سمت ابتدا، ساعت ردیف پایین‌تر سمت انتها، دکمه تمام‌عرض ته هیرو */
+  .th-top{
+    grid-template-columns:minmax(0,1fr); grid-template-areas:"orbit" "main" "act";
+    column-gap:0; row-gap:18px; align-items:start;
+  }
+  .th-orbit{ justify-content:flex-start; gap:20px; padding-inline-end:56px; }
+  .th-main{ align-items:flex-end; text-align:end; align-self:auto; }
+  .th-chips{ justify-content:flex-end; }
+  .th-act{ inline-size:100%; justify-self:stretch; align-self:auto; min-inline-size:0; }
   .th-legend{ gap:10px; }
   .th-legend li, .th-legend .th-legend-goal{ font-size:13px; }
 }
@@ -220,11 +227,12 @@ html[data-perf-weak] .th-node.is-live::after{ opacity:0; }
 .th-col-side > .th-s-projects{ order:6; }
 .th-col-side > .ts-card:not(.th-s-routine):not(.th-s-groups):not(.th-s-projects){ order:5; }
 @media (min-width:1024px){
-  .th-grid{ display:grid; grid-template-columns:minmax(0,7fr) minmax(0,5fr); gap:var(--ts-gap); align-items:start; }
+  .th-grid{ display:grid; grid-template-columns:minmax(0,7fr) minmax(0,5fr); gap:var(--ts-gap); align-items:stretch; }
   .th-col{ display:flex; flex-direction:column; gap:var(--ts-gap); min-inline-size:0; }
   .th-grid.is-switching .th-col{ opacity:.55; }
   .th-col > *{ order:0 !important; }
-  .th-col-side{ position:sticky; inset-block-start:88px; }
+  /* دو ستون ته یک خط تموم می‌شن: آخرین باکس ستون کوتاه‌تر کش میاد و محتواش بالا می‌مونه */
+  .th-col-main > .th-s-entries, .th-col-side > .th-s-projects{ flex:1 1 auto; }
 }
 html[data-perf-weak] .th-grid.is-switching .th-col{ transition:none; }
 
@@ -288,3 +296,6 @@ html[data-perf="low"] .th-orbit .tsr-orbit{ filter:none; }
 .th-box .ts-empty2-ico{ inline-size:56px; block-size:56px; background:color-mix(in srgb, var(--accent) 8%, transparent); }
 .th-box .ts-empty2{ padding-block:var(--ts-s6); }
 @media (max-width:479px){ .th-strip > .btn.th-today{ padding-inline:12px; } .th-today-t{ display:none; } }
+
+/* فاصله‌ی باکس پروژه‌ها از باکس قبلی همون فاصله‌ی استاندارد بین باکس‌هاست (gap والد) */
+.tg-pbox.th-s-projects{ margin-block-start:0; }

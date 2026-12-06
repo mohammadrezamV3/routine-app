@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { withGuard } from "@/lib/requestGuard";
-import { isValidDay, weekRange } from "@/lib/timesheet/days";
+import { TS_FUTURE_DAYS, addDays, isValidDay, weekRange } from "@/lib/timesheet/days";
 import { badRequest, canWriteModule, ENTRY_INCLUDE, entryToTs, myGroups, projectToTs, readCtx } from "@/lib/timesheet/server";
 import { getDailyGoal } from "@/lib/timesheet/goal";
 import { entryMinutes } from "@/lib/timesheet/report";
@@ -19,6 +19,7 @@ async function handleGET(req: NextRequest) {
   const dayParam = req.nextUrl.searchParams.get("day");
   if (dayParam && !isValidDay(dayParam)) return badRequest(tr("تاریخ نامعتبر است (قالب درست: YYYY-MM-DD)", "Invalid date (format: YYYY-MM-DD)"));
   const day = dayParam || today;
+  if (day > addDays(today, TS_FUTURE_DAYS)) return badRequest(tr("این روز خیلی دوره", "This day is too far ahead"));
 
   const groups = await myGroups(userId);
   const wk = weekRange(day);
