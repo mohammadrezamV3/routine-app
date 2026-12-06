@@ -4,17 +4,21 @@ import { INDICATOR_META } from "./meta";
 import * as ov from "./overlays";
 import * as osc from "./oscillators";
 import { nullSeries } from "./util";
+import { EXTRA_IMPL } from "./extra";
 
-export { INDICATOR_META } from "./meta";
-export type { IndicatorMeta } from "./meta";
+export { INDICATOR_META, INDICATOR_ORDER } from "./meta";
+export type { IndicatorMeta, IndicatorCategory } from "./meta";
 
 const IMPL: Record<IndicatorKind, ov.IndicatorFn> = {
   sma: ov.sma, ema: ov.ema, wma: ov.wma, bb: ov.bb, vwap: ov.vwap, ichimoku: ov.ichimoku, psar: ov.psar,
   supertrend: ov.supertrend, rsi: osc.rsi, macd: osc.macd, stoch: osc.stoch, atr: osc.atr, cci: osc.cci,
   adx: osc.adx, obv: osc.obv, mfi: osc.mfi, williams: osc.williams, volume: osc.volume,
+  ...EXTRA_IMPL,
 };
 
-const FLOAT_PARAMS = new Set(["mult", "step", "maxStep"]);
+const FLOAT_PARAMS = new Set(["mult", "step", "maxStep", "kcMult", "percent", "deviation", "offset", "sigma", "factor"]);
+/** پارامترهایی که صفر براشون مجازه (مثل نوع پیوت) */
+const ALLOW_ZERO = new Set(["type"]);
 
 /** پارامترها رو با پیش‌فرض ادغام و پاک‌سازی می‌کنه (دوره‌ها عدد صحیح >= 1، ضریب‌ها مثبت) */
 export function resolveParams(kind: IndicatorKind, params?: Record<string, number>): Record<string, number> {
@@ -23,7 +27,7 @@ export function resolveParams(kind: IndicatorKind, params?: Record<string, numbe
   for (const key of Object.keys(defs)) {
     let v = params?.[key];
     if (typeof v !== "number" || !Number.isFinite(v)) v = defs[key];
-    out[key] = FLOAT_PARAMS.has(key) ? (v > 0 ? v : defs[key]) : Math.max(1, Math.round(v));
+    out[key] = FLOAT_PARAMS.has(key) ? (v > 0 ? v : defs[key]) : Math.max(ALLOW_ZERO.has(key) ? 0 : 1, Math.round(v));
   }
   return out;
 }

@@ -55,7 +55,19 @@ export type ChartStyle = "candles" | "bars" | "hollow" | "heikin" | "line" | "ar
 /** شاخص فعال روی چارت (params بسته به نوع) */
 export type IndicatorKind =
   | "sma" | "ema" | "wma" | "bb" | "vwap" | "ichimoku" | "psar" | "supertrend"
-  | "rsi" | "macd" | "stoch" | "atr" | "cci" | "adx" | "obv" | "mfi" | "williams" | "volume";
+  | "rsi" | "macd" | "stoch" | "atr" | "cci" | "adx" | "obv" | "mfi" | "williams" | "volume"
+  // میانگین‌ها و قیمت‌ها
+  | "hma" | "dema" | "tema" | "kama" | "vwma" | "smma" | "alma" | "lsma" | "mcginley" | "medianPrice" | "typicalPrice"
+  // باندها و روند
+  | "keltner" | "donchian" | "envelopes" | "stdChannel" | "aroon" | "aroonOsc" | "vortex" | "zigzag" | "pivots"
+  | "fractals" | "alligator" | "linregSlope" | "trix" | "dpo"
+  // مومنتوم
+  | "stochRsi" | "roc" | "momentum" | "awesome" | "accelerator" | "cmo" | "ultimate" | "tsi" | "ppo" | "kst"
+  | "coppock" | "rvi" | "fisher" | "stc" | "elderRay" | "connorsRsi" | "squeeze"
+  // نوسان
+  | "stddev" | "histVol" | "chaikinVol" | "natr" | "choppiness" | "ulcer"
+  // حجم (بدون حجم واقعی همه null)
+  | "cmf" | "adl" | "chaikinOsc" | "forceIndex" | "eom" | "nvi" | "pvi" | "pvt" | "volOsc" | "klinger";
 export type IndicatorConfig = { id: string; kind: IndicatorKind; params: Record<string, number>; color?: string; hidden?: boolean };
 
 /** ابزارهای ترسیم */
@@ -149,6 +161,13 @@ export type BtResult = {
  * هر خط هم‌طول candles با null برای کندل‌های گرم‌شدن. `overlay` = روی چارت قیمت، وگرنه پنل جدا.
  * `levels` خطوط افقی ثابت پنل (مثلا 30/70 برای RSI). `histogram` = نمایش میله‌ای (مثل macd.hist، volume).
  */
-export type IndicatorLine = { key: string; label: string; values: (number | null)[]; histogram?: boolean };
-export type IndicatorOutput = { overlay: boolean; lines: IndicatorLine[]; levels?: number[] };
+export type IndicatorLine = {
+  key: string; label: string; values: (number | null)[]; histogram?: boolean;
+  /** فقط شاخص‌های اسکریپتی کاربر (lib/indicatorScript): رنگ هگز و سبک رسم */
+  color?: string;
+  style?: "line" | "histogram" | "area" | "dots";
+};
+/** علامت‌های روی/زیر کندل (plotshape) در شاخص‌های اسکریپتی؛ points هم‌طول candles */
+export type IndicatorShape = { title: string; location: "above" | "below"; points: boolean[]; color?: string };
+export type IndicatorOutput = { overlay: boolean; lines: IndicatorLine[]; levels?: number[]; shapes?: IndicatorShape[] };
 /** پیش‌فرض پارامترها و برچسب هر شاخص: lib/indicators/meta.ts → `INDICATOR_META[kind]` = { label (getter), overlay, defaults, outputs } */
