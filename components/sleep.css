@@ -30,7 +30,7 @@ body[data-theme="light"] .sleep-scope{
    بالا و پایین دو ستون هم‌تراز (کشیده‌شدن ارتفاع). */
 .slp-page{ max-width:640px; margin-inline:auto; }
 /* ریتم صفحه مثل /weekly و /dashboard: عنوان → اولین باکس حدود 22px، فاصله‌ی باکس‌ها 18px (دسکتاپ 20) */
-.slp-page{ padding-top:2px; }
+.slp-page{ padding-top:2px; border-top:none; }
 .slp-hub{ display:flex; flex-direction:column; gap:10px; margin-top:8px; }
 .slp-side{ display:flex; flex-direction:column; gap:10px; min-width:0; }
 .slp-page .trade-head-row{ min-height:32px; }

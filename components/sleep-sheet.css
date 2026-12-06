@@ -48,6 +48,21 @@ html body[data-theme="light"] .modal-panel.sleep-scope.slg-panel{
 /* فرزندهای شیشه‌ای/نشانه‌ها همون خط‌ها و رنگ‌های خواب رو بگیرن */
 .modal-panel.sleep-scope.slg-panel .modal-title{ color:var(--sh-ink); }
 .modal-panel.sleep-scope.slg-panel .nav-close{ color:var(--sh-sub); }
+/* دکمه‌ی × همه‌ی پنجره‌های خواب: فقط خود آیکون، هیچ بک‌گراند/حلقه/سایه در هیچ حالتی (هاور، فشار، فوکوس، لمس)؛
+   ناحیه‌ی لمس یک دایره‌ی کاملا هم‌اندازه (32x32، بدون چرخش یا مقیاس) تا هیچ لبه‌ی دندانه‌دار نمونه */
+html body .modal-panel.sleep-scope.slg-panel .nav-close,
+html body .modal-panel.sleep-scope.slg-panel .nav-close:hover,
+html body .modal-panel.sleep-scope.slg-panel .nav-close:active,
+html body .modal-panel.sleep-scope.slg-panel .nav-close:focus,
+html body .modal-panel.sleep-scope.slg-panel .nav-close:focus-visible{
+  width:32px; height:32px; min-width:32px; padding:0; margin:0; display:inline-flex; align-items:center; justify-content:center;
+  border:0; border-radius:50%; background:transparent; background-image:none; box-shadow:none; outline:none;
+  -webkit-backdrop-filter:none; backdrop-filter:none; transform:none; transition:color .2s ease;
+  -webkit-tap-highlight-color:transparent; line-height:1; font-size:22px;
+}
+html body .modal-panel.sleep-scope.slg-panel .nav-close::before,
+html body .modal-panel.sleep-scope.slg-panel .nav-close::after{ content:none; display:none; }
+@media (hover:hover){ html body .modal-panel.sleep-scope.slg-panel .nav-close:hover{ color:var(--sh-ink); } }
 .modal-panel.sleep-scope.slg-panel .slg-foot{ border-top-color:var(--sh-glass-line); }
 .modal-panel.sleep-scope.slg-panel .auth-tabs{ border-color:var(--sh-glass-line); background:var(--sh-glass); }
 /* دکمه‌ی اصلی پنجره‌ها: همون گرادیان دکمه‌ی اصلی صفحه‌ی خواب */
