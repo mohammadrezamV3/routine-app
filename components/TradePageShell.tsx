@@ -27,6 +27,7 @@ export function TradePageShell({
   back,
   titleAction,
   fullBleed = false,
+  bare = false,
   noScroll = false,
   children,
 }: {
@@ -39,6 +40,8 @@ export function TradePageShell({
    * برمی‌دارد تا محتوا خودش بتواند تا لبه‌های پنجره باز شود (صفحه‌ی چارت).
    */
   fullBleed?: boolean;
+  /** ترمینال چارت: بدون عنوان و لینک بازگشت و بدون انیمیشن ورود */
+  bare?: boolean;
   /**
    * صفحه‌هایی که یک لیست بلند دارند (یادداشت‌ها/چک‌لیست‌ها/ژورنال): طبق
    * درخواست صریح، خود صفحه دیگر اسکرول نمی‌خورد — فقط همین ناحیه‌ی
@@ -93,7 +96,7 @@ export function TradePageShell({
   }, [noScroll, status]);
 
   return (
-    <section className={fullBleed ? "trade-desktop trade-desktop-full" : "trade-desktop"}>
+    <section className={`${fullBleed ? "trade-desktop trade-desktop-full" : "trade-desktop"}${bare ? " trade-desktop-bare" : ""}`}>
       {/* سرصفحه‌ی همه‌ی صفحه‌های ترید یک‌شکل است: لینک بازگشت، و عنوان
           زیرش. حالت «یک‌ردیفه» قبلی صفحه‌ی چارت طبق درخواست صریح حذف
           شد (عنوان باید زیر «بازگشت به ترید» بیاید، نه کنارش). */}
@@ -102,7 +105,7 @@ export function TradePageShell({
           چارت (fullBleed) با CSS اسکوپ‌شده به flex-row تبدیل می‌شود تا
           طبق درخواست صریح تایتل سمت چپ دکمه‌ی بازگشت بنشیند، بدون
           این‌که رفتار بقیه‌ی صفحه‌های ترید عوض شود. */}
-      <div className="trade-head-block">
+      {!bare && (<div className="trade-head-block">
         {backLink && (
           <Link href={backLink.href} prefetch className="trade-back-link">
             {isEn() ? <ChevronLeft size={15} /> : <ChevronRight size={15} />} {backLink.label}
@@ -112,14 +115,18 @@ export function TradePageShell({
           <h1>{title}</h1>
           {titleAction}
         </div>
-      </div>
+      </div>)}
       {note && <div className="section-note">{note}</div>}
 
       {status === "loading" && <PanelSkeleton />}
 
       {status === "unauthenticated" && <AuthGate message={tr("برای استفاده از این سرویس وارد شوید", "Sign in to use this service")} />}
 
-      {status === "authenticated" && (
+      {status === "authenticated" && bare && (
+        <ModuleGate module="TRADE">{children}</ModuleGate>
+      )}
+
+      {status === "authenticated" && !bare && (
         <ModuleGate module="TRADE">
           <motion.div
             ref={noScroll ? boxRef : undefined}

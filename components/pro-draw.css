@@ -1,0 +1,39 @@
+/* لایه‌ی ترسیم چارت حرفه‌ای (پیشوند pd-) */
+.pd-canvas{ position:absolute; inset:0; z-index:2; pointer-events:none; }
+.pc-chartwrap.pd-tool .pc-chart, .pc-chartwrap.pd-tool .pc-chart *{ cursor:crosshair !important; }
+.pc-chartwrap.pd-hit .pc-chart, .pc-chartwrap.pd-hit .pc-chart *{ cursor:pointer !important; }
+.pc-chartwrap, .pc-chartwrap .pc-chart, .pc-chartwrap .pc-chart *{ touch-action:none; }
+
+.pd-ui{ pointer-events:auto; }
+.pd-bar{
+  position:absolute; z-index:7; transform:translateX(-50%); display:flex; align-items:center; flex-wrap:wrap; gap:4px; padding:5px 8px;
+  max-width:calc(100% - 8px); width:max-content; border-radius:14px;
+  background:var(--surface-2);
+  border:1px solid var(--surface-line); box-shadow:0 8px 28px rgba(0,0,0,.3);
+}
+html body .pd-bar .btn{ --btn-h:28px; width:28px; padding:0; }
+.pd-swatches{ display:flex; gap:4px; padding-inline-end:4px; }
+.pd-sw{ all:unset; box-sizing:border-box; width:18px; height:18px; border-radius:50%; cursor:pointer; border:2px solid transparent; box-shadow:0 0 0 1px rgba(255,255,255,.18); }
+.pd-sw.is-on{ border-color:var(--text); }
+.pd-width{ min-width:104px; }
+html body .pd-width button{ --btn-h:26px; min-width:24px; width:auto; }
+.pd-text{ width:130px; padding:5px 10px; font-size:12.5px; box-sizing:border-box; }
+.pd-unhide{ position:absolute; z-index:7; inset-inline-start:10px; bottom:34px; }
+
+/* ستون ابزارها */
+.pd-grp{ position:relative; display:flex; flex-direction:column; align-items:center; }
+.pd-more{ all:unset; cursor:pointer; position:absolute; right:-3px; top:50%; transform:translateY(-50%); width:10px; height:16px; line-height:16px; font-size:11px; text-align:center; color:var(--muted); }
+.pd-more:hover{ color:var(--accent); }
+.pd-pop{ min-width:210px; z-index:80; }
+.pd-compact{ display:flex; flex-direction:column; gap:2px; max-height:62vh; overflow-y:auto; min-width:220px; }
+.pd-compact-h{ font-size:11px; color:var(--muted); padding:6px 10px 2px; }
+.pd-compact-acts{ display:flex; flex-wrap:wrap; gap:2px; padding-top:6px; border-top:1px solid var(--surface-line); margin-top:6px; }
+
+/* دکمه‌های ناوبری پایین-راست */
+.pc-nav{ position:absolute; z-index:6; inset-inline-end:74px; bottom:34px; display:flex; gap:2px; padding:3px; border-radius:12px; background:var(--surface-2); border:1px solid var(--surface-line); }
+html body .pc-nav .btn{ --btn-h:26px; width:26px; padding:0; }
+.pc-axisbtns{ position:absolute; z-index:6; inset-inline-end:0; bottom:0; display:flex; gap:2px; align-items:center; justify-content:center; height:26px; width:64px; }
+.pc-axisbtns button{ all:unset; cursor:pointer; box-sizing:border-box; min-width:22px; height:18px; line-height:18px; text-align:center; font-size:11px; font-weight:700; color:var(--muted); border-radius:5px; }
+.pc-axisbtns button:hover{ color:var(--text); }
+.pc-axisbtns button.is-on{ color:var(--accent); box-shadow:inset 0 0 0 1px rgba(var(--accent-rgb),.6); }
+.pd-magnet{ position:relative; } .pd-magnet-dot{ position:absolute; inset-inline-end:3px; inset-block-start:3px; width:5px; height:5px; border-radius:50%; background:var(--accent); }

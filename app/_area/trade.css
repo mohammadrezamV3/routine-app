@@ -2446,3 +2446,14 @@ html[data-perf-weak] .th-skel::after{ animation:none; }
 .pc-phase-title{ font-size:12px; font-weight:800; color:var(--text); }
 .pc-grid{ display:grid; grid-template-columns:1fr 1fr; gap:10px; }
 .pc-grid > div{ min-width:0; }
+
+/* ترمینال چارت حرفه‌ای: تمام‌قد زیر هدر، بدون اسکرول صفحه روی دسکتاپ */
+.trade-desktop-bare{ max-width:none; padding-inline:0; }
+.tv-term{ min-width:0; }
+@media (min-width:1024px){
+  html.pc-noscroll body{ overflow:hidden; padding-bottom:0 !important; }
+}
+
+/* بالای ترمینال به فاصله‌ی هدر سایت نزدیک می‌شه */
+.trade-desktop-bare{ margin-top:-30px; }
+@media (min-width:1024px){ .trade-desktop-bare{ margin-top:-46px; } }

@@ -20,7 +20,7 @@ export const FEATURE_KEYS = [
   // بدنسازی
   "exercise", "calorie",
   // ترید
-  "trade", "tradeJournal", "tradeChecklists", "economicCalendar", "forexClock", "tradeNotes", "metatrader", "tradeChart", "tradeChat", "tradeShare", "tradeRisk", "tradeMoneyMgmt",
+  "trade", "tradeJournal", "tradeChecklists", "economicCalendar", "forexClock", "tradeNotes", "metatrader", "tradeChart", "tradeChat", "tradeShare", "tradeRisk", "tradeMoneyMgmt", "tradeProChart",
   // اجتماعی
   "mentors", "friends",
   // هوش مصنوعی
@@ -71,6 +71,7 @@ export const FEATURE_META: Record<FeatureKey, FeatureMeta> = {
   tradeChat: { label: "چت نمادها", hint: "گفتگوی کاربران زیر چارت هر نماد", default: "on", group: "trade", parent: "tradeChart" },
   tradeRisk: { label: "ریسک و سود", hint: "/trade/risk و ابزار ریسک داخل چارت", default: "on", group: "trade", parent: "trade" },
   tradeMoneyMgmt: { label: "اکسپرت مدیریت سرمایه", hint: "/trade/money و دانلود اکسپرت", default: "admins", group: "trade", parent: "trade" },
+  tradeProChart: { label: "چارت حرفه‌ای", hint: "پلتفرم چارت حرفه‌ای: داده‌ی بازار، شاخص‌ها، ترسیم و بک‌تست", default: "admins", group: "trade", parent: "trade" },
   tradeShare: { label: "اشتراک کارنامه‌ی ترید", hint: "دکمه‌ی اشتراک در /trade و صفحه‌ی حساب", default: "on", group: "trade", parent: "trade" },
 
   mentors: { label: "مربی‌ها", hint: "اتصال مربی ↔ شاگرد، برنامه‌ها، چت و نظرات (/mentors)", default: "on", group: "social" },
@@ -116,6 +117,7 @@ const FEATURE_EN: Record<FeatureKey, { label: string; hint: string }> = {
   tradeChat: { label: "Symbol chat", hint: "User conversation under each symbol chart" },
   tradeRisk: { label: "Risk and profit", hint: "/trade/risk and the in-chart risk tool" },
   tradeMoneyMgmt: { label: "Money management expert advisor", hint: "/trade/money and the expert advisor download" },
+  tradeProChart: { label: "Pro chart", hint: "Pro charting platform: market data, indicators, drawing and backtesting" },
   tradeShare: { label: "Share trading report", hint: "Share button in /trade and the account page" },
   mentors: { label: "Mentors", hint: "Mentor and student connection, plans, chat and reviews (/mentors)" },
   friends: { label: "Friends", hint: "Friends card, search and friend requests" },

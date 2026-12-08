@@ -1,0 +1,138 @@
+// تنظیمات ظاهری چارت حرفه‌ای (پنجره‌ی «تنظیمات چارت»): خالص، بدون وابستگی به DOM.
+// ذخیره: کاربر واردشده در UserSetting (lib/storage.ts → کلید proChartSettings)، مهمان در localStorage؛ سراسری، نه برای هر نماد.
+// رنگ null یعنی «رنگ تم/پیش‌فرض». همه‌ی رنگ‌ها hex یا rgba.
+
+export const CHART_SETTINGS_KEY = "proChartSettings";
+
+export type LineStyleName = "solid" | "dashed" | "dotted";
+export type ScaleMode = "auto" | "log" | "percent";
+export type MagnetMode = "off" | "weak" | "strong";
+
+export type ChartSettings = {
+  candle: {
+    bodyOn: boolean; borderOn: boolean; wickOn: boolean;
+    upBody: string; downBody: string; upBorder: string; downBorder: string; upWick: string; downWick: string;
+  };
+  lineColor: string | null;
+  /** null = خودکار از نماد */
+  precision: number | null;
+  status: { symbol: boolean; ohlc: boolean; change: boolean; volume: boolean; indTitles: boolean; indValues: boolean };
+  scale: { side: "right" | "left"; lastLabel: boolean; countdown: boolean; mode: ScaleMode };
+  canvas: {
+    bgType: "solid" | "gradient";
+    bg1: string | null; bg2: string | null;
+    vGrid: boolean; vGridColor: string | null;
+    hGrid: boolean; hGridColor: string | null;
+    crossColor: string | null; crossStyle: LineStyleName;
+    textColor: string | null; fontSize: number;
+    watermark: boolean;
+  };
+  magnet: MagnetMode;
+};
+
+/** پالت آشنای خود lightweight-charts */
+export const UP = "#26a69a";
+export const DOWN = "#ef5350";
+
+export const DEFAULT_CHART_SETTINGS: ChartSettings = {
+  candle: { bodyOn: true, borderOn: true, wickOn: true, upBody: UP, downBody: DOWN, upBorder: UP, downBorder: DOWN, upWick: UP, downWick: DOWN },
+  lineColor: null,
+  precision: null,
+  status: { symbol: true, ohlc: true, change: true, volume: true, indTitles: true, indValues: true },
+  scale: { side: "right", lastLabel: true, countdown: false, mode: "auto" },
+  canvas: { bgType: "solid", bg1: null, bg2: null, vGrid: true, vGridColor: null, hGrid: true, hGridColor: null, crossColor: null, crossStyle: "dashed", textColor: null, fontSize: 11, watermark: false },
+  magnet: "off",
+};
+
+const COLOR_RE = /^(#[0-9a-f]{3,8}|rgba?\([\d\s.,%]+\))$/i;
+export const isColor = (v: unknown): v is string => typeof v === "string" && v.length <= 40 && COLOR_RE.test(v.trim());
+const col = (v: unknown, d: string): string => (isColor(v) ? v.trim() : d);
+const colN = (v: unknown, d: string | null): string | null => (v === null ? null : isColor(v) ? v.trim() : d);
+const bool = (v: unknown, d: boolean) => (typeof v === "boolean" ? v : d);
+const num = (v: unknown, d: number, lo: number, hi: number) => (typeof v === "number" && Number.isFinite(v) ? Math.max(lo, Math.min(hi, v)) : d);
+const pick = <T extends string>(v: unknown, all: readonly T[], d: T): T => ((all as readonly string[]).includes(v as string) ? (v as T) : d);
+
+export function normalizeChartSettings(raw: unknown): ChartSettings {
+  const d = DEFAULT_CHART_SETTINGS;
+  const r = (raw && typeof raw === "object" ? raw : {}) as Record<string, Record<string, unknown> | unknown>;
+  const o = (k: string) => ((r[k] && typeof r[k] === "object" ? r[k] : {}) as Record<string, unknown>);
+  const c = o("candle"), s = o("status"), sc = o("scale"), cv = o("canvas");
+  return {
+    candle: {
+      bodyOn: bool(c.bodyOn, d.candle.bodyOn), borderOn: bool(c.borderOn, d.candle.borderOn), wickOn: bool(c.wickOn, d.candle.wickOn),
+      upBody: col(c.upBody, d.candle.upBody), downBody: col(c.downBody, d.candle.downBody),
+      upBorder: col(c.upBorder, d.candle.upBorder), downBorder: col(c.downBorder, d.candle.downBorder),
+      upWick: col(c.upWick, d.candle.upWick), downWick: col(c.downWick, d.candle.downWick),
+    },
+    lineColor: colN((r as { lineColor?: unknown }).lineColor, null),
+    precision: typeof (r as { precision?: unknown }).precision === "number" ? Math.round(num((r as { precision?: unknown }).precision, 4, 0, 8)) : null,
+    status: {
+      symbol: bool(s.symbol, true), ohlc: bool(s.ohlc, true), change: bool(s.change, true), volume: bool(s.volume, true),
+      indTitles: bool(s.indTitles, true), indValues: bool(s.indValues, true),
+    },
+    scale: {
+      side: pick(sc.side, ["right", "left"] as const, "right"), lastLabel: bool(sc.lastLabel, true), countdown: bool(sc.countdown, false),
+      mode: pick(sc.mode, ["auto", "log", "percent"] as const, "auto"),
+    },
+    canvas: {
+      bgType: pick(cv.bgType, ["solid", "gradient"] as const, "solid"), bg1: colN(cv.bg1, null), bg2: colN(cv.bg2, null),
+      vGrid: bool(cv.vGrid, true), vGridColor: colN(cv.vGridColor, null), hGrid: bool(cv.hGrid, true), hGridColor: colN(cv.hGridColor, null),
+      crossColor: colN(cv.crossColor, null), crossStyle: pick(cv.crossStyle, ["solid", "dashed", "dotted"] as const, "dashed"),
+      textColor: colN(cv.textColor, null), fontSize: Math.round(num(cv.fontSize, 11, 9, 16)), watermark: bool(cv.watermark, false),
+    },
+    magnet: pick((r as { magnet?: unknown }).magnet, ["off", "weak", "strong"] as const, "off"),
+  };
+}
+
+/** رنگ hex/rgba را به rgba با آلفای جدید می‌بره (برای اسلایدر شفافیت) */
+export function parseColor(c: string): { hex: string; alpha: number } {
+  const m = c.trim().match(/^#([0-9a-f]{3}|[0-9a-f]{6}|[0-9a-f]{8})$/i);
+  if (m) {
+    let h = m[1];
+    if (h.length === 3) h = h.split("").map((x) => x + x).join("");
+    const a = h.length === 8 ? Math.round((parseInt(h.slice(6), 16) / 255) * 100) / 100 : 1;
+    return { hex: `#${h.slice(0, 6).toLowerCase()}`, alpha: a };
+  }
+  const r = c.trim().match(/^rgba?\(\s*(\d+)[\s,]+(\d+)[\s,]+(\d+)(?:[\s,/]+([\d.]+))?\s*\)$/i);
+  if (r) {
+    const hx = [r[1], r[2], r[3]].map((x) => Math.max(0, Math.min(255, Number(x))).toString(16).padStart(2, "0")).join("");
+    return { hex: `#${hx}`, alpha: r[4] != null ? Math.max(0, Math.min(1, Number(r[4]))) : 1 };
+  }
+  return { hex: "#000000", alpha: 1 };
+}
+export function composeColor(hex: string, alpha: number): string {
+  const { hex: h } = parseColor(hex);
+  if (alpha >= 0.995) return h;
+  const n = parseInt(h.slice(1), 16);
+  return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${Math.round(alpha * 100) / 100})`;
+}
+
+/** رنگ‌های نهایی کندل با احترام به کلیدهای روشن/خاموش (خاموش = شفاف) */
+export function candleColors(s: ChartSettings) {
+  const c = s.candle;
+  const T = "rgba(0,0,0,0)";
+  return {
+    upColor: c.bodyOn ? c.upBody : T, downColor: c.bodyOn ? c.downBody : T,
+    borderUpColor: c.borderOn ? c.upBorder : T, borderDownColor: c.borderOn ? c.downBorder : T,
+    wickUpColor: c.wickOn ? c.upWick : T, wickDownColor: c.wickOn ? c.downWick : T,
+  };
+}
+
+/** گرادیان/رنگ پس‌زمینه برای لایه‌ی پشت چارت؛ null = تم */
+export function backgroundCss(s: ChartSettings): string | null {
+  const { bgType, bg1, bg2 } = s.canvas;
+  if (!bg1 && !bg2) return null;
+  if (bgType === "gradient") return `linear-gradient(180deg, ${bg1 ?? bg2}, ${bg2 ?? bg1})`;
+  return bg1 ?? bg2;
+}
+
+/** ثانیه‌های باقی‌مانده تا بسته‌شدن کندل فعلی (تایم‌فریم ماهانه تقریبی) */
+export function barCloseSeconds(nowSec: number, tfSec: number): number {
+  return tfSec - (Math.floor(nowSec) % tfSec);
+}
+export function fmtCountdown(sec: number): string {
+  const s = Math.max(0, Math.floor(sec));
+  const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), x = s % 60;
+  const p = (n: number) => String(n).padStart(2, "0");
+  return h > 0 ? `${p(h)}:${p(m)}:${p(x)}` : `${p(m)}:${p(x)}`;
+}

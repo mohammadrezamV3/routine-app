@@ -2,16 +2,26 @@
 
 import { useFeature } from "@/lib/useFeatures";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { getSetting } from "@/lib/storage";
+import { getSetting, setSetting } from "@/lib/storage";
 import { SETTING_KEYS } from "@/lib/userSettingKeys";
 import { CAL_SYSTEM_KEY, CalSystem, TradeAccount, TradeTag } from "@/lib/tradeTypes";
 import { TRADE_PAIRS } from "@/lib/tradePairs";
+import dynamic from "next/dynamic";
+import { findSymbol } from "@/lib/marketData/catalog";
 import { TradingViewChart } from "./TradingViewChart";
+
+const ProChart = dynamic(() => import("./ProChart"), { ssr: false, loading: () => <PanelSkeleton /> });
 import { ChartTradePanel } from "./ChartTradePanel";
 import { ChartCalendarPanel } from "./ChartCalendarPanel";
 import { SymbolChatPanel } from "./SymbolChatPanel";
 import { PanelSkeleton } from "./PanelSkeleton";
 import { useLiveRefresh } from "@/lib/liveSync";
+import { Bell, BookOpen, CalendarDays, MessageCircle } from "lucide-react";
+import { useProPanels } from "./useProPanels";
+import { useCustomIndicators } from "./useCustomIndicators";
+import type { ProChartApi } from "./ProChart";
+import type { ProRailTab } from "./ProChart";
+import { tr } from "@/lib/i18n";
 
 const SYMBOL_KEY = SETTING_KEYS.tradeChartSymbol;
 
@@ -54,6 +64,7 @@ const SYMBOL_KEY = SETTING_KEYS.tradeChartSymbol;
  */
 export function TradeChartView() {
   const chatOn = useFeature("tradeChat") === true;
+  const proOn = useFeature("tradeProChart") === true;
   // وقتی از صفحه‌ی یک چک‌لیست کامل («همه‌ی تیک‌ها خورده») اینجا می‌آییم
   // (?checklist=id)، همون چک‌لیست باید از پیش انتخاب شده باشه — طبق قاعده‌ی
   // پروژه (خوندن مستقیم window.location به‌جای useSearchParams+Suspense،
@@ -61,16 +72,25 @@ export function TradeChartView() {
   const [presetChecklistId] = useState<string | null>(() =>
     typeof window === "undefined" ? null : new URLSearchParams(window.location.search).get("checklist")
   );
-  const [symbol, setSymbol] = useState("EURUSD");
+  // ?symbol= (مثلا از لینک اعلان هشدار قیمت) از ذخیره‌شده جلوتره
+  const [urlSymbol] = useState<string | null>(() => {
+    if (typeof window === "undefined") return null;
+    return findSymbol(new URLSearchParams(window.location.search).get("symbol"))?.code ?? null;
+  });
+  const [symbol, setSymbol] = useState(urlSymbol ?? "EURUSD");
   const [accounts, setAccounts] = useState<TradeAccount[]>([]);
   const [tags, setTags] = useState<TradeTag[]>([]);
   const [calSystem, setCalSystem] = useState<CalSystem>("jalali");
   const [loading, setLoading] = useState(true);
+  const pro = useProPanels();
+  const [chartApi, setChartApi] = useState<ProChartApi | null>(null);
+  const customInd = useCustomIndicators(chartApi);
 
   useEffect(() => {
     getSetting<CalSystem>(CAL_SYSTEM_KEY, "jalali").then(setCalSystem);
+    if (urlSymbol) { setSetting(SYMBOL_KEY, urlSymbol); return; }
     getSetting<string>(SYMBOL_KEY, "EURUSD").then((v) => {
-      if (v && TRADE_PAIRS.some((p) => p.code === v)) setSymbol(v);
+      if (v && (TRADE_PAIRS.some((p) => p.code === v) || findSymbol(v))) setSymbol(v);
     });
   }, []);
 
@@ -91,6 +111,27 @@ export function TradeChartView() {
   useEffect(() => { load(); }, [load]);
   // زنده: ثبت/ویرایش/حذف از هرجا (مودال، تب دیگه، همگام‌سازی متاتریدر) → آمار همون لحظه
   useLiveRefresh("trade", () => { load(true); });
+
+  // ترمینال تمام‌قد: ارتفاع از زیر هدر سایت تا کف پنجره؛ روی دسکتاپ صفحه اسکرول نمی‌خوره
+  const termRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!proOn || loading) return;
+    const el = termRef.current;
+    if (!el) return;
+    const apply = () => {
+      const top = el.getBoundingClientRect().top + window.scrollY;
+      const desktop = window.innerWidth >= 1024;
+      // موبایل: نوار پایین ناوبری حدود 72px جا می‌گیره
+      const bottom = desktop ? 0 : 76;
+      const vh = window.visualViewport?.height ?? window.innerHeight;
+      el.style.setProperty("--pcT-h", `${Math.max(420, Math.round(vh - top - bottom))}px`);
+      document.documentElement.classList.toggle("pc-noscroll", desktop);
+    };
+    apply();
+    const t = setTimeout(apply, 460);
+    window.addEventListener("resize", apply);
+    return () => { clearTimeout(t); window.removeEventListener("resize", apply); document.documentElement.classList.remove("pc-noscroll"); };
+  }, [proOn, loading]);
 
   // ارتفاع گرید را دقیقا «از بالای خودش تا کف پنجره» می‌گیریم تا صفحه
   // اسکرول نخورد. با CSS تنها نمی‌شد: ارتفاع سرصفحه‌ی این صفحه (لینک
@@ -122,13 +163,60 @@ export function TradeChartView() {
 
   if (loading) return <PanelSkeleton />;
 
+  if (proOn) {
+    const rail: ProRailTab[] = [
+      { id: "alerts", label: tr("هشدارها", "Alerts"), icon: <Bell size={18} />, content: pro.alertsPanel, badge: pro.activeAlertCount || undefined },
+      {
+        id: "journal", label: tr("ژورنال و ابزارها", "Journal and tools"), icon: <BookOpen size={18} />,
+        content: (
+          <ChartTradePanel
+            symbol={symbol}
+            accounts={accounts}
+            tags={tags}
+            calSystem={calSystem}
+            initialChecklistId={presetChecklistId}
+            onTagCreated={(t) => setTags((prev) => [...prev, t])}
+            onSaved={() => load(true)}
+          />
+        ),
+      },
+      { id: "calendar", label: tr("تقویم اقتصادی", "Economic calendar"), icon: <CalendarDays size={18} />, content: <ChartCalendarPanel /> },
+      ...(chatOn ? [{ id: "chat", label: tr("گفت‌وگوی نماد", "Symbol chat"), icon: <MessageCircle size={18} />, content: <SymbolChatPanel symbol={symbol} /> }] : []),
+    ];
+    return (
+      <div className="tv-term" ref={termRef}>
+        <ProChart
+          initialSymbol={urlSymbol ?? undefined}
+          symbol={symbol}
+          onSymbolChange={(code) => { setSymbol(code); setSetting(SYMBOL_KEY, code); }}
+          onReady={(api) => { setChartApi(api); pro.onReady(api); }}
+          customInd={customInd}
+          bottomTabs={pro.bottomTabs}
+          overlaySlot={pro.overlay}
+          replayCandles={pro.replayCandles}
+          replayActive={pro.replayActive}
+          onReplayToggle={pro.toggleReplay}
+          rail={rail}
+        />
+      </div>
+    );
+  }
+
   return (
     <div className="tv-page" ref={pageRef}>
       {/* عنوان «چارت» دیگر این‌جا نیست — عنوان خود صفحه شد
           (app/trade/chart/page.tsx)، بالای باکس و زیر لینک بازگشت. */}
       <div className="tv-chart-card">
         <div className="tv-chart-box">
-          <TradingViewChart symbol={symbol} />
+          {proOn ? (
+            <ProChart
+              initialSymbol={urlSymbol ?? undefined}
+              symbol={symbol}
+              onSymbolChange={(code) => { setSymbol(code); setSetting(SYMBOL_KEY, code); }}
+            />
+          ) : (
+            <TradingViewChart symbol={symbol} />
+          )}
         </div>
       </div>
 

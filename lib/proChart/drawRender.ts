@@ -1,0 +1,69 @@
+// رسم شکل‌های ترسیم روی canvas (فقط زمان اجرا؛ هندسه در drawGeom.ts)
+import { labelBox, type Handle, type Shape } from "./drawGeom";
+
+export function renderShapes(ctx: CanvasRenderingContext2D, shapes: Shape[], opt: { color: string; alpha?: number }) {
+  const base = opt.alpha ?? 1;
+  ctx.lineJoin = "round";
+  ctx.lineCap = "round";
+  for (const s of shapes) {
+    const col = ("color" in s && s.color) || opt.color;
+    ctx.globalAlpha = base * (("alpha" in s && s.alpha) || 1);
+    ctx.setLineDash(("dash" in s && s.dash) ? [6, 5] : []);
+    switch (s.k) {
+      case "seg":
+        ctx.strokeStyle = col; ctx.lineWidth = s.w ?? 2;
+        ctx.beginPath(); ctx.moveTo(s.a.x, s.a.y); ctx.lineTo(s.b.x, s.b.y); ctx.stroke();
+        break;
+      case "poly": {
+        if (!s.pts.length) break;
+        ctx.beginPath();
+        s.pts.forEach((p, i) => (i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y)));
+        if (s.close) ctx.closePath();
+        if (s.fill) { ctx.globalAlpha = base * (s.fillAlpha ?? 0.1); ctx.fillStyle = col; ctx.fill(); ctx.globalAlpha = base; }
+        if ((s.w ?? 2) > 0) { ctx.strokeStyle = col; ctx.lineWidth = s.w ?? 2; ctx.stroke(); }
+        break;
+      }
+      case "rect":
+        if (s.fillColor) { ctx.globalAlpha = base * (s.fillAlpha ?? 0.1); ctx.fillStyle = s.fillColor; ctx.fillRect(s.x, s.y, s.w2, s.h2); ctx.globalAlpha = base; }
+        if (!s.noStroke) { ctx.strokeStyle = col; ctx.lineWidth = s.w ?? 2; ctx.strokeRect(s.x, s.y, s.w2, s.h2); }
+        break;
+      case "ell":
+        ctx.beginPath(); ctx.ellipse(s.cx, s.cy, Math.max(s.rx, 0.5), Math.max(s.ry, 0.5), 0, 0, Math.PI * 2);
+        if (s.fillAlpha) { ctx.globalAlpha = base * s.fillAlpha; ctx.fillStyle = col; ctx.fill(); ctx.globalAlpha = base; }
+        ctx.strokeStyle = col; ctx.lineWidth = s.w ?? 2; ctx.stroke();
+        break;
+      case "label": {
+        const size = s.size ?? 12;
+        ctx.font = `${s.bold ? "600 " : ""}${size}px Inter, var(--font-latin), sans-serif`;
+        const lines = s.text.split("\n");
+        const bx = labelBox(s);
+        ctx.setLineDash([]);
+        if (s.box) {
+          ctx.fillStyle = s.bg ?? col;
+          ctx.beginPath();
+          const rr = (ctx as unknown as { roundRect?: (x: number, y: number, w: number, h: number, r: number) => void }).roundRect;
+          if (rr) rr.call(ctx, bx.x, bx.y, bx.w, bx.h, 4); else ctx.rect(bx.x, bx.y, bx.w, bx.h);
+          ctx.fill();
+        }
+        ctx.fillStyle = s.fg ?? (s.box ? "#fff" : col);
+        ctx.textAlign = "left"; ctx.textBaseline = "top";
+        lines.forEach((l, i) => ctx.fillText(l, bx.x + 6, bx.y + 4 + i * (size + 4) + 1));
+        break;
+      }
+    }
+  }
+  ctx.globalAlpha = 1;
+  ctx.setLineDash([]);
+}
+
+export function renderHandles(ctx: CanvasRenderingContext2D, hs: Handle[], color: string, active?: number | null) {
+  for (const h of hs) {
+    ctx.beginPath();
+    ctx.arc(h.x, h.y, h.i === active ? 6 : 5, 0, Math.PI * 2);
+    ctx.fillStyle = "#ffffff";
+    ctx.fill();
+    ctx.lineWidth = 2;
+    ctx.strokeStyle = color;
+    ctx.stroke();
+  }
+}

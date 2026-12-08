@@ -4,6 +4,7 @@ import { sweepWaitlists } from "@/lib/mentorWaitlistServer";
 import { runWeeklyLetters } from "@/lib/weeklyLetter/dispatch";
 import { runDueBroadcasts } from "@/lib/broadcastServer";
 import { snapshotCoachWeeks } from "@/lib/coachWeekServer";
+import { ALERT_CHECK_EVERY_MS, checkPriceAlerts } from "@/lib/marketData/alertChecker";
 
 // زمان‌بند داخلی یادآوری‌ها — از instrumentation.ts یک‌بار موقع بالا
 // آمدن هر پروسه‌ی سرور (next dev / next start / هر worker cluster.js) شروع
@@ -48,6 +49,7 @@ export function startPushScheduler(): void {
   let lastLetters = 0;
   let lettersRunning = false;
   let coachRunning = false;
+  let lastAlerts = 0;
   // هر worker کمی جابه‌جا تا همه دقیقا هم‌زمان به دیتابیس نخورن
   const jitterMs = 1000 + Math.floor(Math.random() * 1500);
 
@@ -78,6 +80,12 @@ export function startPushScheduler(): void {
           .finally(() => {
             coachRunning = false;
           });
+      }
+      // هشدارهای قیمت چارت حرفه‌ای: هر 60 ثانیه، تک‌پرواز (داخل خود تابع)، بدون await تا تیک عقب نیفته.
+      // اعلان درون‌برنامه‌ای VAPID لازم نداره. فقط وقتی هشدار فعال باشه کاری انجام می‌ده.
+      if (now.getTime() - lastAlerts >= ALERT_CHECK_EVERY_MS - 2000) {
+        lastAlerts = now.getTime();
+        void checkPriceAlerts(now.getTime());
       }
       // پیام‌های همگانی سررسیده/نیمه‌کاره (lib/broadcastServer.ts) — اعلان درون‌برنامه‌ای VAPID لازم نداره
       // و هر شناسه فقط یک‌بار ارسال می‌شه (قفل run)، پس قبل از چک VAPID و ایمن برای چند worker.

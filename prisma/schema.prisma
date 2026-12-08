@@ -263,6 +263,11 @@ model User {
   blockedByUsers         UserBlock[]        @relation("Blocked")
   tradeNotes             TradeNote[]
   requestReceipts        RequestReceipt[]
+  priceAlerts            PriceAlert[]
+  chartLayoutSaves       ChartLayoutSave[]
+  customIndicators       CustomIndicator[]
+  customIndicatorLikes   CustomIndicatorLike[]
+  customIndicatorReports CustomIndicatorReport[]
   tradeMtLinks           TradeMtLink[]
   tradeCashflows         TradeCashflow[]
   tradeChatMessages      TradeChatMessage[]
@@ -3134,4 +3139,94 @@ model RequestReceipt {
 
   @@unique([userId, key])
   @@index([createdAt])
+}
+
+/// هشدار قیمت چارت حرفه‌ای (بخش ترید). note متن کاربره و هیچ‌وقت لاگ نمی‌شه.
+model PriceAlert {
+  id              String    @id @default(cuid())
+  userId          String
+  symbol          String
+  /// crossUp | crossDown | cross | above | below (lib/marketData/types.ts)
+  condition       String
+  price           Float
+  note            String?
+  once            Boolean   @default(true)
+  active          Boolean   @default(true)
+  /// آخرین قیمت دیده‌شده برای تشخیص عبور
+  lastPrice       Float?
+  triggeredAt     DateTime?
+  lastTriggeredAt DateTime?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([active, symbol])
+  @@index([userId])
+}
+
+/// چیدمان ذخیره‌شده‌ی چارت حرفه‌ای به ازای هر نماد (ترسیم‌ها، شاخص‌ها، سبک، تایم‌فریم). ترسیم‌ها بین تایم‌فریم‌ها مشترک‌ان.
+model ChartLayoutSave {
+  id        String   @id @default(cuid())
+  userId    String
+  symbol    String
+  /// { drawings, indicators, style, tf } (lib/proChart/layoutInput.ts)
+  data      Json
+  updatedAt DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, symbol])
+}
+
+/// اندیکاتور اسکریپتی کاربر (Arion Script، lib/indicatorScript). کد هیچ‌وقت اجرا نمی‌شه جز مفسر امن. name/description/source متن کاربره و هیچ‌وقت لاگ نمی‌شه.
+model CustomIndicator {
+  id            String    @id @default(cuid())
+  userId        String
+  name          String
+  description   String?
+  source        String
+  overlay       Boolean   @default(false)
+  isPublic      Boolean   @default(false)
+  publishedAt   DateTime?
+  usesCount     Int       @default(0)
+  likesCount    Int       @default(0)
+  hiddenByAdmin Boolean   @default(false)
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  user    User                     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  likes   CustomIndicatorLike[]
+  reports CustomIndicatorReport[]
+
+  @@index([isPublic, hiddenByAdmin, likesCount])
+  @@index([userId])
+}
+
+model CustomIndicatorLike {
+  id          String   @id @default(cuid())
+  userId      String
+  indicatorId String
+  createdAt   DateTime @default(now())
+
+  user      User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  indicator CustomIndicator @relation(fields: [indicatorId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, indicatorId])
+  @@index([indicatorId])
+}
+
+model CustomIndicatorReport {
+  id          String   @id @default(cuid())
+  userId      String
+  indicatorId String
+  /// متن کاربره، هیچ‌وقت لاگ نمی‌شه
+  reason      String
+  createdAt   DateTime @default(now())
+
+  user      User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  indicator CustomIndicator @relation(fields: [indicatorId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, indicatorId])
+  @@index([indicatorId])
 }

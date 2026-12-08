@@ -1,0 +1,242 @@
+/* چارت حرفه‌ای ترید (پیشوند pc-). ردیف اصلی عمدا ltr است: ابزارها چپ، چارت وسط، واچ‌لیست راست (عادت معامله‌گرها)؛ متن‌های داخل بخش‌ها جهت زبان رو برمی‌گردونن. */
+.pc-root{
+  position:relative; display:flex; flex-direction:column; gap:6px; min-width:0; min-height:0; flex:0 0 auto;
+  height:clamp(460px, calc(100vh - 200px), 820px); direction:ltr; color:var(--text);
+}
+@media (min-width:1024px){ .pc-root{ height:auto; flex:1; } }
+.pc-root.is-full{ height:100%; background:var(--bg); padding:10px; box-sizing:border-box; }
+.pc-root.is-full .pc-chartwrap{ min-height:0; }
+.pc-grow{ flex:1; }
+
+/* نوار بالا */
+.pc-bar{ display:flex; align-items:center; gap:4px; overflow-x:auto; scrollbar-width:none; padding-bottom:2px; flex-shrink:0; }
+.pc-bar::-webkit-scrollbar{ display:none; }
+html body .pc-bar .btn{ --btn-h:30px; --btn-px:10px; --btn-fs:12.5px; flex-shrink:0; }
+html body .pc-bar .btn.btn-icon{ --btn-h:30px; width:30px; padding:0; }
+html body .pc-bar .pc-tf{ --btn-px:8px; }
+.pc-tfs{ display:flex; gap:2px; }
+.pc-sep{ width:1px; height:18px; background:var(--surface-line); margin:0 4px; flex-shrink:0; }
+.pc-count{ font-style:normal; font-size:10px; min-width:16px; height:16px; line-height:16px; text-align:center; border-radius:8px; background:var(--accent); color:var(--sec-on-accent, var(--bg)); }
+@media (max-width:640px){ .pc-hide-sm{ display:none; } }
+
+/* بدنه */
+.pc-body{ flex:1; min-height:0; display:flex; gap:8px; }
+.pc-left{ width:34px; flex-shrink:0; display:flex; flex-direction:column; align-items:center; gap:4px; padding-top:2px; overflow-y:auto; scrollbar-width:none; }
+html body .pc-left .btn.btn-icon{ --btn-h:30px; width:30px; padding:0; }
+.pc-left-sep{ width:18px; height:1px; background:var(--surface-line); margin:4px 0; }
+.pc-root.is-narrow .pc-left{ display:none; }
+.pc-center{ flex:1; min-width:0; min-height:0; display:flex; flex-direction:column; gap:6px; }
+.pc-chartwrap{ position:relative; flex:1; min-height:240px; border-radius:13px; overflow:hidden; background:rgba(var(--surface-rgb),.06); }
+.pc-chart{ position:absolute; inset:0; }
+
+/* legend */
+.pc-legend{ position:absolute; top:8px; left:10px; z-index:3; pointer-events:none; font-size:12px; line-height:1.55; font-variant-numeric:tabular-nums; max-width:calc(100% - 90px); }
+.pc-legend-main{ display:flex; flex-wrap:wrap; align-items:baseline; gap:4px 10px; }
+.pc-legend-main b{ font-size:13px; }
+.pc-legend-main span{ color:var(--muted); }
+.pc-legend-main .pc-ohlc{ color:var(--pnl-win); }
+.pc-legend-main .pc-ohlc.is-down{ color:var(--pnl-loss); }
+.pc-ohlc i{ font-style:normal; color:var(--muted); margin-inline-end:2px; }
+.pc-legend-ind{ font-size:11.5px; }
+.pc-legend-ind em{ font-style:normal; opacity:.75; }
+
+/* وضعیت لود/خطا */
+.pc-state{ position:absolute; inset:0; z-index:4; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:10px; color:var(--muted); pointer-events:none; }
+.pc-state-err{ pointer-events:auto; direction:rtl; }
+html[dir="ltr"] .pc-state-err{ direction:ltr; }
+.pc-state p{ margin:0; font-size:13px; }
+
+/* پاورقی */
+.pc-foot{ display:flex; justify-content:space-between; gap:8px; font-size:10.5px; color:var(--muted); flex-shrink:0; }
+.pc-foot a{ color:inherit; text-decoration:underline; text-underline-offset:2px; }
+
+/* پنل پایین (اسلات) */
+.pc-bottom{ flex-shrink:0; border-top:1px solid var(--surface-line); padding-top:6px; direction:rtl; }
+html[dir="ltr"] .pc-bottom{ direction:ltr; }
+.pc-bottom-bar{ display:flex; align-items:center; justify-content:space-between; gap:8px; }
+.pc-bottom-body{ max-height:220px; overflow-y:auto; padding-top:8px; }
+
+/* واچ‌لیست */
+.pc-watch{ width:208px; flex-shrink:0; display:flex; flex-direction:column; min-height:0; direction:rtl; border-inline-start:1px solid var(--surface-line); padding-inline-start:8px; }
+html[dir="ltr"] .pc-watch{ direction:ltr; }
+.pc-watch-head{ display:flex; align-items:center; justify-content:space-between; font-size:13px; flex-shrink:0; }
+.pc-watch-list{ list-style:none; margin:4px 0 0; padding:0; overflow-y:auto; flex:1; min-height:0; scrollbar-width:thin; }
+.pc-watch-row{ position:relative; border-radius:10px; }
+.pc-watch-row.is-active{ box-shadow:inset 0 0 0 1px rgba(var(--accent-rgb),.5); }
+.pc-watch-main, .pc-watch-main:hover{ all:unset; box-sizing:border-box; width:100%; display:grid; grid-template-columns:1fr auto auto; gap:6px; align-items:center; padding:7px 8px; cursor:pointer; font-size:12px; font-variant-numeric:tabular-nums; direction:ltr; }
+.pc-watch-code{ font-weight:700; }
+.pc-watch-price{ color:var(--text); }
+.pc-watch-chg{ min-width:50px; text-align:end; color:var(--muted); }
+.pc-watch-chg.is-up{ color:var(--pnl-win); }
+.pc-watch-chg.is-down{ color:var(--pnl-loss); }
+.pc-watch-x{ all:unset; position:absolute; inset-inline-start:-4px; top:50%; transform:translateY(-50%); display:none; width:16px; height:16px; align-items:center; justify-content:center; cursor:pointer; color:var(--muted); }
+.pc-watch-row:hover .pc-watch-x{ display:flex; }
+.pc-watch-note{ margin:4px 0 0; font-size:11px; color:var(--muted); }
+.pc-empty{ padding:14px 6px; text-align:center; font-size:12.5px; color:var(--muted); list-style:none; }
+
+/* منو و پنجره‌ها */
+.pc-pop{ position:fixed; z-index:70; min-width:190px; padding:6px; border-radius:14px; background:var(--surface-2); border:1px solid var(--surface-line); box-shadow:0 14px 40px rgba(0,0,0,.35); direction:rtl; }
+html[dir="ltr"] .pc-pop{ direction:ltr; }
+.pc-root.is-full .pc-pop{ position:absolute; }
+.pc-pop-item, .pc-pop-item:hover{ all:unset; box-sizing:border-box; width:100%; display:flex; align-items:center; gap:8px; padding:8px 10px; border-radius:9px; cursor:pointer; font-size:13px; }
+.pc-pop-item:hover{ color:var(--accent); }
+.pc-pop-item.is-on{ color:var(--accent); }
+.pc-ov{ z-index:75; }
+.pc-dialog.modal-panel{ z-index:76; max-width:460px; width:92%; display:flex; flex-direction:column; gap:10px; padding:16px; direction:rtl; }
+html[dir="ltr"] .pc-dialog.modal-panel{ direction:ltr; }
+.pc-dialog-head{ display:flex; align-items:center; justify-content:space-between; }
+.pc-dialog-head h3{ margin:0; font-size:15px; }
+.pc-search-field{ position:relative; display:flex; align-items:center; }
+.pc-search-field svg{ position:absolute; inset-inline-start:12px; color:var(--muted); pointer-events:none; }
+.pc-search-input{ width:100%; padding-inline-start:34px; box-sizing:border-box; }
+.pc-scroll-x{ overflow-x:auto; scrollbar-width:none; }
+.pc-scroll-x::-webkit-scrollbar{ display:none; }
+.pc-sym-list{ list-style:none; margin:0; padding:0; overflow-y:auto; max-height:46vh; }
+.pc-sym-row, .pc-sym-row:hover{ all:unset; box-sizing:border-box; width:100%; display:grid; grid-template-columns:84px 1fr auto; align-items:center; gap:8px; padding:9px 8px; border-radius:10px; cursor:pointer; font-size:13px; }
+.pc-sym-row:hover{ color:var(--accent); }
+.pc-sym-row.is-current b{ color:var(--accent); }
+.pc-sym-row span{ color:var(--muted); font-size:12px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.pc-sym-row em{ font-style:normal; font-size:11px; color:var(--muted); }
+.pc-sheet .pc-watch{ width:auto; border:0; padding:0; max-height:60vh; }
+.pc-ind-active{ list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:8px; max-height:34vh; overflow-y:auto; }
+.pc-ind-active li{ border:1px solid var(--surface-line); border-radius:12px; padding:8px 10px; }
+.pc-ind-active li.is-hidden{ opacity:.55; }
+.pc-ind-top{ display:flex; align-items:center; gap:8px; }
+.pc-color{ width:26px; height:26px; padding:0; border:0; border-radius:50%; background:none; cursor:pointer; }
+.pc-ind-params{ display:flex; flex-wrap:wrap; gap:8px; margin-top:8px; }
+.pc-param{ display:flex; flex-direction:column; gap:3px; font-size:11px; color:var(--muted); width:82px; }
+.pc-param input{ width:100%; box-sizing:border-box; padding:6px 10px; font-size:13px; }
+.pc-sym-row.pc-ind-row, .pc-sym-row.pc-ind-row:hover{ grid-template-columns:1fr auto; }
+.pc-ind-name{ display:flex; flex-direction:column; align-items:flex-start; gap:1px; min-width:0; text-align:start; direction:inherit; }
+.pc-ind-name em{ font-style:normal; font-size:11px; color:var(--muted); }
+
+/* ── ترمینال تمام‌قد (فلگ tradeProChart) ───────────────────── */
+.pc-root.pc-term{ gap:0; height:var(--pcT-h, calc(100dvh - 130px)); min-height:420px; flex:0 0 auto; background:transparent; }
+@media (min-width:1024px){ .pc-root.pc-term{ min-height:480px; } }
+.pc-root.pc-term .pc-bar{ padding:4px 6px 6px; border-bottom:1px solid var(--surface-line); }
+.pc-root.pc-term .pc-body{ gap:0; }
+.pc-root.pc-term .pc-left{ width:40px; padding:6px 0; gap:3px; border-inline-end:1px solid var(--surface-line); flex-direction:column; }
+html body .pc-term .pc-left .btn.btn-icon{ --btn-h:32px; width:32px; }
+.pc-term .pc-left-sep{ width:20px; height:1px; background:var(--surface-line); margin:3px 0; flex-shrink:0; }
+.pc-term .pc-center{ gap:0; }
+.pc-term .pc-chartwrap{ border-radius:0; min-height:200px; background:transparent; }
+.pc-term .pc-foot{ padding:2px 8px; }
+.pc-term .pc-bottom{ display:flex; flex-direction:column; position:relative; min-height:0; padding-top:0; border-top:1px solid var(--surface-line); }
+.pc-term .pc-bottom.is-open{ flex:0 0 auto; }
+.pc-term .pc-bottom-bar{ padding:4px 8px; }
+.pc-term .pc-bottom-body{ flex:1; min-height:0; max-height:none; overflow-y:auto; padding:8px; }
+
+/* تقسیم‌کننده‌ها */
+.pc-split{ flex-shrink:0; position:relative; z-index:5; touch-action:none; }
+.pc-split::after{ content:""; position:absolute; background:transparent; transition:background .15s; }
+.pc-split:hover::after, .pc-split:focus-visible::after, .pc-split:active::after{ background:rgba(var(--accent-rgb),.55); }
+.pc-split-v{ width:7px; margin-inline:-3px; cursor:col-resize; }
+.pc-split-v::after{ inset-block:0; inset-inline:2px; }
+.pc-split-h{ position:absolute; inset-inline:0; top:-4px; height:8px; cursor:row-resize; }
+.pc-split-h::after{ inset-inline:0; inset-block:2px; }
+.pc-split:focus-visible{ outline:none; }
+
+/* ریل کناری */
+.pc-rail-panel{ width:var(--pc-rail-w, 300px); flex-shrink:0; min-width:0; display:flex; flex-direction:column; border-inline-start:1px solid var(--surface-line); direction:rtl; }
+html[dir="ltr"] .pc-rail-panel{ direction:ltr; }
+.pc-rail-head{ padding:8px 12px; font-size:13px; border-bottom:1px solid var(--surface-line); flex-shrink:0; }
+.pc-rail-body{ flex:1; min-height:0; overflow-y:auto; padding:8px; scrollbar-width:thin; }
+.pc-rail-pane[hidden]{ display:none; }
+.pc-rail-pane .pc-watch{ width:auto; border:0; padding:0; }
+.pc-rail-pane .tv-cell-tools, .pc-rail-pane .trade-chat-panel, .pc-rail-pane .trade-cal-card{ height:auto; max-height:none; }
+.pc-rail-strip{ width:42px; flex-shrink:0; display:flex; flex-direction:column; align-items:center; gap:4px; padding:6px 0; border-inline-start:1px solid var(--surface-line); }
+html body .pc-rail-strip .btn.btn-icon{ --btn-h:34px; width:34px; position:relative; }
+.pc-rail-badge{ position:absolute; top:-2px; inset-inline-end:-2px; }
+.pc-railbar{ display:flex; gap:2px; overflow-x:auto; scrollbar-width:none; padding:4px 6px; border-top:1px solid var(--surface-line); flex-shrink:0; }
+.pc-railbar::-webkit-scrollbar{ display:none; }
+.pc-railbar .btn{ flex:1; min-width:44px; justify-content:center; }
+.is-narrow .pc-hide-narrow{ display:none; }
+.pc-sheet .pc-rail-pane{ max-height:68vh; overflow-y:auto; }
+
+/* تمام‌صفحه */
+.pc-root.is-pfull{ position:fixed; inset:0; z-index:200; height:100dvh; min-height:0; background:var(--bg); }
+.pc-root.is-full.pc-term{ height:100%; }
+.pc-root.pc-term.is-narrow{ min-height:380px; }
+.pc-rail-pane .pc-watch-head > :first-child{ display:none; }
+.pc-rail-pane .pc-watch-head{ justify-content:flex-end; }
+.pc-bottom-tabs{ max-width:100%; overflow-x:auto; }
+
+/* پنل پایین به سبک TradingView: نوار تب باریک با خط زیر تب فعال */
+.pc-bottom-bar{ display:flex; align-items:center; gap:2px; padding:0 6px; min-height:36px; flex-shrink:0; border-bottom:1px solid var(--surface-line); }
+.pc-term .pc-bottom-bar{ padding:0 6px; }
+.pc-bottom:not(.is-open) .pc-bottom-bar{ border-bottom:0; }
+html body .pc-bottom-bar .btn.btn-icon{ --btn-h:28px; width:28px; padding:0; }
+.pc-seg-line.auth-tabs{ background:none; border:0; border-radius:0; padding:0; margin:0; width:auto; flex:0 1 auto; max-width:100%; overflow-x:auto; scrollbar-width:none; backdrop-filter:none; -webkit-backdrop-filter:none; box-shadow:none; }
+.pc-seg-line.auth-tabs::-webkit-scrollbar{ display:none; }
+.pc-seg-line .auth-tab{ flex:0 0 auto; padding:0 14px; height:35px; display:inline-flex; align-items:center; border-radius:0; font-size:12.5px; font-weight:600; white-space:nowrap; }
+.pc-seg-line .auth-tab.active, .pc-seg-line .auth-tab.active:hover{ color:var(--accent); }
+.pc-seg-line .auth-tab-indicator{ top:auto; bottom:0; height:2px; border-radius:2px 2px 0 0; background:var(--accent); box-shadow:none; }
+.pc-term .pc-bottom-body{ container-type:inline-size; container-name:pcb; padding:10px 12px; }
+.pc-term .pc-bottom.is-open{ min-height:0; }
+
+/* پنجره‌ی شاخص‌ها */
+.pc-dialog.modal-panel.pc-ind-dialog{ max-width:560px; height:min(80vh,680px); max-height:calc(100dvh - 24px); gap:10px; }
+.pc-ind-filters{ display:flex; flex-direction:column; gap:8px; flex-shrink:0; }
+.pc-ind-scroll{ flex:1; min-height:0; overflow-y:auto; scrollbar-width:thin; display:flex; flex-direction:column; gap:8px; margin-inline:-4px; padding-inline:4px; }
+.pc-ind-scroll > .pc-sym-list{ max-height:none; overflow:visible; }
+.pc-ind-active{ max-height:none; overflow:visible; }
+.pc-sym-row.pc-ind-row, .pc-sym-row.pc-ind-row:hover{ grid-template-columns:1fr auto auto 18px; gap:10px; padding:8px 8px; border-bottom:1px solid transparent; }
+.pc-ind-row:hover{ background:rgba(var(--surface-rgb),.1); }
+.pc-ind-chip{ font-size:10.5px; padding:2px 8px; border-radius:999px; border:1px solid var(--surface-line); color:var(--muted); white-space:nowrap; }
+.pc-count-inline{ margin-inline-start:6px; display:inline-block; }
+.pc-ind-name b{ font-size:13px; }
+.pc-ind-name em{ font-size:11px; opacity:.8; }
+@media (max-width:640px){ .pc-ind-chip{ display:none; } .pc-sym-row.pc-ind-row, .pc-sym-row.pc-ind-row:hover{ grid-template-columns:1fr auto 18px; } }
+
+/* legend: آیکون‌های هاور شاخص، شمارش معکوس، نوار محبوب‌ها */
+.pc-legend{ pointer-events:none; }
+.pc-legend-ind{ display:flex; align-items:center; gap:4px; pointer-events:auto; width:max-content; max-width:100%; }
+.pc-legend-ind.is-off{ opacity:.45; }
+.pc-legend-acts{ display:inline-flex; gap:2px; opacity:0; transition:opacity .12s; }
+.pc-legend-ind:hover .pc-legend-acts, .pc-legend-acts:focus-within{ opacity:1; }
+@media (hover:none){ .pc-legend-acts{ opacity:.8; } }
+.pc-legend-acts button, .pc-legend-acts button:hover{ all:unset; box-sizing:border-box; width:20px; height:20px; display:inline-flex; align-items:center; justify-content:center; border-radius:6px; cursor:pointer; color:var(--muted); }
+.pc-legend-acts button:hover{ color:var(--text); background:rgba(var(--surface-rgb),.14); }
+.pc-legend-vol{ color:var(--muted); }
+.pc-countdown{ position:absolute; z-index:4; display:none; padding:1px 6px; border-radius:3px; font-size:11px; font-weight:600; font-variant-numeric:tabular-nums; color:#fff; pointer-events:none; min-width:48px; text-align:center; }
+.pc-countdown.is-right{ inset-inline-end:0; }
+.pc-countdown.is-left{ inset-inline-start:0; }
+.pc-favbar{ position:absolute; z-index:5; inset-block-start:8px; inset-inline-start:50%; transform:translateX(-50%); display:flex; gap:2px; padding:3px 6px; border-radius:12px; background:var(--surface-2); border:1px solid var(--surface-line); }
+html body .pc-favbar .btn.btn-icon{ --btn-h:28px; width:28px; padding:0; }
+.pd-item-row{ display:flex; align-items:center; }
+.pd-item-row .pc-pop-item{ flex:1; }
+.pd-star, .pd-star:hover{ all:unset; box-sizing:border-box; width:24px; height:24px; display:inline-flex; align-items:center; justify-content:center; cursor:pointer; color:var(--muted); border-radius:6px; }
+.pd-star.is-on{ color:#f5b83d; }
+.pd-star.is-on svg{ fill:#f5b83d; }
+.pp-menu-row{ display:flex; gap:4px; padding:2px 0; }
+.pp-menu-row .btn{ flex:1; justify-content:center; }
+.pc-ctx{ min-width:170px; }
+
+/* پنجره‌ی شاخص‌ها: سطح غلیظ تا چارت زیرش از لابه‌لای متن دیده نشه */
+.pc-dialog.modal-panel.pc-ind-dialog{ background:var(--surface-2); -webkit-backdrop-filter:none; backdrop-filter:none; }
+
+@keyframes pcSheetIn{ from{ opacity:0; transform:translateY(24px); } to{ opacity:1; transform:none; } }
+
+/* موبایل: همه‌ی پنجره‌های چارت برگه‌ی پایین (rtl و ltr؛ قاعده‌ی ltr سراسری left:50% می‌ذاره) */
+@media (max-width:899px){
+  html body .pc-dialog.modal-panel.open.liquid-glass-panel{
+    top:auto; bottom:0; left:0; right:0; inset-inline:0; transform:none; animation:pcSheetIn .26s ease both;
+    width:100%; max-width:none; border-radius:22px 22px 0 0; max-height:86dvh;
+  }
+  html body .pc-dialog.modal-panel.open.pc-ind-dialog.liquid-glass-panel{ height:min(86dvh,680px); }
+}
+
+/* چیپ‌های دسته: تب‌ها کوچیک نشن و روی هم نیفتن، ردیف اسکرول افقی می‌شه */
+.pc-scroll-x > .auth-tabs{ width:max-content; min-width:100%; margin-top:0; }
+.pc-scroll-x .auth-tab{ flex:1 0 auto; padding-inline:12px; white-space:nowrap; }
+/* پنجره‌های چارت همیشه غلیظ (روی چارت زیرشون دیده نشه) */
+html body .pc-dialog.modal-panel{ background:var(--surface-2); -webkit-backdrop-filter:none; backdrop-filter:none; }
+
+/* دکمه‌های بی‌زمینه: ریست سراسری button در تم روشن بک‌گراند/سایه می‌ذاشت و ردیف‌ها شبیه کارت سفید می‌شدن */
+html body .pc-pop-item, html body .pc-pop-item:hover, html body .pc-sym-row, html body .pc-sym-row:hover,
+html body .pd-star, html body .pd-star:hover, html body .pc-watch-main, html body .pc-watch-main:hover,
+html body .pc-legend-acts button, html body .pc-legend-acts button:hover, html body .pc-axisbtns button, html body .pc-axisbtns button:hover{
+  background:transparent; box-shadow:none; border:0; backdrop-filter:none; -webkit-backdrop-filter:none;
+}
+html body .pc-pop-item:hover, html body .pc-sym-row:hover, html body .pc-legend-acts button:hover{ background:rgba(var(--surface-rgb),.1); }
+html body .pc-axisbtns button:hover{ background:transparent; }
