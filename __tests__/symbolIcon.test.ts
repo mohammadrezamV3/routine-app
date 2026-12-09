@@ -12,8 +12,18 @@ describe("symbolIconSpec", () => {
     expect(symbolIconSpec("BTCUSD").srcs).toEqual(["/images/symbols/crypto/btc.svg"]);
     expect(symbolIconSpec("GER40").srcs).toEqual(["/images/symbols/flags/de.svg"]);
   });
-  it("metals, stocks and unknown fall back", () => {
-    expect(symbolIconSpec("XAUUSD").kind).toBe("none");
+  it("gold maps to gold.svg, every precious metal gets its ingot icon", () => {
+    expect(symbolIconSpec("XAUUSD")).toEqual({ kind: "single", srcs: ["/images/symbols/metals/gold.svg"] });
+    expect(symbolIconSpec("XAGUSD").srcs).toEqual(["/images/symbols/metals/silver.svg"]);
+    expect(symbolIconSpec("XPTUSD").srcs).toEqual(["/images/symbols/metals/platinum.svg"]);
+    expect(symbolIconSpec("XPDUSD").srcs).toEqual(["/images/symbols/metals/palladium.svg"]);
+  });
+  it("every metals-category symbol with a metal prefix has exactly one icon (no pairs)", () => {
+    for (const s of MARKET_SYMBOLS.filter((x) => x.category === "metals" && /^X(AU|AG|PT|PD)/.test(x.code))) {
+      expect(symbolIconSpec(s.code).srcs, s.code).toHaveLength(1);
+    }
+  });
+  it("stocks, energy and unknown fall back", () => {
     expect(symbolIconSpec("AAPL").kind).toBe("none");
     expect(symbolIconSpec("NOPE").kind).toBe("none");
   });
