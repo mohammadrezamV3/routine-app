@@ -96,7 +96,7 @@ export default function ProPaperTrade({ paper, digits, symbol }: { paper: ProPap
       <div className="pp-row pp-wrap pp-between">
         <span className="pp-paper-acc"><b>{account.name}</b> <small>USD</small></span>
         <span className="pp-row">
-          <SmartLink className="btn btn-ghost btn-sm" href={`/trade/accounts/${account.id}`}>{tr("دیدن نتیجه‌ی حساب", "View account result")}<ArrowUpRight size={14} className="dir-flip" /></SmartLink>
+          <SmartLink className="btn btn-ghost btn-sm" href={`/trade/accounts/${account.id}`}>{tr("دیدن نتیجه‌ی حساب", "View account result")}<ArrowUpRight size={14} /></SmartLink>
           <button type="button" className="btn btn-ghost btn-sm" onClick={paper.leaveAccount}>{tr("عوض‌کردن حساب", "Change account")}</button>
         </span>
       </div>
