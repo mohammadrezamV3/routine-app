@@ -6,15 +6,15 @@ import { Eye } from "lucide-react";
 import type { IChartApi, ISeriesApi, Logical, SeriesType } from "lightweight-charts";
 import { TF_SECONDS, type Candle, type Drawing, type DrawingTool, type DrawPoint, type Timeframe } from "@/lib/marketData/types";
 import {
-  applyHandleDrag, axisMarks, buildShapes, handlesFor, hitShapes, indexToTime, isFreehand, isMultiTool, makeDrawing, moveDrawing, simplifyRDP,
+  applyHandleDrag, axisMarks, buildShapes, handlesFor, hitShapes, labelBox, indexToTime, isFreehand, isMultiTool, makeDrawing, moveDrawing, simplifyRDP,
   snapOHLC, timeToIndex, TOOL_DEFAULT_COLOR, TOOL_POINTS, TV_BLUE, type Ctx, type Pt,
 } from "@/lib/proChart/drawGeom";
 import { AXIS_TAG_RADIUS, DRAW_FONT, HANDLE_TOUCH_RADIUS, renderHandles, renderShapes, roundBox, spreadLabels } from "@/lib/proChart/drawRender";
 import { fmtCrossTime, fmtCrossTimeShort, fmtPriceTv } from "@/lib/proChart/tvFormat";
 import { composeColor, parseColor } from "@/lib/proChart/chartSettings";
 import { newDrawingId, type DrawingStore } from "@/lib/proChart/drawStore";
-import { ProDrawContextBar, type OpenTab } from "./ProDrawContextBar";
-import { ProObjectTree } from "./ProObjectTree";
+import dynamic from "next/dynamic";
+import type { OpenTab } from "./ProDrawContextBar";
 import { loadTemplates } from "@/lib/proChart/drawStyle";
 
 
@@ -57,6 +57,10 @@ const HIT_TOL = 7;
 /** internal clipboard (Ctrl+C / Ctrl+V) */
 let drawClip: Drawing | null = null;
 const visibleOn = (d: { hidden?: boolean; tfs?: Timeframe[] }, tf: Timeframe) => !d.hidden && (!d.tfs || d.tfs.length === 0 || d.tfs.includes(tf));
+
+// both open only after a user action (selecting a drawing / "Object tree"): loaded on demand
+const ProDrawContextBar = dynamic(() => import("./ProDrawContextBar").then((m) => m.ProDrawContextBar), { ssr: false });
+const ProObjectTree = dynamic(() => import("./ProObjectTree").then((m) => m.ProObjectTree), { ssr: false });
 
 export function ProDrawingLayer(props: DrawLayerProps) {
   const P = useRef(props); P.current = props;
@@ -308,7 +312,8 @@ export function ProDrawingLayer(props: DrawLayerProps) {
       unsub = () => { try { ch.timeScale().unsubscribeVisibleLogicalRangeChange(f); ch.timeScale().unsubscribeSizeChange(f); } catch { /* */ } };
     };
     attach();
-    const iv = setInterval(() => { attach(); if (!document.hidden) check(); }, 700);
+    // periodic safety net: nothing to repaint without drawings, an armed tool or one being created
+    const iv = setInterval(() => { attach(); if (!document.hidden && (store.items.length || P.current.tool || creatingRef.current)) check(); }, 700);
     const ro = new ResizeObserver(() => { sigRef.current = ""; schedule(); });
     ro.observe(wrap);
     const onMove = () => burst(300);
@@ -322,7 +327,7 @@ export function ProDrawingLayer(props: DrawLayerProps) {
       wrap.removeEventListener("pointerdown", onDown, true);
       cancelAnimationFrame(burstRaf); cancelAnimationFrame(rafRef.current); rafRef.current = 0;
     };
-  }, [check, schedule]);
+  }, [check, schedule, store]);
 
   // ── تعامل ─────────────────────────────────────
   useEffect(() => {
@@ -653,13 +658,21 @@ export function ProDrawingLayer(props: DrawLayerProps) {
   // ── نوار کوچک ترسیم انتخاب‌شده ─────────────────────
   const sel = store.get(store.selectedId);
   /** selection bounding box in the wrap's coordinates (the floating bar avoids it) */
-  const getAvoid = (): { l: number; t: number; r: number; b: number } | null => {
+  const getAvoid = (): { l: number; t: number; r: number; b: number }[] | null => {
     const g = geom();
     if (!g || !sel) return null;
     const hs = handlesFor(sel, g.c);
     if (!hs.length) return null;
     const ox = offX();
-    return { l: Math.min(...hs.map((h) => h.x)) + ox, r: Math.max(...hs.map((h) => h.x)) + ox, t: Math.min(...hs.map((h) => h.y)), b: Math.max(...hs.map((h) => h.y)) };
+    const xs = hs.map((h) => h.x), ys = hs.map((h) => h.y);
+    const rects = [{ l: Math.min(...xs) + ox, r: Math.max(...xs) + ox, t: Math.min(...ys), b: Math.max(...ys) }];
+    // boxed labels (stats / measure / position) must stay readable too
+    for (const s of buildShapes(sel, g.c)) {
+      if (s.k !== "label" || !s.box) continue;
+      const lb = labelBox(s);
+      rects.push({ l: lb.x + ox, r: lb.x + lb.w + ox, t: lb.y, b: lb.y + lb.h });
+    }
+    return rects;
   };
   const copySel = () => { if (sel) drawClip = sel; };
   const clone = () => {
@@ -690,7 +703,7 @@ export function ProDrawingLayer(props: DrawLayerProps) {
           onOpenSettings={(id, tab?: OpenTab) => { store.dialogTab = tab ?? null; props.onOpenSettings?.(id); }}
         />
       )}
-      <ProObjectTree store={store} tf={props.tf} host={props.host ?? null} />
+      {store.objectTree && <ProObjectTree store={store} tf={props.tf} host={props.host ?? null} />}
       {store.items.some((d) => d.hidden) && !store.hideAll && (
         <button type="button" className="pd-ui pd-unhide btn btn-outline btn-sm" onClick={() => store.commit(store.items.map((d) => (d.hidden ? { ...d, hidden: false } : d)))}>
           <Eye size={14} />Show hidden

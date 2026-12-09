@@ -89,7 +89,7 @@ export function ProDrawContextBar({
   /** alert on a line drawing (trend, ray, extended, horizontal line / ray); wired by the chart when available */
   onAlertLine?: (d: Drawing) => void;
   /** selection bounding box (wrap coordinates); on phones the bar moves above / below it when it would cover it */
-  getAvoid?: () => { l: number; t: number; r: number; b: number } | null;
+  getAvoid?: () => { l: number; t: number; r: number; b: number }[] | null;
 }) {
   const barEl = useRef<HTMLDivElement>(null);
   const posRef = useRef<FloatPos>(DEFAULT_POS);
@@ -118,13 +118,27 @@ export function ProDrawContextBar({
     const box = { w: parent.clientWidth, h: parent.clientHeight }, bar = { w: el.offsetWidth, h: el.offsetHeight };
     const px = floatToPx(posRef.current, box, bar, 8);
     let top = px.top;
-    if (narrowRef.current && !saved.current) {
-      top = Math.min(Math.max(top, PHONE_TOP_FLOOR), Math.max(8, box.h - bar.h - 8)); // clear of the legend / OHLC rows
-      const av = avoidRef.current?.();
-      const pad = 12;
-      if (av && top < av.b + pad && top + bar.h > av.t - pad && px.left < av.r + pad && px.left + bar.w > av.l - pad) {
-        const above = av.t - pad - bar.h, below = av.b + pad;
-        if (above >= PHONE_TOP_FLOOR) top = above; else if (below + bar.h <= box.h - 8) top = below;
+    if (narrowRef.current) {
+      // forbidden zones on phones: the bottom drawing bar (+ 8px gap) and the legend / OHLC rows at the top
+      const mb = parent.querySelector<HTMLElement>(".pd-mbar");
+      const mbTop = mb ? mb.getBoundingClientRect().top - parent.getBoundingClientRect().top : box.h;
+      const maxTop = Math.max(8, Math.min(box.h - bar.h - 8, mbTop - 8 - bar.h));
+      const minTop = Math.min(PHONE_TOP_FLOOR, maxTop);
+      if (!saved.current) top = Math.max(top, minTop);
+      top = Math.min(top, maxTop);
+      const avs = saved.current ? null : avoidRef.current?.();
+      if (avs?.length) {
+        // nothing is covered when a free band exists; otherwise take the candidate with the least overlap (selection / its labels weigh most, the legend least)
+        const pad = 8, ov = (a0: number, a1: number, b0: number, b1: number) => Math.max(0, Math.min(a1, b1) - Math.max(a0, b0));
+        const cost = (t: number) => avs.reduce((n, av) => n + ov(px.left, px.left + bar.w, av.l - pad, av.r + pad) * ov(t, t + bar.h, av.t - pad, av.b + pad) * 40, 0) + bar.w * ov(t, t + bar.h, 0, PHONE_TOP_FLOOR);
+        let best = top, bestCost = cost(top);
+        const cands = [maxTop, minTop, 8];
+        for (const av of avs) cands.push(av.t - pad - bar.h, av.b + pad);
+        for (const c of cands) {
+          const t = Math.min(Math.max(c, 8), maxTop), k = cost(t);
+          if (k < bestCost) { best = t; bestCost = k; }
+        }
+        top = best;
       }
     }
     el.style.left = `${Math.round(px.left)}px`;
@@ -133,7 +147,7 @@ export function ProDrawContextBar({
   }, []);
   useLayoutEffect(() => { saved.current = loadSavedPos(); posRef.current = saved.current ?? (narrowRef.current ? DEFAULT_POS_NARROW : DEFAULT_POS); place(); }, [place, narrow]);
   // the selection moved (new drawing / dragged): re-evaluate the automatic placement
-  useLayoutEffect(() => { place(); }, [place, sel.id, sel.points]);
+  useLayoutEffect(() => { place(); }, [place, sel.id, sel.points, sel.style]);
   useEffect(() => {
     const parent = barEl.current?.parentElement;
     if (!parent || typeof ResizeObserver === "undefined") return;

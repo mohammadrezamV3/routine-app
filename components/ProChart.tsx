@@ -23,7 +23,6 @@ import { useTheme } from "./ThemeProvider";
 import { useLockBodyScroll } from "@/lib/useLockBodyScroll";
 import { ProChartToolbar } from "./ProChartToolbar";
 import type { CustomIndicatorsApi } from "./useCustomIndicators";
-import { ProCommunityIndicators } from "./ProCommunityIndicators";
 import type { IndicatorKind } from "@/lib/marketData/types";
 import { ProDrawingLayer } from "./ProDrawingLayer";
 import { ProDrawCompact, ProDrawToolbar } from "./ProDrawToolbar";
@@ -39,8 +38,6 @@ import { fmtCloseIn, nextBarClose } from "@/lib/proChart/barClose";
 import { loadTermState, saveTermState, TERM_LIMITS, type TermState } from "@/lib/proChart/termState";
 import type { DrawingTool } from "@/lib/marketData/types";
 import { ProWatchlist, type WatchDetail } from "./ProWatchlist";
-import { ProSymbolSearch } from "./ProSymbolSearch";
-import { ProIndicatorsSheet } from "./ProIndicatorsSheet";
 import { Spinner } from "./Spinner";
 import { ProBottomBar } from "./ProBottomBar";
 import { ProSymIcon } from "./ProSymIcon";
@@ -49,6 +46,10 @@ import { fmtAxisTick, fmtClock, fmtCrossTime, fmtPct, fmtPriceTv, fmtSigned, fmt
 import { symbolKind, symbolName } from "@/lib/proChart/symbolMeta";
 import "./pro-tv.css";
 
+// opened only by a user action: split out of the first chart load
+const ProCommunityIndicators = dynamic(() => import("./ProCommunityIndicators").then((m) => m.ProCommunityIndicators), { ssr: false });
+const ProSymbolSearch = dynamic(() => import("./ProSymbolSearch").then((m) => m.ProSymbolSearch), { ssr: false });
+const ProIndicatorsSheet = dynamic(() => import("./ProIndicatorsSheet").then((m) => m.ProIndicatorsSheet), { ssr: false });
 const ProChartSettingsDialog = dynamic(() => import("./ProChartSettings").then((m) => m.ProChartSettingsDialog), { ssr: false });
 const ProDrawingSettingsDialog = dynamic(() => import("./ProDrawingSettings").then((m) => m.ProDrawingSettingsDialog), { ssr: false });
 

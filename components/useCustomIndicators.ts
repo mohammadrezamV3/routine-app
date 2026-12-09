@@ -100,9 +100,12 @@ export function useCustomIndicators(api: ProChartApi | null): CustomIndicatorsAp
   const clearPreview = useCallback(() => setPreviewItem(null), []);
 
   // نظارت بر تغییر داده/سری اصلی/پنل‌ها: هر 1.2 ثانیه امضا رو می‌سنجه
+  const idleRef = useRef(true);
   useEffect(() => {
     if (!api) return;
     const t = setInterval(() => {
+      // no active / preview scripts and nothing drawn: nothing to keep in sync (saves a signature pass over all candles every tick)
+      if (idleRef.current && !drawn.current.series.length && !drawn.current.lines.length && !drawn.current.markers.length) return;
       let bad = false;
       try {
         const sig = candleSignature(api.getCandles());
@@ -116,6 +119,7 @@ export function useCustomIndicators(api: ProChartApi | null): CustomIndicatorsAp
   }, [api]);
 
   const items = useMemo(() => (previewItem ? [...active, previewItem] : active), [active, previewItem]);
+  idleRef.current = items.length === 0;
 
   // رسم (با debounce کوتاه تا تغییرهای پشت‌سرهم یک بار اجرا بشن)
   useEffect(() => {
