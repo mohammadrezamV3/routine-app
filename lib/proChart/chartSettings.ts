@@ -39,9 +39,12 @@ export type ChartSettings = {
   favBarShow: boolean;
 };
 
-/** پالت آشنای خود lightweight-charts */
-export const UP = "#26a69a";
-export const DOWN = "#ef5350";
+/** پالت پیش‌فرض فعلی TradingView (بالا/پایین)؛ رنگ‌های قدیمی lightweight-charts در normalize به این مهاجرت می‌کنن */
+export const UP = "#089981";
+export const DOWN = "#F23645";
+const OLD_UP = "#26a69a";
+const OLD_DOWN = "#ef5350";
+const migrateCol = (v: string): string => (v.toLowerCase() === OLD_UP ? UP : v.toLowerCase() === OLD_DOWN ? DOWN : v);
 
 export const DEFAULT_CHART_SETTINGS: ChartSettings = {
   candle: { bodyOn: true, borderOn: true, wickOn: true, upBody: UP, downBody: DOWN, upBorder: UP, downBorder: DOWN, upWick: UP, downWick: DOWN },
@@ -49,7 +52,7 @@ export const DEFAULT_CHART_SETTINGS: ChartSettings = {
   precision: null,
   status: { symbol: true, ohlc: true, change: true, volume: true, indTitles: true, indValues: true },
   scale: { side: "right", lastLabel: true, closeTimer: true, mode: "auto" },
-  canvas: { bgType: "solid", bg1: null, bg2: null, vGrid: true, vGridColor: null, hGrid: true, hGridColor: null, crossColor: null, crossStyle: "dashed", textColor: null, fontSize: 11, watermark: false },
+  canvas: { bgType: "solid", bg1: null, bg2: null, vGrid: true, vGridColor: null, hGrid: true, hGridColor: null, crossColor: null, crossStyle: "dashed", textColor: null, fontSize: 12, watermark: false },
   magnet: "off",
   drawFavorites: [],
   favBarPos: null,
@@ -77,9 +80,9 @@ export function normalizeChartSettings(raw: unknown): ChartSettings {
   return {
     candle: {
       bodyOn: bool(c.bodyOn, d.candle.bodyOn), borderOn: bool(c.borderOn, d.candle.borderOn), wickOn: bool(c.wickOn, d.candle.wickOn),
-      upBody: col(c.upBody, d.candle.upBody), downBody: col(c.downBody, d.candle.downBody),
-      upBorder: col(c.upBorder, d.candle.upBorder), downBorder: col(c.downBorder, d.candle.downBorder),
-      upWick: col(c.upWick, d.candle.upWick), downWick: col(c.downWick, d.candle.downWick),
+      upBody: migrateCol(col(c.upBody, d.candle.upBody)), downBody: migrateCol(col(c.downBody, d.candle.downBody)),
+      upBorder: migrateCol(col(c.upBorder, d.candle.upBorder)), downBorder: migrateCol(col(c.downBorder, d.candle.downBorder)),
+      upWick: migrateCol(col(c.upWick, d.candle.upWick)), downWick: migrateCol(col(c.downWick, d.candle.downWick)),
     },
     lineColor: colN((r as { lineColor?: unknown }).lineColor, null),
     precision: typeof (r as { precision?: unknown }).precision === "number" ? Math.round(num((r as { precision?: unknown }).precision, 4, 0, 8)) : null,
@@ -95,7 +98,7 @@ export function normalizeChartSettings(raw: unknown): ChartSettings {
       bgType: pick(cv.bgType, ["solid", "gradient"] as const, "solid"), bg1: colN(cv.bg1, null), bg2: colN(cv.bg2, null),
       vGrid: bool(cv.vGrid, true), vGridColor: colN(cv.vGridColor, null), hGrid: bool(cv.hGrid, true), hGridColor: colN(cv.hGridColor, null),
       crossColor: colN(cv.crossColor, null), crossStyle: pick(cv.crossStyle, ["solid", "dashed", "dotted"] as const, "dashed"),
-      textColor: colN(cv.textColor, null), fontSize: Math.round(num(cv.fontSize, 11, 9, 16)), watermark: bool(cv.watermark, false),
+      textColor: colN(cv.textColor, null), fontSize: cv.fontSize === 11 ? 12 : Math.round(num(cv.fontSize, 12, 9, 16)), watermark: bool(cv.watermark, false),
     },
     magnet: pick((r as { magnet?: unknown }).magnet, ["off", "weak", "strong"] as const, "off"),
     drawFavorites: sanitizeFavorites((r as { drawFavorites?: unknown }).drawFavorites),

@@ -1,7 +1,6 @@
 // کلاینت API اندیکاتورهای سفارشی چارت. خطای اسکریپت (scriptErrors) جدا برمی‌گرده.
 import type { CustomIndicatorDto } from "@/lib/marketData/indicatorDto";
 import type { ScriptError } from "@/lib/indicatorScript";
-import { tr } from "@/lib/i18n";
 
 const BASE = "/api/market/indicators";
 const rid = () => (typeof crypto !== "undefined" && "randomUUID" in crypto ? crypto.randomUUID() : `${Date.now()}-${Math.random().toString(36).slice(2)}`);
@@ -16,11 +15,11 @@ async function call<T>(method: string, url: string, body?: unknown): Promise<T> 
   if (method !== "GET") headers["x-arion-request-id"] = rid();
   let res: Response;
   try { res = await fetch(url, { method, headers, body: body === undefined ? undefined : JSON.stringify(body), cache: "no-store" }); }
-  catch { throw new IndApiError(tr("اتصال برقرار نشد", "Connection failed")); }
+  catch { throw new IndApiError("Connection failed"); }
   const data = await res.json().catch(() => null);
   if (!res.ok) {
     const e = data && typeof data.error === "string" ? data.error : "";
-    const msg = e && /[^\x00-\x7F]|\s/.test(e) ? e : tr("خطایی پیش اومد", "Something went wrong");
+    const msg = e && /[^\x00-\x7F]|\s/.test(e) ? e : "Something went wrong";
     throw new IndApiError(msg, data && Array.isArray(data.scriptErrors) ? data.scriptErrors : undefined);
   }
   return data as T;

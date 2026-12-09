@@ -1,5 +1,4 @@
 // سازنده‌ی بدون کد استراتژی بک‌تست: پیش‌نویس ردیف‌ها (رشته‌ای، مناسب فیلد ورودی) ⇄ BtStrategy.
-import { tr } from "@/lib/i18n";
 import { INDICATOR_META } from "@/lib/indicators/meta";
 import type { BtComparator, BtCondition, BtOperand, BtStrategy, IndicatorKind } from "@/lib/marketData/types";
 
@@ -25,8 +24,8 @@ export const MAX_CONDITIONS_PER_GROUP = 6;
 
 export function comparatorText(op: BtComparator): string {
   switch (op) {
-    case "crossAbove": return tr("از بالا می‌زنه", "crosses above");
-    case "crossBelow": return tr("از پایین می‌زنه", "crosses below");
+    case "crossAbove": return "crosses above";
+    case "crossBelow": return "crosses below";
     default: return op;
   }
 }
@@ -82,12 +81,12 @@ function operandFromDraft(o: OperandDraft): R<BtOperand> {
   if (o.type === "price") return { ok: true, value: { type: "price", field: o.field } };
   if (o.type === "value") {
     const n = num(o.value);
-    return n === null ? { ok: false, error: tr("مقدار شرط خالی یا نامعتبر است", "A condition value is empty or invalid") } : { ok: true, value: { type: "value", value: n } };
+    return n === null ? { ok: false, error: "A condition value is empty or invalid" } : { ok: true, value: { type: "value", value: n } };
   }
   const params: Record<string, number> = {};
   for (const k of Object.keys(o.params)) {
     const n = num(o.params[k]);
-    if (n === null || n <= 0) return { ok: false, error: tr("پارامتر شاخص نامعتبر است", "Invalid indicator parameter") };
+    if (n === null || n <= 0) return { ok: false, error: "Invalid indicator parameter" };
     params[k] = n;
   }
   const meta = INDICATOR_META[o.kind];
@@ -110,7 +109,7 @@ function groupFromDraft(list: CondDraft[]): R<BtCondition[]> {
 function stopFromDraft<M extends string>(d: StopDraft, allowed: readonly M[]): R<{ mode: M; value: number } | null> {
   if (d.mode === "none") return { ok: true, value: null };
   const n = num(d.value);
-  if (n === null || n <= 0 || !allowed.includes(d.mode as M)) return { ok: false, error: tr("مقدار حد ضرر/سود نامعتبر است", "Invalid stop/target value") };
+  if (n === null || n <= 0 || !allowed.includes(d.mode as M)) return { ok: false, error: "Invalid stop/target value" };
   return { ok: true, value: { mode: d.mode as M, value: n } };
 }
 
@@ -125,25 +124,25 @@ export function draftToStrategy(d: StrategyDraft): R<BtStrategy> {
   const canLong = d.direction !== "short";
   const canShort = d.direction !== "long";
   if (canLong && groups.longEntry.length === 0 && (!canShort || groups.shortEntry.length === 0)) {
-    return { ok: false, error: tr("حداقل یک شرط ورود لازم است", "Add at least one entry condition") };
+    return { ok: false, error: "Add at least one entry condition" };
   }
-  if (!canLong && groups.shortEntry.length === 0) return { ok: false, error: tr("حداقل یک شرط ورود فروش لازم است", "Add at least one short entry condition") };
+  if (!canLong && groups.shortEntry.length === 0) return { ok: false, error: "Add at least one short entry condition" };
   const sl = stopFromDraft(d.sl, ["pips", "percent", "atr"] as const);
   if (!sl.ok) return sl;
   const tp = stopFromDraft(d.tp, ["pips", "percent", "atr", "rr"] as const);
   if (!tp.ok) return tp;
-  if (tp.value?.mode === "rr" && !sl.value) return { ok: false, error: tr("نسبت ریسک به سود حد ضرر می‌خواهد", "Risk/reward needs a stop loss") };
+  if (tp.value?.mode === "rr" && !sl.value) return { ok: false, error: "Risk/reward needs a stop loss" };
   const size = num(d.sizingValue);
   const bal = num(d.balance);
   const com = num(d.commission) ?? 0;
   const spr = num(d.spread) ?? 0;
-  if (size === null || size <= 0) return { ok: false, error: tr("اندازه‌ی پوزیشن نامعتبر است", "Invalid position size") };
-  if (bal === null || bal <= 0) return { ok: false, error: tr("موجودی اولیه نامعتبر است", "Invalid initial balance") };
-  if (com < 0 || spr < 0) return { ok: false, error: tr("کمیسیون و اسپرد نمی‌تونن منفی باشن", "Commission and spread can't be negative") };
+  if (size === null || size <= 0) return { ok: false, error: "Invalid position size" };
+  if (bal === null || bal <= 0) return { ok: false, error: "Invalid initial balance" };
+  if (com < 0 || spr < 0) return { ok: false, error: "Commission and spread can't be negative" };
   return {
     ok: true,
     value: {
-      name: d.name.trim() || tr("استراتژی من", "My strategy"), direction: d.direction,
+      name: d.name.trim() || "My strategy", direction: d.direction,
       longEntry: canLong ? groups.longEntry : [], shortEntry: canShort ? groups.shortEntry : [],
       longExit: canLong ? groups.longExit : [], shortExit: canShort ? groups.shortExit : [],
       stopLoss: sl.value, takeProfit: tp.value,

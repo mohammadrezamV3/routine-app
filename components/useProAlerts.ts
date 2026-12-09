@@ -7,7 +7,7 @@ import type { IPriceLine } from "lightweight-charts";
 import type { ProChartApi } from "./ProChart";
 import type { AlertCondition, PriceAlertDto } from "@/lib/marketData/types";
 import { alertsForLines, conditionText, detectCrossings, suggestCondition } from "@/lib/proPanels/alertLogic";
-import { tr } from "@/lib/i18n";
+import { tr } from "@/lib/proChart/en";
 
 export type ProToast = { id: number; text: string };
 export type AlertDraft = { symbol: string; condition: AlertCondition; price: number; note?: string; once: boolean };
@@ -20,11 +20,11 @@ async function call<T>(method: string, url: string, body?: unknown): Promise<T> 
   if (method !== "GET") headers["x-arion-request-id"] = newId();
   let res: Response;
   try { res = await fetch(url, { method, headers, body: body === undefined ? undefined : JSON.stringify(body), cache: "no-store" }); }
-  catch { throw new Error(tr("اتصال برقرار نشد", "Connection failed")); }
+  catch { throw new Error("Connection failed"); }
   const data = await res.json().catch(() => null);
   if (!res.ok) {
     const e = data && typeof data.error === "string" ? data.error : "";
-    throw new Error(e && /[^\x00-\x7F]|\s/.test(e) ? e : tr("خطایی پیش اومد", "Something went wrong"));
+    throw new Error(e && /[^\x00-\x7F]|\s/.test(e) ? e : "Something went wrong");
   }
   return data as T;
 }
@@ -46,7 +46,7 @@ export function useProAlerts(api: ProChartApi | null, pushToast: (text: string) 
       const r = await call<{ alerts: PriceAlertDto[] }>("GET", "/api/market/alerts");
       setAlerts(r.alerts || []);
       setError(null);
-    } catch (e) { setError(e instanceof Error ? e.message : tr("خطایی پیش اومد", "Something went wrong")); }
+    } catch (e) { setError(e instanceof Error ? e.message : "Something went wrong"); }
     finally { setLoading(false); }
   }, []);
 
@@ -155,7 +155,7 @@ export function useProAlerts(api: ProChartApi | null, pushToast: (text: string) 
     try {
       const a = await create({ symbol: sym, condition: suggestCondition(level, prevRef.current?.price ?? lastPrice), price: level, once: true });
       pushToast(tr(`هشدار ${a.symbol} روی ${a.price} ساخته شد`, `Alert for ${a.symbol} at ${a.price} created`));
-    } catch (e) { pushToast(e instanceof Error ? e.message : tr("خطایی پیش اومد", "Something went wrong")); }
+    } catch (e) { pushToast(e instanceof Error ? e.message : "Something went wrong"); }
   }, [api, create, lastPrice, pushToast]);
 
   return { alerts, loading, error, symbol, lastPrice, refresh, create, patch, remove, createAlertAtPrice };

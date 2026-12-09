@@ -9,7 +9,6 @@ import { SegmentedTabs } from "./SegmentedTabs";
 import type { ProChartApi } from "./ProChart";
 import type { Candle } from "@/lib/marketData/types";
 import { JUMP_STEPS, REPLAY_MIN_CANDLES, REPLAY_SPEEDS, clampStart, indexAtTime, isIntradayTf, jumpIndex, jumpToTimeIndex, lastIndex, nextCursor, parseJumpInput, sliceTo, type ReplaySpeed } from "@/lib/proPanels/replayLogic";
-import { tr } from "@/lib/i18n";
 
 export type ReplayCtrl = {
   /** کندل‌های برش‌خورده برای رندر چارت؛ null = حالت عادی */
@@ -60,7 +59,7 @@ export function useProReplay(api: ProChartApi | null): ReplayCtrl {
   const startAtTime = useCallback((t: number) => {
     if (!api) return;
     const all = api.getCandles();
-    if (all.length < REPLAY_MIN_CANDLES + 1) { setError(tr("کندل کافی برای بازپخش نیست", "Not enough candles for replay")); setPicking(false); return; }
+    if (all.length < REPLAY_MIN_CANDLES + 1) { setError("Not enough candles for replay"); setPicking(false); return; }
     const idx = indexAtTime(all, t);
     setError(null);
     setFull(all.slice());
@@ -76,7 +75,7 @@ export function useProReplay(api: ProChartApi | null): ReplayCtrl {
     const cur = cursorRef.current;
     if (idx === cur) { setNotice(null); return; }
     if (idx < cur && rewindBlockedRef.current?.()) {
-      setNotice(tr("با معامله‌ی باز نمی‌شه عقب رفت، اول ببندش", "Can't jump back with an open position, close it first"));
+      setNotice("Can't jump back with an open position, close it first");
       return;
     }
     setNotice(null);
@@ -89,8 +88,8 @@ export function useProReplay(api: ProChartApi | null): ReplayCtrl {
     if (!full) return;
     const r = jumpToTimeIndex(full, t);
     moveTo(r.index);
-    if (r.clamped === "before") setNotice(tr("اون تاریخ قبل از اولین کندله، به نزدیک‌ترین نقطه رفتم", "That date is before the first candle, jumped to the nearest point"));
-    else if (r.clamped === "after") setNotice(tr("اون تاریخ بعد از آخرین کندله، به آخر رفتم", "That date is after the last candle, jumped to the end"));
+    if (r.clamped === "before") setNotice("That date is before the first candle, jumped to the nearest point");
+    else if (r.clamped === "after") setNotice("That date is after the last candle, jumped to the end");
   }, [full, moveTo]);
   const beginJumpPick = useCallback(() => { if (!full) return; setNotice(null); setPlaying(false); setPickMode("jump"); setPicking(true); }, [full]);
 
@@ -174,31 +173,31 @@ function JumpPopover({ ctrl, onClose }: { ctrl: ReplayCtrl; onClose: () => void 
     ctrl.jumpToTime(t);
   };
   return (
-    <div className="pp-jump" role="dialog" aria-label={tr("پرش", "Jump to")} dir={tr("rtl", "ltr")}>
+    <div className="pp-jump" role="dialog" aria-label="Jump to" dir="ltr">
       <div className="pp-jump-sec">
         <button type="button" className="btn btn-tonal btn-sm" onClick={() => { onClose(); ctrl.beginJumpPick(); }}>
-          <MousePointerClick size={14} />{tr("انتخاب کندل", "Pick a bar")}
+          <MousePointerClick size={14} />{"Pick a bar"}
         </button>
       </div>
       <div className="pp-jump-sec">
-        <label className="pp-jump-lbl">{tr("تاریخ", "Date")}{intraday ? ` ${tr("و ساعت (UTC)", "and time (UTC)")}` : ""}</label>
+        <label className="pp-jump-lbl">{"Date"}{intraday ? ` and time (UTC)` : ""}</label>
         <div className="pp-jump-row">
           <input type={intraday ? "datetime-local" : "date"} className="wsearch-newform-name trade-glass-field pp-date" dir="ltr" value={date}
-            aria-label={tr("تاریخ پرش", "Jump date")} onChange={(e) => { setDate(e.target.value); setBad(false); }}
+            aria-label="Jump date" onChange={(e) => { setDate(e.target.value); setBad(false); }}
             onKeyDown={(e) => { if (e.key === "Enter") go(); }} />
-          <button type="button" className="btn btn-primary btn-sm" disabled={!date} onClick={go}><CalendarClock size={14} />{tr("برو", "Go")}</button>
+          <button type="button" className="btn btn-primary btn-sm" disabled={!date} onClick={go}><CalendarClock size={14} />Go</button>
         </div>
-        {bad && <span className="pp-err">{tr("تاریخ معتبر نیست", "Invalid date")}</span>}
+        {bad && <span className="pp-err">Invalid date</span>}
       </div>
       <div className="pp-jump-sec">
-        <div className="pp-jump-quick" role="group" aria-label={tr("پرش سریع", "Quick jumps")}>
+        <div className="pp-jump-quick" role="group" aria-label="Quick jumps">
           <button type="button" className="btn btn-outline btn-sm" onClick={() => ctrl.jumpBy(-10)}><bdi dir="ltr">-10</bdi></button>
           {JUMP_STEPS.map((n) => (
             <button key={n} type="button" className="btn btn-outline btn-sm" disabled={atEnd} onClick={() => ctrl.jumpBy(n)}><bdi dir="ltr">+{n}</bdi></button>
           ))}
         </div>
         <button type="button" className="btn btn-ghost btn-sm" disabled={atEnd} onClick={() => { ctrl.jumpToLast(); onClose(); }}>
-          <ChevronsRight size={14} className="dir-flip" />{tr("رفتن به آخر", "Jump to latest")}
+          <ChevronsRight size={14} className="dir-flip" />{"Jump to latest"}
         </button>
       </div>
       {ctrl.notice && <p className="pp-jump-note" role="status">{ctrl.notice}</p>}
@@ -224,34 +223,34 @@ export function ProReplayBar({ ctrl }: { ctrl: ReplayCtrl }) {
   if (ctrl.picking && ctrl.active) {
     return (
       <div className="pp-replay" role="status">
-        <Crosshair size={15} /><span>{tr("روی کندل مقصد کلیک کن", "Click the target bar")}</span>
-        <button type="button" className="btn btn-ghost btn-sm" onClick={ctrl.cancelPick}>{tr("انصراف", "Cancel")}</button>
+        <Crosshair size={15} /><span>Click the target bar</span>
+        <button type="button" className="btn btn-ghost btn-sm" onClick={ctrl.cancelPick}>Cancel</button>
       </div>
     );
   }
   if (ctrl.picking) {
     return (
       <div className="pp-replay" role="status">
-        <Crosshair size={15} /><span>{tr("روی چارت کلیک کن تا بازپخش از همون کندل شروع بشه", "Click the chart where replay should start")}</span>
-        <input type="date" className="wsearch-newform-name trade-glass-field pp-date" value={date} aria-label={tr("تاریخ شروع", "Start date")}
+        <Crosshair size={15} /><span>Click the chart where replay should start</span>
+        <input type="date" className="wsearch-newform-name trade-glass-field pp-date" value={date} aria-label="Start date"
           onChange={(e) => { setDate(e.target.value); if (e.target.value) ctrl.startAtTime(Date.parse(e.target.value + "T00:00:00Z") / 1000); }} />
-        <button type="button" className="btn btn-ghost btn-sm" onClick={ctrl.cancelPick}>{tr("انصراف", "Cancel")}</button>
+        <button type="button" className="btn btn-ghost btn-sm" onClick={ctrl.cancelPick}>Cancel</button>
       </div>
     );
   }
   const atEnd = ctrl.cursor >= ctrl.total - 1;
   return (
-    <div className="pp-replay" role="group" aria-label={tr("بازپخش", "Replay")} ref={barRef}>
+    <div className="pp-replay" role="group" aria-label="Replay" ref={barRef}>
       {jumpOpen && <JumpPopover ctrl={ctrl} onClose={() => setJumpOpen(false)} />}
-      <button type="button" className="btn btn-icon btn-tonal btn-sm" aria-label={ctrl.playing ? tr("توقف", "Pause") : tr("پخش", "Play")} disabled={atEnd} onClick={() => ctrl.setPlaying(!ctrl.playing)}>
+      <button type="button" className="btn btn-icon btn-tonal btn-sm" aria-label={ctrl.playing ? "Pause" : "Play"} disabled={atEnd} onClick={() => ctrl.setPlaying(!ctrl.playing)}>
         {ctrl.playing ? <Pause size={15} /> : <Play size={15} />}
       </button>
-      <button type="button" className="btn btn-icon btn-bare btn-sm" aria-label={tr("یک کندل جلو", "Step forward")} disabled={atEnd} onClick={ctrl.step}><SkipForward size={15} /></button>
-      <SegmentedTabs className="pp-seg" ariaLabel={tr("سرعت", "Speed")} active={ctrl.speed} onChange={ctrl.setSpeed} options={REPLAY_SPEEDS.map((s) => ({ value: s, label: `${s}x` }))} />
-      <button type="button" className={`btn btn-sm ${jumpOpen ? "btn-tonal" : "btn-ghost"}`} aria-expanded={jumpOpen} aria-haspopup="dialog" title={`${tr("پرش", "Jump to")} (Shift+→ = +10)`}
-        onClick={() => { ctrl.clearNotice(); setJumpOpen((o) => !o); }}><FastForward size={14} />{tr("پرش", "Jump")}</button>
+      <button type="button" className="btn btn-icon btn-bare btn-sm" aria-label="Step forward" disabled={atEnd} onClick={ctrl.step}><SkipForward size={15} /></button>
+      <SegmentedTabs className="pp-seg" ariaLabel="Speed" active={ctrl.speed} onChange={ctrl.setSpeed} options={REPLAY_SPEEDS.map((s) => ({ value: s, label: `${s}x` }))} />
+      <button type="button" className={`btn btn-sm ${jumpOpen ? "btn-tonal" : "btn-ghost"}`} aria-expanded={jumpOpen} aria-haspopup="dialog" title={`Jump to (Shift+→ = +10)`}
+        onClick={() => { ctrl.clearNotice(); setJumpOpen((o) => !o); }}><FastForward size={14} />Jump</button>
       <span className="pp-replay-pos" dir="ltr">{ctrl.cursor + 1}/{ctrl.total}</span>
-      <button type="button" className="btn btn-ghost btn-sm" onClick={ctrl.stop}><Square size={13} />{tr("خروج", "Exit")}</button>
+      <button type="button" className="btn btn-ghost btn-sm" onClick={ctrl.stop}><Square size={13} />Exit</button>
       {!jumpOpen && ctrl.notice && <span className="pp-jump-inline pp-err" role="status">{ctrl.notice}</span>}
     </div>
   );

@@ -11,7 +11,6 @@ import {
   balanceOf, closeAll, closePosition, equityOf, newPaperState, onCandle, openPnl, openPosition, toEntryBody, winRate,
   type PaperClosed, type PaperSide, type PaperState, type PaperSymbol,
 } from "@/lib/proChart/paperTrade";
-import { tr } from "@/lib/i18n";
 
 export type PaperAccount = { id: string; name: string; type: string; initialBalance: number; currency: string };
 export type PaperPending = { key: string; requestId: string; accountId: string; trade: PaperClosed; error: string; tf: string };
@@ -24,16 +23,16 @@ async function call<T>(method: string, url: string, body?: unknown, requestId?: 
   if (method !== "GET") headers["x-arion-request-id"] = requestId ?? newId();
   let res: Response;
   try { res = await fetch(url, { method, headers, body: body === undefined ? undefined : JSON.stringify(body), cache: "no-store" }); }
-  catch { return { ok: false, status: 0, error: tr("اتصال برقرار نشد", "Connection failed") }; }
+  catch { return { ok: false, status: 0, error: "Connection failed" }; }
   const data = await res.json().catch(() => null);
   if (!res.ok) {
     const e = data && typeof data.error === "string" ? data.error : "";
-    return { ok: false, status: res.status, error: e && /[^\x00-\x7F]|\s/.test(e) ? e : tr("خطایی پیش اومد", "Something went wrong") };
+    return { ok: false, status: res.status, error: e && /[^\x00-\x7F]|\s/.test(e) ? e : "Something went wrong" };
   }
   return { ok: true, data: data as T };
 }
 
-export const PAPER_SETUP = () => tr("بازپخش", "Replay");
+export const PAPER_SETUP = () => "Replay";
 
 export function useProPaper(api: ProChartApi | null, replay: ReplayCtrl) {
   const [accounts, setAccounts] = useState<PaperAccount[] | null>(null);
@@ -115,7 +114,7 @@ export function useProPaper(api: ProChartApi | null, replay: ReplayCtrl) {
     const acc = accounts?.find((a) => a.id === id);
     const r = await call<{ entries: { pnl: number; status: string }[] }>("GET", `/api/trade/entries?accountId=${encodeURIComponent(id)}`);
     setBusy(false);
-    if (!acc || !r.ok) { setError(r.ok ? tr("حساب پیدا نشد", "Account not found") : r.error); return; }
+    if (!acc || !r.ok) { setError(r.ok ? "Account not found" : r.error); return; }
     const sum = r.data.entries.filter((e) => e.status === "CLOSED").reduce((a, e) => a + (e.pnl || 0), 0);
     setAccountId(id);
     setState(newPaperState(acc.initialBalance + sum));
@@ -196,7 +195,7 @@ export function useProPaper(api: ProChartApi | null, replay: ReplayCtrl) {
     const win = col("--pnl-win", "#16C79A"), loss = col("--pnl-loss", "#E05252"), neutral = col("--muted", "#8A9099");
     const mk = (price: number, color: string, title: string) => series.createPriceLine({ price, color, lineWidth: 1, lineStyle: 2, axisLabelVisible: true, title });
     for (const p of positions) {
-      const tag = `${p.side === "BUY" ? tr("خرید", "Buy") : tr("فروش", "Sell")} ${p.lots}`;
+      const tag = `${p.side === "BUY" ? "Buy" : "Sell"} ${p.lots}`;
       ref.lines.push(mk(p.entryPrice, neutral, tag));
       if (p.sl !== undefined) ref.lines.push(mk(p.sl, loss, "SL"));
       if (p.tp !== undefined) ref.lines.push(mk(p.tp, win, "TP"));

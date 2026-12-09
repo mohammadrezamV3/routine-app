@@ -1,5 +1,5 @@
 // فراداده‌ی شاخص‌های تکمیلی. همه‌ی متن‌ها getter هستن تا زبان موقع خوندن اعمال بشه.
-import { tr } from "@/lib/i18n";
+import { tr } from "@/lib/proChart/en";
 import type { ExtraKind } from "./extra";
 import type { IndicatorCategory, IndicatorMeta, IndicatorOutputMeta } from "./meta";
 
@@ -35,7 +35,7 @@ function E(
     ...(opts.needsVolume ? { needsVolume: true } : {}),
     get label() { return tr(label[0], label[1]); },
     get description() { return tr(desc[0], desc[1]); },
-    get author() { return author ? author[0] : tr("کلاسیک", "Classic"); },
+    get author() { return author ? author[0] : "Classic"; },
     get paramLabels() {
       const o: Record<string, string> = {};
       for (const k of Object.keys(defaults)) { const l = PARAM[k] ?? [k, k]; o[k] = tr(l[0], l[1]); }

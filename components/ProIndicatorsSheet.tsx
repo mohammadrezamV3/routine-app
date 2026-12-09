@@ -8,7 +8,6 @@ import type { IndicatorConfig, IndicatorKind } from "@/lib/marketData/types";
 import { INDICATOR_COLORS, newIndicatorId } from "@/lib/proChart/state";
 import { useLockBodyScroll } from "@/lib/useLockBodyScroll";
 import { SegmentedTabs } from "./SegmentedTabs";
-import { tr } from "@/lib/i18n";
 import type { CustomIndicatorsApi } from "./useCustomIndicators";
 import { ProCommunityIndicators } from "./ProCommunityIndicators";
 import { ProScriptActivePanel } from "./ProScriptActivePanel";
@@ -21,13 +20,13 @@ const KINDS = INDICATOR_ORDER.filter((k) => k !== "volume" && INDICATOR_META[k])
 
 const catLabel = (c: CatFilter): string => {
   switch (c) {
-    case "all": return tr("همه", "All");
-    case "trend": return tr("روند", "Trend");
-    case "momentum": return tr("مومنتوم", "Momentum");
-    case "volatility": return tr("نوسان", "Volatility");
-    case "volume": return tr("حجم", "Volume");
-    case "bands": return tr("باندها", "Bands");
-    default: return tr("سایر", "Other");
+    case "all": return "All";
+    case "trend": return "Trend";
+    case "momentum": return "Momentum";
+    case "volatility": return "Volatility";
+    case "volume": return "Volume";
+    case "bands": return "Bands";
+    default: return "Other";
   }
 };
 const CATS: CatFilter[] = ["all", "trend", "momentum", "volatility", "volume", "bands", "other"];
@@ -78,22 +77,22 @@ export function ProIndicatorsSheet({
   const node = (
     <>
       <div className="modal-overlay open pc-ov" onClick={onClose} />
-      <div className="modal-panel liquid-glass-panel open pc-dialog pc-ind-dialog" role="dialog" aria-label={tr("شاخص‌ها", "Indicators")}>
+      <div className="modal-panel liquid-glass-panel open pc-dialog pc-ind-dialog" role="dialog" aria-label="Indicators">
         <div className="pc-dialog-head">
-          <h3>{tr("شاخص‌ها", "Indicators")}</h3>
-          <button type="button" className="btn btn-icon btn-bare btn-sm" aria-label={tr("بستن", "Close")} onClick={onClose}><X size={16} /></button>
+          <h3>Indicators</h3>
+          <button type="button" className="btn btn-icon btn-bare btn-sm" aria-label="Close" onClick={onClose}><X size={16} /></button>
         </div>
 
         <SegmentedTabs<Source>
           options={[
-            { value: "active", label: <>{tr("فعال", "Active")}{activeTotal > 0 && <i className="pc-count pc-count-inline">{activeTotal}</i>}</> },
-            { value: "builtin", label: tr("داخلی", "Built-in") },
-            { value: "community", label: tr("جامعه", "Community") },
-            { value: "mine", label: tr("من", "Mine") },
+            { value: "active", label: <>{"Active"}{activeTotal > 0 && <i className="pc-count pc-count-inline">{activeTotal}</i>}</> },
+            { value: "builtin", label: "Built-in" },
+            { value: "community", label: "Community" },
+            { value: "mine", label: "Mine" },
           ]}
           active={source}
           onChange={setSource}
-          ariaLabel={tr("منبع شاخص", "Indicator source")}
+          ariaLabel="Indicator source"
         />
         {source === "builtin" && (
           <div className="pc-ind-filters">
@@ -103,8 +102,8 @@ export function ProIndicatorsSheet({
                 className="wsearch-newform-name pc-search-input"
                 value={q}
                 onChange={(e) => setQ(e.target.value)}
-                placeholder={tr("جست‌وجوی شاخص یا سازنده", "Search indicator or author")}
-                aria-label={tr("جست‌وجوی شاخص", "Search indicators")}
+                placeholder="Search indicator or author"
+                aria-label="Search indicators"
                 autoComplete="off"
               />
             </div>
@@ -113,7 +112,7 @@ export function ProIndicatorsSheet({
                 options={CATS.map((c) => ({ value: c, label: catLabel(c) }))}
                 active={cat}
                 onChange={setCat}
-                ariaLabel={tr("دسته‌بندی", "Category")}
+                ariaLabel="Category"
               />
             </div>
           </div>
@@ -121,7 +120,7 @@ export function ProIndicatorsSheet({
         <div className="pc-ind-scroll">
           {source === "active" ? (
             <>
-              {activeTotal === 0 && <p className="pc-empty">{tr("هنوز شاخصی روی چارت نیست. از تب «داخلی» یا «جامعه» اضافه کن.", "No indicators on the chart yet. Add one from Built-in or Community.")}</p>}
+              {activeTotal === 0 && <p className="pc-empty">No indicators on the chart yet. Add one from Built-in or Community.</p>}
         {indicators.length > 0 && (
           <ul className="pc-ind-active">
             {indicators.map((ind) => {
@@ -134,14 +133,14 @@ export function ProIndicatorsSheet({
                       className="pc-color"
                       value={ind.color || INDICATOR_COLORS[0]}
                       onChange={(e) => patch(ind.id, { color: e.target.value })}
-                      aria-label={tr("رنگ", "Color")}
+                      aria-label="Color"
                     />
                     <b>{meta.label}</b>
                     <span className="pc-grow" />
-                    <button type="button" className="btn btn-icon btn-bare btn-sm" aria-label={ind.hidden ? tr("نمایش", "Show") : tr("پنهان کردن", "Hide")} onClick={() => patch(ind.id, { hidden: !ind.hidden })}>
+                    <button type="button" className="btn btn-icon btn-bare btn-sm" aria-label={ind.hidden ? "Show" : "Hide"} onClick={() => patch(ind.id, { hidden: !ind.hidden })}>
                       {ind.hidden ? <EyeOff size={15} /> : <Eye size={15} />}
                     </button>
-                    <button type="button" className="btn btn-icon btn-bare btn-sm" aria-label={tr("حذف", "Remove")} onClick={() => onChange(indicators.filter((i) => i.id !== ind.id))}>
+                    <button type="button" className="btn btn-icon btn-bare btn-sm" aria-label="Remove" onClick={() => onChange(indicators.filter((i) => i.id !== ind.id))}>
                       <Trash2 size={15} />
                     </button>
                   </div>
@@ -174,7 +173,7 @@ export function ProIndicatorsSheet({
                 const m = INDICATOR_META[k];
                 return (
                   <li key={k}>
-                    <button type="button" className="pc-sym-row pc-ind-row" onClick={() => add(k)} aria-label={`${tr("افزودن", "Add")} ${m.label}`}>
+                    <button type="button" className="pc-sym-row pc-ind-row" onClick={() => add(k)} aria-label={`Add ${m.label}`}>
                       <span className="pc-ind-name"><b>{m.label}</b><em>{m.author}</em></span>
                       <span className="pc-ind-chip">{catLabel(m.category)}</span>
                       {counts[k] ? <i className="pc-count">{counts[k]}</i> : <span />}
@@ -183,12 +182,12 @@ export function ProIndicatorsSheet({
                   </li>
                 );
               })}
-              {addable.length === 0 && <li className="pc-empty">{tr("شاخصی پیدا نشد", "No indicators found")}</li>}
+              {addable.length === 0 && <li className="pc-empty">No indicators found</li>}
             </ul>
           ) : customInd ? (
             <ProCommunityIndicators host={host} ctl={customInd} onAddBuiltin={add} only={source === "community" ? "community" : "mine"} />
           ) : (
-            <p className="pc-empty">{tr("به‌زودی", "Coming soon")}</p>
+            <p className="pc-empty">Coming soon</p>
           )}
         </div>
       </div>

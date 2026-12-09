@@ -13,7 +13,6 @@ import type { ProChartApi, ProChartBottomTab } from "./ProChart";
 import { useProAlerts, type ProToast } from "./useProAlerts";
 import { ProReplayBar, useProReplay } from "./ProReplay";
 import { useProPaper } from "./useProPaper";
-import { tr } from "@/lib/i18n";
 import type { Candle } from "@/lib/marketData/types";
 
 const ProAlertsPanel = dynamic(() => import("./ProAlertsPanel"), { ssr: false });
@@ -103,8 +102,8 @@ export function useProPanels(): ProPanels {
   const symInfo = api?.getSymbol();
   const bottomTabs = useMemo<ProChartBottomTab[]>(
     () => [
-      { id: "backtest", label: tr("بک‌تست", "Backtest"), content: <ProBacktestPanel api={api} /> },
-      ...(replay.active ? [{ id: "paper", label: tr("معامله‌ی تمرینی", "Paper trading"), content: <ProPaperTrade paper={paper} digits={symInfo?.digits ?? 5} symbol={symInfo?.code ?? ""} /> }] : []),
+      { id: "backtest", label: "Backtest", content: <ProBacktestPanel api={api} /> },
+      ...(replay.active ? [{ id: "paper", label: "Paper trading", content: <ProPaperTrade paper={paper} digits={symInfo?.digits ?? 5} symbol={symInfo?.code ?? ""} /> }] : []),
     ],
     [api, replay.active, paper, symInfo?.digits, symInfo?.code],
   );
@@ -116,28 +115,28 @@ export function useProPanels(): ProPanels {
       {menu && (
         <>
           <div className="pp-menu-backdrop" onPointerDown={() => setMenu(null)} />
-          <div className="pp-menu" style={{ left: menu.x, top: menu.y }} role="menu" dir={tr("rtl", "ltr")}>
+          <div className="pp-menu" style={{ left: menu.x, top: menu.y }} role="menu" dir="ltr">
             <button type="button" role="menuitem" className="btn btn-ghost btn-sm" onClick={() => { void createAlertAtPrice(menu.price); setMenu(null); }}>
-              <Bell size={14} />{tr("هشدار روی", "Alert at")} <b dir="ltr">{menu.price.toFixed(api?.getSymbol()?.digits ?? 5)}</b>
+              <Bell size={14} />{"Alert at"} <b dir="ltr">{menu.price.toFixed(api?.getSymbol()?.digits ?? 5)}</b>
             </button>
             <button type="button" role="menuitem" className="btn btn-ghost btn-sm" onClick={() => { api?.chart.timeScale().scrollToRealTime(); api?.chart.priceScale("right").applyOptions({ autoScale: true }); api?.chart.priceScale("left").applyOptions({ autoScale: true }); setMenu(null); }}>
-              <RotateCcw size={14} />{tr("بازنشانی نمای چارت", "Reset chart view")}
+              <RotateCcw size={14} />{"Reset chart view"}
             </button>
             {api?.updateSettings && (
-              <div className="pp-menu-row" role="group" aria-label={tr("نوع مقیاس", "Scale mode")}>
+              <div className="pp-menu-row" role="group" aria-label="Scale mode">
                 {(["auto", "log", "percent"] as const).map((m) => (
                   <button key={m} type="button" role="menuitemradio" aria-checked={api.getSettings?.().scale.mode === m} className={`btn btn-sm ${api.getSettings?.().scale.mode === m ? "btn-tonal" : "btn-ghost"}`}
                     onClick={() => { api.updateSettings?.((c) => ({ ...c, scale: { ...c.scale, mode: m } })); setMenu(null); }}>
-                    {m === "auto" ? tr("عادی", "Regular") : m === "log" ? tr("لگاریتمی", "Log") : tr("درصدی", "Percent")}
+                    {m === "auto" ? "Regular" : m === "log" ? "Log" : "Percent"}
                   </button>
                 ))}
               </div>
             )}
             <button type="button" role="menuitem" className="btn btn-ghost btn-sm" onClick={() => { api?.openSettings?.(); setMenu(null); }}>
-              <Settings size={14} />{tr("تنظیمات…", "Settings…")}
+              <Settings size={14} />{"Settings…"}
             </button>
             <button type="button" role="menuitem" className="btn btn-ghost btn-sm" disabled={menu.time === null} onClick={() => { if (menu.time !== null) replay.startAtTime(menu.time); setMenu(null); }}>
-              <History size={14} />{tr("بازپخش از اینجا", "Replay from here")}
+              <History size={14} />{"Replay from here"}
             </button>
           </div>
         </>

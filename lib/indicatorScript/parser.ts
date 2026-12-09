@@ -1,5 +1,5 @@
 // پارسر دستی (نزولی بازگشتی) Arion Script. فقط AST می‌سازه؛ هیچ کدی اجرا نمی‌کنه.
-import { tr } from "@/lib/i18n";
+import { tr } from "@/lib/proChart/en";
 import { COLOR_NAMES, FUNCTIONS } from "./builtins";
 import { tokenize, type Token } from "./tokenizer";
 import {
@@ -18,13 +18,13 @@ type Sym = { slot: number; kind: "var" | "input" | "loop" };
 
 export function parseScript(src: unknown): ParseResult {
   try {
-    if (typeof src !== "string") throw new ScriptFail(1, 1, "not_string", tr("کد باید متن باشد", "Script must be text"));
+    if (typeof src !== "string") throw new ScriptFail(1, 1, "not_string", "Script must be text");
     const toks = tokenize(src);
     return new Parser(toks).run();
   } catch (e) {
     if (e instanceof ScriptFail) return { ok: false, errors: [e.toError()] };
     // RangeError (عمق) یا هر خطای پیش‌بینی‌نشده: هیچ‌وقت کرش نمی‌کنیم
-    return { ok: false, errors: [{ line: 1, col: 1, code: "internal", message: tr("کد قابل پردازش نیست", "The script cannot be processed") }] };
+    return { ok: false, errors: [{ line: 1, col: 1, code: "internal", message: "The script cannot be processed" }] };
   }
 }
 
@@ -64,19 +64,19 @@ class Parser {
     return this.fail(t, "expected", tr(`به‌جای اینجا «${s}» لازمه`, `Expected "${s}" here`));
   }
   private skipNl() { while (this.toks[this.p].kind === "nl") this.p++; }
-  private enter(t: Pos) { if (++this.depth > MAX_DEPTH) this.fail(t, "too_deep", tr("تو در تویی بیش از حد", "Nesting is too deep")); }
+  private enter(t: Pos) { if (++this.depth > MAX_DEPTH) this.fail(t, "too_deep", "Nesting is too deep"); }
   private leave() { this.depth--; }
 
   // ── برنامه ──
   run(): ParseResult {
     const body = this.block(true);
     const t = this.peek();
-    if (t.kind !== "eof") this.fail(t, "unexpected", tr("متن غیرمنتظره", "Unexpected text"));
+    if (t.kind !== "eof") this.fail(t, "unexpected", "Unexpected text");
     const ast: ScriptAst = {
       body, slotCount: this.slotCount, siteCount: this.siteCount, plotCount: this.plotMeta.length, shapeCount: this.shapeMeta.length,
       levels: this.levels, plotMeta: this.plotMeta, shapeMeta: this.shapeMeta,
     };
-    const meta: ScriptMeta = { name: this.name || tr("اندیکاتور من", "My indicator"), overlay: this.overlay, inputs: this.inputs };
+    const meta: ScriptMeta = { name: this.name || "My indicator", overlay: this.overlay, inputs: this.inputs };
     return { ok: true, ast, meta };
   }
 
@@ -86,10 +86,10 @@ class Parser {
       this.skipNl();
       const t = this.peek();
       if (t.kind === "eof") return out;
-      if (t.kind === "op" && t.text === "}") { if (top) this.fail(t, "unexpected", tr("«}» اضافه", "Unexpected \"}\"")); return out; }
+      if (t.kind === "op" && t.text === "}") { if (top) this.fail(t, "unexpected", "Unexpected \"}\""); return out; }
       out.push(this.stmt(top && out.length === 0 && !this.seenIndicator));
       const e = this.toks[this.p];
-      if (e.kind !== "nl" && e.kind !== "eof" && !(e.kind === "op" && e.text === "}")) this.fail(e, "unexpected", tr("بعد از دستور باید خط جدید بیاد", "A new line is expected after a statement"));
+      if (e.kind !== "nl" && e.kind !== "eof" && !(e.kind === "op" && e.text === "}")) this.fail(e, "unexpected", "A new line is expected after a statement");
     }
   }
 
@@ -106,10 +106,10 @@ class Parser {
 
   private declare(t: Token, kind: Sym["kind"]): number {
     const name = t.text;
-    if (RESERVED.has(name) || name.startsWith("__")) this.fail(t, "reserved", tr("این اسم رزرو شده", "This name is reserved"));
+    if (RESERVED.has(name) || name.startsWith("__")) this.fail(t, "reserved", "This name is reserved");
     if (SERIES_NAMES.has(name) || FUNCTIONS.has(name) || SPECIAL.has(name)) this.fail(t, "shadow", tr(`«${name}» اسم داخلیه و نمیشه ازش برای متغیر استفاده کرد`, `"${name}" is built in and cannot be used as a variable name`));
     if (this.scope.has(name)) this.fail(t, "dup", tr(`«${name}» قبلا تعریف شده (برای تغییر از := استفاده کن)`, `"${name}" is already defined (use := to change it)`));
-    if (this.slotCount >= MAX_SLOTS) this.fail(t, "too_many_vars", tr("تعداد متغیرها زیاده", "Too many variables"));
+    if (this.slotCount >= MAX_SLOTS) this.fail(t, "too_many_vars", "Too many variables");
     const slot = this.slotCount++;
     if (name !== "_") this.scope.set(name, { slot, kind });
     return slot;
@@ -124,13 +124,13 @@ class Parser {
       if (t.text === "var") {
         this.next();
         const id = this.next();
-        if (id.kind !== "id") this.fail(id, "expected_name", tr("بعد از var اسم متغیر لازمه", "A variable name is required after var"));
+        if (id.kind !== "id") this.fail(id, "expected_name", "A variable name is required after var");
         this.expectOp("=");
         const e = this.valueExpr();
         const slot = this.declare(id, "var");
         return { k: "decl", slot, isVar: true, e, ...pos };
       }
-      return this.fail(t, "unexpected", tr("اینجا نمیشه از این کلمه استفاده کرد", "This keyword cannot be used here"));
+      return this.fail(t, "unexpected", "This keyword cannot be used here");
     }
     if (t.kind === "op" && t.text === "[") return this.tupleStmt();
     if (t.kind === "id") {
@@ -141,11 +141,11 @@ class Parser {
         this.next(); this.next();
         const sym = this.scope.get(t.text);
         if (!sym) this.fail(t, "undefined", tr(`«${t.text}» تعریف نشده`, `"${t.text}" is not defined`));
-        if (sym.kind !== "var") this.fail(t, "bad_assign", tr("این رو نمیشه تغییر داد", "This cannot be reassigned"));
+        if (sym.kind !== "var") this.fail(t, "bad_assign", "This cannot be reassigned");
         return { k: "assign", slot: sym.slot, e: this.valueExpr(), ...pos };
       }
     }
-    return this.fail(t, "bad_stmt", tr("دستور نامعتبر. مثال: x = close - open", "Invalid statement. Example: x = close - open"));
+    return this.fail(t, "bad_stmt", "Invalid statement. Example: x = close - open");
   }
 
   private declStmt(): Stmt {
@@ -154,10 +154,10 @@ class Parser {
     this.next(); // =
     const t = this.peek();
     if (t.kind === "id" && t.text === "input" && this.toks[this.p + 1]?.text === "(") {
-      if (this.blockDepth > 0) this.fail(t, "input_nested", tr("input فقط در سطح بالای کد مجازه", "input is only allowed at the top level"));
+      if (this.blockDepth > 0) this.fail(t, "input_nested", "input is only allowed at the top level");
       const input = this.inputCall(id.text);
       const slot = this.declare(id, "input");
-      if (this.inputs.length >= MAX_INPUTS) this.fail(t, "too_many_inputs", tr("تعداد ورودی‌ها زیاده", "Too many inputs"));
+      if (this.inputs.length >= MAX_INPUTS) this.fail(t, "too_many_inputs", "Too many inputs");
       this.inputs.push(input);
       return { k: "input", slot, input, ...pos };
     }
@@ -172,7 +172,7 @@ class Parser {
     const names: Token[] = [];
     for (;;) {
       const id = this.next();
-      if (id.kind !== "id") this.fail(id, "expected_name", tr("اسم متغیر لازمه", "A variable name is required"));
+      if (id.kind !== "id") this.fail(id, "expected_name", "A variable name is required");
       names.push(id);
       if (this.eatOp(",")) continue;
       this.expectOp("]");
@@ -180,9 +180,9 @@ class Parser {
     }
     this.expectOp("=");
     const e = this.expr();
-    if (e.k !== "call") this.fail(pos, "tuple_rhs", tr("سمت راست باید یک تابع چندخروجی باشه، مثل macd", "The right side must be a multi-output function such as macd"));
+    if (e.k !== "call") this.fail(pos, "tuple_rhs", "The right side must be a multi-output function such as macd");
     const def = FUNCTIONS.get(e.fn);
-    if (!def || def.tuple !== names.length) this.fail(pos, "tuple_count", tr("تعداد متغیرها با خروجی تابع نمی‌خونه", "The number of variables does not match the function output"));
+    if (!def || def.tuple !== names.length) this.fail(pos, "tuple_count", "The number of variables does not match the function output");
     const slots = names.map((n) => this.declare(n, "var"));
     return { k: "tuple", slots, e, ...pos };
   }
@@ -205,10 +205,10 @@ class Parser {
   private forStmt(): Stmt {
     const t = this.next();
     const id = this.next();
-    if (id.kind !== "id") this.fail(id, "expected_name", tr("اسم شمارنده لازمه", "A loop counter name is required"));
+    if (id.kind !== "id") this.fail(id, "expected_name", "A loop counter name is required");
     this.expectOp("=");
     const from = this.expr();
-    if (!this.isKw("to")) this.fail(this.peek(), "expected_to", tr("بعد از مقدار شروع «to» لازمه", "\"to\" is required after the start value"));
+    if (!this.isKw("to")) this.fail(this.peek(), "expected_to", "\"to\" is required after the start value");
     this.next();
     const to = this.expr();
     let by: Expr | null = null;
@@ -233,7 +233,7 @@ class Parser {
         const n2 = this.toks[this.p + 1];
         if (t.kind === "id" && n2.kind === "op" && n2.text === "=") { name = t.text; this.next(); this.next(); }
         out.push({ name, e: this.expr(), pos: { line: t.line, col: t.col } });
-        if (out.length > 32) this.fail(t, "too_many_args", tr("آرگومان زیاد", "Too many arguments"));
+        if (out.length > 32) this.fail(t, "too_many_args", "Too many arguments");
         if (!this.eatOp(",")) break;
       }
     }
@@ -251,8 +251,8 @@ class Parser {
         idx = params.indexOf(x.name);
         if (idx < 0) this.fail(x.pos, "bad_arg_name", tr(`آرگومان «${x.name}» وجود نداره`, `Unknown argument "${x.name}"`));
       } else idx = posn++;
-      if (idx >= params.length) this.fail(x.pos, "too_many_args", tr("آرگومان اضافه", "Too many arguments"));
-      if (out[idx]) this.fail(x.pos, "dup_arg", tr("آرگومان تکراری", "Duplicate argument"));
+      if (idx >= params.length) this.fail(x.pos, "too_many_args", "Too many arguments");
+      if (out[idx]) this.fail(x.pos, "dup_arg", "Duplicate argument");
       out[idx] = x.e;
     }
     void at;
@@ -270,30 +270,30 @@ class Parser {
     return e.v.slice(0, max);
   }
   private color(e: Expr | null): string | undefined {
-    const s = this.constStr(e, tr("رنگ", "color"), 20);
+    const s = this.constStr(e, "color", 20);
     if (s === undefined) return undefined;
     const lower = s.toLowerCase();
     if (/^#[0-9a-f]{6}$/.test(lower)) return lower;
     const named = COLOR_NAMES[lower];
     if (named) return named;
-    return this.fail(e as Expr, "bad_color", tr("رنگ نامعتبر. هگز مثل #ff8800 یا اسم مثل red", "Invalid color. Use hex like #ff8800 or a name like red"));
+    return this.fail(e as Expr, "bad_color", "Invalid color. Use hex like #ff8800 or a name like red");
   }
 
   private inputCall(varName: string): ScriptInput {
     const t = this.next();
     const a = this.bind(this.args(), ["title", "default", "min", "max"], t);
-    const label = this.constStr(a[0], tr("عنوان ورودی", "input title")) ?? varName;
+    const label = this.constStr(a[0], "input title") ?? varName;
     const d = a[1];
-    if (!d) this.fail(t, "input_default", tr("مقدار پیش‌فرض ورودی لازمه", "The input default value is required"));
+    if (!d) this.fail(t, "input_default", "The input default value is required");
     if (d.k === "bool") {
-      if (a[2] || a[3]) this.fail(t, "input_bool", tr("ورودی بولی min/max نداره", "A boolean input has no min/max"));
+      if (a[2] || a[3]) this.fail(t, "input_bool", "A boolean input has no min/max");
       return { key: varName, label, type: "bool", default: d.v };
     }
-    const def = this.constNum(d, tr("مقدار پیش‌فرض", "The default value"));
+    const def = this.constNum(d, "The default value");
     const min = a[2] ? this.constNum(a[2], "min") : undefined;
     const max = a[3] ? this.constNum(a[3], "max") : undefined;
     if ((min !== undefined && def < min) || (max !== undefined && def > max) || (min !== undefined && max !== undefined && min > max)) {
-      this.fail(t, "input_range", tr("پیش‌فرض باید بین min و max باشه", "The default must be between min and max"));
+      this.fail(t, "input_range", "The default must be between min and max");
     }
     return { key: varName, label, type: "number", default: def, ...(min !== undefined ? { min } : {}), ...(max !== undefined ? { max } : {}), isInt: Number.isInteger(def) && (min === undefined || Number.isInteger(min)) };
   }
@@ -303,50 +303,50 @@ class Parser {
     const pos = { line: t.line, col: t.col };
     const name = t.text;
     if (name === "indicator") {
-      if (!first) this.fail(t, "indicator_pos", tr("indicator باید اولین دستور باشه", "indicator must be the first statement"));
+      if (!first) this.fail(t, "indicator_pos", "indicator must be the first statement");
       this.next();
       const a = this.bind(this.args(), ["title", "overlay"], t);
-      this.name = this.constStr(a[0], tr("نام اندیکاتور", "indicator name")) ?? "";
-      if (a[1]) { if (a[1].k !== "bool") this.fail(a[1], "const", tr("overlay باید true یا false باشه", "overlay must be true or false")); this.overlay = a[1].v; }
+      this.name = this.constStr(a[0], "indicator name") ?? "";
+      if (a[1]) { if (a[1].k !== "bool") this.fail(a[1], "const", "overlay must be true or false"); this.overlay = a[1].v; }
       this.seenIndicator = true;
       return { k: "eval", e: { k: "na", ...pos }, ...pos };
     }
     if (name === "plot" || name === "plotshape" || name === "hline") {
-      if (this.forDepth > 0) this.fail(t, "plot_in_loop", tr("plot داخل حلقه مجاز نیست", "plot is not allowed inside a loop"));
+      if (this.forDepth > 0) this.fail(t, "plot_in_loop", "plot is not allowed inside a loop");
       this.next();
       if (name === "hline") {
         const a = this.bind(this.args(), ["price", "title"], t);
-        if (!a[0]) this.fail(t, "missing", tr("قیمت hline لازمه", "hline needs a price"));
-        const v = this.constNum(a[0], tr("قیمت خط", "The line price"));
-        if (this.levels.length >= MAX_LEVELS) this.fail(t, "too_many_levels", tr("تعداد خط‌ها زیاده", "Too many lines"));
+        if (!a[0]) this.fail(t, "missing", "hline needs a price");
+        const v = this.constNum(a[0], "The line price");
+        if (this.levels.length >= MAX_LEVELS) this.fail(t, "too_many_levels", "Too many lines");
         this.levels.push(v);
         return { k: "eval", e: { k: "na", ...pos }, ...pos };
       }
-      if (this.plotMeta.length + this.shapeMeta.length >= MAX_PLOTS) this.fail(t, "too_many_plots", tr("حداکثر 64 رسم مجازه", "At most 64 plots are allowed"));
+      if (this.plotMeta.length + this.shapeMeta.length >= MAX_PLOTS) this.fail(t, "too_many_plots", "At most 64 plots are allowed");
       if (name === "plot") {
         const a = this.bind(this.args(), ["series", "title", "color", "style"], t);
-        if (!a[0]) this.fail(t, "missing", tr("plot یک سری لازم داره", "plot needs a series"));
+        if (!a[0]) this.fail(t, "missing", "plot needs a series");
         this.noStr(a[0]);
-        const title = this.constStr(a[1], tr("عنوان", "title")) ?? `Plot ${this.plotMeta.length + 1}`;
+        const title = this.constStr(a[1], "title") ?? `Plot ${this.plotMeta.length + 1}`;
         const color = this.color(a[2]);
-        const style = (this.constStr(a[3], tr("سبک", "style"), 12) ?? "line") as PlotStyle;
-        if (!STYLES.has(style)) this.fail(a[3] as Expr, "bad_style", tr("سبک باید line، histogram، area یا dots باشه", "style must be line, histogram, area or dots"));
+        const style = (this.constStr(a[3], "style", 12) ?? "line") as PlotStyle;
+        if (!STYLES.has(style)) this.fail(a[3] as Expr, "bad_style", "style must be line, histogram, area or dots");
         const id = this.plotMeta.length;
         this.plotMeta.push({ title, ...(color ? { color } : {}), style });
         return { k: "plot", id, e: a[0], title, ...(color ? { color } : {}), style, ...pos };
       }
       const a = this.bind(this.args(), ["condition", "title", "location", "color"], t);
-      if (!a[0]) this.fail(t, "missing", tr("plotshape یک شرط لازم داره", "plotshape needs a condition"));
+      if (!a[0]) this.fail(t, "missing", "plotshape needs a condition");
       this.noStr(a[0]);
-      const title = this.constStr(a[1], tr("عنوان", "title")) ?? `Shape ${this.shapeMeta.length + 1}`;
-      const loc = this.constStr(a[2], tr("جایگاه", "location"), 10) ?? "above";
-      if (loc !== "above" && loc !== "below") this.fail(a[2] as Expr, "bad_location", tr("جایگاه باید above یا below باشه", "location must be above or below"));
+      const title = this.constStr(a[1], "title") ?? `Shape ${this.shapeMeta.length + 1}`;
+      const loc = this.constStr(a[2], "location", 10) ?? "above";
+      if (loc !== "above" && loc !== "below") this.fail(a[2] as Expr, "bad_location", "location must be above or below");
       const color = this.color(a[3]);
       const id = this.shapeMeta.length;
       this.shapeMeta.push({ title, location: loc, ...(color ? { color } : {}) });
       return { k: "plotshape", id, e: a[0], title, location: loc, ...(color ? { color } : {}), ...pos };
     }
-    if (name === "input") this.fail(t, "input_assign", tr("input رو به یک متغیر بده: len = input(\"طول\", 14)", "Assign input to a variable: len = input(\"Length\", 14)"));
+    if (name === "input") this.fail(t, "input_assign", "Assign input to a variable: len = input(\"Length\", 14)");
     // فراخوانی تابع داخلی به‌عنوان دستور (بی‌اثر ولی مجاز)
     const e = this.expr();
     return { k: "eval", e, ...pos };
@@ -357,13 +357,13 @@ class Parser {
   private node<T extends Expr>(e: T, ...kids: Expr[]): T {
     for (const k of kids) this.noStr(k);
     const ht = 1 + Math.max(0, ...kids.map((k) => this.h(k)));
-    if (ht > MAX_HEIGHT) this.fail(e, "too_complex", tr("عبارت خیلی پیچیده است", "The expression is too complex"));
+    if (ht > MAX_HEIGHT) this.fail(e, "too_complex", "The expression is too complex");
     this.heights.set(e, ht);
     return e;
   }
 
   private noStr(e: Expr) {
-    if (e.k === "str") this.fail(e, "string_value", tr("متن فقط برای عنوان و رنگ مجازه", "Text is only allowed for titles and colors"));
+    if (e.k === "str") this.fail(e, "string_value", "Text is only allowed for titles and colors");
   }
 
   private expr(): Expr {
@@ -457,12 +457,12 @@ class Parser {
     const e = this.primary();
     if (this.isOp("[")) {
       const t = this.next();
-      if (e.k !== "series" && e.k !== "slot") this.fail(t, "bad_history", tr("عملگر [ ] فقط روی اسم یک سری یا متغیر کار می‌کنه", "[ ] only works on a named series or variable"));
+      if (e.k !== "series" && e.k !== "slot") this.fail(t, "bad_history", "[ ] only works on a named series or variable");
       this.paren++;
       const i = this.expr();
       this.paren--;
       this.expectOp("]");
-      if (this.isOp("[")) this.fail(this.peek(), "bad_history", tr("[ ] پشت‌سرهم مجاز نیست", "Chained [ ] is not allowed"));
+      if (this.isOp("[")) this.fail(this.peek(), "bad_history", "Chained [ ] is not allowed");
       return this.node({ k: "idx", e, i, line: t.line, col: t.col }, e, i);
     }
     return e;
@@ -477,7 +477,7 @@ class Parser {
       case "kw":
         if (t.text === "true" || t.text === "false") return { k: "bool", v: t.text === "true", ...pos };
         if (t.text === "na") return { k: "na", ...pos };
-        return this.fail(t, "unexpected", tr("اینجا عبارت لازمه", "An expression is expected here"));
+        return this.fail(t, "unexpected", "An expression is expected here");
       case "op":
         if (t.text === "(") {
           this.paren++;
@@ -486,9 +486,9 @@ class Parser {
           this.expectOp(")");
           return e;
         }
-        return this.fail(t, "unexpected", tr("اینجا عبارت لازمه", "An expression is expected here"));
+        return this.fail(t, "unexpected", "An expression is expected here");
       case "id": return this.ident(t, pos);
-      default: return this.fail(t, "unexpected", tr("پایان غیرمنتظره", "Unexpected end of script"));
+      default: return this.fail(t, "unexpected", "Unexpected end of script");
     }
   }
 
