@@ -3,7 +3,9 @@
 // Shared pieces of the drawing UI (English-only chart terminal): floating menu, line width / style dropdowns.
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { Check } from "lucide-react";
+import { Check, TriangleRight } from "lucide-react";
+import type { DrawingStyle, DrawingTool } from "@/lib/marketData/types";
+import { STATS_OPTIONS, statsConfig, statsField, type StatsMode } from "@/lib/proChart/drawStats";
 import type { LineStyleName } from "@/lib/proChart/drawStyle";
 import "./pro-draw.css";
 
@@ -101,6 +103,41 @@ export function StylePicker({ value, onChange, host, className, label = "Line st
               <LinePreview width={1.5} style={s} w={30} /><span className="tvd-ml">{(mobile ? STYLE_LABEL_MOBILE : STYLE_LABEL)[s]}</span>{s === value && <Check size={14} className="tvd-mcheck" aria-hidden />}
             </button>
           ))}
+        </FloatMenu>
+      )}
+    </>
+  );
+}
+
+const STATS_MODES: { id: StatsMode; label: string }[] = [{ id: "hidden", label: "Hidden" }, { id: "compact", label: "Compact" }, { id: "values", label: "Values" }];
+
+/** Stats dropdown of line tools: Hidden / Compact / Values and which numbers the label shows (price range, percent, bars, time, distance, angle) */
+export function StatsPicker({ tool, style, onPatch, host, menuClass }: { tool: DrawingTool; style: DrawingStyle | undefined; onPatch: (p: Partial<DrawingStyle>) => void; host: HTMLElement | null; menuClass?: string }) {
+  const [open, setOpen] = useState(false);
+  const btn = useRef<HTMLButtonElement>(null);
+  const cfg = statsConfig(tool, style);
+  return (
+    <>
+      <button ref={btn} type="button" className={`tvd-ib${cfg.mode !== "hidden" ? " is-active" : ""}`} aria-haspopup="menu" aria-expanded={open} aria-label="Stats" title="Stats" onClick={() => setOpen((o) => !o)}>
+        <TriangleRight size={20} strokeWidth={1.5} />
+      </button>
+      {open && (
+        <FloatMenu anchor={btn.current} host={host} onClose={() => setOpen(false)} label="Stats" minWidth={230} className={menuClass}>
+          <div className="tvd-mh is-first">STATS</div>
+          {STATS_MODES.map((m) => (
+            <button key={m.id} type="button" role="menuitemradio" aria-checked={m.id === cfg.mode} className={`tvd-mi${m.id === cfg.mode ? " is-on" : ""}`} onClick={() => onPatch({ statsMode: m.id })}>
+              <span className="tvd-ml">{m.label}</span>{m.id === cfg.mode && <Check size={14} className="tvd-mcheck" aria-hidden />}
+            </button>
+          ))}
+          <div className="tvd-msep" />
+          {STATS_OPTIONS.map((o) => {
+            const on = cfg.flags[o.key];
+            return (
+              <button key={o.key} type="button" role="menuitemcheckbox" aria-checked={on} className="tvd-mi" disabled={cfg.mode === "hidden"} onClick={() => onPatch({ statsMode: cfg.mode, [statsField(o.key)]: !on })}>
+                <span className="tvd-ml">{o.label}</span>{on && <Check size={15} className="tvd-mcheck is-keep" aria-hidden />}
+              </button>
+            );
+          })}
         </FloatMenu>
       )}
     </>

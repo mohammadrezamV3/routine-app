@@ -10,6 +10,10 @@ export class DrawingStore {
   hideAll = false;
   /** قفل همه‌ی ترسیم‌ها (دکمه‌ی قفل ستون ابزار) */
   lockAll = false;
+  /** پنل Object tree باز است (فقط رابط کاربری، ذخیره نمی‌شه) */
+  objectTree = false;
+  /** برگه‌ی ابزارهای ترسیم موبایل باز است */
+  toolsSheet = false;
   /** نوع نشانگر: ضربدر، نقطه یا فلش */
   cursor: "cross" | "dot" | "arrow" = "cross";
   private undoStack: Drawing[][] = [];
@@ -145,6 +149,8 @@ export class DrawingStore {
   select(id: string | null) { if (this.selectedId !== id) { this.selectedId = id; this.emit(); } }
   setHideAll(v: boolean) { this.hideAll = v; if (v) this.selectedId = null; this.emit(); }
   setLockAll(v: boolean) { this.lockAll = v; this.emit(); }
+  setObjectTree(v: boolean) { if (this.objectTree !== v) { this.objectTree = v; this.emit(); } }
+  setToolsSheet(v: boolean) { if (this.toolsSheet !== v) { this.toolsSheet = v; this.emit(); } }
   setCursor(c: "cross" | "dot" | "arrow") { if (this.cursor !== c) { this.cursor = c; this.emit(); } }
   /** قفل مؤثر یک ترسیم (قفل خودش یا قفل همه) */
   isLocked(d: Drawing | null | undefined) { return !!d && (!!d.locked || this.lockAll); }

@@ -6,7 +6,7 @@
 // lock all, hide all (submenu), remove objects (submenu), favorites toolbar toggle.
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { Check, Eye, EyeOff, Lock, LockOpen, Magnet, PenLine, Star, Trash2, X, Pencil } from "lucide-react";
+import { Check, Eye, EyeOff, ListTree, Lock, LockOpen, Magnet, PenLine, Star, Trash2, X, Pencil } from "lucide-react";
 import type { DrawingTool } from "@/lib/marketData/types";
 import type { DrawingStore } from "@/lib/proChart/drawStore";
 import type { MagnetMode } from "@/lib/proChart/chartSettings";
@@ -255,6 +255,8 @@ export function ProDrawToolbar(props: DrawToolbarProps) {
         </FloatMenu>
       )}
 
+      <GroupBtn icon={<ListTree size={24} strokeWidth={1.5} />} label="Object tree" active={store.objectTree} open={false} onMain={() => store.setObjectTree(!store.objectTree)} />
+
       {props.onFavShow && (
         <button type="button" className={`tvd-tb-btn tvd-fav-toggle${props.favShow && props.favs?.length ? " is-active" : ""}`} aria-pressed={!!props.favShow} aria-label="Show Favorite Drawing Tools Toolbar" title="Show Favorite Drawing Tools Toolbar" onClick={props.onFavShow}>
           <Star size={24} strokeWidth={1.5} fill={props.favShow && props.favs?.length ? "currentColor" : "none"} />
@@ -267,7 +269,8 @@ export function ProDrawToolbar(props: DrawToolbarProps) {
 /** mobile: one button in the top bar that opens a bottom tray with every tool (scrollable) and the quick actions */
 export function ProDrawCompact(props: DrawToolbarProps) {
   const { tool, onTool, host, store, magnet } = props;
-  const [open, setOpen] = useState(false);
+  const open = store.toolsSheet;
+  const setOpen = (v: boolean | ((o: boolean) => boolean)) => store.setToolsSheet(typeof v === "function" ? v(store.toolsSheet) : v);
   const cur = tool && tool !== "eraser" ? entryOf(tool) : undefined;
   useEffect(() => {
     if (!open) return;

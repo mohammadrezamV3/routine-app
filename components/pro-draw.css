@@ -343,3 +343,57 @@ html body .tvd .tvd-tpldel:hover{ color:var(--tv-danger); background:var(--tv-ho
   .tvd-sheet2-body .tvd-tplrow .tvd-sheet2-row{ flex:1 1 auto; }
   .tvd-sheet2-body .tvd-tplrow .tvd-tpldel{ position:absolute; inset-inline-end:10px; width:40px; height:40px; z-index:1; }
 }
+
+/* ---------- object tree (desktop panel + phone sheet) ---------- */
+.otree-panel{
+  position:absolute; z-index:9; inset-block-start:56px; inset-inline-start:10px; width:300px; max-height:calc(100% - 130px); display:flex; flex-direction:column;
+  background:var(--tv-bg); border:1px solid var(--tv-border); border-radius:8px; box-shadow:var(--tv-shadow); overflow:hidden;
+}
+.otree-head{ display:flex; align-items:center; gap:8px; padding:10px 12px 8px; font-size:14px; flex:none; }
+.otree-head b{ font-weight:600; }
+.otree-head span{ color:var(--tv-muted); font-size:12px; }
+html body .tvd .otree-close{ margin-inline-start:auto; }
+.otree-list{ min-height:0; list-style:none; margin:0; padding:0 6px 6px; overflow-y:auto; overscroll-behavior:contain; }
+.otree-empty{ padding:14px 14px 18px; color:var(--tv-muted); font-size:13px; }
+.otree-row{ display:flex; align-items:center; gap:0; border-radius:6px; }
+.otree-row:hover{ background:var(--tv-hover); }
+.otree-row.is-sel{ background:var(--tv-active); }
+.otree-row.is-off .otree-main{ opacity:.5; }
+html body .tvd .otree-main{ display:flex; align-items:center; gap:10px; flex:1 1 auto; min-width:0; height:38px; padding:0 8px; border-radius:6px; text-align:left; cursor:pointer; color:var(--tv-text); }
+.otree-ico{ display:inline-flex; width:24px; height:24px; align-items:center; justify-content:center; flex:none; color:var(--tv-text); }
+.otree-name{ display:flex; flex-direction:column; min-width:0; font-size:13px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.otree-name small{ color:var(--tv-muted); font-size:11px; }
+html body .tvd .otree-act{ display:inline-flex; align-items:center; justify-content:center; width:32px; height:32px; flex:none; border-radius:6px; color:var(--tv-muted); cursor:pointer; }
+html body .tvd .otree-act:hover{ color:var(--tv-text); background:var(--tv-hover); }
+html body .tvd .otree-act.is-on{ color:var(--tv-accent); }
+@media (max-width:899px){
+  .otree-sheet{ padding-bottom:6px; }
+  .otree-sheet .otree-head{ padding:0 22px 8px; font-size:18px; }
+  .otree-sheet .otree-head span{ font-size:14px; }
+  .otree-sheet .otree-list{ padding:0 10px; }
+  .otree-sheet .otree-row{ border-radius:8px; }
+  .otree-sheet .otree-row:hover{ background:transparent; }
+  .otree-sheet .otree-row:active{ background:#2b2b2b; }
+  .otree-sheet .otree-row.is-sel{ background:#2a3a5e; }
+  html body .tvd .otree-sheet .otree-main{ height:52px; font-size:16px; }
+  .otree-sheet .otree-name{ font-size:16px; }
+  html body .tvd .otree-sheet .otree-act{ width:42px; height:42px; }
+  .otree-sheet .otree-empty{ padding:16px 24px 24px; font-size:15px; }
+}
+
+/* ---------- phone bottom drawing bar ---------- */
+.pd-mbar{ display:none; }
+@media (max-width:899px){
+  html body .tvd.pd-mbar{
+    position:absolute; z-index:6; inset-inline:8px; bottom:34px; display:flex; align-items:center; gap:2px; height:48px; padding:0 6px 0 5px;
+    background:rgba(24,24,24,.97); color:#e6e6e6; border-radius:12px; box-shadow:0 4px 14px rgba(0,0,0,.45), 0 1px 3px rgba(0,0,0,.4);
+  }
+  .pc-chartwrap:has(.pd-mbar) .pc-nav{ bottom:92px; }
+  html body .tvd .pd-mbar-btn, html body .tvd .pd-mbar-tool{ display:inline-flex; align-items:center; justify-content:center; width:40px; height:40px; flex:none; border-radius:10px; color:#d6d6d6; cursor:pointer; }
+  html body .tvd .pd-mbar-tool{ width:44px; height:40px; background:#383838; color:#fff; }
+  html body .tvd .pd-mbar-btn.is-on{ color:#fff; background:#333; }
+  html body .tvd .pd-mbar-btn:active{ background:#2b2b2b; }
+  html body .tvd .pd-mbar-btn[disabled]{ opacity:.4; }
+  .pd-mbar-fill{ flex:1 1 auto; }
+  .pd-mbar-sep{ width:1px; height:22px; margin:0 4px; background:#444; flex:none; }
+}

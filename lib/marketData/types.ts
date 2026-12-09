@@ -121,6 +121,9 @@ export type DrawingStyle = {
   /** سر خط‌ها (فلش) و نقطه‌ی میانی */
   leftEnd?: "normal" | "arrow"; rightEnd?: "normal" | "arrow"; midPoint?: boolean;
   italic?: boolean;
+  /** برچسب آمار خطوط (خط روند و هم‌خانواده‌ها): پنهان / فشرده / مقدارها و گزینه‌های هر عدد */
+  statsMode?: "hidden" | "compact" | "values";
+  statsPrice?: boolean; statsPct?: boolean; statsBars?: boolean; statsTime?: boolean; statsDist?: boolean; statsAngle?: boolean;
 };
 /** یک نقطه‌ی لنگر ترسیم روی محور زمان/قیمت */
 export type DrawPoint = { time: number; price: number };

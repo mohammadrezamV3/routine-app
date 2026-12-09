@@ -4,6 +4,17 @@ import type { Handle, Shape } from "./drawGeom";
 /** فونت برچسب ترسیم‌ها و محور (مثل تریدینگ‌ویو) */
 export const DRAW_FONT = '-apple-system, BlinkMacSystemFont, "Trebuchet MS", Roboto, Ubuntu, sans-serif';
 
+/** corner radius of in-chart label boxes (text, notes, stats, position / measure labels) and of axis tags */
+export const LABEL_RADIUS = 5;
+export const AXIS_TAG_RADIUS = 3;
+
+/** path of a rounded rectangle (falls back to a plain rectangle where roundRect is missing) */
+export function roundBox(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number) {
+  const rr = (ctx as unknown as { roundRect?: (x: number, y: number, w: number, h: number, r: number) => void }).roundRect;
+  ctx.beginPath();
+  if (rr) rr.call(ctx, x, y, w, h, Math.max(0, Math.min(r, w / 2, h / 2))); else ctx.rect(x, y, w, h);
+}
+
 export function renderShapes(ctx: CanvasRenderingContext2D, shapes: Shape[], opt: { color: string; alpha?: number }) {
   const base = opt.alpha ?? 1;
   ctx.lineJoin = "round";
@@ -51,9 +62,7 @@ export function renderShapes(ctx: CanvasRenderingContext2D, shapes: Shape[], opt
         ctx.setLineDash([]);
         if (s.box) {
           ctx.fillStyle = s.bg ?? col;
-          ctx.beginPath();
-          const rr = (ctx as unknown as { roundRect?: (x: number, y: number, w: number, h: number, r: number) => void }).roundRect;
-          if (rr) rr.call(ctx, x, y, w, h, 3); else ctx.rect(x, y, w, h);
+          roundBox(ctx, x, y, w, h, LABEL_RADIUS);
           ctx.fill();
         }
         ctx.fillStyle = s.fg ?? (s.box ? "#fff" : col);

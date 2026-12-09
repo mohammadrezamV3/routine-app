@@ -2,7 +2,7 @@
 
 // Mobile bottom sheet for the selected drawing's "..." menu (English-only chart terminal): dark surface, grabber pill, dimmed chart behind,
 // slides up (transform only). Closes on overlay tap, Escape or a swipe down on the grabber area. Submenus are pages of the same sheet with a back arrow.
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 
@@ -55,4 +55,19 @@ export function SheetRow({ label, icon, onClick, chevron, danger, disabled, on, 
       {chevron && <ChevronRight size={20} strokeWidth={1.5} className="tvd-sheet2-chev" aria-hidden />}
     </button>
   );
+}
+
+
+const NARROW_MQ = "(max-width: 899px)";
+/** phone layout (the same breakpoint as the terminal's narrow mode) */
+export function useNarrow(): boolean {
+  const [n, setN] = useState(() => { try { return window.matchMedia(NARROW_MQ).matches; } catch { return false; } });
+  useEffect(() => {
+    const mq = window.matchMedia(NARROW_MQ);
+    const f = () => setN(mq.matches);
+    f();
+    mq.addEventListener("change", f);
+    return () => mq.removeEventListener("change", f);
+  }, []);
+  return n;
 }

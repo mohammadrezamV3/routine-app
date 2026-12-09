@@ -9,11 +9,12 @@ import {
   applyHandleDrag, axisMarks, buildShapes, handlesFor, hitShapes, indexToTime, isFreehand, isMultiTool, makeDrawing, moveDrawing, simplifyRDP,
   snapOHLC, timeToIndex, TOOL_DEFAULT_COLOR, TOOL_POINTS, TV_BLUE, type Ctx, type Pt,
 } from "@/lib/proChart/drawGeom";
-import { DRAW_FONT, HANDLE_TOUCH_RADIUS, renderHandles, renderShapes, spreadLabels } from "@/lib/proChart/drawRender";
+import { AXIS_TAG_RADIUS, DRAW_FONT, HANDLE_TOUCH_RADIUS, renderHandles, renderShapes, roundBox, spreadLabels } from "@/lib/proChart/drawRender";
 import { fmtCrossTime, fmtCrossTimeShort, fmtPriceTv } from "@/lib/proChart/tvFormat";
 import { composeColor, parseColor } from "@/lib/proChart/chartSettings";
 import { newDrawingId, type DrawingStore } from "@/lib/proChart/drawStore";
 import { ProDrawContextBar, type OpenTab } from "./ProDrawContextBar";
+import { ProObjectTree } from "./ProObjectTree";
 import { loadTemplates } from "@/lib/proChart/drawStyle";
 
 
@@ -34,6 +35,8 @@ export type DrawLayerProps = {
   host?: HTMLElement | null;
   /** ساخت هشدار قیمت روی قیمت ترسیم (اختیاری) */
   onAlert?: (price: number) => void;
+  /** هشدار روی خط (روند / نیم‌خط / امتدادی / افقی)؛ اختیاری */
+  onAlertLine?: (d: Drawing) => void;
   tf: Timeframe;
   digits: number;
   pip: number;
@@ -199,7 +202,8 @@ export function ProDrawingLayer(props: DrawLayerProps) {
     const x0 = side === "left" ? -pw : b.w;
     const tag = (cx: number, cy: number, w: number, h: number, text: string, bg: string) => {
       ctx.fillStyle = bg;
-      ctx.fillRect(cx, cy, w, h);
+      roundBox(ctx, cx, cy, w, h, AXIS_TAG_RADIUS);
+      ctx.fill();
       const { hex } = parseColor(bg);
       const n = parseInt(hex.slice(1), 16);
       const lum = (0.299 * ((n >> 16) & 255) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255)) / 255;
@@ -217,20 +221,23 @@ export function ProDrawingLayer(props: DrawLayerProps) {
       const col = active ? TV_BLUE : parseColor(d.style?.color ?? TOOL_DEFAULT_COLOR[d.tool] ?? TV_BLUE).hex;
       if (active && m.pBand && pw) {
         const ya = g.series.priceToCoordinate(m.pBand[0]), yb = g.series.priceToCoordinate(m.pBand[1]);
-        if (ya != null && yb != null) { ctx.fillStyle = composeColor(TV_BLUE, 0.2); ctx.fillRect(x0, Math.min(ya, yb), pw, Math.abs(yb - ya)); }
+        if (ya != null && yb != null) { ctx.fillStyle = composeColor(TV_BLUE, 0.2); roundBox(ctx, x0, Math.min(ya, yb), pw, Math.abs(yb - ya), 2); ctx.fill(); }
       }
       if (active && m.tBand && th) {
         const xa = g.c.m.x(m.tBand[0]), xb = g.c.m.x(m.tBand[1]);
-        if (xa != null && xb != null) { ctx.fillStyle = composeColor(TV_BLUE, 0.2); ctx.fillRect(Math.min(xa, xb), b.h, Math.abs(xb - xa), th); }
+        if (xa != null && xb != null) { ctx.fillStyle = composeColor(TV_BLUE, 0.2); roundBox(ctx, Math.min(xa, xb), b.h, Math.abs(xb - xa), th, 2); ctx.fill(); }
       }
       if (pw) {
+        // price tags of one drawing never overlap: pushed apart vertically and kept inside the pane
+        const h = 20;
+        const pl: { price: number; y: number }[] = [];
         for (const pr of m.prices) {
           if (!active && !pr.always) continue;
           const y = g.series.priceToCoordinate(pr.price);
-          if (y == null) continue;
-          const h = 20, y0 = Math.max(0, Math.min(b.h - h, y - h / 2));
-          tag(x0, y0, pw, h, fmtPriceTv(pr.price, P.current.digits), col);
+          if (y != null) pl.push({ price: pr.price, y });
         }
+        const tops = spreadLabels(pl.map((o) => ({ cx: o.y, w: h })), 0, b.h, 2);
+        pl.forEach((o, i) => tag(x0, tops[i], pw, h, fmtPriceTv(o.price, P.current.digits), col));
       }
       if (th && active) {
         const ts = m.times.map((t) => ({ t, x: g.c.m.x(t) })).filter((o): o is { t: number; x: number } => o.x != null);
@@ -679,9 +686,11 @@ export function ProDrawingLayer(props: DrawLayerProps) {
           onClone={clone}
           onCopy={copySel}
           onAlert={props.onAlert}
+          onAlertLine={props.onAlertLine}
           onOpenSettings={(id, tab?: OpenTab) => { store.dialogTab = tab ?? null; props.onOpenSettings?.(id); }}
         />
       )}
+      <ProObjectTree store={store} tf={props.tf} host={props.host ?? null} />
       {store.items.some((d) => d.hidden) && !store.hideAll && (
         <button type="button" className="pd-ui pd-unhide btn btn-outline btn-sm" onClick={() => store.commit(store.items.map((d) => (d.hidden ? { ...d, hidden: false } : d)))}>
           <Eye size={14} />Show hidden

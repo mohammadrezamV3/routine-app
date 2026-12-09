@@ -61,6 +61,8 @@ export function sanitizeDrawing(raw: unknown): Drawing | null {
   if (s.rightEnd === "normal" || s.rightEnd === "arrow") style.rightEnd = s.rightEnd;
   if (typeof s.midPoint === "boolean") style.midPoint = s.midPoint;
   if (typeof s.italic === "boolean") style.italic = s.italic;
+  if (s.statsMode === "hidden" || s.statsMode === "compact" || s.statsMode === "values") style.statsMode = s.statsMode;
+  for (const k of ["statsPrice", "statsPct", "statsBars", "statsTime", "statsDist", "statsAngle"] as const) if (typeof s[k] === "boolean") style[k] = s[k];
   if (Array.isArray(s.levels)) {
     const lv = s.levels.slice(0, 16).filter((l) => l && fin((l as { v: unknown }).v) && typeof (l as { on: unknown }).on === "boolean")
       .map((l) => ({ v: Math.min(100, Math.max(-100, l.v)), on: l.on, ...(typeof l.c === "string" && l.c.length <= 40 ? { c: l.c } : {}) }));

@@ -28,6 +28,7 @@ import type { IndicatorKind } from "@/lib/marketData/types";
 import { ProDrawingLayer } from "./ProDrawingLayer";
 import { ProDrawCompact, ProDrawToolbar } from "./ProDrawToolbar";
 import { ProDrawFavBar } from "./ProDrawFavBar";
+import { ProDrawMobileBar } from "./ProDrawMobileBar";
 import { DrawingStore } from "@/lib/proChart/drawStore";
 import { sanitizeDrawings } from "@/lib/proChart/layoutInput";
 import { flushChartLayout, getChartLayout, getSetting, saveChartLayout, setSetting } from "@/lib/storage";
@@ -87,6 +88,8 @@ type Props = {
   overlaySlot?: React.ReactNode;
   /** ساخت هشدار قیمت از نوار ویرایش ترسیم (خط افقی) */
   onAlertAtPrice?: (price: number) => void;
+  /** alert on a line drawing (trend / ray / extended / horizontal); the host page wires it */
+  onAlertLine?: (d: import("@/lib/marketData/types").Drawing) => void;
   onReady?: (api: ProChartApi) => void;
   /** تب‌های ریل کناری بعد از واچ‌لیست */
   rail?: ProRailTab[];
@@ -155,7 +158,7 @@ function fmtNum(v: number | undefined, digits: number): string { return fmtPrice
 type IndSeries = { cfg: IndicatorConfig; lineIdx: number; key: string; label: string; color: string; histogram: boolean; series: ISeriesApi<SeriesType> };
 type Legend = { time: number | null; o?: number; h?: number; l?: number; c?: number; prevClose?: number; vals: Record<string, number | undefined> };
 
-export default function ProChart({ initialSymbol, symbol: symbolProp, onSymbolChange, leftSlot, bottomTabs, overlaySlot, onAlertAtPrice, onReady, rail, customInd, replayCandles, replayActive, onReplayToggle, bottomRequest }: Props) {
+export default function ProChart({ initialSymbol, symbol: symbolProp, onSymbolChange, leftSlot, bottomTabs, overlaySlot, onAlertAtPrice, onAlertLine, onReady, rail, customInd, replayCandles, replayActive, onReplayToggle, bottomRequest }: Props) {
   const { theme } = useTheme();
   const light = theme === "light";
 
@@ -1189,6 +1192,7 @@ export default function ProChart({ initialSymbol, symbol: symbolProp, onSymbolCh
                 onContextHit={(id, x, y) => setDrawMenu({ id, x, y })}
                 host={host}
                 onAlert={onAlertAtPrice}
+                onAlertLine={onAlertLine}
                 tf={st.tf}
                 digits={digits}
                 pip={symInfo?.pip ?? 0.0001}
@@ -1247,6 +1251,7 @@ export default function ProChart({ initialSymbol, symbol: symbolProp, onSymbolCh
               </div>
             )}
             {favs.length > 0 && cs.favBarShow && <ProDrawFavBar favs={favs} tool={tool} onTool={setTool} pos={cs.favBarPos} onPos={(p) => setCs((c) => ({ ...c, favBarPos: p }))} />}
+            {narrow && <ProDrawMobileBar store={store} tool={tool} keep={keepTool} onKeep={drawProps.onKeep} magnet={cs.magnet} onMagnet={drawProps.onMagnet} />}
             {overlaySlot}
             {cs.scale.closeTimer && cs.scale.lastLabel && <div ref={cdRef} className="pc-closein" dir="ltr" role="timer" aria-label="Time to bar close" />}
             {drawMenu && (() => {

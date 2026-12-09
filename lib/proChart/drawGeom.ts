@@ -1,6 +1,7 @@
 // هندسه‌ی خالص ابزارهای ترسیم چارت حرفه‌ای: تبدیل زمان/قیمت به شکل‌های پیکسلی،
 // تشخیص برخورد، فیبوناچی، اندازه‌گیری، پوزیشن. بدون DOM و canvas (تست‌دار).
 import type { Candle, Drawing, DrawingTool, DrawPoint } from "@/lib/marketData/types";
+import { statsConfig, statsLines } from "./drawStats";
 import { extendOf, levelColor, levelsOf, lineStyleOf } from "./drawStyle";
 
 export type Pt = { x: number; y: number };
@@ -184,6 +185,7 @@ export function labelBox(s: Extract<Shape, { k: "label" }>): { x: number; y: num
   return { x, y, w, h };
 }
 
+export const STATS_BG = "rgba(30,34,45,.94)";
 const fp = (v: number, d: number) => v.toFixed(d);
 
 function pxPt(c: Ctx, p: DrawPoint): Pt | null {
@@ -256,11 +258,6 @@ export function buildShapes(d: Drawing, c: Ctx): Shape[] {
       if (st.rightEnd === "arrow" && !ex.r) out.push(arrowHead(right, left, hs, color));
       if (st.midPoint) out.push({ k: "ell", cx: mid.x, cy: mid.y, rx: 3.5, ry: 3.5, fillAlpha: 1, fillColor: color, color, w: 1 });
       if (tool !== "infoline" && tool !== "trendangle") out.push(...txt(mid.x, mid.y - 4, "middle", "bottom"));
-      if (tool === "infoline") {
-        const info = measureInfo(pts[0], pts[1], c);
-        const text = `${info.dp >= 0 ? "+" : ""}${fp(info.dp, c.digits)} (${fmtPct(info.pct)}) ${info.pips.toFixed(1)}\n${info.bars} bars, ${fmtDuration(info.seconds)}`;
-        out.push({ k: "label", x: right.x + 10, y: right.y, text, align: "start", baseline: "middle", size: 11, box: true, bg: color, fg: "#fff" });
-      }
       if (tool === "trendangle") {
         const sgn = b.x >= a.x ? 1 : -1;
         out.push({ k: "seg", a, b: { x: a.x + sgn * Math.max(60, Math.abs(b.x - a.x)), y: a.y }, color, w: 1, dash: true, alpha: 0.7 });
@@ -268,7 +265,27 @@ export function buildShapes(d: Drawing, c: Ctx): Shape[] {
         const R = 30, arc: Pt[] = [];
         for (let i = 0; i <= 14; i++) { const t2 = (th * i) / 14; arc.push({ x: a.x + sgn * R * Math.cos(t2), y: a.y - R * Math.sin(t2) }); }
         out.push({ k: "poly", pts: arc, color, w: 1 });
-        out.push({ k: "label", x: right.x + 10, y: right.y, text: `${((th * 180) / Math.PI).toFixed(0)}°`, align: "start", baseline: "middle", size: 11, box: true, bg: color, fg: "#fff" });
+      }
+      {
+        const sc = statsConfig(tool, st);
+        if (sc.mode !== "hidden") {
+          const lp = a.x <= b.x ? pts[0] : pts[1], rp = a.x <= b.x ? pts[1] : pts[0];
+          const angleDeg = (Math.atan2(left.y - right.y, Math.max(Math.abs(right.x - left.x), 1e-6)) * 180) / Math.PI;
+          const lines = statsLines(sc.mode, sc.flags, { p1: lp, p2: rp, idx: c.idx, pip: c.pip, digits: c.digits, angleDeg });
+          if (lines.length) {
+            const lab: Extract<Shape, { k: "label" }> = { k: "label", x: right.x + 10, y: right.y, text: lines.join("\n"), align: "start", baseline: "middle", size: 11, box: true, bg: STATS_BG, fg: "#fff" };
+            const bx = labelBox(lab);
+            // no room on the right of the line end: put the label above (or below) the end, right-aligned, kept inside the pane
+            if (bx.x + bx.w > c.b.w - 2) {
+              lab.align = "end"; lab.x = Math.max(bx.w + 2, right.x + 6); lab.baseline = "bottom"; lab.y = right.y - 12;
+              if (labelBox(lab).y < 2) { lab.baseline = "top"; lab.y = right.y + 12; }
+            }
+            const fb = labelBox(lab);
+            if (fb.y + fb.h > c.b.h - 2) lab.y -= fb.y + fb.h - (c.b.h - 2);
+            if (labelBox(lab).y < 2) lab.y += 2 - labelBox(lab).y;
+            out.push(lab);
+          }
+        }
       }
       break;
     }
