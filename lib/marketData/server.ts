@@ -12,6 +12,7 @@ import { makeTwelveDataProvider } from "./providers/twelvedata";
 import { makeOandaProvider, oandaPriceMode } from "./providers/oanda";
 import { makeBinanceProvider } from "./providers/binance";
 import { swissquoteProvider } from "./providers/swissquote";
+import { ADJUSTED_NOTE, cachedBasis, clearBasis, isBasisSymbol, shiftCandles, spotFresh, updateBasis } from "./spotBasis";
 import { ProviderError, type CandleResult, type MarketProvider, type ProviderId } from "./providers/types";
 import { TF_SECONDS, type CandlesResponse, type MarketQuote, type MarketSymbol, type Timeframe } from "./types";
 
@@ -88,7 +89,7 @@ function respond(symbol: MarketSymbol, tf: Timeframe, r: CandleResult, p: Market
   const d = p.describe(symbol);
   return {
     symbol: symbol.code, tf, candles: roundCandles(r.candles, symbol.digits), hasMore, source: d.source, at: Date.now(),
-    sourceSymbol: d.sourceSymbol, ...(d.isProxy ? { isProxy: true } : {}), ...(d.note ? { note: d.note } : {}),
+    sourceSymbol: d.sourceSymbol, ...(d.isProxy || p.spotBasis ? { isProxy: true } : {}), ...(d.note ? { note: d.note } : {}),
     ...(r.sessionEnd ? { sessionEnd: r.sessionEnd } : {}),
   };
 }
@@ -160,14 +161,40 @@ function pruneTail(now: number) {
  * منبع OANDA/Twelve Data دست نمی‌خوره. خطا یا نبودن فید = بدون تغییر.
  */
 async function overlaySpot(res: CandlesResponse, symbol: MarketSymbol, tf: Timeframe, used: MarketProvider): Promise<void> {
-  if (used.id !== "yahoo" || !swissquoteProvider.supports(symbol) || providerHealth.isDown("swissquote")) return;
+  if ((used.id !== "yahoo" && !res.isProxy) || !swissquoteProvider.supports(symbol) || providerHealth.isDown("swissquote")) return;
   const spot = await swissquoteProvider.spot(symbol).catch(() => null);
   if (!spot) return;
   const f = 10 ** Math.min(10, symbol.digits + 1);
   const round = (v: number) => Math.round(v * f) / f;
   res.bid = round(spot.bid);
   res.ask = round(spot.ask);
-  if (!res.isProxy) res.candles = applySpotToLastCandle(res.candles, tf, spot.bid, Date.now() / 1000, symbol.digits);
+  if (!res.isProxy) { res.candles = applySpotToLastCandle(res.candles, tf, spot.bid, Date.now() / 1000, symbol.digits); return; }
+  // فلز با کندل فیوچرزی: کل سری با basis نرم‌شده به اسپات منتقل می‌شه و کندل در حال شکل‌گیری دقیقا روی bid می‌شینه
+  if (!isBasisSymbol(symbol) || !spotFresh(spot.ts)) return;
+  const futLast = res.candles[res.candles.length - 1]?.close;
+  const basis = futLast === undefined ? null : updateBasis(symbol.code, spot.bid, futLast);
+  if (basis === null) return;
+  res.candles = applySpotToLastCandle(shiftCandles(res.candles, basis, symbol.digits), tf, spot.bid, Date.now() / 1000, symbol.digits);
+  res.adjusted = "spot-basis";
+  res.note = ADJUSTED_NOTE;
+}
+
+/** صفحه‌های تاریخچه (کش خام) با همون basis جاری تعدیل می‌شن تا به دم زنده بچسبن؛ basis نبود = بدون تغییر */
+async function adjustHistory(res: CandlesResponse, symbol: MarketSymbol, tf: Timeframe, to: number | undefined): Promise<CandlesResponse> {
+  if (!res.isProxy || res.adjusted || !isBasisSymbol(symbol) || !swissquoteProvider.supports(symbol) || providerHealth.isDown("swissquote")) return res;
+  let basis = cachedBasis(symbol.code);
+  if (basis === null) {
+    // دم 5 دقیقه‌ای (کش 2 ثانیه‌ای مشترک) basis رو تازه می‌کنه
+    await getTail(symbol, "5m").catch(() => null);
+    basis = cachedBasis(symbol.code);
+  }
+  if (basis === null) return res;
+  let candles = shiftCandles(res.candles, basis, symbol.digits);
+  if (to === undefined) {
+    const spot = await swissquoteProvider.spot(symbol).catch(() => null);
+    if (spot && spotFresh(spot.ts)) candles = applySpotToLastCandle(candles, tf, spot.bid, Date.now() / 1000, symbol.digits);
+  }
+  return { ...res, candles, adjusted: "spot-basis", note: ADJUSTED_NOTE };
 }
 
 /** فقط چند کندل آخر (برای آپدیت زنده‌ی هر 3 ثانیه) با کش کوتاه مشترک و ادغام درخواست هم‌زمان */
@@ -210,7 +237,7 @@ export async function getCandles(code: string, tf: Timeframe, to?: number, opts:
   const key = `${leadId(symbol)}|${symbol.code}|${tf}|${to ?? "now"}`;
   const cache = candleCaches[ttl];
   const hit = cache.get(key);
-  if (hit) return hit;
+  if (hit) return adjustHistory(hit, symbol, tf, to);
   const pending = inflight.get(key);
   if (pending) return pending;
   const p = (async () => {
@@ -220,7 +247,7 @@ export async function getCandles(code: string, tf: Timeframe, to?: number, opts:
       const res = respond(symbol, tf, r, used, r.hasMore);
       // پاسخ خالی کش نشه تا خطای موقت چسبنده نشه
       if (res.candles.length) cache.set(key, res);
-      return res;
+      return await adjustHistory(res, symbol, tf, to);
     } catch (e) {
       throw new MarketDataError("provider", e instanceof Error ? e.message : "provider");
     } finally {
@@ -310,5 +337,6 @@ export function __resetMarketCaches() {
   tailCache.clear();
   providerHealth.clear();
   swissquoteProvider.clear();
+  clearBasis();
   registry = null;
 }

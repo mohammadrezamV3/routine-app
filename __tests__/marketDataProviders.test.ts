@@ -9,6 +9,7 @@ import { binanceBase, binanceKlinesUrl, parseBinanceKlines, parseBinanceTickers 
 import { describeYahoo, quotesFromSpark } from "@/lib/marketData/providers/yahoo";
 import { parseSwissquote, makeSwissquoteProvider, swissquoteUrl } from "@/lib/marketData/providers/swissquote";
 import { applySpotToLastCandle } from "@/lib/marketData/aggregate";
+import { cachedBasis, rawBasis, shiftCandles, smoothBasis, spotFresh, updateBasis } from "@/lib/marketData/spotBasis";
 import { TokenBucket, UpstreamBusyError, UpstreamGate } from "@/lib/marketData/upstream";
 import { DownTracker } from "@/lib/marketData/health";
 import { etagMatches, liveEtag } from "@/lib/marketData/liveEtag";
@@ -557,14 +558,70 @@ describe("swissquote provider and routing with a stubbed upstream", () => {
     expect(r).toMatchObject({ bid: 1.08743, ask: 1.08752, source: "Yahoo Finance" });
   });
 
-  it("live tail: Yahoo futures proxy candles (gold) are never overwritten, only bid/ask is attached", async () => {
+  const yahooGold = (t: number, extra: Record<string, unknown> = {}) => json({ chart: { result: [{ meta: {}, timestamp: [t - 300, t], indicators: { quote: [{ open: [3788, 3790], high: [3791, 3792], low: [3787, 3789], close: [3790, 3791], volume: [5, 7] }] } }] } });
+  const SQ_BID = 3776.451;
+  const sqFresh = () => SQ_XAU.map((x) => ({ ...x, ts: Date.now() }));
+
+  it("live tail: futures proxy gold is shifted by the spot basis and the forming close equals the Swissquote bid", async () => {
     const t = Math.floor(Date.now() / 300_000) * 300;
-    handler = (url) => (url.includes("swissquote") ? json(SQ_XAU) : json({ chart: { result: [{ meta: {}, timestamp: [t], indicators: { quote: [{ open: [3790], high: [3792], low: [3789], close: [3791], volume: [1] }] } }] } }));
+    handler = (url) => (url.includes("swissquote") ? json(sqFresh()) : yahooGold(t));
+    const r = await getCandles("XAUUSD", "5m", undefined, { tail: true });
+    const basis = SQ_BID - 3791;
+    expect(r.isProxy).toBe(true);
+    expect(r.adjusted).toBe("spot-basis");
+    expect(r.note).toBe("Futures data adjusted to spot");
+    expect(r.candles[0].open).toBeCloseTo(3788 + basis, 2);
+    expect(r.candles[0].close).toBeCloseTo(3790 + basis, 2);
+    expect(r.candles[0].volume).toBe(5);
+    const last = r.candles[1];
+    expect(last.close).toBe(SQ_BID);
+    expect(last.high).toBeGreaterThanOrEqual(last.close);
+    expect(r.bid).toBe(SQ_BID);
+  });
+
+  it("paging uses the same current basis so history stitches with the live tail", async () => {
+    const t = Math.floor(Date.now() / 300_000) * 300;
+    handler = (url) => (url.includes("swissquote") ? json(sqFresh()) : yahooGold(t));
+    const tail = await getCandles("XAUUSD", "5m", undefined, { tail: true });
+    const hist = await getCandles("XAUUSD", "5m");
+    const older = await getCandles("XAUUSD", "5m", t + 1);
+    expect(hist.adjusted).toBe("spot-basis");
+    expect(older.adjusted).toBe("spot-basis");
+    // کندل مشترک: همون basis => OHLC برابر
+    expect(hist.candles[0]).toEqual(tail.candles[0]);
+    expect(older.candles[0].open).toBe(tail.candles[0].open);
+    expect(hist.candles[hist.candles.length - 1].close).toBe(SQ_BID);
+    // کش خام تعدیل نمی‌شه و دوباره‌خونی همون جواب رو می‌ده
+    const again = await getCandles("XAUUSD", "5m");
+    expect(again.candles).toEqual(hist.candles);
+  });
+
+  it("without Swissquote spot the futures candles stay exactly as before", async () => {
+    const t = Math.floor(Date.now() / 300_000) * 300;
+    handler = (url) => (url.includes("swissquote") ? json({}, 503) : yahooGold(t));
     const r = await getCandles("XAUUSD", "5m", undefined, { tail: true });
     expect(r.isProxy).toBe(true);
-    expect(r.candles[r.candles.length - 1].close).toBe(3791);
-    expect(r.bid).toBe(3776.451);
-    expect(r.ask).toBe(3777.089);
+    expect(r.adjusted).toBeUndefined();
+    expect(r.candles[1].close).toBe(3791);
+    expect(r.note).toBe("Futures proxy — differs from spot");
+    const h = await getCandles("XAUUSD", "5m");
+    expect(h.adjusted).toBeUndefined();
+    expect(h.candles[1].close).toBe(3791);
+  });
+
+  it("a stale Swissquote timestamp (older than 10s) disables the adjustment", async () => {
+    const t = Math.floor(Date.now() / 300_000) * 300;
+    handler = (url) => (url.includes("swissquote") ? json(SQ_XAU) : yahooGold(t)); // ts ثابت قدیمی
+    const r = await getCandles("XAUUSD", "5m", undefined, { tail: true });
+    expect(r.adjusted).toBeUndefined();
+    expect(r.candles[1].close).toBe(3791);
+  });
+
+  it("energy and indices are never basis-adjusted", async () => {
+    const t = Math.floor(Date.now() / 300_000) * 300;
+    handler = (url) => (url.includes("swissquote") ? json(SQ_XAU) : yahooGold(t));
+    const r = await getCandles("USOIL", "5m", undefined, { tail: true });
+    expect(r.adjusted).toBeUndefined();
   });
 
   it("live tail from OANDA is untouched by Swissquote", async () => {
@@ -574,5 +631,45 @@ describe("swissquote provider and routing with a stubbed upstream", () => {
     expect(r.source).toBe("OANDA");
     expect(r.bid).toBeUndefined();
     expect(calls.some((c) => c.includes("swissquote"))).toBe(false);
+  });
+});
+
+describe("spot basis math", () => {
+  beforeEach(() => __resetMarketCaches());
+  it("rawBasis = spot - futures, junk and absurd gaps rejected", () => {
+    expect(rawBasis(3776.45, 3796.45)).toBeCloseTo(-20, 6);
+    expect(rawBasis(NaN, 3796)).toBeNull();
+    expect(rawBasis(3776, 0)).toBeNull();
+    expect(rawBasis(3776, 4000)).toBeNull(); // > 2%
+  });
+  it("EMA smooths: first sample taken as is, later ones move a fraction", () => {
+    expect(smoothBasis(null, -20)).toBe(-20);
+    expect(smoothBasis(-20, -10, 0.5)).toBe(-15);
+    const t0 = 1_000_000;
+    expect(updateBasis("XAUUSD", 3776, 3796, t0)).toBeCloseTo(-20, 6);
+    const b2 = updateBasis("XAUUSD", 3776, 3786, t0 + 2000)!; // raw -10
+    expect(b2).toBeGreaterThan(-20);
+    expect(b2).toBeLessThan(-10);
+    // کهنه شد (بیش از 60 ثانیه) = از نو
+    expect(updateBasis("XAUUSD", 3776, 3786, t0 + 200_000)).toBeCloseTo(-10, 6);
+  });
+  it("basis cache lives about 5 seconds", () => {
+    const now = Date.now();
+    updateBasis("XAGUSD", 40, 40.4, now);
+    expect(cachedBasis("XAGUSD", now + 1000)).toBeCloseTo(-0.4, 6);
+    expect(cachedBasis("XAGUSD", now + 6000)).toBeNull();
+  });
+  it("shiftCandles adds basis to OHLC, keeps volume, does not mutate", () => {
+    const cs = [{ time: 1, open: 10, high: 12, low: 9, close: 11, volume: 4 }];
+    const r = shiftCandles(cs, -2.5, 2);
+    expect(r[0]).toEqual({ time: 1, open: 7.5, high: 9.5, low: 6.5, close: 8.5, volume: 4 });
+    expect(cs[0].open).toBe(10);
+    expect(shiftCandles(cs, 0, 2)).toBe(cs);
+  });
+  it("spotFresh: within 10s fresh, older stale, tiny ts treated fresh", () => {
+    const now = 1_800_000_000_000;
+    expect(spotFresh(now - 5000, now)).toBe(true);
+    expect(spotFresh(now - 20_000, now)).toBe(false);
+    expect(spotFresh(1, now)).toBe(true);
   });
 });

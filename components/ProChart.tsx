@@ -178,7 +178,7 @@ export default function ProChart({ initialSymbol, symbol: symbolProp, onSymbolCh
   const [activeRange, setActiveRange] = useState<RangeKey | null>(null);
   const pendingRangeRef = useRef<RangeKey | null>(null);
   const showRangeRef = useRef<((k: RangeKey) => Promise<void>) | null>(null);
-  const [meta, setMeta] = useState<{ isProxy?: boolean; bid?: number; ask?: number; note?: string }>({});
+  const [meta, setMeta] = useState<{ isProxy?: boolean; bid?: number; ask?: number; note?: string; adjusted?: string }>({});
   const [marketOpen, setMarketOpen] = useState<boolean | null>(null);
   const [csOpen, setCsOpen] = useState(false);
   const [drawSetId, setDrawSetId] = useState<string | null>(null);
@@ -564,7 +564,7 @@ export default function ProChart({ initialSymbol, symbol: symbolProp, onSymbolCh
       dataKeyRef.current = `${symbol}|${tf}`;
       setSource(res.source || "");
       loadedSourceRef.current = res.source || "";
-      setMeta({ isProxy: (res as { isProxy?: boolean }).isProxy, note: (res as { note?: string }).note, bid: (res as { bid?: number }).bid, ask: (res as { ask?: number }).ask });
+      setMeta({ isProxy: (res as { isProxy?: boolean }).isProxy, note: (res as { note?: string }).note, adjusted: (res as { adjusted?: string }).adjusted, bid: (res as { bid?: number }).bid, ask: (res as { ask?: number }).ask });
       applyAll();
       const n = candlesRef.current.length;
       chart.timeScale().setVisibleLogicalRange({ from: Math.max(0, n - 120), to: n + 6 });
@@ -1211,7 +1211,7 @@ export default function ProChart({ initialSymbol, symbol: symbolProp, onSymbolCh
                         <span className="pc-lg-dot">{"\u00B7"}</span><span className="pc-lg-int">{legendInterval(st.tf)}</span>
                         {source && <><span className="pc-lg-dot">{"\u00B7"}</span><span className="pc-lg-src">{source}</span></>}
                         {marketOpen != null && <span className={`pc-lg-pill ${marketOpen ? "is-open" : "is-closed"}`}><i aria-hidden />{marketOpen ? "Open" : "Closed"}</span>}
-                        {meta.isProxy && <span className="pc-lg-proxy" title={meta.note}>Futures proxy</span>}
+                        {meta.isProxy && <span className="pc-lg-proxy" title={meta.note}>{meta.adjusted ? "Spot-adjusted" : "Futures proxy"}</span>}
                       </>
                     )}
                     {cs.status.ohlc && lgd.o != null && (

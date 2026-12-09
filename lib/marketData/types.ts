@@ -57,6 +57,8 @@ export type SourceInfo = {
   isProxy?: boolean;
   /** توضیح کوتاه انگلیسی برای وضعیت/لجند، مثل "Futures proxy — differs from spot" */
   note?: string;
+  /** کندل‌های فیوچرزی با basis اسپات (Swissquote) به اسپات منتقل شدن؛ isProxy همچنان true */
+  adjusted?: "spot-basis";
 };
 
 /** قیمت لحظه‌ای برای واچ‌لیست — GET /api/market/quotes?symbols=A,B (حداکثر 100) */
