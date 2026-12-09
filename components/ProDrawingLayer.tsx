@@ -10,7 +10,7 @@ import {
   snapOHLC, timeToIndex, TOOL_DEFAULT_COLOR, TOOL_POINTS, TV_BLUE, type Ctx, type Pt,
 } from "@/lib/proChart/drawGeom";
 import { DRAW_FONT, HANDLE_TOUCH_RADIUS, renderHandles, renderShapes, spreadLabels } from "@/lib/proChart/drawRender";
-import { fmtCrossTime, fmtPriceTv } from "@/lib/proChart/tvFormat";
+import { fmtCrossTime, fmtCrossTimeShort, fmtPriceTv } from "@/lib/proChart/tvFormat";
 import { composeColor, parseColor } from "@/lib/proChart/chartSettings";
 import { newDrawingId, type DrawingStore } from "@/lib/proChart/drawStore";
 import { ProDrawContextBar, type OpenTab } from "./ProDrawContextBar";
@@ -233,17 +233,19 @@ export function ProDrawingLayer(props: DrawLayerProps) {
         }
       }
       if (th && active) {
-        const labs: { text: string; cx: number; w: number }[] = [];
-        const texts: { text: string; cx: number }[] = [];
-        for (const t of m.times) {
-          const x = g.c.m.x(t);
-          if (x == null) continue;
-          texts.push({ text: fmtCrossTime(t, P.current.tf, tz), cx: x });
+        const ts = m.times.map((t) => ({ t, x: g.c.m.x(t) })).filter((o): o is { t: number; x: number } => o.x != null);
+        // narrow axis: full text -> no weekday -> no weekday with a smaller font; whatever still collides is nudged apart and clamped
+        const variants: { fmt: (t: number) => string; font: number; pad: number }[] = [
+          { fmt: (t) => fmtCrossTime(t, P.current.tf, tz), font: 12, pad: 16 },
+          { fmt: (t) => fmtCrossTimeShort(t, P.current.tf, tz), font: 12, pad: 16 },
+          { fmt: (t) => fmtCrossTimeShort(t, P.current.tf, tz), font: 10.5, pad: 10 },
+        ];
+        let labs: { text: string; cx: number; w: number }[] = [];
+        for (const v of variants) {
+          ctx.font = `${v.font}px ${DRAW_FONT}`;
+          labs = ts.map((o) => { const text = v.fmt(o.t); return { text, cx: o.x, w: ctx.measureText(text).width + v.pad }; });
+          if (labs.reduce((a2, l) => a2 + l.w + 3, 0) <= b.w) break;
         }
-        // two wide labels on a phone-sized axis: tighten font and padding so they fit side by side
-        const measure = (pad: number) => texts.map((t) => ({ ...t, w: ctx.measureText(t.text).width + pad }));
-        labs.push(...measure(16));
-        if (labs.reduce((a, l) => a + l.w + 3, 0) > b.w) { ctx.font = `10.5px ${DRAW_FONT}`; labs.length = 0; labs.push(...measure(10)); }
         const lefts = spreadLabels(labs, 0, b.w, 3);
         const h = Math.min(th, 22);
         labs.forEach((l, i) => tag(lefts[i], b.h + (th - h) / 2, l.w, h, l.text, col));
@@ -643,6 +645,15 @@ export function ProDrawingLayer(props: DrawLayerProps) {
 
   // ── نوار کوچک ترسیم انتخاب‌شده ─────────────────────
   const sel = store.get(store.selectedId);
+  /** selection bounding box in the wrap's coordinates (the floating bar avoids it) */
+  const getAvoid = (): { l: number; t: number; r: number; b: number } | null => {
+    const g = geom();
+    if (!g || !sel) return null;
+    const hs = handlesFor(sel, g.c);
+    if (!hs.length) return null;
+    const ox = offX();
+    return { l: Math.min(...hs.map((h) => h.x)) + ox, r: Math.max(...hs.map((h) => h.x)) + ox, t: Math.min(...hs.map((h) => h.y)), b: Math.max(...hs.map((h) => h.y)) };
+  };
   const copySel = () => { if (sel) drawClip = sel; };
   const clone = () => {
     if (!sel) return;
@@ -664,6 +675,7 @@ export function ProDrawingLayer(props: DrawLayerProps) {
           sel={sel}
           host={props.host ?? null}
           tf={props.tf}
+          getAvoid={getAvoid}
           onClone={clone}
           onCopy={copySel}
           onAlert={props.onAlert}

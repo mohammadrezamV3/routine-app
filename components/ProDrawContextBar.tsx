@@ -20,8 +20,12 @@ import "./pro-draw.css";
 
 const POS_KEY = "arion:proDrawBarPos";
 const DEFAULT_POS: FloatPos = { x: 0.5, y: 0 };
-function loadPos(): FloatPos {
-  try { return sanitizeFloatPos(JSON.parse(localStorage.getItem(POS_KEY) || "null")) ?? DEFAULT_POS; } catch { return DEFAULT_POS; }
+/** phones: start about a quarter down the chart (clear of the legend / OHLC row) */
+/** px from the chart top: the legend / OHLC rows live above this on phones */
+const PHONE_TOP_FLOOR = 76;
+const DEFAULT_POS_NARROW: FloatPos = { x: 0.5, y: 0.25 };
+function loadSavedPos(): FloatPos | null {
+  try { return sanitizeFloatPos(JSON.parse(localStorage.getItem(POS_KEY) || "null")); } catch { return null; }
 }
 
 const NARROW_MQ = "(max-width: 899px)";
@@ -84,7 +88,7 @@ type Sub = null | "order" | "vis";
 type SheetPage = "root" | "tpl" | "order" | "vis";
 
 export function ProDrawContextBar({
-  store, sel, host, tf, onOpenSettings, onClone, onCopy, onAlert,
+  store, sel, host, tf, onOpenSettings, onClone, onCopy, onAlert, getAvoid,
 }: {
   store: DrawingStore;
   sel: Drawing;
@@ -94,6 +98,8 @@ export function ProDrawContextBar({
   onClone: () => void;
   onCopy?: () => void;
   onAlert?: (price: number) => void;
+  /** selection bounding box (wrap coordinates); on phones the bar moves above / below it when it would cover it */
+  getAvoid?: () => { l: number; t: number; r: number; b: number } | null;
 }) {
   const barEl = useRef<HTMLDivElement>(null);
   const posRef = useRef<FloatPos>(DEFAULT_POS);
@@ -111,15 +117,33 @@ export function ProDrawContextBar({
   const locked = store.isLocked(sel);
   const closeMenu = useCallback(() => { setMenu(null); setSub(null); setPage("root"); }, []);
 
+  const saved = useRef<FloatPos | null>(null);
+  const narrowRef = useRef(narrow);
+  narrowRef.current = narrow;
+  const avoidRef = useRef(getAvoid);
+  avoidRef.current = getAvoid;
   const place = useCallback(() => {
     const el = barEl.current, parent = el?.parentElement;
     if (!el || !parent) return;
-    const px = floatToPx(posRef.current, { w: parent.clientWidth, h: parent.clientHeight }, { w: el.offsetWidth, h: el.offsetHeight }, 8);
+    const box = { w: parent.clientWidth, h: parent.clientHeight }, bar = { w: el.offsetWidth, h: el.offsetHeight };
+    const px = floatToPx(posRef.current, box, bar, 8);
+    let top = px.top;
+    if (narrowRef.current && !saved.current) {
+      top = Math.min(Math.max(top, PHONE_TOP_FLOOR), Math.max(8, box.h - bar.h - 8)); // clear of the legend / OHLC rows
+      const av = avoidRef.current?.();
+      const pad = 12;
+      if (av && top < av.b + pad && top + bar.h > av.t - pad && px.left < av.r + pad && px.left + bar.w > av.l - pad) {
+        const above = av.t - pad - bar.h, below = av.b + pad;
+        if (above >= PHONE_TOP_FLOOR) top = above; else if (below + bar.h <= box.h - 8) top = below;
+      }
+    }
     el.style.left = `${Math.round(px.left)}px`;
-    el.style.top = `${Math.round(px.top)}px`;
+    el.style.top = `${Math.round(top)}px`;
     el.style.visibility = "visible";
   }, []);
-  useLayoutEffect(() => { posRef.current = loadPos(); place(); }, [place]);
+  useLayoutEffect(() => { saved.current = loadSavedPos(); posRef.current = saved.current ?? (narrowRef.current ? DEFAULT_POS_NARROW : DEFAULT_POS); place(); }, [place, narrow]);
+  // the selection moved (new drawing / dragged): re-evaluate the automatic placement
+  useLayoutEffect(() => { place(); }, [place, sel.id, sel.points]);
   useEffect(() => {
     const parent = barEl.current?.parentElement;
     if (!parent || typeof ResizeObserver === "undefined") return;
@@ -149,6 +173,7 @@ export function ProDrawContextBar({
   const onGripUp = () => {
     if (!drag.current) return;
     drag.current = null;
+    saved.current = posRef.current;
     try { localStorage.setItem(POS_KEY, JSON.stringify(posRef.current)); } catch { /* optional */ }
   };
 
@@ -191,13 +216,13 @@ export function ProDrawContextBar({
       )}
       <span className="tvd-sep" aria-hidden />
       {caps.line && (
-        <ProColorField host={host} icon={<Pencil size={20} strokeWidth={1.5} />} label="Line color" value={color} fallback={color} onChange={(v) => v && tweak({ color: v }, "color")} />
+        <ProColorField host={host} popClass={mcls} icon={<Pencil size={20} strokeWidth={1.5} />} label="Line color" value={color} fallback={color} onChange={(v) => v && tweak({ color: v }, "color")} />
       )}
       {caps.fill && (
-        <ProColorField host={host} icon={<PaintBucket size={20} strokeWidth={1.5} />} label="Fill color" value={fillCur} fallback={fillCur} onChange={(v) => v && tweak({ fill: v, fillOn: true }, "fill")} />
+        <ProColorField host={host} popClass={mcls} icon={<PaintBucket size={20} strokeWidth={1.5} />} label="Fill color" value={fillCur} fallback={fillCur} onChange={(v) => v && tweak({ fill: v, fillOn: true }, "fill")} />
       )}
       {showTextColor && (
-        <ProColorField host={host} icon={<Type size={20} strokeWidth={1.5} />} label="Text color" value={st.textColor ?? (textOnly ? color : "#FFFFFF")} fallback={color} onChange={(v) => v && tweak({ textColor: v }, "textColor")} />
+        <ProColorField host={host} popClass={mcls} icon={<Type size={20} strokeWidth={1.5} />} label="Text color" value={st.textColor ?? (textOnly ? color : "#FFFFFF")} fallback={color} onChange={(v) => v && tweak({ textColor: v }, "textColor")} />
       )}
       {caps.line && <span className="tvd-sep" aria-hidden />}
       {caps.line && <WidthPicker compact host={host} menuClass={mcls} value={st.width ?? 1} onChange={(n) => patch({ width: n })} />}

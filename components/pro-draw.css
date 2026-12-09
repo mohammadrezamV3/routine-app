@@ -130,6 +130,7 @@ html body .tvd .tvd-btn-text:hover{ background:var(--tv-hover); }
 .tvd-copacity{ display:flex; flex-direction:column; gap:8px; }
 .tvd-clabel{ font-size:13px; color:var(--tv-text); }
 .tvd-orow{ display:flex; align-items:center; gap:10px; }
+html body .tvd .tvd-obox input{ background:transparent; border:0; box-shadow:none; outline:0; width:100%; min-width:0; height:100%; padding:0; margin:0; border-radius:0; color:inherit; font:inherit; -webkit-appearance:none; appearance:none; }
 .tvd-obox{ min-width:54px; height:28px; padding:0 8px; display:inline-flex; align-items:center; border:1px solid var(--tv-input-b); border-radius:4px; font-size:13px; font-variant-numeric:tabular-nums; }
 .tvd-range{ -webkit-appearance:none; appearance:none; flex:1 1 auto; min-width:0; height:20px; margin:0; background:transparent; cursor:pointer; --c:var(--tv-accent); --p:50%; }
 .tvd-range::-webkit-slider-runnable-track{ height:4px; border-radius:2px; background:linear-gradient(to right, var(--c) 0 var(--p), var(--tv-border) var(--p) 100%); }
@@ -296,10 +297,11 @@ html body .tvd .tvd-tpldel:hover{ color:var(--tv-danger); background:var(--tv-ho
   html body .tvd.pd-bar .tvd-ib:hover, html body .tvd.pd-bar .tvd-pick:hover{ background:transparent; }
   html body .tvd.pd-bar .tvd-ib:active, html body .tvd.pd-bar .tvd-pick:active, html body .tvd.pd-bar .tvd-ib[aria-expanded="true"], html body .tvd.pd-bar .tvd-pick[aria-expanded="true"]{ background:#2b2b2b; }
 
-  html body .tvd.tvd-menu.tvd-mdark{
+  html body .tvd.tvd-menu.tvd-mdark, html body .tvd.tvd-cpop.tvd-mdark{
     --tv-bg:#1e1e1e; --tv-text:#f2f2f2; --tv-muted:#9a9a9a; --tv-border:#333; --tv-hover:#2b2b2b; --tv-active:#333; --tv-input:#2a2a2a; --tv-input-b:#4a4a4a; --tv-accent:#4a7dff;
-    padding:6px; border:0; border-radius:10px; background:#1e1e1e; box-shadow:0 6px 20px rgba(0,0,0,.5), 0 1px 4px rgba(0,0,0,.4);
+    padding:6px; border:0; border-radius:10px; background:#1e1e1e; color:#f2f2f2; box-shadow:0 6px 20px rgba(0,0,0,.5), 0 1px 4px rgba(0,0,0,.4);
   }
+  html body .tvd-mdark .tvd-cell.is-on{ box-shadow:0 0 0 2px #1e1e1e, 0 0 0 3.5px #4a7dff; }
   .tvd-mdark .tvd-mi{ min-height:42px; padding:0 12px; border-radius:8px; font-size:16px; gap:12px; }
   html body .tvd.tvd-mdark .tvd-mi:hover{ background:transparent; }
   html body .tvd.tvd-mdark .tvd-mi:active{ background:#2b2b2b; }
@@ -328,7 +330,11 @@ html body .tvd .tvd-tpldel:hover{ color:var(--tv-danger); background:var(--tv-ho
   .tvd-sheet2-row::after{ content:""; position:absolute; inset-inline:70px 0; bottom:0; height:1px; background:#333; }
   html body .tvd .tvd-sheet2-row:active{ background:#2b2b2b; }
   html body .tvd .tvd-sheet2-row[disabled]{ opacity:.4; }
-  html body .tvd .tvd-sheet2-row.is-on{ background:#f0f0f0; color:#131313; }
+  html body .tvd .tvd-sheet2-row.is-on{ background:transparent; color:#131313; }
+  .tvd-sheet2-row.is-on::before{ content:""; position:absolute; inset:0 8px; border-radius:8px; background:#f0f0f0; z-index:0; }
+  .tvd-sheet2-row.is-on > *{ position:relative; z-index:1; }
+  .tvd-sheet2-row.is-on::after{ display:none; }
+  .tvd-sheet2-row:has(+ .is-on)::after{ display:none; }
   .tvd-sheet2-ico{ display:inline-flex; align-items:center; justify-content:center; width:28px; height:28px; flex:none; color:#e6e6e6; margin-inline-start:-4px; }
   .tvd-sheet2-lbl{ flex:1 1 auto; min-width:0; }
   .tvd-sheet2-chev{ flex:none; color:#9a9a9a; }

@@ -138,6 +138,13 @@ export function fmtCrossTime(sec: number, tf: Timeframe, tz: string): string {
   return TF_SECONDS[tf] >= 86400 ? date : `${date}  ${p2(z.h)}:${p2(z.mi)}`;
 }
 
+/** Compact variant for narrow axes: no weekday ("06 Dec '26 08:00") */
+export function fmtCrossTimeShort(sec: number, tf: Timeframe, tz: string): string {
+  const z = zoned(sec, tz);
+  const date = `${p2(z.d)} ${MONTHS[z.mo - 1]} '${String(z.y).slice(2)}`;
+  return TF_SECONDS[tf] >= 86400 ? date : `${date} ${p2(z.h)}:${p2(z.mi)}`;
+}
+
 // ── دکمه‌های بازه‌ی پایین چارت ─────────────────────
 export const RANGE_KEYS = ["1D", "5D", "1M", "3M", "6M", "YTD", "1Y", "5Y", "All"] as const;
 export type RangeKey = (typeof RANGE_KEYS)[number];

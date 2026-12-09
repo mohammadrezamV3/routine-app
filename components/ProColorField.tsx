@@ -23,7 +23,7 @@ const loadCustom = (): string[] => { try { const v = JSON.parse(localStorage.get
 const saveCustom = (v: string[]) => { try { localStorage.setItem(CUSTOM_KEY, JSON.stringify(v.slice(0, 10))); } catch { /* optional */ } };
 
 export function ProColorField({
-  value, fallback, onChange, label, alpha = true, allowReset = false, icon, host, className,
+  value, fallback, onChange, label, alpha = true, allowReset = false, icon, host, className, popClass,
 }: {
   value: string | null;
   /** colour shown when value is null */
@@ -37,6 +37,8 @@ export function ProColorField({
   icon?: React.ReactNode;
   host?: HTMLElement | null;
   className?: string;
+  /** extra class on the popover (the mobile drawing bar passes the dark surface) */
+  popClass?: string;
 }) {
   const [open, setOpen] = useState(false);
   const wrap = useRef<HTMLDivElement>(null);
@@ -91,7 +93,7 @@ export function ProColorField({
         </button>
       )}
       {open && createPortal(
-        <div ref={pop} className="tvd tvd-cpop pd-ui" role="dialog" aria-label={label} dir="ltr" style={pos ? { top: pos.top, left: pos.left } : { visibility: "hidden", top: 0, left: 0 }}>
+        <div ref={pop} className={`tvd tvd-cpop pd-ui${popClass ? ` ${popClass}` : ""}`} role="dialog" aria-label={label} dir="ltr" style={pos ? { top: pos.top, left: pos.left } : { visibility: "hidden", top: 0, left: 0 }}>
           <div className="tvd-cgrid">
             <div className="tvd-crow">{GREYS.map((c) => cell(c, c))}</div>
             {HUES.map((row, ri) => <div key={ri} className="tvd-crow">{row.map((c) => cell(c, `${ri}${c}`))}</div>)}
