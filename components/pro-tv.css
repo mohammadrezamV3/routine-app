@@ -204,6 +204,11 @@ html body .pc-term .pc-empty{ padding:24px 12px; font-size:13px; color:var(--tv-
 .pc-symicon{ display:inline-flex; align-items:center; justify-content:center; border-radius:50%; color:#fff; font:700 10px/1 var(--tv-font); flex-shrink:0; overflow:hidden; }
 .pc-symicon.is-pair{ position:relative; background:transparent !important; overflow:visible; }
 .pc-symicon.is-pair i{ position:absolute; display:flex; align-items:center; justify-content:center; border-radius:50%; font-style:normal; font-weight:700; color:#fff; box-shadow:0 0 0 1.5px var(--tv-bg); }
+.pc-symicon.is-img{ background:transparent !important; }
+.pc-symicon.is-img > img{ display:block; border-radius:50%; object-fit:cover; }
+.pc-symicon.is-pair > img{ position:absolute; box-shadow:0 0 0 1.5px var(--tv-bg); }
+.pc-symicon.is-pair > img:first-child{ top:0; left:0; z-index:1; }
+.pc-symicon.is-pair > img:last-child{ bottom:0; right:0; }
 .pc-symicon.is-pair i:first-child{ top:0; left:0; z-index:1; }
 .pc-symicon.is-pair i:last-child{ bottom:0; right:0; }
 
@@ -354,3 +359,6 @@ html body .pc-term .pc-watch-row{ transition:none; }
   .pc-pop,.pc-dialog,html body .pc-term .pc-flash-up,html body .pc-term .pc-flash-down{ animation:none; }
   .pc-root *{ transition-duration:.01ms !important; }
 }
+
+/* لوگوی Arion پایین-چپ پانل چارت (جای واترمارک TradingView): کوچک، نیمه‌شفاف، بدون رویداد */
+.pc-brandmark{ position:absolute; inset-inline-start:auto; left:10px; bottom:38px; width:66px; height:auto; opacity:.4; pointer-events:none; user-select:none; z-index:2; }

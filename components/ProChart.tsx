@@ -43,6 +43,7 @@ import { ProIndicatorsSheet } from "./ProIndicatorsSheet";
 import { Spinner } from "./Spinner";
 import { ProBottomBar } from "./ProBottomBar";
 import { ProSymIcon } from "./ProSymIcon";
+import { sectionWordmarkSm } from "@/lib/sectionAssets";
 import { fmtAxisTick, fmtClock, fmtCrossTime, fmtPct, fmtPriceTv, fmtSigned, fmtVolShort, isValidTz, legendInterval, rangeStart, tfForRange, TZ_KEY, type RangeKey } from "@/lib/proChart/tvFormat";
 import { symbolKind, symbolName } from "@/lib/proChart/symbolMeta";
 import "./pro-tv.css";
@@ -315,7 +316,7 @@ export default function ProChart({ initialSymbol, symbol: symbolProp, onSymbolCh
           textColor: c.text,
           fontFamily: TV_FONT,
           fontSize: 12,
-          attributionLogo: true,
+          attributionLogo: false,
           panes: { separatorColor: c.grid, separatorHoverColor: withAlpha(c.accent, 0.3), enableResize: true },
         },
         grid: { vertLines: { color: c.grid }, horzLines: { color: c.grid } },
@@ -1173,6 +1174,9 @@ export default function ProChart({ initialSymbol, symbol: symbolProp, onSymbolCh
         <div className="pc-center">
           <div className="pc-chartwrap" style={bgCss ? { background: bgCss } : undefined}>
             <div className="pc-chart" ref={hostElRef} dir="ltr" />
+            {/* لوگوی Arion جای واترمارک چارت (attributionLogo خاموشه)؛ ارجاع TradingView در نوار پایین می‌مونه */}
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img className="pc-brandmark" src={sectionWordmarkSm(light ? "light" : "dark")} width={66} height={9} alt="" decoding="async" draggable={false} />
             {ready && (
               <ProDrawingLayer
                 store={store}
