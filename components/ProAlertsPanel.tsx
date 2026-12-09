@@ -93,7 +93,7 @@ export default function ProAlertsPanel({ api, ctrl }: { api: ProChartApi | null;
               {(a as { kind?: string }).kind === "LINE"
                 ? (() => {
                   const f = formatLineAlert(a as Parameters<typeof formatLineAlert>[0], Math.floor(Date.now() / 1000), MARKET_SYMBOLS.find((m) => m.code === a.symbol)?.digits ?? 5);
-                  return <span>{conditionText(a.condition)} {f.title} <b dir="ltr">{f.price ?? "n/a"}</b></span>;
+                  return <span>{conditionText(a.condition)} {f.title} {f.price != null ? <b dir="ltr">{f.price}</b> : <em className="pp-muted">ended</em>}</span>;
                 })()
                 : <span>{conditionText(a.condition)} <b dir="ltr">{fmt(a.price)}</b></span>}
               <small>{a.once ? "Once" : "Repeat"}{a.triggeredAt ? ` · Triggered ${fmtTime(a.triggeredAt)}` : ""}{a.note ? ` · ${a.note}` : ""}</small>
