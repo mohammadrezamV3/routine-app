@@ -11,8 +11,11 @@ import { yahooProvider } from "./providers/yahoo";
 import { makeTwelveDataProvider } from "./providers/twelvedata";
 import { makeOandaProvider, oandaPriceMode } from "./providers/oanda";
 import { makeBinanceProvider } from "./providers/binance";
+import { okxProvider } from "./providers/okx";
+import { hyperliquidProvider } from "./providers/hyperliquid";
+import { gateProvider } from "./providers/gate";
 import { swissquoteProvider } from "./providers/swissquote";
-import { ADJUSTED_NOTE, cachedBasis, clearBasis, isBasisSymbol, shiftCandles, spotFresh, updateBasis } from "./spotBasis";
+import { adjustedNote, cachedBasis, clearBasis, isBasisSymbol, shiftCandles, spotFresh, updateBasis } from "./spotBasis";
 import { ProviderError, type CandleResult, type MarketProvider, type ProviderId } from "./providers/types";
 import { TF_SECONDS, type CandlesResponse, type MarketQuote, type MarketSymbol, type Timeframe } from "./types";
 
@@ -27,6 +30,9 @@ function providers(env: NodeJS.ProcessEnv = process.env): Map<ProviderId, Market
   const map = new Map<ProviderId, MarketProvider>();
   map.set("yahoo", yahooProvider);
   map.set("binance", makeBinanceProvider(env.BINANCE_DATA_BASE));
+  map.set("okx", okxProvider); // پرپچوال‌های بدون کلید (فلز/انرژی/شاخص/سهام)؛ فقط نمادهای نگاشت‌شده (symbolMap.ts)
+  map.set("hyperliquid", hyperliquidProvider);
+  map.set("gate", gateProvider);
   map.set("swissquote", swissquoteProvider); // بدون کلید؛ فقط در زنجیره‌ی قیمت لحظه‌ای (providerOrder purpose=quotes)
   if (env.TWELVEDATA_API_KEY) map.set("twelvedata", makeTwelveDataProvider(env.TWELVEDATA_API_KEY));
   if (env.OANDA_API_TOKEN) map.set("oanda", makeOandaProvider({ token: env.OANDA_API_TOKEN, env: env.OANDA_ENV, accountId: env.OANDA_ACCOUNT_ID || undefined, price: oandaPriceMode(env.OANDA_PRICE) }));
@@ -176,7 +182,7 @@ async function overlaySpot(res: CandlesResponse, symbol: MarketSymbol, tf: Timef
   if (basis === null) return;
   res.candles = applySpotToLastCandle(shiftCandles(res.candles, basis, symbol.digits), tf, spot.bid, Date.now() / 1000, symbol.digits);
   res.adjusted = "spot-basis";
-  res.note = ADJUSTED_NOTE;
+  res.note = adjustedNote(res.source);
 }
 
 /** صفحه‌های تاریخچه (کش خام) با همون basis جاری تعدیل می‌شن تا به دم زنده بچسبن؛ basis نبود = بدون تغییر */
@@ -194,7 +200,7 @@ async function adjustHistory(res: CandlesResponse, symbol: MarketSymbol, tf: Tim
     const spot = await swissquoteProvider.spot(symbol).catch(() => null);
     if (spot && spotFresh(spot.ts)) candles = applySpotToLastCandle(candles, tf, spot.bid, Date.now() / 1000, symbol.digits);
   }
-  return { ...res, candles, adjusted: "spot-basis", note: ADJUSTED_NOTE };
+  return { ...res, candles, adjusted: "spot-basis", note: adjustedNote(res.source) };
 }
 
 /** فقط چند کندل آخر (برای آپدیت زنده‌ی هر 3 ثانیه) با کش کوتاه مشترک و ادغام درخواست هم‌زمان */

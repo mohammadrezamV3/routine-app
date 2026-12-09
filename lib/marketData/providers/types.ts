@@ -17,7 +17,7 @@ export type ProviderId = UpstreamId;
 
 export interface MarketProvider {
   readonly id: ProviderId;
-  /** نام نمایشی منبع (OANDA، Binance، Yahoo Finance، Twelve Data) */
+  /** نام نمایشی منبع (OANDA، Binance، OKX، Hyperliquid، Gate.io، Yahoo Finance، Twelve Data) */
   readonly name: string;
   /** کندل‌های این منبع اسپات واقعی نیستن (فیوچرز/پرپچوال): وقتی اسپات Swissquote تازه هست با basis به اسپات منتقل می‌شن (spotBasis.ts). منبع جدید فقط همین رو true کنه */
   readonly spotBasis?: boolean;

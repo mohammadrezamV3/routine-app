@@ -130,15 +130,26 @@ describe("symbol mapping", () => {
 
 describe("routing", () => {
   const env = { oanda: true, twelvedata: true };
-  it("forex/metals/energy/CFD-index: OANDA → Twelve Data → Yahoo", () => {
-    for (const cat of ["forex", "metals", "energy", "indices", "commodities"] as const) expect(providerOrder(cat, env)).toEqual(["oanda", "twelvedata", "yahoo"]);
+  it("forex: OANDA → Twelve Data → Yahoo (no perps)", () => {
+    expect(providerOrder("forex", env)).toEqual(["oanda", "twelvedata", "yahoo"]);
     expect(providerOrder("forex", { oanda: false, twelvedata: false })).toEqual(["yahoo"]);
-    expect(providerOrder("metals", { oanda: true, twelvedata: false })).toEqual(["oanda", "yahoo"]);
   });
-  it("crypto: Binance → Yahoo; stocks: Twelve Data → Yahoo", () => {
+  it("metals/energy/commodities: OANDA → Twelve Data → OKX → Hyperliquid → Gate → Yahoo", () => {
+    for (const cat of ["metals", "energy", "commodities"] as const) expect(providerOrder(cat, env)).toEqual(["oanda", "twelvedata", "okx", "hyperliquid", "gate", "yahoo"]);
+    expect(providerOrder("metals", { oanda: true, twelvedata: false })).toEqual(["oanda", "okx", "hyperliquid", "gate", "yahoo"]);
+    expect(providerOrder("metals", { oanda: false, twelvedata: false })).toEqual(["okx", "hyperliquid", "gate", "yahoo"]);
+  });
+  it("indices: OANDA → Twelve Data → Hyperliquid → OKX → Gate → Yahoo", () => {
+    expect(providerOrder("indices", env)).toEqual(["oanda", "twelvedata", "hyperliquid", "okx", "gate", "yahoo"]);
+  });
+  it("crypto: Binance → Yahoo; stocks: Twelve Data → Hyperliquid → OKX → Gate → Yahoo", () => {
     expect(providerOrder("crypto", env)).toEqual(["binance", "yahoo"]);
-    expect(providerOrder("stocks", env)).toEqual(["oanda", "twelvedata", "yahoo"]);
-    expect(providerOrder("stocks", { oanda: false, twelvedata: true })).toEqual(["twelvedata", "yahoo"]);
+    expect(providerOrder("stocks", env)).toEqual(["twelvedata", "hyperliquid", "okx", "gate", "yahoo"]);
+    expect(providerOrder("stocks", { oanda: false, twelvedata: false })).toEqual(["hyperliquid", "okx", "gate", "yahoo"]);
+  });
+  it("quotes never use perps", () => {
+    for (const cat of ["metals", "energy", "indices", "stocks"] as const) expect(providerOrder(cat, env, "quotes")).not.toEqual(expect.arrayContaining(["okx"]));
+    expect(providerOrder("stocks", env, "quotes")).toEqual(["oanda", "twelvedata", "yahoo"]);
   });
   it("MARKET_DATA_PROVIDER forces the first provider (yahoo always last)", () => {
     expect(providerOrder("forex", { ...env, forced: "yahoo" })).toEqual(["yahoo"]);
@@ -153,22 +164,30 @@ describe("routing", () => {
     expect(providerOrder("crypto", env, "quotes")).toEqual(["binance", "yahoo"]);
     expect(providerOrder("forex", { ...env, forced: "swissquote" }, "quotes")).toEqual(["swissquote", "yahoo"]);
     expect(providerOrder("forex", { ...env, forced: "swissquote" }, "candles")).toEqual(["yahoo"]);
+    expect(providerOrder("metals", { ...env, forced: "okx" })).toEqual(["okx", "yahoo"]);
   });
   it("chainFor(quotes) only keeps Swissquote for symbols it has", () => {
     const e = {} as unknown as NodeJS.ProcessEnv;
     expect(chainFor(sym("XAUUSD"), e, "quotes").map((p) => p.id)).toEqual(["swissquote", "yahoo"]);
-    expect(chainFor(sym("XAUUSD"), e).map((p) => p.id)).toEqual(["yahoo"]);
+    expect(chainFor(sym("XAUUSD"), e).map((p) => p.id)).toEqual(["okx", "hyperliquid", "gate", "yahoo"]);
     expect(chainFor(sym("EURUSD"), e, "quotes").map((p) => p.id)).toEqual(["swissquote", "yahoo"]);
     expect(chainFor(sym("USDINR"), e, "quotes").map((p) => p.id)).toEqual(["yahoo"]);
     expect(chainFor(sym("USOIL"), e, "quotes").map((p) => p.id)).toEqual(["yahoo"]);
   });
   it("chainFor only keeps providers that know the symbol", () => {
     const e = { OANDA_API_TOKEN: "t" } as unknown as NodeJS.ProcessEnv;
-    expect(chainFor(sym("XAUUSD"), e).map((p) => p.id)).toEqual(["oanda", "yahoo"]);
+    expect(chainFor(sym("XAUUSD"), e).map((p) => p.id)).toEqual(["oanda", "okx", "hyperliquid", "gate", "yahoo"]);
+    expect(chainFor(sym("USOIL"), e).map((p) => p.id)).toEqual(["oanda", "okx", "hyperliquid", "gate", "yahoo"]);
+    expect(chainFor(sym("US500"), e).map((p) => p.id)).toEqual(["oanda", "hyperliquid", "okx", "yahoo"]);
+    expect(chainFor(sym("NAS100"), e).map((p) => p.id)).toEqual(["oanda", "hyperliquid", "okx", "gate", "yahoo"]);
+    expect(chainFor(sym("HEATOIL"), e).map((p) => p.id)).toEqual(["hyperliquid", "yahoo"]);
+    expect(chainFor(sym("EURUSD"), e).map((p) => p.id)).toEqual(["oanda", "yahoo"]);
     expect(chainFor(sym("USDBRL"), e).map((p) => p.id)).toEqual(["yahoo"]);
     expect(chainFor(sym("BTCUSD"), e).map((p) => p.id)).toEqual(["binance", "yahoo"]);
     expect(chainFor(sym("TONUSD"), e).map((p) => p.id)).toEqual(["yahoo"]);
-    expect(chainFor(sym("AAPL"), e).map((p) => p.id)).toEqual(["yahoo"]);
+    expect(chainFor(sym("AAPL"), e).map((p) => p.id)).toEqual(["hyperliquid", "okx", "gate", "yahoo"]);
+    expect(chainFor(sym("SNAP"), e).map((p) => p.id)).toEqual(["hyperliquid", "yahoo"]);
+    expect(chainFor(sym("AEX"), e).map((p) => p.id)).toEqual(["yahoo"]);
   });
 });
 
@@ -363,13 +382,19 @@ describe("server routing with a stubbed upstream", () => {
     expect(calls.some((c) => c.url.includes("oanda"))).toBe(false);
   });
 
-  it("without a token metals go straight to Yahoo (labelled proxy)", async () => {
+  it("without a token metals use the keyless OKX perpetual first (labelled proxy), Yahoo only if it fails", async () => {
     delete process.env.OANDA_API_TOKEN;
     __resetMarketCaches();
-    handler = () => json({ chart: { result: [{ meta: {}, timestamp: [1796652000], indicators: { quote: [{ open: [3780], high: [3782], low: [3779], close: [3781], volume: [1] }] } }] } });
+    const yahoo = { chart: { result: [{ meta: {}, timestamp: [1796652000], indicators: { quote: [{ open: [3780], high: [3782], low: [3779], close: [3781], volume: [1] }] } }] } };
+    handler = (url) => (url.includes("okx.com") ? json({ code: "0", data: [["1796652000000", "3780", "3782", "3779", "3781", "10", "1", "1", "1"]] }) : json(yahoo));
     const r = await getCandles("XAUUSD", "1h", undefined, { tail: true });
-    expect(calls.filter((c) => !c.url.includes("swissquote")).every((c) => c.url.includes("yahoo"))).toBe(true);
-    expect(r.isProxy).toBe(true);
+    expect(calls.filter((c) => !c.url.includes("swissquote")).every((c) => c.url.includes("okx.com/api/v5/market/candles?instId=XAU-USDT-SWAP&bar=1H"))).toBe(true);
+    expect(r).toMatchObject({ source: "OKX", sourceSymbol: "OKX XAU-USDT-SWAP", isProxy: true });
+    // OKX خراب → Hyperliquid → ... → Yahoo
+    __resetMarketCaches(); calls.length = 0;
+    handler = (url) => (url.includes("okx.com") || url.includes("hyperliquid") || url.includes("gateio") ? json({}, 500) : json(yahoo));
+    const r2 = await getCandles("XAUUSD", "1h", undefined, { tail: true });
+    expect(r2.source).toBe("Yahoo Finance");
   });
 
   it("crypto comes from Binance with real OHLCV and merges identical concurrent requests", async () => {

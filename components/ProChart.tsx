@@ -1211,7 +1211,7 @@ export default function ProChart({ initialSymbol, symbol: symbolProp, onSymbolCh
                         <span className="pc-lg-dot">{"\u00B7"}</span><span className="pc-lg-int">{legendInterval(st.tf)}</span>
                         {source && <><span className="pc-lg-dot">{"\u00B7"}</span><span className="pc-lg-src">{source}</span></>}
                         {marketOpen != null && <span className={`pc-lg-pill ${marketOpen ? "is-open" : "is-closed"}`}><i aria-hidden />{marketOpen ? "Open" : "Closed"}</span>}
-                        {meta.isProxy && <span className="pc-lg-proxy" title={meta.note}>{meta.adjusted ? "Spot-adjusted" : "Futures proxy"}</span>}
+                        {meta.isProxy && <span className="pc-lg-proxy" title={meta.note}>{meta.adjusted ? "Spot-adjusted" : /perpetual/i.test(meta.note ?? "") ? "Perpetual swap" : "Futures proxy"}</span>}
                       </>
                     )}
                     {cs.status.ohlc && lgd.o != null && (

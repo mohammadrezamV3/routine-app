@@ -11,6 +11,11 @@ export const BASIS_RESET_MS = 60_000;
 export const BASIS_MAX_FRACTION = 0.02;
 export const SPOT_MAX_AGE_MS = 10_000;
 export const ADJUSTED_NOTE = "Futures data adjusted to spot";
+export const PERP_ADJUSTED_NOTE = "Perpetual data adjusted to spot";
+/** منبع‌های پرپچوال (نام نمایشی provider) */
+const PERP_SOURCES = new Set(["OKX", "Hyperliquid", "Gate.io"]);
+/** متن تعدیل به اسپات به‌ازای منبع کندل: پرپچوال یا فیوچرز */
+export const adjustedNote = (source: string | undefined) => (source && PERP_SOURCES.has(source) ? PERP_ADJUSTED_NOTE : ADJUSTED_NOTE);
 
 /** پایه‌ی خام یک لحظه؛ null اگه ورودی نامعتبر یا نامعقول */
 export function rawBasis(spotBid: number, futuresLast: number): number | null {

@@ -60,3 +60,42 @@ export function swissquotePair(s: Pick<MarketSymbol, "code" | "category">): stri
   if (s.category === "metals" && SWISSQUOTE_METALS.has(s.code)) return `${s.code.slice(0, 3)}/${s.code.slice(3)}`;
   return null;
 }
+
+// ── قراردادهای پرپچوال بدون کلید (OKX / Hyperliquid xyz / Gate.io) ───────────────
+// فقط مواردی که با curl و مقایسه‌ی قیمت با یاهو تایید شدن (اختلاف کمتر از 8٪). نماد نامطمئن (مثلا SPX گیت = سکه‌ی SPX6900) نیست.
+const OKX_SWAP: Record<string, string> = {
+  XAUUSD: "XAU", XAGUSD: "XAG", XPTUSD: "XPT", XPDUSD: "XPD", COPPER: "XCU",
+  USOIL: "CL", UKOIL: "BZ", NGAS: "NG",
+  US500: "US500", NAS100: "US100", JPN225: "JP225",
+};
+const HYPERLIQUID_COIN: Record<string, string> = {
+  XAUUSD: "GOLD", XAGUSD: "SILVER", XPTUSD: "PLATINUM", XPDUSD: "PALLADIUM", COPPER: "COPPER",
+  USOIL: "CL", UKOIL: "BRENTOIL", NGAS: "NATGAS", HEATOIL: "HO",
+  US500: "SP500", NAS100: "XYZ100", JPN225: "JP225",
+};
+const GATE_CONTRACT: Record<string, string> = {
+  XAUUSD: "XAU", XAGUSD: "XAG", XPTUSD: "XPT", XPDUSD: "XPD", COPPER: "XCU",
+  USOIL: "CL", UKOIL: "BZ", NGAS: "NG", NAS100: "NAS100",
+};
+const words = (s: string) => new Set(s.split(/\s+/).filter(Boolean));
+const OKX_STOCKS = words("AAPL MSFT NVDA TSLA AMZN GOOGL META NFLX AMD JPM BRKB JNJ V WMT XOM KO PEP DIS INTC ORCL CRM ADBE CSCO IBM QCOM AVGO TXN PYPL SHOP COIN PLTR GE NKE MCD BAC GS PFE MRK ABBV LLY UNH COST MRNA AMGN GILD NOW MU AMAT LRCX ZM SNOW TSM BIDU JD SONY ASML NVO PDD");
+const HYPERLIQUID_STOCKS = words("AAPL MSFT NVDA TSLA AMZN GOOGL META NFLX AMD CVX INTC ORCL IBM QCOM AVGO COIN PLTR LLY COST MRNA NOW MU AMAT LRCX ZM SNOW SNAP TSM BABA ASML");
+const GATE_STOCKS = words("AAPL MSFT NVDA TSLA AMZN GOOGL META NFLX AMD JPM BRKB JNJ V WMT PG XOM KO PEP DIS INTC ORCL CRM ADBE CSCO IBM QCOM AVGO TXN PYPL UBER ABNB SHOP COIN PLTR BA CAT GE NKE MCD SBUX BAC WFC GS MS PFE MRK ABBV LLY UNH VZ HD COST TMO MRNA AMGN GILD CVS LMT RTX AXP SCHW NOW INTU MU AMAT LRCX ZM SNOW SPOT TSM BABA BIDU JD NIO SONY TM ASML NVO HSBC PDD RIO");
+
+type CodeCat = Pick<MarketSymbol, "code" | "category">;
+
+/** "XAU-USDT-SWAP" یا null */
+export function okxSwap(s: CodeCat): string | null {
+  const b = s.category === "stocks" ? (OKX_STOCKS.has(s.code) ? s.code : undefined) : OKX_SWAP[s.code];
+  return b ? `${b}-USDT-SWAP` : null;
+}
+/** "xyz:GOLD" (دکس xyz هایپرلیکوئید) یا null */
+export function hyperliquidCoin(s: CodeCat): string | null {
+  const b = s.category === "stocks" ? (HYPERLIQUID_STOCKS.has(s.code) ? s.code : undefined) : HYPERLIQUID_COIN[s.code];
+  return b ? `xyz:${b}` : null;
+}
+/** "XAU_USDT" یا null */
+export function gateContract(s: CodeCat): string | null {
+  const b = s.category === "stocks" ? (GATE_STOCKS.has(s.code) ? s.code : undefined) : GATE_CONTRACT[s.code];
+  return b ? `${b}_USDT` : null;
+}
