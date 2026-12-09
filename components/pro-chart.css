@@ -240,3 +240,47 @@ html body .pc-legend-acts button, html body .pc-legend-acts button:hover, html b
 }
 html body .pc-pop-item:hover, html body .pc-sym-row:hover, html body .pc-legend-acts button:hover{ background:rgba(var(--surface-rgb),.1); }
 html body .pc-axisbtns button:hover{ background:transparent; }
+
+/* ── منو در برابر بوم، مثل TradingView ─────────────────────────
+   همه‌ی دور و بر چارت (نوار بالا، ابزارهای چپ، پنل و ریل راست، پنل پایین، پاورقی) یک سطح توپر و یکدست دارن
+   (--pc-chrome، بدون شیشه و بلور و شفافیت)؛ خود بوم رنگ جدای خودش رو داره (--pc-canvas) و فقط تنظیمات «بوم» چارت اون رو عوض می‌کنه.
+   هر دو از توکن‌های پالت/تم برداشته می‌شن، پس با تم شب/روز و پالت‌ها هماهنگ می‌مونن. */
+.pc-root{
+  --pc-chrome:var(--surface-2);
+  --pc-chrome-border:var(--surface-line);
+  --pc-canvas:rgb(var(--surface-rgb));
+}
+.pc-root.pc-term{
+  background:var(--pc-chrome); border:1px solid var(--pc-chrome-border); border-radius:0; overflow:hidden; box-sizing:border-box;
+}
+.pc-root.pc-term.is-full, .pc-root.pc-term.is-pfull{ padding:0; background:var(--pc-chrome); border-width:0; }
+.pc-term .pc-bar, .pc-term .pc-left, .pc-term .pc-rail-panel, .pc-term .pc-rail-strip, .pc-term .pc-railbar, .pc-term .pc-foot,
+.pc-term .pc-bottom, .pc-term .pc-bottom-bar, .pc-term .pc-bottom-body, .pc-term .pc-rail-head, .pc-term .pc-rail-body{
+  background:var(--pc-chrome); backdrop-filter:none; -webkit-backdrop-filter:none;
+}
+.pc-term .pc-bar{ border-bottom:1px solid var(--pc-chrome-border); }
+.pc-term .pc-left{ border-inline-end:1px solid var(--pc-chrome-border); }
+.pc-term .pc-rail-panel, .pc-term .pc-rail-strip{ border-inline-start:1px solid var(--pc-chrome-border); }
+.pc-term .pc-rail-head, .pc-term .pc-railbar{ border-color:var(--pc-chrome-border); }
+.pc-term .pc-bottom{ border-top:1px solid var(--pc-chrome-border); }
+.pc-term .pc-bottom-bar{ border-bottom-color:var(--pc-chrome-border); }
+.pc-term .pc-foot{ border-top:1px solid var(--pc-chrome-border); }
+.pc-term .pc-sep, .pc-term .pc-left-sep{ background:var(--pc-chrome-border); }
+.pc-term .pc-chartwrap{ background:var(--pc-canvas); }
+.pc-term .pc-favbar, .pc-term .pc-pop{ background:var(--pc-chrome); border-color:var(--pc-chrome-border); }
+
+/* دکمه‌های داخل منو بی‌زمینه می‌مونن: ریست سراسری button{} بک‌گراند/بلور می‌ذاره، پس صریح خنثی می‌شه */
+html body .pc-term :is(.pc-bar, .pc-left, .pc-rail-strip, .pc-railbar, .pc-bottom-bar, .pc-rail-head, .pc-foot) :is(.btn-ghost, .btn-bare, .btn-icon:not(.btn-tonal):not(.btn-primary)):not(.is-on):not([aria-pressed="true"]){
+  background:transparent; box-shadow:none; backdrop-filter:none; -webkit-backdrop-filter:none; border-color:transparent;
+}
+html body .pc-term :is(.pc-bar, .pc-left, .pc-rail-strip, .pc-railbar, .pc-bottom-bar) :is(.btn-ghost, .btn-bare, .btn-icon):not(.btn-tonal):not(.btn-primary):hover{
+  background:rgba(var(--accent-rgb),.12);
+}
+
+/* هدر سایت فقط روی صفحه‌ی چارت روی همون سطح توپر منو می‌شینه (نه شیشه‌ی صفحه‌ی بقیه) */
+html[dir]:has(.pc-root.pc-term) body[data-theme] .app-topbar[data-site-header]:is(*, [data-scrolled]),
+html[dir]:has(.pc-root.pc-term) body[data-theme] .app-topbar-statusbar-blur{
+  background:var(--surface-2); backdrop-filter:none; -webkit-backdrop-filter:none; box-shadow:none; border-color:var(--surface-line);
+}
+/* نوار باریک بین هدر و منو هم از صفحه‌ی گرادیانی نمی‌گیره */
+html:has(.pc-root.pc-term) body[data-theme]{ background:var(--surface-2); }

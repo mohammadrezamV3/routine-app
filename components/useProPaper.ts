@@ -132,6 +132,13 @@ export function useProPaper(api: ProChartApi | null, replay: ReplayCtrl) {
     setState(newPaperState(a.initialBalance));
   }, []);
 
+  // پرش بازپخش: با معامله‌ی باز نباید عقب رفت (کندل‌های برگشتی قبلا از موتور رد شدن)
+  useEffect(() => {
+    replay.rewindBlockedRef.current = () => (stateRef.current?.positions.length ?? 0) > 0;
+    const ref = replay.rewindBlockedRef;
+    return () => { ref.current = null; };
+  }, [replay.rewindBlockedRef]);
+
   const leaveAccount = useCallback(() => { setAccountId(null); setState(null); }, []);
 
   // کندل‌های تازه‌نمایان‌شده → بررسی SL/TP
@@ -148,7 +155,7 @@ export function useProPaper(api: ProChartApi | null, replay: ReplayCtrl) {
       const r = onCandle(cur, s, cs[i]);
       cur = r.state; closed.push(...r.closed);
     }
-    if (closed.length) { setState(cur); record(closed); }
+    if (closed.length) { setState(cur); stateRef.current = cur; record(closed); }
   }, [replay.replayCandles, record]);
 
   const closeAt = useCallback((reason: "manual" | "end", id?: string) => {

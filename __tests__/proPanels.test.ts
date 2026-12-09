@@ -70,7 +70,7 @@ describe("strategy draft", () => {
   });
 });
 
-import { indexAtTime, sliceTo, clampStart, nextCursor } from "@/lib/proPanels/replayLogic";
+import { indexAtTime, sliceTo, clampStart, nextCursor, jumpIndex, jumpToTimeIndex, minCursor, lastIndex, parseJumpInput, isIntradayTf } from "@/lib/proPanels/replayLogic";
 describe("replay logic", () => {
   const cs = Array.from({ length: 100 }, (_, i) => ({ time: 1000 + i * 60, open: 1, high: 1, low: 1, close: 1 }));
   it("finds index and slices", () => {
@@ -83,5 +83,34 @@ describe("replay logic", () => {
     expect(clampStart(cs, 3)).toBe(19);
     expect(clampStart(cs, 500)).toBe(98);
     expect(nextCursor(98, 100, 5)).toBe(99);
+  });
+});
+
+describe("replay jump", () => {
+  const cs = Array.from({ length: 100 }, (_, i) => ({ time: 1000 + i * 60, open: 1, high: 1, low: 1, close: 1 }));
+  it("relative jumps clamp to range", () => {
+    expect(minCursor(100)).toBe(19);
+    expect(lastIndex(100)).toBe(99);
+    expect(jumpIndex(30, 100, 10)).toBe(40);
+    expect(jumpIndex(30, 100, 100)).toBe(99);
+    expect(jumpIndex(30, 100, -10)).toBe(20);
+    expect(jumpIndex(22, 100, -10)).toBe(19);
+    expect(jumpIndex(5, 0, 10)).toBe(0);
+  });
+  it("jumps to a time and flags out-of-range", () => {
+    expect(jumpToTimeIndex(cs, 1000 + 60 * 50 + 5)).toEqual({ index: 50, clamped: null });
+    expect(jumpToTimeIndex(cs, 10)).toEqual({ index: 19, clamped: "before" });
+    expect(jumpToTimeIndex(cs, 1000 + 60 * 500)).toEqual({ index: 99, clamped: "after" });
+    expect(jumpToTimeIndex(cs, 1000 + 60 * 5)).toEqual({ index: 19, clamped: null });
+  });
+  it("parses date and datetime inputs as UTC", () => {
+    expect(parseJumpInput("2025-01-02")).toBe(Date.UTC(2025, 0, 2) / 1000);
+    expect(parseJumpInput("2025-01-02T03:30")).toBe(Date.UTC(2025, 0, 2, 3, 30) / 1000);
+    expect(parseJumpInput("")).toBeNull();
+    expect(parseJumpInput("garbage")).toBeNull();
+  });
+  it("detects intraday timeframes", () => {
+    for (const t of ["1m", "5m", "15m", "30m", "1h", "4h"]) expect(isIntradayTf(t)).toBe(true);
+    for (const t of ["1D", "1W", "1M"]) expect(isIntradayTf(t)).toBe(false);
   });
 });
