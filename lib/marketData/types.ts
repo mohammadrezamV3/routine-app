@@ -43,6 +43,8 @@ export type CandlesResponse = {
   source: string;
   /** زمان تولید پاسخ (ms) */
   at: number;
+  /** پایان جلسه‌ی عادی امروز (ثانیه‌ی یونیکس) اگه منبع بدونه؛ برای شمارش معکوس بسته‌شدن کندل روزانه */
+  sessionEnd?: number;
 };
 
 /** قیمت لحظه‌ای برای واچ‌لیست — GET /api/market/quotes?symbols=A,B (حداکثر 100) */

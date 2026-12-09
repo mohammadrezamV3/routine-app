@@ -17,7 +17,7 @@ export type ChartSettings = {
   /** null = خودکار از نماد */
   precision: number | null;
   status: { symbol: boolean; ohlc: boolean; change: boolean; volume: boolean; indTitles: boolean; indValues: boolean };
-  scale: { side: "right" | "left"; lastLabel: boolean; countdown: boolean; mode: ScaleMode };
+  scale: { side: "right" | "left"; lastLabel: boolean; closeTimer: boolean; mode: ScaleMode };
   canvas: {
     bgType: "solid" | "gradient";
     bg1: string | null; bg2: string | null;
@@ -39,7 +39,7 @@ export const DEFAULT_CHART_SETTINGS: ChartSettings = {
   lineColor: null,
   precision: null,
   status: { symbol: true, ohlc: true, change: true, volume: true, indTitles: true, indValues: true },
-  scale: { side: "right", lastLabel: true, countdown: false, mode: "auto" },
+  scale: { side: "right", lastLabel: true, closeTimer: true, mode: "auto" },
   canvas: { bgType: "solid", bg1: null, bg2: null, vGrid: true, vGridColor: null, hGrid: true, hGridColor: null, crossColor: null, crossStyle: "dashed", textColor: null, fontSize: 11, watermark: false },
   magnet: "off",
 };
@@ -71,7 +71,7 @@ export function normalizeChartSettings(raw: unknown): ChartSettings {
       indTitles: bool(s.indTitles, true), indValues: bool(s.indValues, true),
     },
     scale: {
-      side: pick(sc.side, ["right", "left"] as const, "right"), lastLabel: bool(sc.lastLabel, true), countdown: bool(sc.countdown, false),
+      side: pick(sc.side, ["right", "left"] as const, "right"), lastLabel: bool(sc.lastLabel, true), closeTimer: bool(sc.closeTimer, true),
       mode: pick(sc.mode, ["auto", "log", "percent"] as const, "auto"),
     },
     canvas: {
@@ -124,15 +124,4 @@ export function backgroundCss(s: ChartSettings): string | null {
   if (!bg1 && !bg2) return null;
   if (bgType === "gradient") return `linear-gradient(180deg, ${bg1 ?? bg2}, ${bg2 ?? bg1})`;
   return bg1 ?? bg2;
-}
-
-/** ثانیه‌های باقی‌مانده تا بسته‌شدن کندل فعلی (تایم‌فریم ماهانه تقریبی) */
-export function barCloseSeconds(nowSec: number, tfSec: number): number {
-  return tfSec - (Math.floor(nowSec) % tfSec);
-}
-export function fmtCountdown(sec: number): string {
-  const s = Math.max(0, Math.floor(sec));
-  const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), x = s % 60;
-  const p = (n: number) => String(n).padStart(2, "0");
-  return h > 0 ? `${p(h)}:${p(m)}:${p(x)}` : `${p(m)}:${p(x)}`;
 }

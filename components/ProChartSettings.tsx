@@ -114,7 +114,7 @@ export function ProChartSettingsDialog({
               </Row>
               <div className="pcs-ticks">
                 <TickOption checked={s.scale.lastLabel} onChange={(v) => sc({ lastLabel: v })}>{tr("برچسب آخرین قیمت", "Last price label")}</TickOption>
-                <TickOption checked={s.scale.countdown} onChange={(v) => sc({ countdown: v })}>{tr("شمارش معکوس تا بسته‌شدن کندل", "Countdown to bar close")}</TickOption>
+                <TickOption checked={s.scale.closeTimer} onChange={(v) => sc({ closeTimer: v })}>{tr("شمارش معکوس تا بسته‌شدن کندل", "Countdown to bar close")}</TickOption>
               </div>
             </>
           )}

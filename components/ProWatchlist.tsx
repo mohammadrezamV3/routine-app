@@ -4,15 +4,14 @@ import { useEffect, useRef, useState } from "react";
 import { Plus, X } from "lucide-react";
 import { findSymbol } from "@/lib/marketData/catalog";
 import type { MarketQuote, QuotesResponse } from "@/lib/marketData/types";
+import { LIVE_POLL_MS, nextLivePollDelay } from "@/lib/proChart/state";
 import { tr } from "@/lib/i18n";
-
-const POLL_MS = 10_000;
 
 function fmtPrice(p: number, digits: number): string {
   return p.toLocaleString("en-US", { minimumFractionDigits: digits, maximumFractionDigits: digits });
 }
 
-/** واچ‌لیست با قیمت زنده (هر 10 ثانیه، با مکث وقتی تب مخفیه) */
+/** واچ‌لیست با قیمت زنده (هر 3 ثانیه از کش مشترک 2 ثانیه‌ای سرور، با مکث وقتی تب مخفیه، پس‌رفت روی 429/503) */
 export function ProWatchlist({
   symbols, active, onSelect, onAdd, onRemove,
 }: {
@@ -32,13 +31,18 @@ export function ProWatchlist({
     if (!key) return;
     let stopped = false;
     let ac: AbortController | null = null;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    let delay = LIVE_POLL_MS;
+    const schedule = (ms: number) => { if (!stopped) { clearTimeout(timer); timer = setTimeout(() => { void run(); }, ms); } };
     const run = async () => {
-      if (document.hidden) return;
+      if (stopped) return;
+      if (document.hidden) { schedule(delay); return; }
       ac?.abort();
       ac = new AbortController();
+      let failure: { status?: number; retryAfterSec?: number } | null = null;
       try {
         const r = await fetch(`/api/market/quotes?symbols=${encodeURIComponent(key)}`, { signal: ac.signal });
-        if (!r.ok) throw new Error(String(r.status));
+        if (!r.ok) { failure = { status: r.status, retryAfterSec: Number(r.headers.get("Retry-After")) || 0 }; throw new Error(String(r.status)); }
         const d = (await r.json()) as QuotesResponse;
         if (stopped || keyRef.current !== key) return;
         setQuotes((prev) => {
@@ -48,14 +52,17 @@ export function ProWatchlist({
         });
         setFailed(false);
       } catch (e) {
-        if ((e as Error).name !== "AbortError" && !stopped) setFailed(true);
+        if ((e as Error).name === "AbortError") return;
+        failure ??= {};
+        if (!stopped) setFailed(true);
+      } finally {
+        if (!stopped) { delay = nextLivePollDelay(delay, failure); schedule(delay); }
       }
     };
-    run();
-    const t = setInterval(run, POLL_MS);
-    const vis = () => { if (!document.hidden) run(); };
+    void run();
+    const vis = () => { if (!document.hidden) { clearTimeout(timer); void run(); } };
     document.addEventListener("visibilitychange", vis);
-    return () => { stopped = true; ac?.abort(); clearInterval(t); document.removeEventListener("visibilitychange", vis); };
+    return () => { stopped = true; ac?.abort(); clearTimeout(timer); document.removeEventListener("visibilitychange", vis); };
   }, [key]);
 
   return (

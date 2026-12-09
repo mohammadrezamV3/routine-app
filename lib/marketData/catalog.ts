@@ -52,17 +52,23 @@ const FOREX_PAIRS = [
 const CRYPTO: [string, string, string, number, number][] = [
   ["BTC", "بیت‌کوین", "Bitcoin", 2, 1], ["ETH", "اتریوم", "Ethereum", 2, 0.1], ["SOL", "سولانا", "Solana", 2, 0.01],
   ["XRP", "ریپل", "XRP", 4, 0.0001], ["BNB", "بایننس کوین", "BNB", 2, 0.1], ["ADA", "کاردانو", "Cardano", 4, 0.0001],
-  ["DOGE", "دوج‌کوین", "Dogecoin", 5, 0.00001], ["TRX", "ترون", "TRON", 5, 0.00001], ["TON", "تون‌کوین", "Toncoin", 3, 0.001],
-  ["AVAX", "آوالانچ", "Avalanche", 2, 0.01], ["DOT", "پولکادات", "Polkadot", 3, 0.001], ["LINK", "چین‌لینک", "Chainlink", 3, 0.001],
-  ["LTC", "لایت‌کوین", "Litecoin", 2, 0.01], ["BCH", "بیت‌کوین کش", "Bitcoin Cash", 2, 0.1], ["POL", "پولیگان", "Polygon (POL)", 4, 0.0001],
+  ["DOGE", "دوج‌کوین", "Dogecoin", 5, 0.00001], ["TRX", "ترون", "TRON", 5, 0.00001], ["TON", "تون‌کوین", "Toncoin", 4, 0.001],
+  ["AVAX", "آوالانچ", "Avalanche", 3, 0.01], ["DOT", "پولکادات", "Polkadot", 4, 0.001], ["LINK", "چین‌لینک", "Chainlink", 3, 0.001],
+  ["LTC", "لایت‌کوین", "Litecoin", 2, 0.01], ["BCH", "بیت‌کوین کش", "Bitcoin Cash", 2, 0.1], ["POL", "پولیگان", "Polygon (POL)", 5, 0.0001],
   ["SHIB", "شیبا اینو", "Shiba Inu", 8, 0.00000001], ["XLM", "استلار", "Stellar", 5, 0.00001], ["ATOM", "کازماس", "Cosmos", 3, 0.001],
   ["UNI", "یونی‌سواپ", "Uniswap", 3, 0.001], ["NEAR", "نیر پروتکل", "NEAR Protocol", 3, 0.001],
-  ["ETC", "اتریوم کلاسیک", "Ethereum Classic", 3, 0.001], ["FIL", "فایل‌کوین", "Filecoin", 3, 0.001],
+  ["ETC", "اتریوم کلاسیک", "Ethereum Classic", 3, 0.001], ["FIL", "فایل‌کوین", "Filecoin", 4, 0.001],
   ["ICP", "اینترنت کامپیوتر", "Internet Computer", 3, 0.001], ["HBAR", "هدرا", "Hedera", 4, 0.0001],
-  ["VET", "وی‌چین", "VeChain", 5, 0.00001], ["ALGO", "الگورند", "Algorand", 4, 0.0001],
+  ["VET", "وی‌چین", "VeChain", 6, 0.00001], ["ALGO", "الگورند", "Algorand", 4, 0.0001],
   ["XMR", "مونرو", "Monero", 2, 0.01], ["AAVE", "آوه", "Aave", 2, 0.01],
-  ["MKR", "میکر", "Maker", 2, 0.1], ["GRT", "گراف", "The Graph", 4, 0.0001],
+  ["MKR", "میکر", "Maker", 2, 0.1], ["GRT", "گراف", "The Graph", 5, 0.0001],
 ];
+
+// نماد یاهو برای ارزهایی که BASE-USD ساده‌شون روی یاهو نیست یا به توکن دیگه‌ای اشاره می‌کنه
+// (مثلا TON-USD یک توکن بی‌ربط با قیمت 0.001 بود؛ POL/UNI/GRT اصلا 404 می‌دادن)
+const CRYPTO_YAHOO: Record<string, string> = {
+  TON: "TON11419-USD", UNI: "UNI7083-USD", POL: "POL28321-USD", GRT: "GRT6719-USD",
+};
 
 // ── شاخص‌ها، انرژی، فلزات، سهام ───────────────────────
 // [کد، یاهو، فارسی، انگلیسی، ارقام، پیپ]
@@ -230,7 +236,7 @@ function rows(list: Row[], cat: MarketCategory): MarketSymbol[] {
 export const MARKET_SYMBOLS: readonly MarketSymbol[] = [
   ...FOREX_PAIRS.map(fx),
   ...rows(METALS, "metals"),
-  ...CRYPTO.map(([b, fa, en, d, p]) => sym(`${b}USD`, "crypto", `${fa} / دلار`, `${en} / USD`, `${b}-USD`, d, p)),
+  ...CRYPTO.map(([b, fa, en, d, p]) => sym(`${b}USD`, "crypto", `${fa} / دلار`, `${en} / USD`, CRYPTO_YAHOO[b] ?? `${b}-USD`, d, p)),
   ...rows(INDICES, "indices"),
   ...rows(ENERGY, "energy"),
   ...rows(COMMODITIES, "commodities"),

@@ -11,7 +11,7 @@ import { getQuotes } from "@/lib/marketData/server";
 export const dynamic = "force-dynamic";
 
 const NO_STORE = { "Cache-Control": "private, no-store" };
-const err = (message: string, status: number) => NextResponse.json({ error: message }, { status, headers: NO_STORE });
+const err = (message: string, status: number, extra?: Record<string, string>) => NextResponse.json({ error: message }, { status, headers: { ...NO_STORE, ...extra } });
 
 // GET /api/market/quotes?symbols=EURUSD,XAUUSD (حداکثر 100، فقط نمادهای کاتالوگ)
 async function handleGET(req: NextRequest) {
@@ -28,11 +28,11 @@ async function handleGET(req: NextRequest) {
   try {
     const quotes = await getQuotes(codes);
     // اگه هیچ قیمتی نیومد یعنی منبع خرابه
-    if (quotes.length === 0) return err(tr("دریافت قیمت‌ها از منبع داده ممکن نشد، کمی بعد دوباره امتحان کن", "Could not load prices from the data source, try again shortly"), 502);
+    if (quotes.length === 0) return err(tr("دریافت قیمت‌ها از منبع داده ممکن نشد، کمی بعد دوباره امتحان کن", "Could not load prices from the data source, try again shortly"), 502, { "Retry-After": "5" });
     const body: QuotesResponse = { quotes };
     return NextResponse.json(body, { headers: NO_STORE });
   } catch {
-    return err(tr("دریافت قیمت‌ها از منبع داده ممکن نشد، کمی بعد دوباره امتحان کن", "Could not load prices from the data source, try again shortly"), 502);
+    return err(tr("دریافت قیمت‌ها از منبع داده ممکن نشد، کمی بعد دوباره امتحان کن", "Could not load prices from the data source, try again shortly"), 502, { "Retry-After": "5" });
   }
 }
 

@@ -7,8 +7,10 @@ export type CandleRequest = {
   /** ثانیه‌ی یونیکس: آخرین کندل باید قبل از این باشه (undefined = تا الان) */
   to?: number;
   limit: number;
+  /** فقط چند کندل آخر برای به‌روزرسانی زنده (بدون تلاش‌های اضافه برای پر کردن تاریخچه) */
+  tail?: boolean;
 };
-export type CandleResult = { candles: Candle[]; hasMore: boolean };
+export type CandleResult = { candles: Candle[]; hasMore: boolean; /** پایان جلسه‌ی عادی امروز (ثانیه) اگه منبع بدونه */ sessionEnd?: number };
 
 export interface MarketProvider {
   readonly name: string;

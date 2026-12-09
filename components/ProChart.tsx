@@ -1,6 +1,7 @@
 "use client";
 
 import "./pro-chart.css";
+import "./pro-countdown.css";
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 import dynamic from "next/dynamic";
@@ -15,7 +16,7 @@ import {
 import { computeIndicator, heikinAshi } from "@/lib/indicators";
 import { INDICATOR_META } from "@/lib/indicators/meta";
 import {
-  INDICATOR_COLORS, loadProChartState, mergeCandles, newIndicatorId, pollMsFor, saveProChartState, type ProChartState,
+  INDICATOR_COLORS, LIVE_POLL_MS, loadProChartState, mergeCandles, newIndicatorId, nextLivePollDelay, saveProChartState, type ProChartState,
 } from "@/lib/proChart/state";
 import { useTheme } from "./ThemeProvider";
 import { useLockBodyScroll } from "@/lib/useLockBodyScroll";
@@ -29,8 +30,9 @@ import { DrawingStore } from "@/lib/proChart/drawStore";
 import { sanitizeDrawings } from "@/lib/proChart/layoutInput";
 import { flushChartLayout, getChartLayout, getSetting, saveChartLayout, setSetting } from "@/lib/storage";
 import {
-  backgroundCss, barCloseSeconds, candleColors, CHART_SETTINGS_KEY, DEFAULT_CHART_SETTINGS, fmtCountdown, normalizeChartSettings, type ChartSettings,
+  backgroundCss, candleColors, CHART_SETTINGS_KEY, DEFAULT_CHART_SETTINGS, normalizeChartSettings, type ChartSettings,
 } from "@/lib/proChart/chartSettings";
+import { fmtCloseIn, nextBarClose } from "@/lib/proChart/barClose";
 import { loadTermState, saveTermState, TERM_LIMITS, type TermState } from "@/lib/proChart/termState";
 import type { DrawingTool } from "@/lib/marketData/types";
 import { ProWatchlist } from "./ProWatchlist";
@@ -238,6 +240,13 @@ export default function ProChart({ initialSymbol, symbol: symbolProp, onSymbolCh
   const dialogRef = useRef<string | null>(null);
   const colorsRef = useRef<Colors | null>(null);
   const reqRef = useRef(0);
+  /** «نماد|تایم‌فریم» کندل‌های داخل candlesRef؛ null = در حال بارگیری. آپدیت زنده فقط وقتی با نماد فعلی بخونه کار می‌کنه */
+  const dataKeyRef = useRef<string | null>(null);
+  const loadAcRef = useRef<AbortController | null>(null);
+  const loadingRef = useRef(true);
+  const sessionEndRef = useRef<number | undefined>(undefined);
+  const cdPaintRef = useRef<((text: boolean) => void) | null>(null);
+  const measureRef = useRef<CanvasRenderingContext2D | null>(null);
   const legendRaf = useRef(0);
   const notifiedRef = useRef<string | null>(null);
   const firstPropRun = useRef(true);
@@ -511,11 +520,17 @@ export default function ProChart({ initialSymbol, symbol: symbolProp, onSymbolCh
   }
 
   // ── گرفتن کندل‌ها ───────────────────────────────────
-  async function fetchCandles(symbol: string, tf: Timeframe, to?: number, signal?: AbortSignal): Promise<CandlesResponse> {
+  async function fetchCandles(symbol: string, tf: Timeframe, o: { to?: number; tail?: boolean; signal?: AbortSignal } = {}): Promise<CandlesResponse> {
     const qs = new URLSearchParams({ symbol, tf });
-    if (to) qs.set("to", String(to));
-    const r = await fetch(`/api/market/candles?${qs}`, { signal });
-    if (!r.ok) throw new Error(String(r.status));
+    if (o.tail) qs.set("tail", "1");
+    else if (o.to) qs.set("to", String(o.to));
+    const r = await fetch(`/api/market/candles?${qs}`, { signal: o.signal });
+    if (!r.ok) {
+      const e = new Error(String(r.status)) as Error & { status: number; retryAfter: number };
+      e.status = r.status;
+      e.retryAfter = Number(r.headers.get("Retry-After")) || 0;
+      throw e;
+    }
     return (await r.json()) as CandlesResponse;
   }
 
@@ -524,12 +539,20 @@ export default function ProChart({ initialSymbol, symbol: symbolProp, onSymbolCh
     if (!chart) return;
     const { symbol, tf } = stRef.current;
     const my = ++reqRef.current;
+    // درخواست قبلی (نماد/تایم‌فریم قبلی) لغو می‌شه و جوابش هیچ‌وقت چیزی رو عوض نمی‌کنه
+    loadAcRef.current?.abort();
+    const ac = new AbortController();
+    loadAcRef.current = ac;
+    dataKeyRef.current = null;
+    loadingRef.current = true;
     setLoading(true); setError(null);
     try {
-      const res = await fetchCandles(symbol, tf);
+      const res = await fetchCandles(symbol, tf, { signal: ac.signal });
       if (reqRef.current !== my) return;
       candlesRef.current = mergeCandles([], res.candles || []);
+      sessionEndRef.current = res.sessionEnd;
       hasMoreRef.current = !!res.hasMore;
+      dataKeyRef.current = `${symbol}|${tf}`;
       setSource(res.source || "");
       applyAll();
       const n = candlesRef.current.length;
@@ -545,9 +568,9 @@ export default function ProChart({ initialSymbol, symbol: symbolProp, onSymbolCh
       }
       if (!n) setError(tr("داده‌ای برای این نماد نیست", "No data for this symbol"));
     } catch {
-      if (reqRef.current === my) { candlesRef.current = []; applyAll(); setError(tr("دریافت داده ممکن نشد", "Couldn't load data")); }
+      if (reqRef.current === my) { candlesRef.current = []; dataKeyRef.current = `${symbol}|${tf}`; applyAll(); setError(tr("دریافت داده ممکن نشد", "Couldn't load data")); }
     } finally {
-      if (reqRef.current === my) setLoading(false);
+      if (reqRef.current === my) { loadingRef.current = false; setLoading(false); }
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -560,8 +583,8 @@ export default function ProChart({ initialSymbol, symbol: symbolProp, onSymbolCh
     const my = reqRef.current;
     const { symbol, tf } = stRef.current;
     try {
-      const res = await fetchCandles(symbol, tf, first.time - 1);
-      if (reqRef.current !== my) return;
+      const res = await fetchCandles(symbol, tf, { to: first.time - 1 });
+      if (reqRef.current !== my || dataKeyRef.current !== `${symbol}|${tf}`) return;
       const before = candlesRef.current.length;
       candlesRef.current = mergeCandles(candlesRef.current, res.candles || []);
       const added = candlesRef.current.length - before;
@@ -594,6 +617,8 @@ export default function ProChart({ initialSymbol, symbol: symbolProp, onSymbolCh
     const range = chart.timeScale().getVisibleLogicalRange();
     applyAll();
     if (range) chart.timeScale().setVisibleLogicalRange(range);
+    // بعد از بازپخش کندل‌های واقعی ممکنه عقب باشن (آپدیت زنده متوقف بود): یک بارگیری تازه
+    if (prev && !replayCandles) void load();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [replayCandles, ready]);
 
@@ -687,28 +712,89 @@ export default function ProChart({ initialSymbol, symbol: symbolProp, onSymbolCh
     return () => { try { wm?.detach(); } catch { /* */ } };
   }, [ready, cs.canvas.watermark, st.symbol, st.tf, light]);
 
-  // شمارش معکوس تا بسته‌شدن کندل: فقط DOM، بدون رندر ریاکت
+  // شمارش معکوس تا بسته‌شدن کندل زیر برچسب آخرین قیمت: فقط DOM (بدون رندر ریاکت)، یک تایمر یک‌ثانیه‌ای.
+  // جای برچسب با priceToCoordinate دنبال می‌شه (آپدیت داده، اسکرول، زوم، تغییر اندازه، کشیدن محور قیمت).
   useEffect(() => {
-    if (!ready || !cs.scale.countdown) return;
-    const tick = () => {
-      const el = cdRef.current; const main = mainRef.current;
-      if (!el || !main || document.hidden) return;
-      const cs2 = viewCandles();
-      const last = cs2[cs2.length - 1];
-      if (!last) { el.style.display = "none"; return; }
-      const y = main.priceToCoordinate(last.close);
-      if (y == null) { el.style.display = "none"; return; }
+    const el = cdRef.current; const host = hostElRef.current;
+    if (!ready || !el || !host || !cs.scale.closeTimer || !cs.scale.lastLabel) return;
+    const category = findSymbol(st.symbol)?.category;
+    const hide = () => { if (el.style.display !== "none") el.style.display = "none"; };
+    const paint = (text: boolean) => {
+      const chart = chartRef.current; const main = mainRef.current;
+      if (!chart || !main || replayRef.current || dataKeyRef.current !== `${stRef.current.symbol}|${stRef.current.tf}`) { hide(); return; }
+      const arr = candlesRef.current;
+      const real = arr[arr.length - 1];
+      if (!real) { hide(); return; }
+      const now = Date.now() / 1000;
+      const close = nextBarClose({ nowSec: now, tf: stRef.current.tf, lastTime: real.time, category, sessionEnd: sessionEndRef.current });
+      if (close == null) { hide(); return; }
+      // آخرین مقدار خود سری (برای هایکن‌آشی همون بسته‌ی هایکن‌آشی)
+      const data = main.data() as unknown as { open?: number; close?: number; value?: number }[];
+      const pt = data[data.length - 1];
+      const price = pt?.close ?? pt?.value;
+      if (price == null) { hide(); return; }
+      const y = main.priceToCoordinate(price);
+      const paneH = chart.paneSize(0).height;
+      const c = csRef.current;
+      const labelH = c.canvas.fontSize + 10;
+      if (y == null || y < 0 || y + labelH / 2 > paneH) { hide(); return; }
+      const style = stRef.current.style;
+      const up = pt.open != null ? price >= pt.open : true;
+      const cc = c.candle;
+      const col = style === "line" || style === "area"
+        ? (c.lineColor ?? colorsRef.current?.accent ?? cc.upBody)
+        : up
+          ? (style === "bars" || cc.bodyOn ? cc.upBody : cc.borderOn ? cc.upBorder : cc.upWick)
+          : (style === "bars" || cc.bodyOn ? cc.downBody : cc.borderOn ? cc.downBorder : cc.downWick);
+      const side = c.scale.side;
+      const scaleW = chart.priceScale(side).width();
+      const fs = Math.max(9, c.canvas.fontSize);
+      const remain = fmtCloseIn(close - now);
+      // عرض برچسب آخرین قیمت = عرض متنش + حاشیه (lightweight-charts چپ‌چین توی مقیاس می‌ذاره)؛ همون رو برای شمارنده می‌گیریم
+      let w = scaleW - 7;
+      const mode = c.scale.mode;
+      if (mode !== "percent") {
+        const g = (measureRef.current ??= document.createElement("canvas").getContext("2d"));
+        if (g) {
+          g.font = `${fs}px Inter, sans-serif`;
+          const dd = c.precision ?? digitsRef.current;
+          const priceW = g.measureText(price.toFixed(dd)).width;
+          g.font = `600 ${fs}px ui-monospace, Menlo, Consolas, monospace`;
+          const ownW = g.measureText(remain).width + 10;
+          w = Math.max(priceW + fs + 3, ownW);
+        }
+      }
+      w = Math.min(scaleW, Math.max(36, Math.ceil(w)));
       el.style.display = "block";
-      el.style.top = `${Math.round(y) + 12}px`;
-      el.style.background = last.close >= last.open ? csRef.current.candle.upBody : csRef.current.candle.downBody;
-      el.textContent = fmtCountdown(barCloseSeconds(Date.now() / 1000, TF_SECONDS[stRef.current.tf]));
+      el.style.width = `${w}px`;
+      el.style.left = `${Math.max(0, side === "left" ? scaleW - w : host.clientWidth - scaleW)}px`;
+      el.style.right = "auto";
+      el.style.top = `${Math.round(y + labelH / 2 - 1)}px`;
+      el.style.background = col;
+      el.style.fontSize = `${fs}px`;
+      if (text || !el.textContent) el.textContent = remain;
     };
-    tick();
-    const iv = setInterval(tick, 1000);
-    const ro = chartRef.current?.timeScale().subscribeVisibleLogicalRangeChange(tick);
-    void ro;
-    return () => { clearInterval(iv); try { chartRef.current?.timeScale().unsubscribeVisibleLogicalRangeChange(tick); } catch { /* */ } };
-  }, [ready, cs.scale.countdown, st.tf]);
+    cdPaintRef.current = paint;
+    let raf = 0;
+    const soon = () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(() => paint(false)); };
+    paint(true);
+    const iv = setInterval(() => { if (!document.hidden) paint(true); }, 1000);
+    const ts = chartRef.current?.timeScale();
+    ts?.subscribeVisibleLogicalRangeChange(soon);
+    const ro = new ResizeObserver(soon);
+    ro.observe(host);
+    host.addEventListener("wheel", soon, { passive: true });
+    host.addEventListener("pointermove", soon, { passive: true });
+    host.addEventListener("pointerup", soon, { passive: true });
+    return () => {
+      clearInterval(iv); cancelAnimationFrame(raf); ro.disconnect();
+      host.removeEventListener("wheel", soon); host.removeEventListener("pointermove", soon); host.removeEventListener("pointerup", soon);
+      try { ts?.unsubscribeVisibleLogicalRangeChange(soon); } catch { /* */ }
+      if (cdPaintRef.current === paint) cdPaintRef.current = null;
+      el.style.display = "none";
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ready, cs.scale.closeTimer, cs.scale.lastLabel, cs.scale.side, cs.canvas.fontSize, cs.candle, cs.lineColor, st.tf, st.symbol, st.style]);
 
   // Shift+چرخ = حرکت افقی؛ کلیدهای جهتی، Ctrl +/- و Alt+R
   useEffect(() => {
@@ -747,34 +833,75 @@ export default function ProChart({ initialSymbol, symbol: symbolProp, onSymbolCh
     return () => { el.removeEventListener("wheel", wheel, true); document.removeEventListener("keydown", key); };
   }, [ready, panBars, resetView, zoom]);
 
-  // ── کندل زنده ───────────────────────────────────────
+  // ── کندل زنده: هر 3 ثانیه فقط چند کندل آخر (tail)؛ با مکث وقتی تب مخفیه یا بازپخش فعاله ──────────
   useEffect(() => {
     if (!ready) return;
+    const key = `${st.symbol}|${st.tf}`;
     let stopped = false;
     let busy = false;
-    const tick = async () => {
-      if (document.hidden || busy || loading || replayRef.current || !candlesRef.current.length) return;
+    let delay = LIVE_POLL_MS;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    let ac: AbortController | null = null;
+    const schedule = (ms: number) => { if (!stopped) { clearTimeout(timer); timer = setTimeout(() => { void run(); }, ms); } };
+    const run = async () => {
+      if (stopped || busy) return;
+      if (document.hidden || replayRef.current || loadingRef.current || dataKeyRef.current !== key) { schedule(delay); return; }
+      if (!candlesRef.current.length) {
+        // بارگیری اول خطا داده بود: با همون فاصله‌ی پس‌رونده دوباره تلاش کامل
+        delay = nextLivePollDelay(delay, {});
+        void load();
+        schedule(delay);
+        return;
+      }
       busy = true;
-      const { symbol, tf } = stRef.current;
       const my = reqRef.current;
+      ac = new AbortController();
+      let failure: { status?: number; retryAfterSec?: number } | null = null;
       try {
-        const res = await fetchCandles(symbol, tf);
-        if (stopped || reqRef.current !== my || !res.candles?.length) return;
-        const cur = candlesRef.current;
-        const lastT = cur[cur.length - 1].time;
-        const fresh = res.candles.filter((c) => c.time >= lastT);
-        if (!fresh.length) return;
-        const startIdx = cur.length - 1;
-        candlesRef.current = mergeCandles(cur, fresh);
-        applyTail(startIdx);
-      } catch { /* بی‌صدا؛ دفعه‌ی بعد */ } finally { busy = false; }
+        const res = await fetchCandles(st.symbol, st.tf, { tail: true, signal: ac.signal });
+        if (stopped || reqRef.current !== my || dataKeyRef.current !== key || replayRef.current) return;
+        if (res.sessionEnd) sessionEndRef.current = res.sessionEnd;
+        applyLive(res.candles || []);
+      } catch (e) {
+        if ((e as Error).name === "AbortError") return;
+        const x = e as { status?: number; retryAfter?: number };
+        failure = { status: x.status, retryAfterSec: x.retryAfter };
+      } finally {
+        busy = false;
+        if (!stopped) { delay = nextLivePollDelay(delay, failure); schedule(delay); }
+      }
     };
-    const t = setInterval(tick, pollMsFor(st.tf));
-    const vis = () => { if (!document.hidden) void tick(); };
+    schedule(LIVE_POLL_MS);
+    const vis = () => { if (!document.hidden && !busy) { clearTimeout(timer); void run(); } };
     document.addEventListener("visibilitychange", vis);
-    return () => { stopped = true; clearInterval(t); document.removeEventListener("visibilitychange", vis); };
+    return () => { stopped = true; clearTimeout(timer); ac?.abort(); document.removeEventListener("visibilitychange", vis); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [ready, st.symbol, st.tf, loading]);
+  }, [ready, st.symbol, st.tf]);
+
+  /** کندل‌های تازه رو با کندل‌های فعلی ادغام می‌کنه: کندل آخر درجا آپدیت، کندل جدید اضافه؛ اگه کندل قدیمی‌تری عوض شده باشه کل سری از نو */
+  function applyLive(incoming: Candle[]) {
+    const cur = candlesRef.current;
+    if (!cur.length || !incoming.length) return;
+    const fresh = incoming.filter((c) => c.time >= cur[0].time && [c.open, c.high, c.low, c.close].every(Number.isFinite));
+    if (!fresh.length) return;
+    const merged = mergeCandles(cur, fresh);
+    let diff = -1;
+    for (let i = 0; i < merged.length; i++) {
+      const a = merged[i], b = cur[i];
+      if (!b || a.time !== b.time || a.open !== b.open || a.high !== b.high || a.low !== b.low || a.close !== b.close || a.volume !== b.volume) { diff = i; break; }
+    }
+    if (diff < 0) return;
+    candlesRef.current = merged;
+    const chart = chartRef.current;
+    if (diff >= cur.length - 1) {
+      applyTail(cur.length - 1);
+    } else if (chart) {
+      const range = chart.timeScale().getVisibleLogicalRange();
+      applyAll();
+      if (range) chart.timeScale().setVisibleLogicalRange(range);
+    }
+    cdPaintRef.current?.(false);
+  }
 
   function applyTail(startIdx: number) {
     const main = mainRef.current; const colors0 = colorsRef.current;
@@ -1012,7 +1139,7 @@ export default function ProChart({ initialSymbol, symbol: symbolProp, onSymbolCh
               </div>
             )}
             {overlaySlot}
-            {cs.scale.countdown && <div ref={cdRef} className={`pc-countdown is-${cs.scale.side}${up ? " is-up" : " is-down"}`} dir="ltr" aria-label={tr("زمان باقی‌مانده تا بسته‌شدن کندل", "Time to bar close")} />}
+            {cs.scale.closeTimer && cs.scale.lastLabel && <div ref={cdRef} className="pc-closein" dir="ltr" role="timer" aria-label={tr("زمان باقی‌مانده تا بسته‌شدن کندل", "Time to bar close")} />}
             {drawMenu && (() => {
               const d = store.get(drawMenu.id);
               if (!d) return null;
