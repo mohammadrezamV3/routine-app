@@ -170,3 +170,14 @@ docker container prune -f --filter "until=24h"
 هرگز `docker volume prune`، `docker system prune --volumes` یا `docker compose down -v` را نزن: ولوم `db_data` دیتابیس است.
 
 **نکته:** بار اول بعد از این تغییر، `update.sh` کانتینر db را هم با تنظیمات WAL دوباره می‌سازد (چند ثانیه قطعی؛ داده سالم می‌ماند).
+
+## build با رم کم («signal: killed» موقع next build)
+`next build` حدود 2 تا 3 گیگ رم می‌خواد. اگه build با `failed to execute bake: signal: killed` افتاد یعنی رم تموم شده. migrate دیگه next build نداره (استیج `migrator`) و `deploy/update.sh` ایمیج‌ها رو پشت هم می‌سازه، پس فقط یک build سنگین در لحظه هست. اگه باز هم kill شد یک swap بساز (یک بار، دائمی):
+
+```bash
+fallocate -l 4G /swapfile && chmod 600 /swapfile && mkswap /swapfile && swapon /swapfile
+echo '/swapfile none swap sw 0 0' >> /etc/fstab
+free -h
+```
+
+اختیاری: `NEXT_BUILD_MAX_OLD_SPACE=2048` در `.env` سقف heap نود رو در build می‌ذاره (با swap معمولا لازم نیست).

@@ -72,8 +72,16 @@ git --no-pager log --oneline -1
 
 echo
 echo "── ۲/۵ build ایمیج‌ها ─────────────────────────────────"
-# هر دو ایمیج (app و migrate) با هم ساخته می‌شوند تا دقیقا از یک commit باشند.
-docker compose --profile tools build app migrate
+# هر دو ایمیج از همین commit ساخته می‌شوند. migrate دیگه next build نداره
+# (استیج migrator)، ولی باز هم پشت هم می‌سازیم تا روی سرور کم‌رم فقط یک
+# build سنگین در لحظه باشه (قبلا بیلدکیت دو next build هم‌زمان می‌زد و OOM می‌شد).
+mem_mb="$(awk '/MemTotal/{m=$2} /SwapTotal/{s=$2} END{print int((m+s)/1024)}' /proc/meminfo 2>/dev/null || echo 0)"
+if [ "${mem_mb:-0}" -gt 0 ] && [ "$mem_mb" -lt 3500 ]; then
+  echo "هشدار: رم + swap فقط ${mem_mb}MB است؛ next build ممکن است kill شود."
+  echo "  راه‌حل: یک swap دو تا چهار گیگی بساز (deploy/arionapp-runbook.md، بخش «build با رم کم»)."
+fi
+docker compose build app
+docker compose --profile tools build migrate
 
 echo
 echo "── ۳/۵ اجرای مایگریشن‌ها ──────────────────────────────"
