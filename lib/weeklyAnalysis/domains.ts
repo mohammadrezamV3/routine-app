@@ -704,7 +704,7 @@ export function tradingWeeks(rows: TradeRow[], weeks: WeekSpec[], env: DomainEnv
 async function loadTrading(userId: string, weeks: WeekSpec[]): Promise<TradeRow[]> {
   const s = spanOf(weeks);
   const rows = await prisma.tradeEntry.findMany({
-    where: { userId, openedAt: { gte: s.tsFrom, lt: s.tsTo }, account: { archived: false } },
+    where: { userId, openedAt: { gte: s.tsFrom, lt: s.tsTo }, account: { archived: false, type: { not: "BACKTEST" } } },
     select: {
       openedAt: true, status: true, result: true, pnl: true, symbol: true,
       checklistDone: true, checklistTotal: true, followedPlan: true, stopLoss: true,

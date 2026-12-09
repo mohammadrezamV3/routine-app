@@ -34,7 +34,7 @@ export async function buildChart({ userId }: Ctx): Promise<{ lastSymbol: string 
       select: { value: true },
     }),
     prisma.tradeEntry.findMany({
-      where: { userId, account: { archived: false } },
+      where: { userId, account: { archived: false, type: { not: "BACKTEST" } } },
       orderBy: { openedAt: "desc" },
       take: 40,
       select: { symbol: true },

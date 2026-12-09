@@ -12,7 +12,7 @@ export async function loadTradeRows(userId: string, fromIso: string, toIso: stri
     where: {
       userId,
       openedAt: { gte: isoToUtcDate(addDaysIso(fromIso, -1)), lt: isoToUtcDate(addDaysIso(toIso, 2)) },
-      account: { archived: false },
+      account: { archived: false, type: { not: "BACKTEST" } },
     },
     select: {
       openedAt: true, closedAt: true, status: true, result: true, pnl: true, symbol: true, direction: true,

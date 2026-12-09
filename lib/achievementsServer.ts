@@ -75,7 +75,7 @@ export async function computeUserAchievements(userId: string): Promise<Achieveme
     prisma.foodLogEntry.findMany({ where: { userId }, select: { date: true, grams: true, customCalories: true, foodItem: { select: { caloriesPer100g: true } } } }).then((rows) => rows.map((r) => ({ ...r, grams: clampDisplay(r.grams, "foodGrams"), customCalories: r.customCalories == null ? r.customCalories : clampDisplay(r.customCalories, "entryKcal") }))),
     prisma.calorieTarget.findMany({ where: { userId }, select: { dailyTargetKcal: true, effectiveFrom: true, effectiveTo: true } }),
     prisma.tradeEntry.findMany({
-      where: { userId },
+      where: { userId, account: { type: { not: "BACKTEST" } } },
       select: { openedAt: true, externalId: true, syncLocked: true, note: true, emotionBefore: true, emotionAfter: true, followedPlan: true, checklistDone: true, checklistTotal: true },
     }),
     prisma.mentorProgram.count({ where: { studentId: userId, status: "COMPLETED" } }),

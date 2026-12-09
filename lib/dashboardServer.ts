@@ -215,7 +215,7 @@ export async function buildTrade({ userId, date, tz }: Ctx): Promise<DashTrade> 
   const start30 = isoAdd(date, -29);
 
   const accounts = await prisma.tradeAccount.findMany({
-    where: { userId, archived: false },
+    where: { userId, archived: false, type: { not: "BACKTEST" } },
     orderBy: [{ order: "asc" }, { createdAt: "asc" }],
     select: { id: true, name: true, color: true, currency: true, type: true, initialBalance: true, goalType: true, goalValue: true },
   });
@@ -239,9 +239,9 @@ export async function buildTrade({ userId, date, tz }: Ctx): Promise<DashTrade> 
       select: { pnl: true, result: true, openedAt: true },
       take: 10_000,
     }),
-    prisma.tradeEntry.count({ where: { userId, status: "OPEN", account: { archived: false } } }),
+    prisma.tradeEntry.count({ where: { userId, status: "OPEN", account: { archived: false, type: { not: "BACKTEST" } } } }),
     prisma.tradeEntry.findMany({
-      where: { userId, account: { archived: false } },
+      where: { userId, account: { archived: false, type: { not: "BACKTEST" } } },
       orderBy: { openedAt: "desc" },
       take: 5,
       select: { id: true, accountId: true, symbol: true, direction: true, pnl: true, result: true, status: true, openedAt: true },
