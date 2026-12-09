@@ -99,3 +99,12 @@ export function gateContract(s: CodeCat): string | null {
   const b = s.category === "stocks" ? (GATE_STOCKS.has(s.code) ? s.code : undefined) : GATE_CONTRACT[s.code];
   return b ? `${b}_USDT` : null;
 }
+
+/**
+ * جفت‌ارزهایی که کراکن دفتر سفارش نقدشونه و کندل واقعی (بدون کندل تخت) می‌ده؛ بقیه‌ی جفت‌های فارکس کراکن بی‌نقدینگی‌ان و نگاشت نمی‌شن.
+ * مقدار = نام جفت در درخواست OHLC (کلید پاسخ ZEURZUSD/ZGBPZUSD رو خود پارسر پیدا می‌کنه).
+ */
+const KRAKEN_PAIR: Record<string, string> = { EURUSD: "EURUSD", GBPUSD: "GBPUSD" };
+export function krakenPair(s: CodeCat): string | null {
+  return s.category === "forex" ? KRAKEN_PAIR[s.code] ?? null : null;
+}

@@ -130,9 +130,9 @@ describe("symbol mapping", () => {
 
 describe("routing", () => {
   const env = { oanda: true, twelvedata: true };
-  it("forex: OANDA → Twelve Data → Yahoo (no perps)", () => {
-    expect(providerOrder("forex", env)).toEqual(["oanda", "twelvedata", "yahoo"]);
-    expect(providerOrder("forex", { oanda: false, twelvedata: false })).toEqual(["yahoo"]);
+  it("forex candles: OANDA → Twelve Data → Kraken → Yahoo (no perps)", () => {
+    expect(providerOrder("forex", env)).toEqual(["oanda", "twelvedata", "kraken", "yahoo"]);
+    expect(providerOrder("forex", { oanda: false, twelvedata: false })).toEqual(["kraken", "yahoo"]);
   });
   it("metals/energy/commodities: OANDA → Twelve Data → OKX → Hyperliquid → Gate → Yahoo", () => {
     for (const cat of ["metals", "energy", "commodities"] as const) expect(providerOrder(cat, env)).toEqual(["oanda", "twelvedata", "okx", "hyperliquid", "gate", "yahoo"]);
@@ -159,7 +159,7 @@ describe("routing", () => {
   it("quotes of forex/metals: OANDA → Swissquote → Twelve Data → Yahoo; candles never include Swissquote", () => {
     expect(providerOrder("forex", env, "quotes")).toEqual(["oanda", "swissquote", "twelvedata", "yahoo"]);
     expect(providerOrder("metals", { oanda: false, twelvedata: false }, "quotes")).toEqual(["swissquote", "yahoo"]);
-    expect(providerOrder("forex", env, "candles")).toEqual(["oanda", "twelvedata", "yahoo"]);
+    expect(providerOrder("forex", env, "candles")).toEqual(["oanda", "twelvedata", "kraken", "yahoo"]);
     expect(providerOrder("indices", env, "quotes")).toEqual(["oanda", "twelvedata", "yahoo"]);
     expect(providerOrder("crypto", env, "quotes")).toEqual(["binance", "yahoo"]);
     expect(providerOrder("forex", { ...env, forced: "swissquote" }, "quotes")).toEqual(["swissquote", "yahoo"]);
@@ -181,7 +181,8 @@ describe("routing", () => {
     expect(chainFor(sym("US500"), e).map((p) => p.id)).toEqual(["oanda", "hyperliquid", "okx", "yahoo"]);
     expect(chainFor(sym("NAS100"), e).map((p) => p.id)).toEqual(["oanda", "hyperliquid", "okx", "gate", "yahoo"]);
     expect(chainFor(sym("HEATOIL"), e).map((p) => p.id)).toEqual(["hyperliquid", "yahoo"]);
-    expect(chainFor(sym("EURUSD"), e).map((p) => p.id)).toEqual(["oanda", "yahoo"]);
+    expect(chainFor(sym("EURUSD"), e).map((p) => p.id)).toEqual(["oanda", "kraken", "yahoo"]);
+    expect(chainFor(sym("USDJPY"), e).map((p) => p.id)).toEqual(["oanda", "yahoo"]); // کراکن فقط EURUSD و GBPUSD
     expect(chainFor(sym("USDBRL"), e).map((p) => p.id)).toEqual(["yahoo"]);
     expect(chainFor(sym("BTCUSD"), e).map((p) => p.id)).toEqual(["binance", "yahoo"]);
     expect(chainFor(sym("TONUSD"), e).map((p) => p.id)).toEqual(["yahoo"]);
@@ -573,13 +574,13 @@ describe("swissquote provider and routing with a stubbed upstream", () => {
 
   const yahooFx = (t: number) => ({ chart: { result: [{ meta: {}, timestamp: [t - 300, t], indicators: { quote: [{ open: [1.08, 1.0874], high: [1.0880, 1.0876], low: [1.0870, 1.0872], close: [1.0874, 1.0875], volume: [1, 1] }] } }] } });
 
-  it("live tail: Yahoo spot FX forming candle takes the Swissquote bid", async () => {
+  it("live tail: Yahoo spot FX is shifted to the Swissquote bid and the forming candle takes it", async () => {
     const t = Math.floor(Date.now() / 300_000) * 300;
     handler = (url) => (url.includes("swissquote") ? json(SQ_EUR) : json(yahooFx(t)));
     const r = await getCandles("EURUSD", "5m", undefined, { tail: true });
     const last = r.candles[r.candles.length - 1];
     expect(last.close).toBe(1.08743);
-    expect(last.low).toBe(1.0872);
+    expect(last.low).toBe(1.08713); // کل سری با basis (bid منهای آخرین قیمت یاهو) شیفت می‌خوره
     expect(r).toMatchObject({ bid: 1.08743, ask: 1.08752, source: "Yahoo Finance" });
   });
 

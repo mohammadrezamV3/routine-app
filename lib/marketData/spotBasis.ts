@@ -9,19 +9,27 @@ export const BASIS_EMA_ALPHA = 0.35;
 export const BASIS_RESET_MS = 60_000;
 /** بیشتر از این نسبت به اسپات = داده‌ی قاطی (مثلا منبع غلط) و تعدیل نمی‌شه */
 export const BASIS_MAX_FRACTION = 0.02;
+/** فارکس: اختلاف منبع و اسپات همیشه چند پیپه؛ بیشتر از نیم درصد یعنی منبع غلط/قاطی */
+export const FOREX_BASIS_MAX_FRACTION = 0.005;
+/** آخرین basis معتبر تا این مدت نگه داشته می‌شه تا وقت قطع فید اسپات (وقفه‌ی روزانه) سری نپره */
+export const BASIS_HOLD_MS = 6 * 3600_000;
 export const SPOT_MAX_AGE_MS = 10_000;
 export const ADJUSTED_NOTE = "Futures data adjusted to spot";
 export const PERP_ADJUSTED_NOTE = "Perpetual data adjusted to spot";
+export const FOREX_ADJUSTED_NOTE = "Adjusted to spot bid";
 /** منبع‌های پرپچوال (نام نمایشی provider) */
 const PERP_SOURCES = new Set(["OKX", "Hyperliquid", "Gate.io"]);
-/** متن تعدیل به اسپات به‌ازای منبع کندل: پرپچوال یا فیوچرز */
-export const adjustedNote = (source: string | undefined) => (source && PERP_SOURCES.has(source) ? PERP_ADJUSTED_NOTE : ADJUSTED_NOTE);
+/** متن تعدیل به اسپات به‌ازای منبع کندل: فارکس، پرپچوال یا فیوچرز */
+export const adjustedNote = (source: string | undefined, category?: string) =>
+  category === "forex" ? FOREX_ADJUSTED_NOTE : source && PERP_SOURCES.has(source) ? PERP_ADJUSTED_NOTE : ADJUSTED_NOTE;
+
+export const basisMaxFraction = (category?: string) => (category === "forex" ? FOREX_BASIS_MAX_FRACTION : BASIS_MAX_FRACTION);
 
 /** پایه‌ی خام یک لحظه؛ null اگه ورودی نامعتبر یا نامعقول */
-export function rawBasis(spotBid: number, futuresLast: number): number | null {
+export function rawBasis(spotBid: number, futuresLast: number, maxFraction = BASIS_MAX_FRACTION): number | null {
   if (!Number.isFinite(spotBid) || !Number.isFinite(futuresLast) || spotBid <= 0 || futuresLast <= 0) return null;
   const b = spotBid - futuresLast;
-  return Math.abs(b) / spotBid > BASIS_MAX_FRACTION ? null : b;
+  return Math.abs(b) / spotBid > maxFraction ? null : b;
 }
 
 /** EMA: prev نبود یا کهنه = مقدار خام */
@@ -44,15 +52,28 @@ export function shiftCandles(candles: Candle[], basis: number, digits: number): 
   return candles.map((c) => ({ ...c, open: r(c.open), high: r(c.high), low: r(c.low), close: r(c.close) }));
 }
 
-/** فقط فلزات (فیوچرزی یاهو) تعدیل می‌شن، نه انرژی/شاخص */
-export const isBasisSymbol = (s: Pick<MarketSymbol, "category">) => s.category === "metals";
+/** فقط فلزات (فیوچرزی/پرپچوال) و فارکس تعدیل می‌شن، نه انرژی/شاخص */
+export const isBasisSymbol = (s: Pick<MarketSymbol, "category">) => s.category === "metals" || s.category === "forex";
+
+/** منبع‌های فارکس که قیمتشون چند پیپ از bid اسپات فاصله داره (یاهو بالاتر، کراکن پایین‌تر) و با basis به bid منتقل می‌شن؛ OANDA/Twelve Data خودشون bid ان */
+const FOREX_BASIS_SOURCES = new Set(["Yahoo Finance", "Kraken"]);
+
+/** این پاسخ کندل (منبع + proxy بودن) برای این نماد باید به اسپات منتقل بشه؟ فلز: فقط جایگزین proxy؛ فارکس: یاهو و کراکن */
+export function basisEligible(s: Pick<MarketSymbol, "category">, source: string | undefined, isProxy: boolean | undefined): boolean {
+  if (s.category === "metals") return !!isProxy;
+  if (s.category === "forex") return !!source && FOREX_BASIS_SOURCES.has(source);
+  return false;
+}
+
+/** basis هر منبع جداست (یاهو و کراکن فاصله‌ی متفاوتی از اسپات دارن) */
+export const basisKey = (code: string, source: string | undefined) => `${code}|${source ?? ""}`;
 
 type State = { ema: number; at: number };
 const states = new Map<string, State>();
 
 /** یک نمونه‌ی تازه رو در EMA هر نماد می‌ریزه و basis نرم‌شده رو برمی‌گردونه (null = نامعتبر) */
-export function updateBasis(code: string, spotBid: number, futuresLast: number, now = Date.now()): number | null {
-  const raw = rawBasis(spotBid, futuresLast);
+export function updateBasis(code: string, spotBid: number, futuresLast: number, now = Date.now(), maxFraction = BASIS_MAX_FRACTION): number | null {
+  const raw = rawBasis(spotBid, futuresLast, maxFraction);
   if (raw === null) return null;
   const prev = states.get(code);
   const ema = smoothBasis(prev && now - prev.at <= BASIS_RESET_MS ? prev.ema : null, raw);
@@ -64,6 +85,12 @@ export function updateBasis(code: string, spotBid: number, futuresLast: number, 
 export function cachedBasis(code: string, now = Date.now()): number | null {
   const s = states.get(code);
   return s && now - s.at < BASIS_TTL_MS ? s.ema : null;
+}
+
+/** آخرین basis معتبر تا 6 ساعت (وقتی فید اسپات کهنه یا قطعه)؛ بعدش null */
+export function heldBasis(code: string, now = Date.now()): number | null {
+  const s = states.get(code);
+  return s && now - s.at <= BASIS_HOLD_MS ? s.ema : null;
 }
 
 export function clearBasis(): void { states.clear(); }

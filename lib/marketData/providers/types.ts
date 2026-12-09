@@ -22,6 +22,10 @@ export interface MarketProvider {
   /** کندل‌های این منبع اسپات واقعی نیستن (فیوچرز/پرپچوال): وقتی اسپات Swissquote تازه هست با basis به اسپات منتقل می‌شن (spotBasis.ts). منبع جدید فقط همین رو true کنه */
   readonly spotBasis?: boolean;
   supports(symbol: MarketSymbol): boolean;
+  /** فقط بعضی تایم‌فریم‌ها (اختیاری؛ نبودن = همه). منبعی که تایم‌فریم رو نداره از زنجیره‌ی اون درخواست کنار می‌ره */
+  supportsTf?(tf: Timeframe): boolean;
+  /** تاریخچه‌ی منبع پنجره‌ی محدود داره (مثلا 720 کندل آخر): صفحه‌ی قدیمی‌تر از پنجره باید به منبع بعدی بره */
+  readonly windowed?: boolean;
   candles(req: CandleRequest): Promise<CandleResult>;
   /** قیمت گروهی (اختیاری): همه‌ی نمادهای پشتیبانی‌شده رو تا حد امکان در کمترین درخواست می‌گیره */
   quotes?(symbols: MarketSymbol[]): Promise<MarketQuote[]>;
