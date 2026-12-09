@@ -49,6 +49,8 @@ services:
         NEXT_PUBLIC_SECTION_BASE_DOMAIN: ${NEXT_PUBLIC_SECTION_BASE_DOMAIN:-}
         # آینه‌ی دانلود موتور Prisma اگه binaries.prisma.sh از سرور در دسترس نبود
         PRISMA_ENGINES_MIRROR: ${PRISMA_ENGINES_MIRROR:-}
+        # سقف heap نود در next build (مگابایت)، برای سرور کم‌رم؛ خالی = پیش‌فرض
+        NEXT_BUILD_MAX_OLD_SPACE: ${NEXT_BUILD_MAX_OLD_SPACE:-}
     restart: unless-stopped
     depends_on:
       db:
@@ -100,14 +102,15 @@ services:
     ports:
       - "127.0.0.1:3000:3000"
 
-  # کانتینر یک‌بارمصرف برای migrate/seed — عمدا از استیج builder (نه runner
+  # کانتینر یک‌بارمصرف برای migrate/seed — عمدا از استیج migrator (نه runner
   # نهایی) استفاده می‌کنه چون اونجا Prisma CLI و tsx (که devDependency هستن و
   # عمدا از ایمیج سبک production حذف شدن) نصب و pin‌شده به نسخه‌ی درست
   # پروژه موجودن. با پروفایل tools، توی `docker compose up` عادی اجرا نمی‌شه.
   migrate:
     build:
       context: .
-      target: builder
+      # migrator = همون builder بدون next build (دو build هم‌زمان OOM می‌داد)
+      target: migrator
       args:
         PRISMA_ENGINES_MIRROR: ${PRISMA_ENGINES_MIRROR:-}
     profiles: ["tools"]

@@ -40,8 +40,22 @@ RUN --mount=type=cache,target=/root/.cache/prisma \
       echo "prisma generate failed (attempt $i), retrying in $((i * 10))s..."; \
       sleep $((i * 10)); \
     done; exit 1
+# ─── مرحله‌ی migrator: ایمیج کانتینر migrate/seed ─────────────────────────
+# فقط Prisma CLI و tsx و مایگریشن‌ها لازمه، نه خروجی next build. قبلا migrate
+# از استیج builder ساخته می‌شد و بیلدکیت دو `next build` هم‌زمان اجرا می‌کرد
+# (یکی برای app و یکی برای migrate) که روی VPS کم‌رم با «signal: killed» (OOM)
+# می‌افتاد. حالا migrate همین‌جا تموم می‌شه و next build فقط یک بار اجرا می‌شه.
+FROM builder AS migrator
+
+# ─── مرحله‌ی next build ──────────────────────────────────────────────────
+FROM builder AS web
+# سقف heap نود برای next build (مگابایت). روی سرور کم‌رم می‌شه از .env با
+# NEXT_BUILD_MAX_OLD_SPACE کمش کرد؛ خالی = پیش‌فرض نود.
+ARG NEXT_BUILD_MAX_OLD_SPACE
 # cache وبپک نکست بین buildها می‌ماند (build سریع‌تر) ولی توی لایه‌ی ایمیج نمی‌افتد
-RUN --mount=type=cache,target=/app/.next/cache npm run build
+RUN --mount=type=cache,target=/app/.next/cache \
+    if [ -n "$NEXT_BUILD_MAX_OLD_SPACE" ]; then export NODE_OPTIONS="--max-old-space-size=$NEXT_BUILD_MAX_OLD_SPACE"; fi; \
+    npm run build
 
 # ─── مرحله ۳: ایمیج نهایی اجرا (سبک، بدون devDependencies) ───────────────
 FROM node:24-alpine AS runner
@@ -52,16 +66,16 @@ ENV NODE_ENV=production
 RUN addgroup --system --gid 1001 nodejs && adduser --system --uid 1001 nextjs
 
 # خروجی standalone نکست: فقط فایل‌های لازمِ اجرا، نه کل node_modules
-COPY --from=builder /app/public ./public
-COPY --from=builder --chown=nextjs:nodejs /app/.next/standalone ./
-COPY --from=builder --chown=nextjs:nodejs /app/.next/static ./.next/static
+COPY --from=web /app/public ./public
+COPY --from=web --chown=nextjs:nodejs /app/.next/standalone ./
+COPY --from=web --chown=nextjs:nodejs /app/.next/static ./.next/static
 # پوشه‌ی prisma (مایگریشن‌ها). کلاینت Prisma 7 داخل باندل سرور و ردیابی
 # standalone میاد (node_modules/@prisma/client/runtime)، پس .prisma و کل
-# @prisma دیگه کپی نمی‌شن. migrate/seed از کانتینر `migrate` (استیج builder) اجرا می‌شه.
-COPY --from=builder /app/prisma ./prisma
+# @prisma دیگه کپی نمی‌شن. migrate/seed از کانتینر `migrate` (استیج migrator) اجرا می‌شه.
+COPY --from=web /app/prisma ./prisma
 # ورودیِ کلاستر (فورکِ چند worker از همین server.js) — جزوِ خروجیِ standalone
 # نکست نیست چون هیچ فایلی importش نمی‌کنه، پس جدا کپی می‌شه.
-COPY --from=builder /app/cluster.js ./cluster.js
+COPY --from=web /app/cluster.js ./cluster.js
 
 # کش runtime نکست (بهینه‌ساز تصویر و ISR) در .next/cache می‌نویسد. این پوشه
 # ولوم نام‌دار next_cache است (docker-compose.yml) تا روی لایه‌ی کانتینر
