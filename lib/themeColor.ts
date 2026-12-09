@@ -20,6 +20,7 @@
 import { sectionBaseDomain } from "@/lib/sections";
 import { setSharedCookie } from "@/lib/clientCookie";
 import { PRESET_META_COLORS, normalizeHex } from "@/lib/palette";
+import { CHART_ATTR, CHART_BG, CHART_NARROW_MQ } from "@/lib/chartScreen";
 
 export const THEME_COLORS = {
   dark: "#0E1011",
@@ -105,6 +106,11 @@ export function syncThemeColorMeta(theme: ThemeName) {
     document.head.appendChild(meta);
   }
   const root = document.documentElement;
+  // چارت حرفه‌ای روی موبایل برنامه‌ی تمام‌صفحه‌ست: نوار وضعیت هم‌رنگ ترمینال (lib/chartScreen.ts)
+  if (root.hasAttribute(CHART_ATTR) && window.matchMedia(CHART_NARROW_MQ).matches) {
+    meta.setAttribute("content", CHART_BG[theme === "light" ? "light" : "dark"]);
+    return;
+  }
   meta.setAttribute(
     "content",
     themeColorFor(

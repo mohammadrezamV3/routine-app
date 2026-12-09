@@ -12,6 +12,7 @@ import { TradingViewChart } from "./TradingViewChart";
 
 const ProChart = dynamic(() => import("./ProChart"), { ssr: false, loading: () => <PanelSkeleton /> });
 import { PanelSkeleton } from "./PanelSkeleton";
+import { ChartScreen } from "./ChartScreen";
 // rail panels open only on demand: kept out of the first chart load
 const ChartTradePanel = dynamic(() => import("./ChartTradePanel").then((m) => m.ChartTradePanel), { ssr: false, loading: () => <PanelSkeleton /> });
 const ChartCalendarPanel = dynamic(() => import("./ChartCalendarPanel").then((m) => m.ChartCalendarPanel), { ssr: false, loading: () => <PanelSkeleton /> });
@@ -162,7 +163,7 @@ export function TradeChartView() {
     return () => { clearTimeout(t); window.removeEventListener("resize", apply); };
   }, [loading]);
 
-  if (loading) return <PanelSkeleton />;
+  if (loading) return proOn ? <><ChartScreen /><PanelSkeleton /></> : <PanelSkeleton />;
 
   if (proOn) {
     const rail: ProRailTab[] = [
@@ -186,6 +187,7 @@ export function TradeChartView() {
     ];
     return (
       <div className="tv-term" ref={termRef}>
+        <ChartScreen />
         <ProChart
           initialSymbol={urlSymbol ?? undefined}
           symbol={symbol}

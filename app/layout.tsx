@@ -22,6 +22,8 @@ import { ThemeProvider } from "@/components/ThemeProvider";
 import { PaletteProvider } from "@/components/PaletteProvider";
 import { NavDrawer } from "@/components/NavDrawer";
 import { isChatPath } from "@/lib/chatScreen";
+import { isChartPath } from "@/lib/chartScreen";
+import { resolveFeaturesFor } from "@/lib/featureFlagsServer";
 import { BackgroundCanvasLoader } from "@/components/BackgroundCanvasLoader";
 import { SvgFilters } from "@/components/SvgFilters";
 import { AuthSessionProvider } from "@/components/AuthSessionProvider";
@@ -337,6 +339,10 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   const reqPath = getRequestPath() ?? "";
   const headerLogoShown = !(reqPath.startsWith("/auth") || reqPath.startsWith("/admin"));
   const iconTinted = paletteSetting !== "auto" && palette !== "routine";
+  // چارت حرفه‌ای: روی موبایل برنامه‌ی تمام‌صفحه (هدر نیست)؛ فقط وقتی فلگ برای این کاربر روشنه — lib/chartScreen.ts
+  const chartShell = isChartPath(reqPath)
+    ? await resolveFeaturesFor((session?.user as { id?: string } | undefined)?.id).then((f) => f.tradeProChart === true, () => false)
+    : false;
   return (
     // data-theme روی html هم هست (نه فقط body): پس‌زمینه‌ی خود <html> همونیه
     // که سافاری توی ناحیه‌ی امن (زیر ناچ / بالای نوار خانه) و موقع اورراسکرول
@@ -352,6 +358,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
       data-event-theme={eventThemeId ?? undefined}
       data-lg-tier="static"
       data-chat={isChatPath(reqPath) ? "1" : undefined}
+      data-chart={chartShell ? "1" : undefined}
       data-section={section ?? undefined}
       data-palette={palette}
       data-palette-set={paletteSetting !== "auto" ? "1" : undefined}

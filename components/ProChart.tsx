@@ -2,10 +2,10 @@
 
 import "./pro-chart.css";
 import "./pro-countdown.css";
+import "./pro-app.css";
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
-import { createPortal } from "react-dom";
 import dynamic from "next/dynamic";
-import { AlarmClock, BookOpen, CalendarDays, ChevronDown, ChevronsRight, ChevronUp, Copy, Eye, EyeOff, Library, List, Lock, LockOpen, Maximize2, MessageCircle, Minimize2, RefreshCw, Settings, Trash2, X, ZoomIn, ZoomOut } from "lucide-react";
+import { AlarmClock, ArrowDown, BookOpen, CalendarDays, ChevronDown, ChevronsRight, ChevronUp, Copy, Eye, EyeOff, Library, List, Lock, LockOpen, Maximize2, MessageCircle, Minimize2, RefreshCw, Settings, Trash2, X, ZoomIn, ZoomOut } from "lucide-react";
 import type {
   IChartApi, ISeriesApi, SeriesType, UTCTimestamp, LineWidth, MouseEventParams, Time,
 } from "lightweight-charts";
@@ -48,6 +48,7 @@ import "./pro-tv.css";
 
 // opened only by a user action: split out of the first chart load
 const ProCommunityIndicators = dynamic(() => import("./ProCommunityIndicators").then((m) => m.ProCommunityIndicators), { ssr: false });
+const ProMobileChrome = dynamic(() => import("./ProMobileChrome"), { ssr: false });
 const ProSymbolSearch = dynamic(() => import("./ProSymbolSearch").then((m) => m.ProSymbolSearch), { ssr: false });
 const ProIndicatorsSheet = dynamic(() => import("./ProIndicatorsSheet").then((m) => m.ProIndicatorsSheet), { ssr: false });
 const ProChartSettingsDialog = dynamic(() => import("./ProChartSettings").then((m) => m.ProChartSettingsDialog), { ssr: false });
@@ -187,7 +188,10 @@ export default function ProChart({ initialSymbol, symbol: symbolProp, onSymbolCh
   const [csOpen, setCsOpen] = useState(false);
   const [drawSetId, setDrawSetId] = useState<string | null>(null);
   const [drawMenu, setDrawMenu] = useState<{ id: string; x: number; y: number } | null>(null);
-  const [narrow, setNarrow] = useState(false);
+  // ProChart is client-only (ssr:false), so the real breakpoint is known on the first render: no desktop flash on phones
+  const [narrow, setNarrow] = useState(() => { try { return window.matchMedia("(max-width: 899px)").matches; } catch { return false; } });
+  const [focus, setFocus] = useState(false);
+  const [lgOpen, setLgOpen] = useState(false);
   const [realFull, setRealFull] = useState(false);
   const [pseudoFull, setPseudoFull] = useState(false);
   const [dialog, setDialog] = useState<null | "symbol" | "indicators" | "watchAdd">(null);
@@ -200,7 +204,6 @@ export default function ProChart({ initialSymbol, symbol: symbolProp, onSymbolCh
   const [bottomId, setBottomId] = useState<string | null>(null);
   const [bottomMax, setBottomMax] = useState(false);
   const [term, setTerm] = useState<TermState>(() => loadTermState());
-  const [sheetOpen, setSheetOpen] = useState(false);
   const [visited, setVisited] = useState<Set<string>>(() => new Set([loadTermState().railTab]));
   const [tool, setTool] = useState<DrawingTool | null>(null);
   const [keepTool, setKeepTool] = useState(false);
@@ -1049,7 +1052,7 @@ export default function ProChart({ initialSymbol, symbol: symbolProp, onSymbolCh
     <ProWatchlist
       symbols={st.watchlist}
       active={st.symbol}
-      onSelect={(code) => { update({ symbol: code }); if (narrow) setSheetOpen(false); }}
+      onSelect={(code) => update({ symbol: code })}
       onAdd={() => setDialog("watchAdd")}
       onRemove={(code) => update({ watchlist: st.watchlist.filter((c) => c !== code) })}
       onReset={() => update({ watchlist: DEFAULT_WATCHLIST })}
@@ -1072,9 +1075,12 @@ export default function ProChart({ initialSymbol, symbol: symbolProp, onSymbolCh
     [rail, st.watchlist, st.symbol, narrow, customInd, st.indicators, detailKey],
   );
   const curRail = railTabs.find((t) => t.id === term.railTab) ?? railTabs[0];
+  // phone sheets: every rail panel plus the (hidden) bottom strip panels (backtest, paper trading)
+  const mobilePanels: ProRailTab[] = narrow
+    ? [...railTabs, ...tabs.map((t) => ({ id: `bt-${t.id}`, label: t.label, icon: null, content: t.content }))]
+    : [];
   const pickRail = (id: string) => {
     setVisited((v) => (v.has(id) ? v : new Set(v).add(id)));
-    if (narrow) { setTerm((t) => ({ ...t, railTab: id })); setSheetOpen(true); return; }
     setTerm((t) => (t.railOpen && t.railTab === id ? { ...t, railOpen: false } : { ...t, railOpen: true, railTab: id }));
   };
 
@@ -1102,7 +1108,6 @@ export default function ProChart({ initialSymbol, symbol: symbolProp, onSymbolCh
     onClearInd: () => update({ indicators: [] }),
   };
 
-  const sheetRail = narrow && sheetOpen ? railTabs.find((t) => t.id === term.railTab) : null;
   const railBody = (
     <>
       {railTabs.filter((t) => visited.has(t.id)).map((t) => (
@@ -1135,13 +1140,13 @@ export default function ProChart({ initialSymbol, symbol: symbolProp, onSymbolCh
 
   return (
     <div
-      className={`pc-root pc-term${fullscreen ? " is-full" : ""}${pseudoFull ? " is-pfull" : ""}${narrow ? " is-narrow" : ""}`}
+      className={`pc-root pc-term${fullscreen ? " is-full" : ""}${pseudoFull ? " is-pfull" : ""}${narrow ? " is-narrow" : ""}${narrow && focus ? " is-focus" : ""}`}
       ref={rootRef}
       onPointerEnter={() => { rootHover.current = true; }}
       onPointerLeave={() => { rootHover.current = false; }}
       style={{ ["--pc-rail-w" as string]: `${term.railW}px`, ["--pc-bottom-h" as string]: `${term.bottomH}px` }}
     >
-      <ProChartToolbar
+      {!narrow && <ProChartToolbar
         host={host}
         symbol={st.symbol}
         tf={st.tf}
@@ -1165,7 +1170,7 @@ export default function ProChart({ initialSymbol, symbol: symbolProp, onSymbolCh
         drawSlot={narrow ? <ProDrawCompact {...drawProps} /> : null}
         onReplay={onReplayToggle}
         replayActive={replayActive}
-      />
+      />}
 
       <div className="pc-body">
         {!narrow && (
@@ -1205,7 +1210,62 @@ export default function ProChart({ initialSymbol, symbol: symbolProp, onSymbolCh
                 onToolDone={() => setTool(null)}
               />
             )}
-            {lgd && (
+            {narrow && lgd && (
+              <div className="pc-legend pa-legend" dir="ltr">
+                <div className="pa-lg1">
+                  <ProSymIcon code={st.symbol} size={20} />
+                  <span className="pa-lg-name">{symbolName(st.symbol)}</span>
+                  {marketOpen != null && <span className={`pa-chip ${marketOpen ? "is-open" : "is-closed"}`}><i aria-hidden />{marketOpen ? "Open" : "Closed"}</span>}
+                </div>
+                {lgd.c != null && (
+                  <div className={`pa-lg2${up ? "" : " is-down"}`}>
+                    <b>{fmtNum(lgd.c, cs.precision ?? digits)}</b>
+                    {chg != null && <span>{fmtSigned(chg, cs.precision ?? digits)} {fmtPct(chgPct ?? 0, true)}</span>}
+                  </div>
+                )}
+                <button type="button" className="pa-lg-chev" aria-expanded={lgOpen} aria-label={lgOpen ? "Hide chart details" : "Show chart details"} onClick={() => setLgOpen((o) => !o)}><ChevronDown size={20} strokeWidth={1.5} /></button>
+                {lgOpen && (
+                  <div className="pa-lg-more">
+                    {lgd.o != null && (
+                      <span className={`pc-ohlc ${up ? "is-up" : "is-down"}`}>
+                        <span>O<b>{fmtNum(lgd.o, cs.precision ?? digits)}</b></span> <span>H<b>{fmtNum(lgd.h, cs.precision ?? digits)}</b></span> <span>L<b>{fmtNum(lgd.l, cs.precision ?? digits)}</b></span> <span>C<b>{fmtNum(lgd.c, cs.precision ?? digits)}</b></span>
+                      </span>
+                    )}
+                    {meta.bid != null && meta.ask != null && meta.ask >= meta.bid && (
+                      <div className="pc-lg-line pc-lg-bs">
+                        <span className="pc-bs is-sell"><small>SELL</small><b>{fmtNum(meta.bid, cs.precision ?? digits)}</b></span>
+                        <span className="pc-bs-spread">{((meta.ask - meta.bid) / (symInfo?.pip || 0.0001)).toFixed(1)}</span>
+                        <span className="pc-bs is-buy"><small>BUY</small><b>{fmtNum(meta.ask, cs.precision ?? digits)}</b></span>
+                      </div>
+                    )}
+                    {volNow != null && volNow > 0 && <div className="pc-lg-line pc-legend-vol"><span>Volume</span> <b className={up ? "is-up" : "is-down"} dir="ltr">{fmtVol(volNow)}</b></div>}
+                    {meta.isProxy && <div className="pc-lg-line"><span className="pc-lg-proxy" title={meta.note}>{meta.adjusted ? "Spot-adjusted" : /perpetual/i.test(meta.note ?? "") ? "Perpetual swap" : "Futures proxy"}</span></div>}
+                    {indLegend.map((s2) => (
+                      <div key={s2.cfg.id + s2.lineIdx} className={`pc-lg-line pc-legend-ind${s2.cfg.hidden ? " is-off" : ""}`}>
+                        <span className="pc-lg-iname">{s2.lineIdx === 0 ? INDICATOR_META[s2.cfg.kind].label : ""}</span> <span className="pc-lg-iparams">{s2.label}</span> <span className="pc-lg-ival" style={{ color: s2.color }}>{fmtNum(lgd.vals[`${s2.cfg.id}:${s2.key}`], 2)}</span>
+                        {s2.lineIdx === 0 && (
+                          <span className="pc-legend-acts" dir={ltrDir}>
+                            <button type="button" aria-label={s2.cfg.hidden ? "Show" : "Hide"} onClick={() => update({ indicators: st.indicators.map((i) => (i.id === s2.cfg.id ? { ...i, hidden: !i.hidden } : i)) })}>{s2.cfg.hidden ? <EyeOff size={16} strokeWidth={1.5} /> : <Eye size={16} strokeWidth={1.5} />}</button>
+                            <button type="button" aria-label="Indicator settings" onClick={() => { setIndTab("active"); setDialog("indicators"); }}><Settings size={16} strokeWidth={1.5} /></button>
+                            <button type="button" aria-label="Remove" onClick={() => update({ indicators: st.indicators.filter((i) => i.id !== s2.cfg.id) })}><X size={16} strokeWidth={1.5} /></button>
+                          </span>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
+            {narrow && (
+              <>
+                <div className="pa-tr pd-ui">
+                  <button type="button" aria-label="Scroll to latest bar" onClick={() => { chartRef.current?.timeScale().scrollToRealTime(); }}><ArrowDown size={18} strokeWidth={1.5} /></button>
+                  <button type="button" className={focus ? "is-on" : ""} aria-pressed={focus} aria-label={focus ? "Show app navigation" : "Maximize chart"} onClick={() => setFocus((f) => !f)}>{focus ? <Minimize2 size={18} strokeWidth={1.5} /> : <Maximize2 size={18} strokeWidth={1.5} />}</button>
+                </div>
+                <a className="pa-tvlink" href="https://www.tradingview.com/" target="_blank" rel="noopener noreferrer">Charts by TradingView</a>
+              </>
+            )}
+            {!narrow && lgd && (
               <div className="pc-legend" dir="ltr">
                 {(cs.status.symbol || (cs.status.ohlc && lgd.o != null)) && (
                   <div className="pc-lg-line pc-legend-main">
@@ -1287,7 +1347,7 @@ export default function ProChart({ initialSymbol, symbol: symbolProp, onSymbolCh
             )}
           </div>
 
-          <ProBottomBar
+          {!narrow && <ProBottomBar
             host={host}
             tz={tz}
             onTz={setTz}
@@ -1301,7 +1361,7 @@ export default function ProChart({ initialSymbol, symbol: symbolProp, onSymbolCh
             auto={autoScale}
             onAuto={toggleAuto}
             narrow={narrow}
-          />
+          />}
 
           {tabs.length > 0 && (
             <div className={`pc-bottom${bottomOpen ? " is-open" : ""}`} data-slot="bottom-panel" style={bottomOpen ? { height: bottomMax ? "62%" : term.bottomH } : undefined}>
@@ -1328,21 +1388,6 @@ export default function ProChart({ initialSymbol, symbol: symbolProp, onSymbolCh
             </div>
           )}
 
-          {narrow && (
-            <div className="pc-railbar" role="tablist" aria-label="Panels">
-              {railTabs.map((t) => (
-                <button key={t.id} type="button" role="tab" aria-selected={sheetOpen && t.id === term.railTab} className={`pc-rail-btn${sheetOpen && t.id === term.railTab ? " is-on" : ""}`} aria-label={t.label} onClick={() => pickRail(t.id)}>
-                  {t.icon}{t.badge ? <i className="pc-count">{t.badge}</i> : null}
-                </button>
-              ))}
-            </div>
-          )}
-
-          {narrow && (
-            <div className="pc-foot">
-              <a href="https://www.tradingview.com/" target="_blank" rel="noopener noreferrer">Charts by TradingView</a>
-            </div>
-          )}
         </div>
 
         {!narrow && term.railOpen && (
@@ -1365,6 +1410,35 @@ export default function ProChart({ initialSymbol, symbol: symbolProp, onSymbolCh
         )}
       </div>
 
+      {narrow && (
+        <ProMobileChrome
+          symbol={st.symbol}
+          tf={st.tf}
+          style={st.style}
+          watchlist={st.watchlist}
+          onSymbol={(code) => update({ symbol: code })}
+          onOpenSymbolSearch={() => setDialog("symbol")}
+          onTf={(tf) => update({ tf })}
+          onStyle={(style) => update({ style })}
+          onOpenIndicators={() => { setIndTab("builtin"); setDialog("indicators"); }}
+          indicatorCount={st.indicators.length}
+          drawSlot={<ProDrawCompact {...drawProps} />}
+          canUndo={store.canUndo}
+          canRedo={store.canRedo}
+          onUndo={() => store.undo()}
+          onRedo={() => store.redo()}
+          fullscreen={fullscreen}
+          onFullscreen={toggleFullscreen}
+          focus={focus}
+          onFocus={setFocus}
+          onScreenshot={shot}
+          onSettings={() => setCsOpen(true)}
+          onReplay={onReplayToggle}
+          replayActive={replayActive}
+          panels={mobilePanels}
+          host={host}
+        />
+      )}
       {dialog === "symbol" && <ProSymbolSearch host={host} current={st.symbol} initialQuery={typed} onPick={(code) => update({ symbol: code })} onClose={() => { setDialog(null); setTyped(""); }} />}
       {dialog === "watchAdd" && <ProSymbolSearch host={host} title="Add to watchlist" onPick={addWatch} onClose={() => setDialog(null)} />}
       {dialog === "indicators" && <ProIndicatorsSheet host={host} initialTab={indTab} indicators={st.indicators} customInd={customInd} onChange={(indicators) => update({ indicators })} onClose={() => setDialog(null)} />}
@@ -1380,24 +1454,6 @@ export default function ProChart({ initialSymbol, symbol: symbolProp, onSymbolCh
         />
       )}
       {drawSetId && <ProDrawingSettingsDialog host={host} store={store} id={drawSetId} digits={digits} tf={st.tf} getCandles={viewCandles} onClose={() => setDrawSetId(null)} />}
-      {sheetRail && <RailSheet host={host} title={sheetRail.label} onClose={() => setSheetOpen(false)}>{railBody}</RailSheet>}
     </div>
-  );
-}
-
-function RailSheet({ host, title, onClose, children }: { host: HTMLElement | null; title: string; onClose: () => void; children: React.ReactNode }) {
-  useLockBodyScroll(true);
-  return createPortal(
-    <>
-      <div className="modal-overlay open pc-ov" onClick={onClose} />
-      <div className="modal-panel liquid-glass-panel open pc-dialog pc-sheet" role="dialog" aria-label={title}>
-        <div className="pc-dialog-head">
-          <h3>{title}</h3>
-          <button type="button" className="btn btn-icon btn-bare btn-sm" aria-label="Close" onClick={onClose}><X size={16} /></button>
-        </div>
-        {children}
-      </div>
-    </>,
-    host ?? document.body,
   );
 }
