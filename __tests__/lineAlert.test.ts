@@ -80,7 +80,7 @@ import { parseAlertCreate } from "@/lib/marketData/alertInput";
 describe("lineAlertClient + API parse", () => {
   const trend = { id: "d1", tool: "trend" as const, points: [{ time: 1000, price: 1.1 }, { time: 2000, price: 1.2 }] };
   it("maps tools to extend flags", () => {
-    expect(drawingToLineGeom(trend)).toMatchObject({ extendLeft: false, extendRight: false });
+    expect(drawingToLineGeom(trend)).toMatchObject({ extendLeft: false, extendRight: true });
     expect(drawingToLineGeom({ ...trend, tool: "ray" })).toMatchObject({ extendLeft: false, extendRight: true });
     expect(drawingToLineGeom({ ...trend, tool: "extended" })).toMatchObject({ extendLeft: true, extendRight: true });
     expect(drawingToLineGeom({ ...trend, style: { extR: true } })).toMatchObject({ extendRight: true });

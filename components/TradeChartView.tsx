@@ -195,6 +195,7 @@ export function TradeChartView() {
           bottomRequest={pro.bottomRequest}
           overlaySlot={pro.overlay}
           onAlertAtPrice={pro.createAlertAtPrice}
+          onAlertLine={pro.createAlertOnLine}
           replayCandles={pro.replayCandles}
           replayActive={pro.replayActive}
           onReplayToggle={pro.toggleReplay}

@@ -5,7 +5,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { IPriceLine } from "lightweight-charts";
 import type { ProChartApi } from "./ProChart";
-import type { AlertCondition, PriceAlertDto } from "@/lib/marketData/types";
+import type { AlertCondition, Drawing, PriceAlertDto } from "@/lib/marketData/types";
+import { canAlertOnDrawing, createLineAlert } from "@/lib/proChart/lineAlertClient";
 import { alertsForLines, conditionText, detectCrossings, suggestCondition } from "@/lib/proPanels/alertLogic";
 import { tr } from "@/lib/proChart/en";
 
@@ -158,5 +159,15 @@ export function useProAlerts(api: ProChartApi | null, pushToast: (text: string) 
     } catch (e) { pushToast(e instanceof Error ? e.message : "Something went wrong"); }
   }, [api, create, lastPrice, pushToast]);
 
-  return { alerts, loading, error, symbol, lastPrice, refresh, create, patch, remove, createAlertAtPrice };
+  /** هشدار روی خط ترسیم‌شده (خط روند، شعاع، خط افقی) برای نماد جاری */
+  const createAlertOnLine = useCallback(async (d: Drawing) => {
+    const sym = api?.getSymbol()?.code;
+    if (!sym || !canAlertOnDrawing(d)) return;
+    const r = await createLineAlert(sym, d, { lastPrice: prevRef.current?.price ?? lastPrice, once: true });
+    if (!r.ok) { pushToast(r.error); return; }
+    pushToast(`Trend line alert for ${sym} created`);
+    void refresh();
+  }, [api, lastPrice, pushToast, refresh]);
+
+  return { alerts, loading, error, symbol, lastPrice, refresh, create, patch, remove, createAlertAtPrice, createAlertOnLine };
 }

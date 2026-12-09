@@ -13,7 +13,7 @@ import type { ProChartApi, ProChartBottomTab } from "./ProChart";
 import { useProAlerts, type ProToast } from "./useProAlerts";
 import { ProReplayBar, useProReplay } from "./ProReplay";
 import { useProPaper } from "./useProPaper";
-import type { Candle } from "@/lib/marketData/types";
+import type { Candle, Drawing } from "@/lib/marketData/types";
 
 const ProAlertsPanel = dynamic(() => import("./ProAlertsPanel"), { ssr: false });
 const ProBacktestPanel = dynamic(() => import("./ProBacktestPanel"), { ssr: false });
@@ -38,6 +38,7 @@ export type ProPanels = {
   replayActive: boolean;
   toggleReplay: () => void;
   createAlertAtPrice: (price: number) => void;
+  createAlertOnLine: (d: Drawing) => void;
 };
 
 export function useProPanels(): ProPanels {
@@ -155,5 +156,6 @@ export function useProPanels(): ProPanels {
     replayCandles: replay.replayCandles, replayActive: replay.active || replay.picking,
     toggleReplay: () => (replay.active || replay.picking ? replay.stop() : replay.beginPick()),
     createAlertAtPrice: (p) => void createAlertAtPrice(p),
+    createAlertOnLine: (d) => void alerts.createAlertOnLine(d),
   };
 }

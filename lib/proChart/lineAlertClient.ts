@@ -32,7 +32,8 @@ export function drawingToLineGeom(d: Drawing): LineGeom | null {
   }
   const [a, b] = d.points;
   const extendLeft = st?.extL ?? d.tool === "extended";
-  const extendRight = st?.extR ?? (d.tool === "ray" || d.tool === "extended");
+  // هشدار همیشه رو به آینده امتداد داره: پاره‌خطی که سرش در گذشته تموم شده وگرنه هیچ‌وقت فعال نمی‌شد
+  const extendRight = true;
   const g: LineGeom = { p1Time: Math.round(a.time), p1Price: a.price, p2Time: Math.round(b.time), p2Price: b.price, extendLeft, extendRight };
   return validLineGeom(g) ? g : null;
 }
