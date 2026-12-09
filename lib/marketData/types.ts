@@ -45,10 +45,20 @@ export type CandlesResponse = {
   at: number;
   /** پایان جلسه‌ی عادی امروز (ثانیه‌ی یونیکس) اگه منبع بدونه؛ برای شمارش معکوس بسته‌شدن کندل روزانه */
   sessionEnd?: number;
+} & SourceInfo;
+
+/** برچسب صادقانه‌ی منبع: کدوم بورس/بروکر و کدوم نماد واقعی؛ وقتی جایگزین تقریبی (مثلا فیوچرز به‌جای اسپات) باشه isProxy */
+export type SourceInfo = {
+  /** نماد واقعی روی منبع، مثل "OANDA XAU_USD" یا "Yahoo · COMEX futures GC=F" */
+  sourceSymbol?: string;
+  /** جایگزین تقریبی: قیمت با اسپات/CFD مرجع (مثل OANDA/TradingView) فرق داره */
+  isProxy?: boolean;
+  /** توضیح کوتاه انگلیسی برای وضعیت/لجند، مثل "Futures proxy — differs from spot" */
+  note?: string;
 };
 
 /** قیمت لحظه‌ای برای واچ‌لیست — GET /api/market/quotes?symbols=A,B (حداکثر 100) */
-export type MarketQuote = { code: string; price: number; change: number; changePct: number; at: number };
+export type MarketQuote = { code: string; price: number; change: number; changePct: number; at: number; source?: string } & SourceInfo;
 export type QuotesResponse = { quotes: MarketQuote[] };
 
 /** نوع نمایش سری اصلی */
@@ -192,3 +202,6 @@ export type IndicatorLine = {
 export type IndicatorShape = { title: string; location: "above" | "below"; points: boolean[]; color?: string };
 export type IndicatorOutput = { overlay: boolean; lines: IndicatorLine[]; levels?: number[]; shapes?: IndicatorShape[] };
 /** پیش‌فرض پارامترها و برچسب هر شاخص: lib/indicators/meta.ts → `INDICATOR_META[kind]` = { label (getter), overlay, defaults, outputs } */
+
+/** پاسخ GET /api/market/live: دم چارت + قیمت واچ‌لیست در یک پاسخ. هر بخش فقط اگه خواسته شده باشه میاد. */
+export type LiveResponse = { candles?: CandlesResponse; quotes?: MarketQuote[]; at: number };

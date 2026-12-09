@@ -6,7 +6,7 @@ import { withGuard } from "@/lib/requestGuard";
 import { tr } from "@/lib/i18n";
 import { findSymbol } from "@/lib/marketData/catalog";
 import { TIMEFRAMES, type Timeframe } from "@/lib/marketData/types";
-import { getCandles, MarketDataError } from "@/lib/marketData/server";
+import { getCandles, historyCacheControl, MarketDataError } from "@/lib/marketData/server";
 
 export const dynamic = "force-dynamic";
 
@@ -36,7 +36,8 @@ async function handleGET(req: NextRequest) {
   const tail = sp.get("tail") === "1";
   try {
     const data = await getCandles(symbol.code, tf as Timeframe, tail ? undefined : to, { tail });
-    return NextResponse.json(data, { headers: NO_STORE });
+    // صفحه‌ی قدیمی‌تر (to) تغییر نمی‌کنه: کش کوتاه مرورگر؛ دم زنده و بارگیری اول هرگز
+    return NextResponse.json(data, { headers: { "Cache-Control": historyCacheControl(tf as Timeframe, to, tail) } });
   } catch (e) {
     if (e instanceof MarketDataError && e.kind === "unknown_symbol") return err(tr("نماد نامعتبر است", "Unknown symbol"), 400);
     return err(tr("دریافت قیمت‌ها از منبع داده ممکن نشد، کمی بعد دوباره امتحان کن", "Could not load prices from the data source, try again shortly"), 502, { "Retry-After": "5" });

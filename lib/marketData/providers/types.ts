@@ -1,5 +1,6 @@
 // قرارداد داخلی ارائه‌دهنده‌ی داده (فقط سمت سرور).
-import type { Candle, MarketQuote, MarketSymbol, Timeframe } from "../types";
+import type { Candle, MarketQuote, MarketSymbol, SourceInfo, Timeframe } from "../types";
+import type { UpstreamId } from "../upstream";
 
 export type CandleRequest = {
   symbol: MarketSymbol;
@@ -12,10 +13,18 @@ export type CandleRequest = {
 };
 export type CandleResult = { candles: Candle[]; hasMore: boolean; /** پایان جلسه‌ی عادی امروز (ثانیه) اگه منبع بدونه */ sessionEnd?: number };
 
+export type ProviderId = UpstreamId;
+
 export interface MarketProvider {
+  readonly id: ProviderId;
+  /** نام نمایشی منبع (OANDA، Binance، Yahoo Finance، Twelve Data) */
   readonly name: string;
   supports(symbol: MarketSymbol): boolean;
   candles(req: CandleRequest): Promise<CandleResult>;
+  /** قیمت گروهی (اختیاری): همه‌ی نمادهای پشتیبانی‌شده رو تا حد امکان در کمترین درخواست می‌گیره */
+  quotes?(symbols: MarketSymbol[]): Promise<MarketQuote[]>;
+  /** برچسب صادقانه‌ی منبع برای این نماد */
+  describe(symbol: MarketSymbol): SourceInfo & { source: string };
 }
 
 export interface QuoteProvider {

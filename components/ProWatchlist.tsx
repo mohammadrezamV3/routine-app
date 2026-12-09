@@ -3,8 +3,8 @@
 import { useEffect, useRef, useState } from "react";
 import { Plus, X } from "lucide-react";
 import { findSymbol } from "@/lib/marketData/catalog";
-import type { MarketQuote, QuotesResponse } from "@/lib/marketData/types";
-import { LIVE_POLL_MS, nextLivePollDelay } from "@/lib/proChart/state";
+import type { MarketQuote } from "@/lib/marketData/types";
+import { subscribeLive } from "@/lib/marketData/liveClient";
 import { tr } from "@/lib/i18n";
 
 function fmtPrice(p: number, digits: number): string {
@@ -27,42 +27,27 @@ export function ProWatchlist({
   const keyRef = useRef(key);
   keyRef.current = key;
 
+  // قیمت‌ها از حلقه‌ی زنده‌ی مشترک چارت (یک درخواست /api/market/live برای چارت + واچ‌لیست)
   useEffect(() => {
     if (!key) return;
-    let stopped = false;
-    let ac: AbortController | null = null;
-    let timer: ReturnType<typeof setTimeout> | undefined;
-    let delay = LIVE_POLL_MS;
-    const schedule = (ms: number) => { if (!stopped) { clearTimeout(timer); timer = setTimeout(() => { void run(); }, ms); } };
-    const run = async () => {
-      if (stopped) return;
-      if (document.hidden) { schedule(delay); return; }
-      ac?.abort();
-      ac = new AbortController();
-      let failure: { status?: number; retryAfterSec?: number } | null = null;
-      try {
-        const r = await fetch(`/api/market/quotes?symbols=${encodeURIComponent(key)}`, { signal: ac.signal });
-        if (!r.ok) { failure = { status: r.status, retryAfterSec: Number(r.headers.get("Retry-After")) || 0 }; throw new Error(String(r.status)); }
-        const d = (await r.json()) as QuotesResponse;
-        if (stopped || keyRef.current !== key) return;
+    return subscribeLive({
+      wants: () => ({ quotes: keyRef.current ? keyRef.current.split(",") : [] }),
+      onData: (d) => {
+        const list = d.quotes;
+        if (!list?.length) return;
         setQuotes((prev) => {
-          const next = { ...prev };
-          for (const q of d.quotes || []) next[q.code] = q;
-          return next;
+          let next: Record<string, MarketQuote> | null = null;
+          for (const q of list) {
+            const o = prev[q.code];
+            if (o && o.price === q.price && o.change === q.change && o.changePct === q.changePct) continue;
+            next ??= { ...prev };
+            next[q.code] = q;
+          }
+          return next ?? prev;
         });
-        setFailed(false);
-      } catch (e) {
-        if ((e as Error).name === "AbortError") return;
-        failure ??= {};
-        if (!stopped) setFailed(true);
-      } finally {
-        if (!stopped) { delay = nextLivePollDelay(delay, failure); schedule(delay); }
-      }
-    };
-    void run();
-    const vis = () => { if (!document.hidden) { clearTimeout(timer); void run(); } };
-    document.addEventListener("visibilitychange", vis);
-    return () => { stopped = true; ac?.abort(); clearTimeout(timer); document.removeEventListener("visibilitychange", vis); };
+      },
+      onStatus: (ok) => setFailed(!ok),
+    });
   }, [key]);
 
   return (

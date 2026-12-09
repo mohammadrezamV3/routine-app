@@ -13,10 +13,11 @@ import { findSymbol } from "@/lib/marketData/catalog";
 import {
   TF_SECONDS, type Candle, type CandlesResponse, type ChartStyle, type IndicatorConfig, type MarketSymbol, type Timeframe,
 } from "@/lib/marketData/types";
+import { subscribeLive } from "@/lib/marketData/liveClient";
 import { computeIndicator, heikinAshi } from "@/lib/indicators";
 import { INDICATOR_META } from "@/lib/indicators/meta";
 import {
-  INDICATOR_COLORS, LIVE_POLL_MS, loadProChartState, mergeCandles, newIndicatorId, nextLivePollDelay, saveProChartState, type ProChartState,
+  INDICATOR_COLORS, loadProChartState, mergeCandles, newIndicatorId, saveProChartState, type ProChartState,
 } from "@/lib/proChart/state";
 import { useTheme } from "./ThemeProvider";
 import { useLockBodyScroll } from "@/lib/useLockBodyScroll";
@@ -248,6 +249,7 @@ export default function ProChart({ initialSymbol, symbol: symbolProp, onSymbolCh
   const loadAcRef = useRef<AbortController | null>(null);
   const loadingRef = useRef(true);
   const sessionEndRef = useRef<number | undefined>(undefined);
+  const loadedSourceRef = useRef("");
   const cdPaintRef = useRef<((text: boolean) => void) | null>(null);
   const measureRef = useRef<CanvasRenderingContext2D | null>(null);
   const legendRaf = useRef(0);
@@ -557,6 +559,7 @@ export default function ProChart({ initialSymbol, symbol: symbolProp, onSymbolCh
       hasMoreRef.current = !!res.hasMore;
       dataKeyRef.current = `${symbol}|${tf}`;
       setSource(res.source || "");
+      loadedSourceRef.current = res.source || "";
       applyAll();
       const n = candlesRef.current.length;
       chart.timeScale().setVisibleLogicalRange({ from: Math.max(0, n - 120), to: n + 6 });
@@ -836,48 +839,33 @@ export default function ProChart({ initialSymbol, symbol: symbolProp, onSymbolCh
     return () => { el.removeEventListener("wheel", wheel, true); document.removeEventListener("keydown", key); };
   }, [ready, panBars, resetView, zoom]);
 
-  // ── کندل زنده: هر 3 ثانیه فقط چند کندل آخر (tail)؛ با مکث وقتی تب مخفیه یا بازپخش فعاله ──────────
+  // ── کندل زنده: حلقه‌ی مشترک /api/market/live (هر 3 ثانیه، ETag/304)؛ بازپخش، بارگیری و تب مخفی = بدون درخواست ──────────
   useEffect(() => {
     if (!ready) return;
     const key = `${st.symbol}|${st.tf}`;
-    let stopped = false;
-    let busy = false;
-    let delay = LIVE_POLL_MS;
-    let timer: ReturnType<typeof setTimeout> | undefined;
-    let ac: AbortController | null = null;
-    const schedule = (ms: number) => { if (!stopped) { clearTimeout(timer); timer = setTimeout(() => { void run(); }, ms); } };
-    const run = async () => {
-      if (stopped || busy) return;
-      if (document.hidden || replayRef.current || loadingRef.current || dataKeyRef.current !== key) { schedule(delay); return; }
-      if (!candlesRef.current.length) {
-        // بارگیری اول خطا داده بود: با همون فاصله‌ی پس‌رونده دوباره تلاش کامل
-        delay = nextLivePollDelay(delay, {});
-        void load();
-        schedule(delay);
-        return;
-      }
-      busy = true;
-      const my = reqRef.current;
-      ac = new AbortController();
-      let failure: { status?: number; retryAfterSec?: number } | null = null;
-      try {
-        const res = await fetchCandles(st.symbol, st.tf, { tail: true, signal: ac.signal });
-        if (stopped || reqRef.current !== my || dataKeyRef.current !== key || replayRef.current) return;
+    let reloadAt = 0;
+    let retryAt = 0;
+    let gap = 3000;
+    return subscribeLive({
+      wants: () => (replayRef.current || loadingRef.current || dataKeyRef.current !== key || !candlesRef.current.length ? {} : { chart: { symbol: st.symbol, tf: st.tf } }),
+      onTick: () => {
+        if (replayRef.current || loadingRef.current || dataKeyRef.current !== key) return;
+        if (candlesRef.current.length) { gap = 3000; return; }
+        // بارگیری اول خطا داده بود: تلاش کامل با فاصله‌ی پس‌رونده
+        if (Date.now() >= retryAt) { retryAt = Date.now() + gap; gap = Math.min(60_000, gap * 2); void load(); }
+      },
+      onData: (d) => {
+        const res = d.candles;
+        if (!res || res.symbol !== st.symbol || res.tf !== st.tf || replayRef.current || loadingRef.current || dataKeyRef.current !== key) return;
+        // منبع عوض شده (مثلا OANDA افتاد و یاهو جایگزین شد): شبکه‌ی زمانی کندل‌ها فرق داره، کل سری از نو
+        if (loadedSourceRef.current && res.source !== loadedSourceRef.current) {
+          if (Date.now() - reloadAt > 20_000) { reloadAt = Date.now(); void load(); }
+          return;
+        }
         if (res.sessionEnd) sessionEndRef.current = res.sessionEnd;
         applyLive(res.candles || []);
-      } catch (e) {
-        if ((e as Error).name === "AbortError") return;
-        const x = e as { status?: number; retryAfter?: number };
-        failure = { status: x.status, retryAfterSec: x.retryAfter };
-      } finally {
-        busy = false;
-        if (!stopped) { delay = nextLivePollDelay(delay, failure); schedule(delay); }
-      }
-    };
-    schedule(LIVE_POLL_MS);
-    const vis = () => { if (!document.hidden && !busy) { clearTimeout(timer); void run(); } };
-    document.addEventListener("visibilitychange", vis);
-    return () => { stopped = true; clearTimeout(timer); ac?.abort(); document.removeEventListener("visibilitychange", vis); };
+      },
+    });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ready, st.symbol, st.tf]);
 
