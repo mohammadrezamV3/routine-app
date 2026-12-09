@@ -43,3 +43,20 @@ export function binanceSymbol(s: Pick<MarketSymbol, "code" | "category">): strin
   const base = s.code.slice(0, -3);
   return BINANCE_BASES.has(base) ? `${base}USDT` : null;
 }
+
+/** جفت‌ارزهایی که فید عمومی Swissquote نداره (آزموده‌شده؛ پاسخ خالی []) — از مجموعه‌ی OANDA حذف می‌شن */
+const SWISSQUOTE_FOREX_MISSING = new Set(["USDINR", "USDTHB", "GBPZAR", "USDSAR"]);
+/** جفت‌های کاتالوگ که روی Swissquote هستن ولی در مجموعه‌ی OANDA نیستن */
+const SWISSQUOTE_FOREX_EXTRA = new Set(["GBPTRY", "GBPSEK", "GBPNOK", "USDILS"]);
+const SWISSQUOTE_METALS = new Set(["XAUUSD", "XAGUSD", "XPTUSD", "XPDUSD"]);
+
+/** "XAU/USD" (پایه/مقابل) برای فید Swissquote یا null؛ اسپات واقعی فارکس و چهار فلز گران‌بها (شاخص/انرژی/کالا نه) */
+export function swissquotePair(s: Pick<MarketSymbol, "code" | "category">): string | null {
+  if (s.code.length !== 6) return null;
+  if (s.category === "forex") {
+    const ok = (OANDA_FOREX.has(s.code) && !SWISSQUOTE_FOREX_MISSING.has(s.code)) || SWISSQUOTE_FOREX_EXTRA.has(s.code);
+    return ok ? `${s.code.slice(0, 3)}/${s.code.slice(3)}` : null;
+  }
+  if (s.category === "metals" && SWISSQUOTE_METALS.has(s.code)) return `${s.code.slice(0, 3)}/${s.code.slice(3)}`;
+  return null;
+}

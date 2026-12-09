@@ -3,14 +3,15 @@
 // همه‌ی کش‌ها سقف اندازه دارن و هر درخواست بیرونی از دروازه‌ی upstream.ts می‌گذره. فقط سمت سرور.
 import { LruTtlCache } from "../guard/lruCache";
 import { findSymbol } from "./catalog";
-import { roundCandles } from "./aggregate";
+import { applySpotToLastCandle, roundCandles } from "./aggregate";
 import { providerHealth } from "./health";
-import { providerOrder } from "./routing";
+import { providerOrder, type RoutePurpose } from "./routing";
 import { UpstreamBusyError } from "./upstream";
 import { yahooProvider } from "./providers/yahoo";
 import { makeTwelveDataProvider } from "./providers/twelvedata";
 import { makeOandaProvider, oandaPriceMode } from "./providers/oanda";
 import { makeBinanceProvider } from "./providers/binance";
+import { swissquoteProvider } from "./providers/swissquote";
 import { ProviderError, type CandleResult, type MarketProvider, type ProviderId } from "./providers/types";
 import { TF_SECONDS, type CandlesResponse, type MarketQuote, type MarketSymbol, type Timeframe } from "./types";
 
@@ -25,6 +26,7 @@ function providers(env: NodeJS.ProcessEnv = process.env): Map<ProviderId, Market
   const map = new Map<ProviderId, MarketProvider>();
   map.set("yahoo", yahooProvider);
   map.set("binance", makeBinanceProvider(env.BINANCE_DATA_BASE));
+  map.set("swissquote", swissquoteProvider); // بدون کلید؛ فقط در زنجیره‌ی قیمت لحظه‌ای (providerOrder purpose=quotes)
   if (env.TWELVEDATA_API_KEY) map.set("twelvedata", makeTwelveDataProvider(env.TWELVEDATA_API_KEY));
   if (env.OANDA_API_TOKEN) map.set("oanda", makeOandaProvider({ token: env.OANDA_API_TOKEN, env: env.OANDA_ENV, accountId: env.OANDA_ACCOUNT_ID || undefined, price: oandaPriceMode(env.OANDA_PRICE) }));
   registry = { sig, map };
@@ -32,9 +34,9 @@ function providers(env: NodeJS.ProcessEnv = process.env): Map<ProviderId, Market
 }
 
 /** زنجیره‌ی کامل منابع این نماد به ترتیب اولویت (فقط منابعی که پیکربندی شدن و نماد رو می‌شناسن؛ یاهو همیشه ته) */
-export function chainFor(symbol: MarketSymbol, env: NodeJS.ProcessEnv = process.env): MarketProvider[] {
+export function chainFor(symbol: MarketSymbol, env: NodeJS.ProcessEnv = process.env, purpose: RoutePurpose = "candles"): MarketProvider[] {
   const map = providers(env);
-  const order = providerOrder(symbol.category, { oanda: map.has("oanda"), twelvedata: map.has("twelvedata"), forced: env.MARKET_DATA_PROVIDER });
+  const order = providerOrder(symbol.category, { oanda: map.has("oanda"), twelvedata: map.has("twelvedata"), forced: env.MARKET_DATA_PROVIDER }, purpose);
   const chain = order.map((id) => map.get(id)!).filter((p) => p && p.supports(symbol));
   if (!chain.length) chain.push(yahooProvider);
   return chain;
@@ -151,6 +153,23 @@ function pruneTail(now: number) {
   }
 }
 
+/**
+ * اسپات واقعی Swissquote روی دم زنده:
+ *  - کندل‌های یاهوی فارکس (=X، بدون proxy): کندل در حال شکل‌گیری با bid به‌روز می‌شه (close و گسترش high/low)
+ *  - کندل‌های جایگزین فیوچرزی (مثلا طلا GC=F): کندل‌ها دست نمی‌خورن (اسپات با فیوچرز نمی‌خونه)، فقط bid/ask کنارش میاد
+ * منبع OANDA/Twelve Data دست نمی‌خوره. خطا یا نبودن فید = بدون تغییر.
+ */
+async function overlaySpot(res: CandlesResponse, symbol: MarketSymbol, tf: Timeframe, used: MarketProvider): Promise<void> {
+  if (used.id !== "yahoo" || !swissquoteProvider.supports(symbol) || providerHealth.isDown("swissquote")) return;
+  const spot = await swissquoteProvider.spot(symbol).catch(() => null);
+  if (!spot) return;
+  const f = 10 ** Math.min(10, symbol.digits + 1);
+  const round = (v: number) => Math.round(v * f) / f;
+  res.bid = round(spot.bid);
+  res.ask = round(spot.ask);
+  if (!res.isProxy) res.candles = applySpotToLastCandle(res.candles, tf, spot.bid, Date.now() / 1000, symbol.digits);
+}
+
 /** فقط چند کندل آخر (برای آپدیت زنده‌ی هر 3 ثانیه) با کش کوتاه مشترک و ادغام درخواست هم‌زمان */
 async function getTail(symbol: MarketSymbol, tf: Timeframe): Promise<CandlesResponse> {
   const key = `${leadId(symbol)}|${symbol.code}|${tf}`;
@@ -166,6 +185,7 @@ async function getTail(symbol: MarketSymbol, tf: Timeframe): Promise<CandlesResp
     try {
       const { r, p: used } = await fromChain(symbol, (pr) => pr.candles({ symbol, tf, limit: TAIL_BARS, tail: true }), { requireData: true });
       const res = respond(symbol, tf, r, used, false);
+      await overlaySpot(res, symbol, tf, used);
       pruneTail(now);
       tailCache.set(key, { res, exp: Date.now() + tailTtlMs(used.name, tf, res) });
       return res;
@@ -230,7 +250,7 @@ async function resolveQuotes(syms: MarketSymbol[]): Promise<Map<string, MarketQu
     const groups = new Map<ProviderId, { p: MarketProvider; list: MarketSymbol[] }>();
     for (const s of pending) {
       const t = tried.get(s.code) ?? new Set<ProviderId>();
-      const chain = chainFor(s).filter((p) => p.quotes && !t.has(p.id));
+      const chain = chainFor(s, process.env, "quotes").filter((p) => p.quotes && !t.has(p.id));
       const p = chain.find((c) => usable(c, s.code)) ?? chain[0];
       if (!p) continue;
       const g = groups.get(p.id) ?? { p, list: [] };
@@ -289,5 +309,6 @@ export function __resetMarketCaches() {
   quoteCache.clear();
   tailCache.clear();
   providerHealth.clear();
+  swissquoteProvider.clear();
   registry = null;
 }

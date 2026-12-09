@@ -45,6 +45,8 @@ export type CandlesResponse = {
   at: number;
   /** پایان جلسه‌ی عادی امروز (ثانیه‌ی یونیکس) اگه منبع بدونه؛ برای شمارش معکوس بسته‌شدن کندل روزانه */
   sessionEnd?: number;
+  /** bid/ask اسپات لحظه‌ای کنار دم زنده‌ی چارت (اگه منبع اسپات داشته باشه؛ ممکنه با کندل‌های فیوچرزی فرق کنه) */
+  bid?: number; ask?: number;
 } & SourceInfo;
 
 /** برچسب صادقانه‌ی منبع: کدوم بورس/بروکر و کدوم نماد واقعی؛ وقتی جایگزین تقریبی (مثلا فیوچرز به‌جای اسپات) باشه isProxy */
@@ -58,7 +60,11 @@ export type SourceInfo = {
 };
 
 /** قیمت لحظه‌ای برای واچ‌لیست — GET /api/market/quotes?symbols=A,B (حداکثر 100) */
-export type MarketQuote = { code: string; price: number; change: number; changePct: number; at: number; source?: string } & SourceInfo;
+export type MarketQuote = {
+  code: string; price: number; change: number; changePct: number; at: number; source?: string;
+  /** خرید/فروش لحظه‌ای (فقط منبع‌هایی که دارن؛ price = bid)، برای جعبه‌های SELL/BUY لجند */
+  bid?: number; ask?: number;
+} & SourceInfo;
 export type QuotesResponse = { quotes: MarketQuote[] };
 
 /** نوع نمایش سری اصلی */

@@ -86,11 +86,13 @@ function num(env: string | undefined, def: number): number {
   return Number.isFinite(n) && n > 0 ? n : def;
 }
 
-export type UpstreamId = "oanda" | "binance" | "twelvedata" | "yahoo";
+export type UpstreamId = "oanda" | "swissquote" | "binance" | "twelvedata" | "yahoo";
 
 const gates = new Map<UpstreamId, UpstreamGate>();
 const DEFAULTS: Record<UpstreamId, GateOptions> = {
   oanda: { ratePerSec: 20, burst: 40, concurrency: 8 },
+  // فید عمومی بدون کلید: محتاطانه (هر نماد یک درخواست، کش 2 ثانیه‌ای مشترک بین همه‌ی کاربرا)
+  swissquote: { ratePerSec: 5, burst: 15, concurrency: 4 },
   binance: { ratePerSec: 15, burst: 30, concurrency: 8 },
   // نسخه‌ی رایگان Twelve Data حدود 8 درخواست در دقیقه؛ با TWELVEDATA_RPS قابل تنظیمه
   twelvedata: { ratePerSec: 0.5, burst: 4, concurrency: 2 },

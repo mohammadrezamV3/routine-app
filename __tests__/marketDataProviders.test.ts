@@ -1,12 +1,14 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { findSymbol, MARKET_SYMBOLS } from "@/lib/marketData/catalog";
-import { binanceSymbol, oandaInstrument } from "@/lib/marketData/symbolMap";
+import { binanceSymbol, oandaInstrument, swissquotePair } from "@/lib/marketData/symbolMap";
 import { providerOrder } from "@/lib/marketData/routing";
 import {
   oandaCandlesUrl, oandaHost, oandaPriceMode, parseOandaCandles, parseOandaPricing, parseOandaTime, quoteFromOandaDaily, snapOandaTime,
 } from "@/lib/marketData/providers/oanda";
 import { binanceBase, binanceKlinesUrl, parseBinanceKlines, parseBinanceTickers } from "@/lib/marketData/providers/binance";
 import { describeYahoo, quotesFromSpark } from "@/lib/marketData/providers/yahoo";
+import { parseSwissquote, makeSwissquoteProvider, swissquoteUrl } from "@/lib/marketData/providers/swissquote";
+import { applySpotToLastCandle } from "@/lib/marketData/aggregate";
 import { TokenBucket, UpstreamBusyError, UpstreamGate } from "@/lib/marketData/upstream";
 import { DownTracker } from "@/lib/marketData/health";
 import { etagMatches, liveEtag } from "@/lib/marketData/liveEtag";
@@ -141,6 +143,23 @@ describe("routing", () => {
     expect(providerOrder("forex", { ...env, forced: "yahoo" })).toEqual(["yahoo"]);
     expect(providerOrder("forex", { ...env, forced: "twelvedata" })).toEqual(["twelvedata", "yahoo"]);
     expect(providerOrder("forex", { oanda: false, twelvedata: false, forced: "twelvedata" })).toEqual(["yahoo"]);
+  });
+  it("quotes of forex/metals: OANDA → Swissquote → Twelve Data → Yahoo; candles never include Swissquote", () => {
+    expect(providerOrder("forex", env, "quotes")).toEqual(["oanda", "swissquote", "twelvedata", "yahoo"]);
+    expect(providerOrder("metals", { oanda: false, twelvedata: false }, "quotes")).toEqual(["swissquote", "yahoo"]);
+    expect(providerOrder("forex", env, "candles")).toEqual(["oanda", "twelvedata", "yahoo"]);
+    expect(providerOrder("indices", env, "quotes")).toEqual(["oanda", "twelvedata", "yahoo"]);
+    expect(providerOrder("crypto", env, "quotes")).toEqual(["binance", "yahoo"]);
+    expect(providerOrder("forex", { ...env, forced: "swissquote" }, "quotes")).toEqual(["swissquote", "yahoo"]);
+    expect(providerOrder("forex", { ...env, forced: "swissquote" }, "candles")).toEqual(["yahoo"]);
+  });
+  it("chainFor(quotes) only keeps Swissquote for symbols it has", () => {
+    const e = {} as unknown as NodeJS.ProcessEnv;
+    expect(chainFor(sym("XAUUSD"), e, "quotes").map((p) => p.id)).toEqual(["swissquote", "yahoo"]);
+    expect(chainFor(sym("XAUUSD"), e).map((p) => p.id)).toEqual(["yahoo"]);
+    expect(chainFor(sym("EURUSD"), e, "quotes").map((p) => p.id)).toEqual(["swissquote", "yahoo"]);
+    expect(chainFor(sym("USDINR"), e, "quotes").map((p) => p.id)).toEqual(["yahoo"]);
+    expect(chainFor(sym("USOIL"), e, "quotes").map((p) => p.id)).toEqual(["yahoo"]);
   });
   it("chainFor only keeps providers that know the symbol", () => {
     const e = { OANDA_API_TOKEN: "t" } as unknown as NodeJS.ProcessEnv;
@@ -348,7 +367,7 @@ describe("server routing with a stubbed upstream", () => {
     __resetMarketCaches();
     handler = () => json({ chart: { result: [{ meta: {}, timestamp: [1796652000], indicators: { quote: [{ open: [3780], high: [3782], low: [3779], close: [3781], volume: [1] }] } }] } });
     const r = await getCandles("XAUUSD", "1h", undefined, { tail: true });
-    expect(calls.every((c) => c.url.includes("yahoo"))).toBe(true);
+    expect(calls.filter((c) => !c.url.includes("swissquote")).every((c) => c.url.includes("yahoo"))).toBe(true);
     expect(r.isProxy).toBe(true);
   });
 
@@ -408,5 +427,152 @@ describe("server routing with a stubbed upstream", () => {
     const q = await getQuotes(["BTCUSD"]);
     expect(q.length).toBe(1);
     expect(q[0].source).toBe("Yahoo Finance");
+  });
+});
+
+// ── Swissquote: فید عمومی اسپات (فیکسچر ضبط‌شده‌ی ساختار پاسخ) ──────────────────
+const SQ_XAU = [
+  { topo: { platform: "SwissquoteCapitalMarkets", server: "Live7" }, spreadProfilePrices: [
+    { spreadProfile: "premium", bid: 3776.441, ask: 3777.099 }, { spreadProfile: "prime", bid: 3776.451, ask: 3777.089 }, { spreadProfile: "elite", bid: 3776.5, ask: 3777.0 },
+  ], ts: 1796820384476 },
+  { topo: { platform: "AT", server: "AT" }, spreadProfilePrices: [{ spreadProfile: "prime", bid: 3776.4, ask: 3777.1 }], ts: 1796820384476 },
+];
+
+describe("swissquote parsing and mapping", () => {
+  it("picks the prime profile and exposes bid/ask", () => {
+    expect(parseSwissquote(SQ_XAU)).toEqual({ bid: 3776.451, ask: 3777.089, ts: 1796820384476 });
+  });
+  it("falls back to the first valid profile when there is no prime", () => {
+    const j = [{ spreadProfilePrices: [{ spreadProfile: "standard", bid: "1.0874", ask: "1.0876" }, { spreadProfile: "premium", bid: 1.08, ask: 1.09 }] }];
+    expect(parseSwissquote(j)).toMatchObject({ bid: 1.0874, ask: 1.0876 });
+  });
+  it("skips broken profiles and platforms", () => {
+    const j = [{ spreadProfilePrices: [{ spreadProfile: "prime", bid: -1, ask: 2 }, { spreadProfile: "prime", bid: 2, ask: 1 }] }, { nope: 1 }, null, { spreadProfilePrices: [{ spreadProfile: "premium", bid: 5, ask: 5.1 }] }];
+    expect(parseSwissquote(j)).toMatchObject({ bid: 5, ask: 5.1 });
+  });
+  it("bad payloads give null", () => {
+    for (const bad of [null, undefined, [], {}, "x", 5, [{}], [{ spreadProfilePrices: [] }], [{ spreadProfilePrices: [{ bid: "a", ask: "b" }] }]]) expect(parseSwissquote(bad)).toBeNull();
+  });
+  it("maps FX and precious metals only; skips what the feed lacks", () => {
+    expect(swissquotePair(sym("XAUUSD"))).toBe("XAU/USD");
+    expect(swissquotePair(sym("XPDUSD"))).toBe("XPD/USD");
+    expect(swissquotePair(sym("EURUSD"))).toBe("EUR/USD");
+    expect(swissquotePair(sym("GBPJPY"))).toBe("GBP/JPY");
+    expect(swissquotePair(sym("GBPTRY"))).toBe("GBP/TRY");
+    for (const c of ["USDINR", "USDTHB", "USDSAR", "USDBRL", "BTCUSD", "USOIL", "US30", "COPPER", "AAPL"]) expect(swissquotePair(sym(c))).toBeNull();
+    expect(swissquoteUrl("XAU/USD")).toBe("https://forex-data-feed.swissquote.com/public-quotes/bboquotes/instrument/XAU/USD");
+  });
+});
+
+describe("applySpotToLastCandle", () => {
+  const t0 = 1796820300;
+  const cs = [{ time: t0 - 300, open: 1, high: 1.1, low: 0.9, close: 1.05 }, { time: t0, open: 1.05, high: 1.06, low: 1.04, close: 1.055 }];
+  it("updates close and extends high/low of the forming candle", () => {
+    const r = applySpotToLastCandle(cs, "5m", 1.07, t0 + 30, 5);
+    expect(r[1]).toMatchObject({ close: 1.07, high: 1.07, low: 1.04, open: 1.05 });
+    expect(applySpotToLastCandle(cs, "5m", 1.035, t0 + 30, 5)[1]).toMatchObject({ close: 1.035, low: 1.035, high: 1.06 });
+    expect(cs[1].close).toBe(1.055); // ورودی دست نخورده
+  });
+  it("ignores a closed candle, a mismatched price and junk", () => {
+    expect(applySpotToLastCandle(cs, "5m", 1.07, t0 + 400, 5)).toBe(cs);
+    expect(applySpotToLastCandle(cs, "5m", 1.2, t0 + 30, 5)).toBe(cs);
+    expect(applySpotToLastCandle(cs, "5m", NaN, t0 + 30, 5)).toBe(cs);
+    expect(applySpotToLastCandle([], "5m", 1, t0, 5)).toEqual([]);
+  });
+});
+
+describe("swissquote provider and routing with a stubbed upstream", () => {
+  const saved = { ...process.env };
+  const calls: string[] = [];
+  let handler: (url: string) => Response | Promise<Response>;
+  const json = (b: unknown, status = 200) => new Response(JSON.stringify(b), { status, headers: { "content-type": "application/json" } });
+  const SQ_EUR = [{ spreadProfilePrices: [{ spreadProfile: "prime", bid: 1.08743, ask: 1.08752 }], ts: 1 }];
+
+  beforeEach(() => {
+    calls.length = 0;
+    __resetMarketCaches();
+    delete process.env.OANDA_API_TOKEN;
+    delete process.env.TWELVEDATA_API_KEY;
+    delete process.env.MARKET_DATA_PROVIDER;
+    vi.stubGlobal("fetch", vi.fn(async (input: unknown) => { const url = String(input); calls.push(url); return handler(url); }));
+  });
+  afterEach(() => { vi.unstubAllGlobals(); process.env = { ...saved }; __resetMarketCaches(); });
+
+  it("provider.quotes: bid as price, bid/ask exposed, daily change from the percent source, cached and merged", async () => {
+    handler = () => json(SQ_XAU);
+    const p = makeSwissquoteProvider(async (syms) => new Map(syms.map((s) => [s.code, 1] as const)));
+    const [a, b] = await Promise.all([p.quotes!([sym("XAUUSD"), sym("USDINR")]), p.quotes!([sym("XAUUSD")])]);
+    expect(calls.length).toBe(1); // هم‌زمان یکی شد، USDINR فید نداره
+    expect(a.length).toBe(1);
+    expect(a[0]).toMatchObject({ code: "XAUUSD", price: 3776.451, bid: 3776.451, ask: 3777.089, changePct: 1 });
+    expect(a[0].change).toBeCloseTo(3776.451 - 3776.451 / 1.01, 1);
+    expect(b[0].bid).toBe(3776.451);
+    await p.quotes!([sym("XAUUSD")]);
+    expect(calls.length).toBe(1); // کش 2 ثانیه‌ای
+    await expect(p.candles({ symbol: sym("XAUUSD"), tf: "5m", limit: 1 })).rejects.toThrow();
+  });
+
+  it("provider.quotes survives http errors and empty feeds (no throw, no quote)", async () => {
+    const p = makeSwissquoteProvider(async () => new Map());
+    handler = () => json({}, 500);
+    expect(await p.quotes!([sym("EURUSD")])).toEqual([]);
+    __resetMarketCaches();
+    const p2 = makeSwissquoteProvider(async () => new Map());
+    handler = () => json([]);
+    expect(await p2.quotes!([sym("GBPUSD")])).toEqual([]);
+  });
+
+  it("getQuotes without OANDA: Swissquote answers spot gold/FX with bid/ask and source label", async () => {
+    handler = (url) => (url.includes("XAU/USD") ? json(SQ_XAU) : url.includes("EUR/USD") ? json(SQ_EUR) : json({}, 404));
+    const q = await getQuotes(["XAUUSD", "EURUSD"]);
+    expect(q.map((x) => x.code)).toEqual(["XAUUSD", "EURUSD"]);
+    expect(q[0]).toMatchObject({ source: "Swissquote", sourceSymbol: "Swissquote XAU/USD", price: 3776.451, bid: 3776.451, ask: 3777.089 });
+    expect(q[0].isProxy).toBeUndefined();
+    expect(q[1]).toMatchObject({ source: "Swissquote", bid: 1.08743, ask: 1.08752 });
+  });
+
+  it("OANDA (when configured) wins over Swissquote for quotes", async () => {
+    process.env.OANDA_API_TOKEN = "T";
+    handler = (url) => (url.includes("oanda") ? json({ instrument: "EUR_USD", granularity: "D", candles: [{ complete: true, volume: 1, time: "2026-12-06T22:00:00.000000000Z", bid: { o: "1", h: "1", l: "1", c: "1.0800" } }, { complete: false, volume: 1, time: "2026-12-07T22:00:00.000000000Z", bid: { o: "1", h: "1", l: "1", c: "1.0850" } }] }) : json(SQ_EUR));
+    const q = await getQuotes(["EURUSD"]);
+    expect(q[0].source).toBe("OANDA");
+    expect(calls.some((c) => c.includes("swissquote"))).toBe(false);
+  });
+
+  it("Swissquote failure falls through to Yahoo", async () => {
+    handler = (url) => (url.includes("swissquote") ? json({}, 503) : json({ "EURUSD=X": { close: [1.08, 1.09], fulldayPrice: 1.09 } }));
+    const q = await getQuotes(["EURUSD"]);
+    expect(q[0].source).toBe("Yahoo Finance");
+  });
+
+  const yahooFx = (t: number) => ({ chart: { result: [{ meta: {}, timestamp: [t - 300, t], indicators: { quote: [{ open: [1.08, 1.0874], high: [1.0880, 1.0876], low: [1.0870, 1.0872], close: [1.0874, 1.0875], volume: [1, 1] }] } }] } });
+
+  it("live tail: Yahoo spot FX forming candle takes the Swissquote bid", async () => {
+    const t = Math.floor(Date.now() / 300_000) * 300;
+    handler = (url) => (url.includes("swissquote") ? json(SQ_EUR) : json(yahooFx(t)));
+    const r = await getCandles("EURUSD", "5m", undefined, { tail: true });
+    const last = r.candles[r.candles.length - 1];
+    expect(last.close).toBe(1.08743);
+    expect(last.low).toBe(1.0872);
+    expect(r).toMatchObject({ bid: 1.08743, ask: 1.08752, source: "Yahoo Finance" });
+  });
+
+  it("live tail: Yahoo futures proxy candles (gold) are never overwritten, only bid/ask is attached", async () => {
+    const t = Math.floor(Date.now() / 300_000) * 300;
+    handler = (url) => (url.includes("swissquote") ? json(SQ_XAU) : json({ chart: { result: [{ meta: {}, timestamp: [t], indicators: { quote: [{ open: [3790], high: [3792], low: [3789], close: [3791], volume: [1] }] } }] } }));
+    const r = await getCandles("XAUUSD", "5m", undefined, { tail: true });
+    expect(r.isProxy).toBe(true);
+    expect(r.candles[r.candles.length - 1].close).toBe(3791);
+    expect(r.bid).toBe(3776.451);
+    expect(r.ask).toBe(3777.089);
+  });
+
+  it("live tail from OANDA is untouched by Swissquote", async () => {
+    process.env.OANDA_API_TOKEN = "T";
+    handler = (url) => (url.includes("oanda") ? json(OANDA_M5) : json(SQ_XAU));
+    const r = await getCandles("XAUUSD", "5m", undefined, { tail: true });
+    expect(r.source).toBe("OANDA");
+    expect(r.bid).toBeUndefined();
+    expect(calls.some((c) => c.includes("swissquote"))).toBe(false);
   });
 });

@@ -1,6 +1,6 @@
 // تجمیع کندل‌ها به تایم‌فریم بزرگ‌تر. خالص و کلاینت‌سیف.
 // 4h و کمتر از یک هفته: هم‌تراز با UTC 0؛ هفتگی: شروع از دوشنبه UTC؛ ماهانه: ماه میلادی.
-import type { Candle } from "./types";
+import { TF_SECONDS, type Candle, type Timeframe } from "./types";
 
 const DAY = 86400;
 const WEEK = 7 * DAY;
@@ -76,4 +76,19 @@ export function roundCandles(candles: Candle[], digits: number): Candle[] {
   const f = 10 ** Math.min(10, digits + 1);
   const r = (v: number) => Math.round(v * f) / f;
   return candles.map((c) => ({ ...c, open: r(c.open), high: r(c.high), low: r(c.low), close: r(c.close) }));
+}
+
+/**
+ * قیمت زنده (bid) رو روی کندل در حال شکل‌گیری می‌شونه: close = bid و high/low گسترش پیدا می‌کنن.
+ * فقط وقتی آخرین کندل واقعا الان در جریانه و قیمت با اون هم‌مقیاسه (حداکثر 2% فاصله؛ وگرنه منبع‌ها قاطی شدن) اعمال می‌شه.
+ * ورودی دست نمی‌خوره (آرایه‌ی تازه برمی‌گردونه).
+ */
+export function applySpotToLastCandle(candles: Candle[], tf: Timeframe, bid: number, nowSec: number, digits: number): Candle[] {
+  const last = candles[candles.length - 1];
+  if (!last || !Number.isFinite(bid) || bid <= 0) return candles;
+  if (nowSec < last.time || nowSec >= last.time + TF_SECONDS[tf]) return candles;
+  if (Math.abs(bid - last.close) / last.close > 0.02) return candles;
+  const f = 10 ** Math.min(10, digits + 1);
+  const v = Math.round(bid * f) / f;
+  return [...candles.slice(0, -1), { ...last, close: v, high: Math.max(last.high, v), low: Math.min(last.low, v) }];
 }
