@@ -1,0 +1,156 @@
+/* Phone "app" shell of the chart terminal (<= 899px, English-only, ltr). Tokens (--tv-*) come from pro-tv.css on .pc-root, so everything here
+   follows the light/dark theme. Only transform/opacity animate. Desktop never sees any of these rules (the chrome isn't even rendered). */
+
+/* ---- terminal root as a full-screen column ---- */
+@media (max-width:899px){
+  html body .pc-term.is-narrow:not(.is-pfull){
+    position:relative; min-height:0; background:var(--tv-bg); overflow:hidden;
+    padding-top:env(safe-area-inset-top); padding-inline:env(safe-area-inset-left) env(safe-area-inset-right);
+    --pa-bar-h:52px; --pa-nav-h:calc(56px + env(safe-area-inset-bottom));
+    -webkit-user-select:none; user-select:none; -webkit-touch-callout:none; -webkit-tap-highlight-color:transparent; touch-action:manipulation;
+  }
+  html body .pc-term.is-narrow.is-pfull{ padding-top:env(safe-area-inset-top); background:var(--tv-bg); --pa-bar-h:52px; --pa-nav-h:calc(56px + env(safe-area-inset-bottom)); }
+  html body .pc-term.is-narrow .pc-body{ background:var(--tv-bg); }
+  html body .pc-term.is-narrow .pc-chartwrap{ min-height:0; }
+  html body .pc-term.is-narrow :is(input, textarea, [contenteditable]){ -webkit-user-select:text; user-select:text; }
+  /* desktop-only pieces of the terminal on phones */
+  html body .pc-term.is-narrow :is(.pc-nav, .pc-foot, .pc-bottom, .pc-railbar){ display:none; }
+
+  /* ---- chart corner buttons (top right) ---- */
+  .pa-tr{ position:absolute; z-index:6; top:6px; inset-inline-end:82px; display:flex; gap:6px; }
+  html body .pc-term .pa-tr button{
+    all:unset; box-sizing:border-box; width:40px; height:40px; display:inline-flex; align-items:center; justify-content:center; border-radius:6px; cursor:pointer;
+    background:var(--tv-bg); color:var(--tv-text); border:1px solid var(--tv-border); box-shadow:0 1px 2px rgba(0,0,0,.12);
+  }
+  html body .pc-term .pa-tr button:active{ background:var(--tv-hover); }
+  html body .pc-term .pa-tr button.is-on{ background:var(--tv-text); color:var(--tv-bg); border-color:var(--tv-text); }
+
+  /* ---- legend (symbol + price, expandable) ---- */
+  html body .pc-term .pc-legend.pa-legend{ top:6px; left:8px; max-width:calc(100% - 184px); font-size:13px; pointer-events:none; }
+  .pa-lg1{ display:flex; align-items:center; gap:7px; min-width:0; height:24px; }
+  .pa-lg-name{ font-size:16px; font-weight:500; color:var(--tv-text); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; min-width:0; }
+  .pa-chip{ display:inline-flex; align-items:center; gap:5px; height:20px; padding:0 8px 0 7px; border-radius:10px; font-size:11px; font-weight:500; flex:none; color:var(--tv-sub); background:var(--tv-ctl); }
+  .pa-chip i{ width:8px; height:8px; border-radius:50%; background:var(--tv-sub); }
+  .pa-chip.is-open i{ background:var(--tv-up); } .pa-chip.is-open{ color:var(--tv-up); background:color-mix(in srgb, var(--tv-up) 14%, transparent); }
+  .pa-chip.is-proxy{ color:var(--tv-sub); }
+  .pa-lg2{ overflow:hidden; display:flex; align-items:baseline; gap:8px; height:22px; font-size:15px; font-variant-numeric:tabular-nums; color:var(--tv-up); white-space:nowrap; }
+  .pa-lg2.is-down{ color:var(--tv-down); }
+  .pa-lg2 b{ font-weight:500; }
+  .pa-lg2 i{ font-style:normal; }
+  @media (max-width:389px){ .pa-chg-abs{ display:none; } .pa-lg2{ font-size:14px; gap:6px; } }
+  html body .pc-term .pa-lg-chev{
+    all:unset; box-sizing:border-box; pointer-events:auto; cursor:pointer; margin-top:4px; width:44px; height:40px; display:flex; align-items:center; justify-content:center;
+    border-radius:6px; border:1px solid var(--tv-border); background:var(--tv-bg); color:var(--tv-text);
+  }
+  html body .pc-term .pa-lg-chev svg{ transition:transform .2s ease-out; }
+  html body .pc-term .pa-lg-chev[aria-expanded="true"] svg{ transform:rotate(180deg); }
+  .pa-lg-more{ margin-top:6px; display:flex; flex-direction:column; gap:1px; font-size:13px; line-height:20px; }
+  .pa-lg-more .pc-ohlc{ display:flex; flex-wrap:wrap; gap:0 8px; font-variant-numeric:tabular-nums; }
+  .pa-lg-more .pc-ohlc span{ color:var(--tv-sub); } .pa-lg-more .pc-ohlc b{ font-weight:400; margin-inline-start:2px; }
+  .pa-lg-more .pc-lg-line{ pointer-events:auto; }
+
+  /* brandmark + the visible TradingView attribution link (bottom-left of the chart pane, above the time axis) */
+  html body .pc-term.is-narrow .pc-brandmark{ bottom:34px; left:8px; }
+  html body .pc-term .pa-tvlink{ position:absolute; z-index:3; left:72px; bottom:21px; font-size:9.5px; line-height:12px; color:var(--tv-sub); opacity:.85; text-decoration:underline; text-underline-offset:2px; padding:12px 6px; }
+
+  /* ---- bottom chart toolbar ---- */
+  .pa-grow{ flex:1 1 auto; }
+  .pa-bar{ position:relative; z-index:2; flex:none; display:flex; align-items:center; height:var(--pa-bar-h, 52px); padding:0 4px 0 8px; gap:2px; background:var(--tv-bg); border-top:1px solid var(--tv-border); overflow:hidden; }
+  html body .pc-term .pa-bar :where(button){ all:unset; box-sizing:border-box; cursor:pointer; color:var(--tv-text); -webkit-tap-highlight-color:transparent; }
+  html body .pc-term .pa-sym{ position:relative; width:112px; height:var(--pa-bar-h, 52px); flex:none; overflow:hidden; touch-action:none; }
+  .pa-sym-track{ position:absolute; inset:0; will-change:transform; --k:0; }
+  .pa-sym-row{ position:absolute; inset-inline:0; height:28px; top:0; display:flex; align-items:center; font-size:17px; font-weight:600; letter-spacing:0; white-space:nowrap; }
+  .pa-sym-row.is-cur{ top:12px; height:28px; opacity:calc(1 - var(--k) * .55); }
+  .pa-sym-row.is-nb{ margin-top:12px; font-size:15px; font-weight:500; color:var(--tv-sub); opacity:calc(var(--k) * .9); }
+  html body .pc-term .pa-tf{ height:var(--pa-bar-h, 52px); min-width:40px; padding:0 4px; display:inline-flex; align-items:center; font-size:17px; font-weight:500; color:var(--tv-text); }
+  html body .pc-term .pa-ib{ position:relative; width:42px; height:44px; flex:none; display:inline-flex; align-items:center; justify-content:center; border-radius:8px; }
+  html body .pc-term .pa-ib:active, html body .pc-term .pa-tf:active{ background:var(--tv-hover); }
+  html body .pc-term .pa-ib[disabled]{ opacity:.35; }
+  .pa-bar-sep{ width:1px; height:22px; margin:0 2px; background:var(--tv-border); flex:none; }
+  .pa-badge{ position:absolute; top:3px; inset-inline-end:2px; min-width:15px; height:15px; padding:0 4px; border-radius:8px; background:var(--tv-accent); color:#fff; font:600 10px/15px var(--tv-font); text-align:center; font-style:normal; }
+  .pa-drawwrap{ display:inline-flex; align-items:center; }
+  html body .pc-term .pa-drawwrap .tvd-ib{ width:42px; height:44px; border-radius:8px; color:var(--tv-text); }
+  html body .pc-term .pa-drawwrap .tvd-ib.is-active{ color:var(--tv-accent); }
+
+  /* ---- bottom app nav ---- */
+  .pa-nav{ position:relative; z-index:2; flex:none; display:flex; height:var(--pa-nav-h); padding-bottom:env(safe-area-inset-bottom); background:var(--tv-bg); border-top:1px solid var(--tv-border); }
+  html body .pc-term .pa-nav-btn{ all:unset; box-sizing:border-box; cursor:pointer; flex:1 1 0; min-width:0; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:3px; color:var(--tv-sub); -webkit-tap-highlight-color:transparent; }
+  html body .pc-term .pa-nav-btn.is-on{ color:var(--tv-text); }
+  html body .pc-term .pa-nav-btn:active .pa-nav-ico{ transform:scale(.92); }
+  .pa-nav-ico{ position:relative; display:inline-flex; transition:transform .12s ease-out; }
+  .pa-nav-lbl{ font-size:11px; line-height:13px; font-weight:500; letter-spacing:0; }
+  html body .pc-term.is-narrow.is-focus .pa-nav{ display:none; }
+  html body .pc-term.is-narrow.is-focus{ --pa-nav-h:0px; }
+  @media (orientation:landscape) and (max-height:520px){
+    html body .pc-term.is-narrow .pa-nav{ display:none; }
+    html body .pc-term.is-narrow{ --pa-nav-h:0px; --pa-bar-h:44px; }
+    html body .pc-term .pa-ib{ height:40px; }
+  }
+
+  /* ---- sheets ---- */
+  @keyframes pa-up{ from{ transform:translateY(100%) } to{ transform:none } }
+  @keyframes pa-down{ from{ transform:none } to{ transform:translateY(100%) } }
+  @keyframes pa-fade{ from{ opacity:0 } to{ opacity:1 } }
+  @keyframes pa-fade-out{ from{ opacity:1 } to{ opacity:0 } }
+  .pa-ov{ position:absolute; inset:0; z-index:40; background:rgba(0,0,0,.5); animation:pa-fade .24s ease-out; }
+  .pa-ov.is-full{ bottom:var(--pa-nav-h, 0px); }
+  .pa-ov.is-out{ animation:pa-fade-out .19s ease-out forwards; }
+  .pa-sheet{
+    position:absolute; z-index:41; inset-inline:0; bottom:0; display:flex; flex-direction:column; background:var(--tv-bg); color:var(--tv-text);
+    border-radius:12px 12px 0 0; box-shadow:0 -4px 24px rgba(0,0,0,.35); animation:pa-up .24s ease-out; will-change:transform; touch-action:pan-y;
+    -webkit-user-select:none; user-select:none;
+  }
+  .pa-sheet.is-out{ animation:pa-down .19s ease-in forwards; }
+  .pa-sheet.is-full{ top:calc(env(safe-area-inset-top) + 8px); bottom:var(--pa-nav-h, 0px); border-radius:12px 12px 0 0; }
+  .pa-sheet.is-bottom{ max-height:calc(100% - env(safe-area-inset-top) - 24px); padding-bottom:env(safe-area-inset-bottom); z-index:50; }
+  .pa-ov.is-bottom{ z-index:49; }
+  .pa-grab{ display:flex; justify-content:center; padding:8px 0 2px; flex:none; touch-action:none; cursor:grab; }
+  .pa-grab i{ display:block; width:40px; height:4px; border-radius:2px; background:var(--tv-border); }
+  .pa-head{ display:flex; align-items:center; gap:4px; padding:2px 6px 6px 16px; flex:none; touch-action:none; min-height:44px; }
+  .pa-title{ font-size:18px; font-weight:600; }
+  html body .pc-term .pa-hbtn{ all:unset; box-sizing:border-box; cursor:pointer; width:40px; height:40px; display:inline-flex; align-items:center; justify-content:center; border-radius:8px; color:var(--tv-text); }
+  html body .pc-term .pa-hbtn:active{ background:var(--tv-hover); }
+  .pa-body{ flex:1 1 auto; min-height:0; overflow-y:auto; overscroll-behavior:contain; -webkit-overflow-scrolling:touch; touch-action:pan-y; padding-bottom:8px; -webkit-user-select:text; user-select:text; }
+  .pa-pane{ padding:0 10px 10px; }
+  .pa-sec{ padding:10px 16px 4px; font-size:11px; font-weight:600; letter-spacing:.06em; color:var(--tv-sub); }
+  html body .pc-term .pa-row{ all:unset; box-sizing:border-box; cursor:pointer; display:flex; align-items:center; gap:14px; width:100%; min-height:52px; padding:0 18px 0 16px; font-size:17px; color:var(--tv-text); -webkit-tap-highlight-color:transparent; }
+  html body .pc-term .pa-row:active{ background:var(--tv-hover); }
+  html body .pc-term .pa-row[disabled]{ opacity:.4; }
+  html body .pc-term .pa-row.is-on{ color:var(--tv-accent); }
+  .pa-row-ico{ display:inline-flex; width:28px; justify-content:center; flex:none; }
+  .pa-row-lbl{ flex:1 1 auto; min-width:0; }
+  .pa-row-val{ color:var(--tv-sub); font-size:15px; }
+  .pa-row-chev{ color:var(--tv-sub); flex:none; }
+  .pa-tfchip{ min-width:28px; text-align:center; font-size:14px; font-weight:600; }
+  /* while the drawing actions bar is up it carries the Drawing tools button, so the toolbar does not repeat it */
+  html body .pc-term:has(.pd-mbar) .pa-drawwrap{ display:none; }
+  /* keyboard shortcut hints mean nothing on a phone */
+  html body .tvd-sheet2 .tvd-mkey{ display:none; }
+  /* sheet panes (watchlist, alerts, journal): 40px tap targets and 16px fields so iOS never zooms on focus */
+  html body .pc-term .pa-pane :is(.pc-watch-main, .pc-wl-name, .pc-iconbtn){ min-height:40px; }
+  html body .pc-term .pa-pane .pc-iconbtn{ min-width:40px; }
+  html body .pc-term .pa-pane :is(select, input.wsearch-newform-name, .trade-glass-field, .btn, .account-outline-btn){ min-height:40px; }
+  html body .pc-term .pa-pane .auth-tabs .auth-tab{ height:40px; }
+  html body .pc-term .pa-pane .btn-icon{ min-width:40px; }
+  html body .pc-term .pa-pane .tick-btn{ position:relative; }
+  html body .pc-term .pa-pane .tick-btn::after{ content:""; position:absolute; inset:-9px; }
+  html body .pc-term .pa-lg-more .pc-legend-acts button{ min-width:36px; min-height:32px; }
+  /* iOS zooms into fields under 16px: every field of the phone terminal, its dialogs and popups */
+  html body :is(.pc-term, .pc-dialog, .pc-pop) :is(input, select, textarea):not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]){ font-size:16px !important; }
+  /* floating drawing bars sit in the chart pane (above the time axis), never over the toolbar */
+  html body .pc-term.is-narrow .pc-chartwrap{ overflow:hidden; }
+}
+
+@media (max-width:899px) and (prefers-reduced-motion:reduce){
+  .pa-ov, .pa-sheet, .pa-sheet.is-out, .pa-ov.is-out{ animation-duration:.01ms !important; }
+  html body .pc-term .pa-lg-chev svg, .pa-nav-ico{ transition:none; }
+}
+
+/* narrow phones (iPhone SE and smaller): keep every toolbar button on screen */
+@media (max-width:389px){
+  html body .pc-term .pa-sym{ width:88px; }
+  html body .pc-term .pa-ib, html body .pc-term .pa-drawwrap .tvd-ib{ width:40px; }
+  html body .pc-term .pa-tf{ min-width:40px; font-size:16px; }
+  html body .pc-term .pa-sym-row{ font-size:16px; }
+  .pa-bar{ padding-inline:6px 0; }
+}

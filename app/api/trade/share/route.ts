@@ -48,11 +48,12 @@ export async function GET(req: NextRequest) {
   const accounts = await prisma.tradeAccount.findMany({
     where: { userId, archived: false },
     orderBy: [{ order: "asc" }, { createdAt: "asc" }],
-    select: { id: true, name: true, color: true, currency: true, initialBalance: true },
+    select: { id: true, name: true, color: true, currency: true, initialBalance: true, type: true },
   });
 
   // حساب باید مال همین کاربر و آرشیونشده باشد — وگرنه 404 (جلوگیری از IDOR)
-  const selected = accountParam === "all" ? accounts : accounts.filter((a) => a.id === accountParam);
+  // «همه‌ی حساب‌ها» حساب‌های بک‌تست رو نمی‌گیره؛ خود حساب بک‌تست تکی قابل اشتراکه
+  const selected = accountParam === "all" ? accounts.filter((a) => a.type !== "BACKTEST") : accounts.filter((a) => a.id === accountParam);
   if (accountParam !== "all" && selected.length === 0) return json({ error: tr(tr("حساب پیدا نشد", "Account not found"), "Account not found") }, 404);
 
   const range = resolveTradeShareRange(period, date);

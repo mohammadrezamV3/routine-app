@@ -17,7 +17,6 @@ import { GoldenName } from "./GoldenName";
 import { TickButton } from "./TickButton";
 import { Spinner } from "./Spinner";
 import { ProScriptCodeView } from "./ProScriptCode";
-import { tr } from "@/lib/i18n";
 import "./pro-script.css";
 
 const ProScriptEditor = dynamic(() => import("./ProScriptEditor").then((m) => m.ProScriptEditor), { ssr: false });
@@ -27,13 +26,13 @@ type Cat = "all" | IndicatorCategory;
 const CATS: Cat[] = ["all", "trend", "momentum", "volatility", "volume", "bands", "other"];
 const catLabel = (c: Cat): string => {
   switch (c) {
-    case "all": return tr("همه", "All");
-    case "trend": return tr("روند", "Trend");
-    case "momentum": return tr("مومنتوم", "Momentum");
-    case "volatility": return tr("نوسان", "Volatility");
-    case "volume": return tr("حجم", "Volume");
-    case "bands": return tr("باندها", "Bands");
-    default: return tr("سایر", "Other");
+    case "all": return "All";
+    case "trend": return "Trend";
+    case "momentum": return "Momentum";
+    case "volatility": return "Volatility";
+    case "volume": return "Volume";
+    case "bands": return "Bands";
+    default: return "Other";
   }
 };
 const KINDS = INDICATOR_ORDER.filter((k) => k !== "volume" && INDICATOR_META[k]);
@@ -59,13 +58,13 @@ export function ProCommunityIndicators({
       {!only && (
         <SegmentedTabs<Tab>
           options={[
-            { value: "builtin", label: tr("اندیکاتورهای سایت", "Site indicators") },
-            { value: "community", label: tr("جامعه", "Community") },
-            { value: "mine", label: tr("مال من", "Mine") },
+            { value: "builtin", label: "Site indicators" },
+            { value: "community", label: "Community" },
+            { value: "mine", label: "Mine" },
           ]}
           active={tab}
           onChange={setTab}
-          ariaLabel={tr("منبع اندیکاتور", "Indicator source")}
+          ariaLabel="Indicator source"
         />
       )}
       {cur === "builtin" && <BuiltinList onAdd={onAddBuiltin} />}
@@ -101,10 +100,10 @@ function BuiltinList({ onAdd }: { onAdd: (k: IndicatorKind) => void }) {
     <>
       <div className="pc-search-field">
         <Search size={15} aria-hidden />
-        <input className="wsearch-newform-name pc-search-input" value={q} onChange={(e) => setQ(e.target.value)} placeholder={tr("جست‌وجوی اندیکاتور یا سازنده", "Search indicator or author")} aria-label={tr("جست‌وجو", "Search")} autoComplete="off" />
+        <input className="wsearch-newform-name pc-search-input" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search indicator or author" aria-label="Search" autoComplete="off" />
       </div>
       <div className="pc-scroll-x">
-        <SegmentedTabs<Cat> options={CATS.map((c) => ({ value: c, label: catLabel(c) }))} active={cat} onChange={setCat} ariaLabel={tr("دسته‌بندی", "Category")} />
+        <SegmentedTabs<Cat> options={CATS.map((c) => ({ value: c, label: catLabel(c) }))} active={cat} onChange={setCat} ariaLabel="Category" />
       </div>
       <ul className="ps-list">
         {list.map((k) => {
@@ -113,15 +112,15 @@ function BuiltinList({ onAdd }: { onAdd: (k: IndicatorKind) => void }) {
             <li key={k} className="ps-row">
               <div className="ps-row-main">
                 <b>{m.label}</b>
-                <em>{tr("سازنده", "By")}: {m.author}</em>
+                <em>{"By"}: {m.author}</em>
                 {m.description && <small>{m.description}</small>}
               </div>
-              <span className="ps-badge">{m.overlay ? tr("روی قیمت", "Overlay") : tr("پنل جدا", "Pane")}</span>
-              <button type="button" className="btn btn-icon btn-tonal btn-sm" aria-label={tr("افزودن به چارت", "Add to chart")} onClick={() => onAdd(k)}><Plus size={15} /></button>
+              <span className="ps-badge">{m.overlay ? "Overlay" : "Pane"}</span>
+              <button type="button" className="btn btn-icon btn-tonal btn-sm" aria-label="Add to chart" onClick={() => onAdd(k)}><Plus size={15} /></button>
             </li>
           );
         })}
-        {list.length === 0 && <li className="pc-empty">{tr("اندیکاتوری پیدا نشد", "No indicators found")}</li>}
+        {list.length === 0 && <li className="pc-empty">No indicators found</li>}
       </ul>
     </>
   );
@@ -182,7 +181,7 @@ function CommunityList({ host, ctl }: { host: HTMLElement | null; ctl: Ctl }) {
   const fetchSource = async (d: CustomIndicatorDto): Promise<string | null> => {
     if (d.source) return d.source;
     try { const r = await indApi.get(d.id); return r.indicator.source ?? null; }
-    catch (e) { setMsg(e instanceof IndApiError ? e.message : tr("خطایی پیش اومد", "Something went wrong")); return null; }
+    catch (e) { setMsg(e instanceof IndApiError ? e.message : "Something went wrong"); return null; }
   };
   const addToChart = async (d: CustomIndicatorDto) => {
     setBusyId(d.id); setMsg(null);
@@ -191,7 +190,7 @@ function CommunityList({ host, ctl }: { host: HTMLElement | null; ctl: Ctl }) {
       if (!src) return;
       void indApi.use(d.id).catch(() => { /* */ });
       ctl.add({ indId: d.id, name: d.name, source: src, overlay: d.overlay, authorName: d.author.name });
-      setMsg(tr("به چارت اضافه شد", "Added to the chart"));
+      setMsg("Added to the chart");
     } finally { setBusyId(null); }
   };
   const viewCode = async (d: CustomIndicatorDto) => {
@@ -206,9 +205,9 @@ function CommunityList({ host, ctl }: { host: HTMLElement | null; ctl: Ctl }) {
     <>
       <div className="pc-search-field">
         <Search size={15} aria-hidden />
-        <input className="wsearch-newform-name pc-search-input" value={q} onChange={(e) => setQ(e.target.value)} placeholder={tr("جست‌وجوی اندیکاتور جامعه", "Search community indicators")} aria-label={tr("جست‌وجو", "Search")} autoComplete="off" />
+        <input className="wsearch-newform-name pc-search-input" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search community indicators" aria-label="Search" autoComplete="off" />
       </div>
-      <SegmentedTabs<Sort> options={[{ value: "popular", label: tr("محبوب‌ترین", "Popular") }, { value: "new", label: tr("تازه‌ترین", "Newest") }]} active={sort} onChange={setSort} ariaLabel={tr("مرتب‌سازی", "Sort")} />
+      <SegmentedTabs<Sort> options={[{ value: "popular", label: "Popular" }, { value: "new", label: "Newest" }]} active={sort} onChange={setSort} ariaLabel="Sort" />
       {first.notice && <p className="search-notice">{first.notice}</p>}
       {msg && <p className="ps-msg" role="status">{msg}</p>}
       <ul className="ps-list">
@@ -227,25 +226,25 @@ function CommunityList({ host, ctl }: { host: HTMLElement | null; ctl: Ctl }) {
                   </span>
                   {d.description && <small>{d.description}</small>}
                 </div>
-                <span className="ps-badge">{d.overlay ? tr("روی قیمت", "Overlay") : tr("پنل جدا", "Pane")}</span>
+                <span className="ps-badge">{d.overlay ? "Overlay" : "Pane"}</span>
               </div>
               <div className="ps-row-actions">
-                <span className="ps-stat" title={tr("استفاده", "Uses")}>{d.usesCount} {tr("استفاده", "uses")}</span>
+                <span className="ps-stat" title="Uses">{d.usesCount} {"uses"}</span>
                 <span className="pc-grow" />
-                <button type="button" className={`btn btn-sm btn-ghost ps-like${liked ? " is-on" : ""}`} aria-pressed={liked} aria-label={tr("پسندیدن", "Like")} onClick={() => void like(d)}><Heart size={14} fill={liked ? "currentColor" : "none"} />{likes}</button>
-                <button type="button" className="btn btn-icon btn-bare btn-sm" aria-label={tr("دیدن کد", "View code")} disabled={busyId === d.id} onClick={() => void viewCode(d)}><Code2 size={15} /></button>
-                {!d.mine && <button type="button" className="btn btn-icon btn-bare btn-sm" aria-label={tr("گزارش", "Report")} onClick={() => setReport(d)}><Flag size={14} /></button>}
+                <button type="button" className={`btn btn-sm btn-ghost ps-like${liked ? " is-on" : ""}`} aria-pressed={liked} aria-label="Like" onClick={() => void like(d)}><Heart size={14} fill={liked ? "currentColor" : "none"} />{likes}</button>
+                <button type="button" className="btn btn-icon btn-bare btn-sm" aria-label="View code" disabled={busyId === d.id} onClick={() => void viewCode(d)}><Code2 size={15} /></button>
+                {!d.mine && <button type="button" className="btn btn-icon btn-bare btn-sm" aria-label="Report" onClick={() => setReport(d)}><Flag size={14} /></button>}
                 <button type="button" className={`btn btn-tonal btn-sm${busyId === d.id ? " is-loading" : ""}`} disabled={busyId === d.id} onClick={() => void addToChart(d)}>
-                  {busyId === d.id ? <Spinner size={14} /> : <Plus size={14} />}{tr("افزودن", "Add")}
+                  {busyId === d.id ? <Spinner size={14} /> : <Plus size={14} />}{"Add"}
                 </button>
               </div>
             </li>
           );
         })}
-        {pages.items.length === 0 && loadedFirst && <li className="pc-empty">{tr("هنوز اندیکاتوری منتشر نشده", "Nothing published yet")}</li>}
+        {pages.items.length === 0 && loadedFirst && <li className="pc-empty">Nothing published yet</li>}
         {pages.cursor && <li ref={sentinel} className="ps-more">{loadingMore && <Spinner size={16} />}</li>}
       </ul>
-      {report && <ReportSheet host={host} dto={report} onClose={() => setReport(null)} onDone={() => setMsg(tr("گزارشت ثبت شد", "Report sent"))} />}
+      {report && <ReportSheet host={host} dto={report} onClose={() => setReport(null)} onDone={() => setMsg("Report sent")} />}
       {code && <CodeSheet host={host} dto={code.dto} source={code.source} onClose={() => setCode(null)} />}
     </>
   );
@@ -259,17 +258,17 @@ function ReportSheet({ host, dto, onClose, onDone }: { host: HTMLElement | null;
   const send = async () => {
     setBusy(true); setErr(null);
     try { await indApi.report(dto.id, reason); onDone(); onClose(); }
-    catch (e) { setErr(e instanceof IndApiError ? e.message : tr("خطایی پیش اومد", "Something went wrong")); setBusy(false); }
+    catch (e) { setErr(e instanceof IndApiError ? e.message : "Something went wrong"); setBusy(false); }
   };
   return createPortal(
     <>
       <div className="modal-overlay open pc-ov ps-ov2" onClick={onClose} />
-      <div className="modal-panel liquid-glass-panel open pc-dialog pc-sheet ps-small" role="dialog" aria-label={tr("گزارش اندیکاتور", "Report indicator")}>
-        <div className="pc-dialog-head"><h3>{tr("گزارش", "Report")}: {dto.name}</h3><button type="button" className="btn btn-icon btn-bare btn-sm" aria-label={tr("بستن", "Close")} onClick={onClose}><X size={16} /></button></div>
-        <textarea className="wsearch-newform-name trade-glass-field" rows={3} maxLength={300} value={reason} onChange={(e) => setReason(e.target.value)} placeholder={tr("چه مشکلی داره؟ (حداقل 3 حرف)", "What's wrong? (3 characters min)")} />
+      <div className="modal-panel liquid-glass-panel open pc-dialog pc-sheet ps-small" role="dialog" aria-label="Report indicator">
+        <div className="pc-dialog-head"><h3>{"Report"}: {dto.name}</h3><button type="button" className="btn btn-icon btn-bare btn-sm" aria-label="Close" onClick={onClose}><X size={16} /></button></div>
+        <textarea className="wsearch-newform-name trade-glass-field" rows={3} maxLength={300} value={reason} onChange={(e) => setReason(e.target.value)} placeholder="What's wrong? (3 characters min)" />
         {err && <p className="ps-msg is-err">{err}</p>}
-        <div className="ps-foot"><span className="pc-grow" /><button type="button" className="btn btn-ghost btn-sm" onClick={onClose}>{tr("انصراف", "Cancel")}</button>
-          <button type="button" className={`btn btn-primary btn-sm${busy ? " is-loading" : ""}`} disabled={busy || reason.trim().length < 3} onClick={() => void send()}>{busy && <Spinner size={14} />}{tr("ارسال گزارش", "Send report")}</button></div>
+        <div className="ps-foot"><span className="pc-grow" /><button type="button" className="btn btn-ghost btn-sm" onClick={onClose}>Cancel</button>
+          <button type="button" className={`btn btn-primary btn-sm${busy ? " is-loading" : ""}`} disabled={busy || reason.trim().length < 3} onClick={() => void send()}>{busy && <Spinner size={14} />}{"Send report"}</button></div>
       </div>
     </>,
     host ?? document.body,
@@ -281,9 +280,9 @@ function CodeSheet({ host, dto, source, onClose }: { host: HTMLElement | null; d
   return createPortal(
     <>
       <div className="modal-overlay open pc-ov ps-ov2" onClick={onClose} />
-      <div className="modal-panel liquid-glass-panel open pc-dialog ps-editor ps-small" role="dialog" aria-label={tr("کد اندیکاتور", "Indicator code")}>
-        <div className="pc-dialog-head"><h3>{dto.name}</h3><button type="button" className="btn btn-icon btn-bare btn-sm" aria-label={tr("بستن", "Close")} onClick={onClose}><X size={16} /></button></div>
-        <p className="ps-hint">{tr("سازنده", "By")}: <GoldenName golden={dto.author.golden} staff={dto.author.staff}>{dto.author.name}</GoldenName></p>
+      <div className="modal-panel liquid-glass-panel open pc-dialog ps-editor ps-small" role="dialog" aria-label="Indicator code">
+        <div className="pc-dialog-head"><h3>{dto.name}</h3><button type="button" className="btn btn-icon btn-bare btn-sm" aria-label="Close" onClick={onClose}><X size={16} /></button></div>
+        <p className="ps-hint">{"By"}: <GoldenName golden={dto.author.golden} staff={dto.author.staff}>{dto.author.name}</GoldenName></p>
         <ProScriptCodeView source={source} />
       </div>
     </>,
@@ -306,12 +305,12 @@ function MineList({ ctl, version, onEdit }: { ctl: Ctl; version: number; onEdit:
   const togglePub = async (d: CustomIndicatorDto) => {
     setErr(null);
     try { const r = await indApi.publish(d.id, !d.isPublic); setList((l) => l && l.map((x) => (x.id === d.id ? { ...x, ...r.indicator, source: x.source } : x))); }
-    catch (e) { setErr(e instanceof IndApiError ? e.message : tr("خطایی پیش اومد", "Something went wrong")); }
+    catch (e) { setErr(e instanceof IndApiError ? e.message : "Something went wrong"); }
   };
   const del = async (d: CustomIndicatorDto) => {
     if (confirm !== d.id) { setConfirm(d.id); return; }
     try { await indApi.remove(d.id); ctl.active.filter((a) => a.indId === d.id).forEach((a) => ctl.remove(a.id)); setList((l) => l && l.filter((x) => x.id !== d.id)); setConfirm(null); }
-    catch (e) { setErr(e instanceof IndApiError ? e.message : tr("خطایی پیش اومد", "Something went wrong")); }
+    catch (e) { setErr(e instanceof IndApiError ? e.message : "Something went wrong"); }
   };
   const add = (d: CustomIndicatorDto) => { if (d.source) ctl.add({ indId: d.id, name: d.name, source: d.source, overlay: d.overlay, authorName: d.author.name }); };
 
@@ -319,7 +318,7 @@ function MineList({ ctl, version, onEdit }: { ctl: Ctl; version: number; onEdit:
     <>
       <div className="ps-mine-head">
         <span className="ps-hint" dir="ltr">{list ? `${list.length}${max ? ` / ${max}` : ""}` : ""}</span>
-        <button type="button" className="btn btn-primary btn-sm" onClick={() => onEdit(null)}><Plus size={14} />{tr("اندیکاتور جدید", "New indicator")}</button>
+        <button type="button" className="btn btn-primary btn-sm" onClick={() => onEdit(null)}><Plus size={14} />New indicator</button>
       </div>
       {err && <p className="ps-msg is-err">{err}</p>}
       <ul className="ps-list">
@@ -330,22 +329,22 @@ function MineList({ ctl, version, onEdit }: { ctl: Ctl; version: number; onEdit:
               <div className="ps-row-main">
                 <b>{d.name}</b>
                 <span className="ps-author"><FriendAvatar name={d.author.name} avatarUrl={d.author.avatar ?? null} size={18} /><GoldenName golden={d.author.golden} staff={d.author.staff}>{d.author.name}</GoldenName></span>
-                {d.hiddenByAdmin && <small className="ps-warn">{tr("توسط مدیریت از لیست عمومی برداشته شده", "Removed from the public list by moderators")}</small>}
+                {d.hiddenByAdmin && <small className="ps-warn">Removed from the public list by moderators</small>}
               </div>
-              <span className="ps-badge">{d.overlay ? tr("روی قیمت", "Overlay") : tr("پنل جدا", "Pane")}</span>
+              <span className="ps-badge">{d.overlay ? "Overlay" : "Pane"}</span>
             </div>
             <div className="ps-row-actions">
-              <button type="button" className="ps-pub-toggle" onClick={() => void togglePub(d)} aria-label={tr("عمومی", "Public")}>
-                <TickButton as="span" checked={d.isPublic} size={20} /><span>{tr("عمومی", "Public")}</span>
+              <button type="button" className="ps-pub-toggle" onClick={() => void togglePub(d)} aria-label="Public">
+                <TickButton as="span" checked={d.isPublic} size={20} /><span>Public</span>
               </button>
               <span className="pc-grow" />
-              <button type="button" className={`btn btn-icon btn-sm ${confirm === d.id ? "btn-danger" : "btn-bare"}`} aria-label={confirm === d.id ? tr("تایید حذف", "Confirm delete") : tr("حذف", "Delete")} onClick={() => void del(d)}><Trash2 size={14} /></button>
-              <button type="button" className="btn btn-icon btn-bare btn-sm" aria-label={tr("ویرایش", "Edit")} onClick={() => onEdit(d)}><Pencil size={14} /></button>
-              <button type="button" className="btn btn-tonal btn-sm" onClick={() => add(d)}><Plus size={14} />{tr("افزودن", "Add")}</button>
+              <button type="button" className={`btn btn-icon btn-sm ${confirm === d.id ? "btn-danger" : "btn-bare"}`} aria-label={confirm === d.id ? "Confirm delete" : "Delete"} onClick={() => void del(d)}><Trash2 size={14} /></button>
+              <button type="button" className="btn btn-icon btn-bare btn-sm" aria-label="Edit" onClick={() => onEdit(d)}><Pencil size={14} /></button>
+              <button type="button" className="btn btn-tonal btn-sm" onClick={() => add(d)}><Plus size={14} />Add</button>
             </div>
           </li>
         ))}
-        {list && list.length === 0 && <li className="pc-empty">{tr("هنوز اندیکاتوری نساختی", "You haven't made any indicators yet")}</li>}
+        {list && list.length === 0 && <li className="pc-empty">You haven't made any indicators yet</li>}
       </ul>
     </>
   );

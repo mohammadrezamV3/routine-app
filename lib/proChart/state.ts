@@ -71,9 +71,19 @@ export function mergeCandles<T extends { time: number }>(base: T[], incoming: T[
   return Array.from(map.values()).sort((a, b) => a.time - b.time);
 }
 
-/** فاصله‌ی پولینگ کندل زنده بر حسب میلی‌ثانیه */
-export function pollMsFor(tf: Timeframe): number {
-  return tf === "1m" || tf === "5m" ? 5_000 : 15_000;
+/** فاصله‌ی به‌روزرسانی زنده‌ی کندل آخر (میلی‌ثانیه) */
+export const LIVE_POLL_MS = 3_000;
+const LIVE_BACKOFF_MAX_MS = 60_000;
+
+/**
+ * فاصله‌ی تلاش بعدی بعد از یک درخواست زنده: موفق = 3 ثانیه؛ شکست = دو برابر (سقف 60 ثانیه)
+ * و در 429/503 حداقل به اندازه‌ی Retry-After سرور (ثانیه). طوفان درخواست روی خطا نمی‌سازه.
+ */
+export function nextLivePollDelay(prevMs: number, failure: { status?: number; retryAfterSec?: number } | null): number {
+  if (!failure) return LIVE_POLL_MS;
+  const doubled = Math.max(LIVE_POLL_MS, prevMs) * 2;
+  const ra = (failure.status === 429 || failure.status === 503) && failure.retryAfterSec ? failure.retryAfterSec * 1000 : 0;
+  return Math.min(LIVE_BACKOFF_MAX_MS, Math.max(doubled, ra));
 }
 
 let idSeq = 0;

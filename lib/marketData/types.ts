@@ -43,10 +43,30 @@ export type CandlesResponse = {
   source: string;
   /** زمان تولید پاسخ (ms) */
   at: number;
+  /** پایان جلسه‌ی عادی امروز (ثانیه‌ی یونیکس) اگه منبع بدونه؛ برای شمارش معکوس بسته‌شدن کندل روزانه */
+  sessionEnd?: number;
+  /** bid/ask اسپات لحظه‌ای کنار دم زنده‌ی چارت (اگه منبع اسپات داشته باشه؛ ممکنه با کندل‌های فیوچرزی فرق کنه) */
+  bid?: number; ask?: number;
+} & SourceInfo;
+
+/** برچسب صادقانه‌ی منبع: کدوم بورس/بروکر و کدوم نماد واقعی؛ وقتی جایگزین تقریبی (مثلا فیوچرز به‌جای اسپات) باشه isProxy */
+export type SourceInfo = {
+  /** نماد واقعی روی منبع، مثل "OANDA XAU_USD" یا "Yahoo · COMEX futures GC=F" */
+  sourceSymbol?: string;
+  /** جایگزین تقریبی: قیمت با اسپات/CFD مرجع (مثل OANDA/TradingView) فرق داره */
+  isProxy?: boolean;
+  /** توضیح کوتاه انگلیسی برای وضعیت/لجند، مثل "Futures proxy — differs from spot" */
+  note?: string;
+  /** کندل‌های فیوچرزی با basis اسپات (Swissquote) به اسپات منتقل شدن؛ isProxy همچنان true */
+  adjusted?: "spot-basis";
 };
 
 /** قیمت لحظه‌ای برای واچ‌لیست — GET /api/market/quotes?symbols=A,B (حداکثر 100) */
-export type MarketQuote = { code: string; price: number; change: number; changePct: number; at: number };
+export type MarketQuote = {
+  code: string; price: number; change: number; changePct: number; at: number; source?: string;
+  /** خرید/فروش لحظه‌ای (فقط منبع‌هایی که دارن؛ price = bid)، برای جعبه‌های SELL/BUY لجند */
+  bid?: number; ask?: number;
+} & SourceInfo;
 export type QuotesResponse = { quotes: MarketQuote[] };
 
 /** نوع نمایش سری اصلی */
@@ -73,14 +93,45 @@ export type IndicatorConfig = { id: string; kind: IndicatorKind; params: Record<
 /** ابزارهای ترسیم */
 export type DrawingTool =
   | "trend" | "ray" | "extended" | "hline" | "vline" | "hray" | "channel" | "rect" | "ellipse" | "triangle"
-  | "fib" | "fibExt" | "pitchfork" | "long" | "short" | "measure" | "text" | "arrow" | "brush" | "pricenote";
+  | "fib" | "fibExt" | "pitchfork" | "long" | "short" | "measure" | "text" | "arrow" | "brush" | "pricenote"
+  | "infoline" | "crossline" | "trendangle" | "flattop" | "fibtime" | "fibcircles" | "abcd" | "xabcd"
+  | "daterange" | "pricerange" | "datepricerange" | "highlighter" | "arrowup" | "arrowdown"
+  | "circle" | "path" | "polyline" | "note" | "callout" | "pricelabel" | "flag"
+  /** فقط حالت رابط کاربری (پاک‌کن)؛ هیچ‌وقت ذخیره نمی‌شه */
+  | "eraser";
+/** یک سطح فیبوناچی (مقدار، روشن/خاموش، رنگ اختیاری) */
+export type DrawLevel = { v: number; on: boolean; c?: string };
+export type DrawingStyle = {
+  color?: string; width?: number; dash?: boolean; fill?: string; text?: string; fontSize?: number;
+  /** خط ساده/خط‌چین/نقطه‌چین؛ نبودن = از dash */
+  lineStyle?: "solid" | "dashed" | "dotted";
+  /** پرکردن شکل (نبودن = روشن) */
+  fillOn?: boolean;
+  textColor?: string;
+  bold?: boolean;
+  /** امتداد به چپ/راست برای خط روند و نیم‌خط */
+  extL?: boolean; extR?: boolean;
+  /** نمایش برچسب قیمت روی خط افقی (نبودن = روشن) */
+  showPrice?: boolean;
+  /** سطح‌های فیبوناچی */
+  levels?: DrawLevel[];
+  /** فیبوناچی: خط روند (نبودن = روشن)، رنگ آن، ضخامت و سبک خط سطح‌ها، شفافیت پس‌زمینه، معکوس، قیمت‌ها، حالت سطح، سمت برچسب */
+  fibTrend?: boolean; fibTrendColor?: string; lvlWidth?: number; lvlStyle?: "solid" | "dashed" | "dotted";
+  bgAlpha?: number; reverse?: boolean; showPrices?: boolean; lvlMode?: "values" | "percents"; lblSide?: "left" | "right";
+  /** سر خط‌ها (فلش) و نقطه‌ی میانی */
+  leftEnd?: "normal" | "arrow"; rightEnd?: "normal" | "arrow"; midPoint?: boolean;
+  italic?: boolean;
+  /** برچسب آمار خطوط (خط روند و هم‌خانواده‌ها): پنهان / فشرده / مقدارها و گزینه‌های هر عدد */
+  statsMode?: "hidden" | "compact" | "values";
+  statsPrice?: boolean; statsPct?: boolean; statsBars?: boolean; statsTime?: boolean; statsDist?: boolean; statsAngle?: boolean;
+};
 /** یک نقطه‌ی لنگر ترسیم روی محور زمان/قیمت */
 export type DrawPoint = { time: number; price: number };
 export type Drawing = {
   id: string;
   tool: DrawingTool;
   points: DrawPoint[];
-  style?: { color?: string; width?: number; dash?: boolean; fill?: string; text?: string; fontSize?: number };
+  style?: DrawingStyle;
   locked?: boolean;
   hidden?: boolean;
   /** فقط روی این تایم‌فریم‌ها دیده می‌شه؛ نبودن = همه */
@@ -173,3 +224,6 @@ export type IndicatorLine = {
 export type IndicatorShape = { title: string; location: "above" | "below"; points: boolean[]; color?: string };
 export type IndicatorOutput = { overlay: boolean; lines: IndicatorLine[]; levels?: number[]; shapes?: IndicatorShape[] };
 /** پیش‌فرض پارامترها و برچسب هر شاخص: lib/indicators/meta.ts → `INDICATOR_META[kind]` = { label (getter), overlay, defaults, outputs } */
+
+/** پاسخ GET /api/market/live: دم چارت + قیمت واچ‌لیست در یک پاسخ. هر بخش فقط اگه خواسته شده باشه میاد. */
+export type LiveResponse = { candles?: CandlesResponse; quotes?: MarketQuote[]; at: number };

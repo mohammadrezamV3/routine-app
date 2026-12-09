@@ -11,7 +11,6 @@ import type { ParseResult, RunResult } from "@/lib/indicatorScript";
 import type { Candle } from "@/lib/marketData/types";
 import { INDICATOR_COLORS } from "@/lib/proChart/state";
 import { activeReducer, candleSignature, loadActive, newActiveId, saveActive, type ActiveInd, type InputVals } from "@/lib/proScript/activeList";
-import { tr } from "@/lib/i18n";
 
 export const PREVIEW_ID = "__preview__";
 
@@ -37,7 +36,7 @@ export function parseCached(src: string): ParseResult {
   const hit = parseCache.get(src);
   if (hit) return hit;
   let r: ParseResult;
-  try { r = parseScript(src); } catch { r = { ok: false, errors: [{ line: 1, col: 1, code: "internal", message: tr("کد قابل خواندن نیست", "Script can't be read") }] }; }
+  try { r = parseScript(src); } catch { r = { ok: false, errors: [{ line: 1, col: 1, code: "internal", message: "Script can't be read" }] }; }
   if (parseCache.size > 40) parseCache.clear();
   parseCache.set(src, r);
   return r;
@@ -49,13 +48,13 @@ export function defaultInputs(inputs: ScriptInput[]): InputVals {
   return v;
 }
 
-const errText = (e: ScriptError[]) => (e[0] ? `${e[0].line}:${e[0].col} ${e[0].message}` : tr("اجرا نشد", "Couldn't run"));
+const errText = (e: ScriptError[]) => (e[0] ? `${e[0].line}:${e[0].col} ${e[0].message}` : "Couldn't run");
 
 function runItem(it: ActiveInd, candles: Candle[]): RunResult {
   const p = parseCached(it.source);
   if (!p.ok) return { ok: false, errors: p.errors };
   try { return runScript(p, candles, { ...defaultInputs(p.meta.inputs), ...it.inputs }); }
-  catch { return { ok: false, errors: [{ line: 1, col: 1, code: "internal", message: tr("اجرای کد خطا داد", "The script failed to run") }] }; }
+  catch { return { ok: false, errors: [{ line: 1, col: 1, code: "internal", message: "The script failed to run" }] }; }
 }
 
 type Drawn = { series: ISeriesApi<SeriesType>[]; lines: { s: ISeriesApi<SeriesType>; l: IPriceLine }[]; markers: { detach: () => void }[] };
@@ -101,9 +100,12 @@ export function useCustomIndicators(api: ProChartApi | null): CustomIndicatorsAp
   const clearPreview = useCallback(() => setPreviewItem(null), []);
 
   // نظارت بر تغییر داده/سری اصلی/پنل‌ها: هر 1.2 ثانیه امضا رو می‌سنجه
+  const idleRef = useRef(true);
   useEffect(() => {
     if (!api) return;
     const t = setInterval(() => {
+      // no active / preview scripts and nothing drawn: nothing to keep in sync (saves a signature pass over all candles every tick)
+      if (idleRef.current && !drawn.current.series.length && !drawn.current.lines.length && !drawn.current.markers.length) return;
       let bad = false;
       try {
         const sig = candleSignature(api.getCandles());
@@ -117,6 +119,7 @@ export function useCustomIndicators(api: ProChartApi | null): CustomIndicatorsAp
   }, [api]);
 
   const items = useMemo(() => (previewItem ? [...active, previewItem] : active), [active, previewItem]);
+  idleRef.current = items.length === 0;
 
   // رسم (با debounce کوتاه تا تغییرهای پشت‌سرهم یک بار اجرا بشن)
   useEffect(() => {

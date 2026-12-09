@@ -1,0 +1,370 @@
+/* ترمینال چارت: ظاهر و چیدمان TradingView (درخواست صریح صاحب محصول: انگلیسی، ltr، مو به مو).
+   فقط رنگ‌های خنثی، اندازه‌ها و رفتار؛ آیکون/لوگوی اختصاصی کپی نشده. این فایل بعد از pro-chart.css لود می‌شه و روی اون غلبه داره. */
+
+/* ── توکن‌ها (روشن پیش‌فرض، تیره با data-theme=dark) ───────── */
+:is(.pc-root, .pc-pop, .pc-dialog, .pc-sheet, .pc-ov, .pc-tvx){
+  --tv-bg:#ffffff; --tv-bg2:#ffffff; --tv-canvas:#ffffff; --tv-gap:#e0e3eb;
+  --tv-text:#131722; --tv-sub:#787b86; --tv-border:#e0e3eb; --tv-hover:#f0f3fa; --tv-sel:#e3effd;
+  --tv-accent:#2962ff; --tv-up:#089981; --tv-down:#f23645; --tv-shadow:0 2px 4px rgba(0,0,0,.2), 0 0 1px rgba(0,0,0,.1);
+  --tv-input:#ffffff; --tv-ctl:#f0f3fa;
+  --tv-font:-apple-system, BlinkMacSystemFont, "Trebuchet MS", Roboto, Ubuntu, sans-serif;
+  font-family:var(--tv-font); direction:ltr; text-align:left; letter-spacing:0;
+}
+body[data-theme="dark"] :is(.pc-root, .pc-pop, .pc-dialog, .pc-sheet, .pc-ov, .pc-tvx){
+  --tv-bg:#131722; --tv-bg2:#1e222d; --tv-canvas:#131722; --tv-gap:#000000;
+  --tv-text:#d1d4dc; --tv-sub:#787b86; --tv-border:#2a2e39; --tv-hover:#2a2e39; --tv-sel:#1e3a6e;
+  --tv-accent:#2962ff; --tv-shadow:0 2px 4px rgba(0,0,0,.5), 0 0 1px rgba(0,0,0,.4);
+  --tv-input:#131722; --tv-ctl:#2a2e39;
+}
+
+/* ── ریشه و چیدمان ───────────────────────────────────── */
+html body .pc-root.pc-term{
+  --pc-chrome:var(--tv-bg); --pc-chrome-border:var(--tv-border); --pc-canvas:var(--tv-canvas);
+  background:var(--tv-gap); color:var(--tv-text); border:0; border-radius:0; gap:0; font-size:13px; line-height:1.3;
+  font-family:var(--tv-font);
+}
+html body .pc-root.pc-term :is(button, input, select, textarea){ font-family:var(--tv-font); letter-spacing:0; }
+html body .pc-root.pc-term.is-full, html body .pc-root.pc-term.is-pfull{ background:var(--tv-gap); }
+html body .pc-term .pc-body{ gap:0; background:var(--tv-gap); }
+html body .pc-term .pc-center{ background:var(--tv-bg); gap:0; }
+html body .pc-term .pc-chartwrap{ background:var(--tv-canvas); }
+
+/* ── دکمه‌های ساده (ریست سراسری button{} خنثی می‌شه) ───── */
+html body .pc-root :is(.pc-tb, .pc-rb, .pc-btab, .pc-iconbtn, .pc-wl-name, .pc-rail-btn, .pc-btn-blue),
+html body .pc-root :is(.pc-tb, .pc-rb, .pc-btab, .pc-iconbtn, .pc-wl-name, .pc-rail-btn, .pc-btn-blue):is(:hover, :active, :focus){
+  all:unset; box-sizing:border-box; cursor:pointer; display:inline-flex; align-items:center; justify-content:center; flex-shrink:0;
+  color:var(--tv-text); background:transparent; border:0; box-shadow:none; backdrop-filter:none; -webkit-backdrop-filter:none; outline:0;
+  font-family:var(--tv-font); transition:background-color .1s ease, color .1s ease;
+}
+html body .pc-root :is(.pc-tb, .pc-rb, .pc-btab, .pc-iconbtn, .pc-wl-name, .pc-rail-btn):focus-visible{ outline:2px solid var(--tv-accent); outline-offset:-2px; }
+html body .pc-root :is(.pc-tb, .pc-rb, .pc-iconbtn, .pc-wl-name, .pc-rail-btn):hover{ background:var(--tv-hover); }
+html body .pc-root :is(.pc-tb, .pc-rb, .pc-btab, .pc-iconbtn, .pc-rail-btn):disabled{ opacity:.4; cursor:default; background:transparent; }
+
+/* ── نوار بالا ─────────────────────────────────────────── */
+html body .pc-term .pc-bar{
+  height:38px; min-height:38px; padding:0 4px; gap:0; align-items:center; background:var(--tv-bg);
+  border-bottom:1px solid var(--tv-border); overflow-x:auto; font-size:14px;
+}
+html body .pc-term .pc-bar .pc-tb{ height:32px; padding:0 8px; gap:6px; border-radius:4px; font-size:14px; font-weight:500; white-space:nowrap; }
+html body .pc-term .pc-bar .pc-tb-ic{ width:32px; padding:0; }
+html body .pc-term .pc-bar .pc-tb.is-on, html body .pc-term .pc-bar .pc-tb.is-on:hover{ background:var(--tv-sel); color:var(--tv-accent); }
+html body .pc-term .pc-bar .pc-symbtn{ font-weight:600; padding:0 10px 0 8px; }
+html body .pc-term .pc-bar .pc-symbtn-t{ font-weight:700; letter-spacing:0; }
+html body .pc-term .pc-bar .pc-tfbtn{ min-width:32px; padding:0 8px; }
+html body .pc-term .pc-bar .pc-tfbtn.is-fav{ font-weight:400; color:var(--tv-text); }
+html body .pc-term .pc-bar .pc-fx{ font:italic 600 17px/1 Georgia, "Times New Roman", serif; letter-spacing:-.5px; width:20px; text-align:center; }
+html body .pc-term .pc-sep{ width:1px; height:20px; margin:0 4px; background:var(--tv-border); flex-shrink:0; }
+html body .pc-term .pc-bar .pc-count{ font:600 10px/16px var(--tv-font); min-width:16px; height:16px; padding:0 4px; border-radius:8px; background:var(--tv-accent); color:#fff; text-align:center; font-style:normal; }
+
+/* ── ابزارهای چپ (ستون ترسیم) ───────────────────────── */
+html body .pc-term .pc-left{ width:52px; padding:4px 0; gap:2px; align-items:center; background:var(--tv-bg); border-inline-end:1px solid var(--tv-border); border-right:1px solid var(--tv-border); }
+html body .pc-term .pc-left .btn.btn-icon{ --btn-h:38px; width:40px; height:38px; border-radius:4px; color:var(--tv-text); }
+html body .pc-term .pc-left .btn.btn-icon:hover{ background:var(--tv-hover); }
+html body .pc-term .pc-left .btn.btn-icon.btn-tonal, html body .pc-term .pc-left .btn.btn-icon.is-on{ background:var(--tv-sel); color:var(--tv-accent); }
+html body .pc-term .pc-left-sep{ width:32px; height:1px; margin:4px 0; background:var(--tv-border); }
+
+/* ── بوم و لجند ───────────────────────────────────────── */
+html body .pc-term .pc-legend{ top:6px; left:10px; font-size:13px; line-height:20px; font-family:var(--tv-font); color:var(--tv-text); max-width:calc(100% - 96px); }
+.pc-lg-line{ display:flex; flex-wrap:wrap; align-items:center; gap:0 8px; min-height:22px; }
+.pc-legend-main{ gap:2px 8px; }
+.pc-lg-title{ font-weight:500; }
+.pc-lg-dot{ color:var(--tv-sub); margin:0 -3px; }
+.pc-lg-int, .pc-lg-src{ color:var(--tv-text); }
+.pc-lg-pill{ display:inline-flex; align-items:center; gap:5px; height:18px; padding:0 6px; border-radius:4px; border:1px solid var(--tv-border); font-size:11px; font-weight:500; color:var(--tv-sub); pointer-events:auto; background:var(--tv-bg); }
+.pc-lg-pill i{ width:6px; height:6px; border-radius:50%; background:var(--tv-sub); }
+.pc-lg-pill.is-open{ color:var(--tv-up); } .pc-lg-pill.is-open i{ background:var(--tv-up); }
+.pc-lg-proxy{ font-size:11px; color:var(--tv-sub); pointer-events:auto; cursor:help; }
+html body .pc-term .pc-legend-main .pc-ohlc{ display:inline-flex; flex-wrap:wrap; gap:0 8px; color:var(--tv-up); font-variant-numeric:tabular-nums; }
+html body .pc-term .pc-legend-main .pc-ohlc.is-down{ color:var(--tv-down); }
+.pc-ohlc b{ font-weight:400; }
+.pc-ohlc > span{ white-space:nowrap; }
+.pc-lg-bs{ gap:0 4px; margin:2px 0; }
+.pc-bs{ display:inline-flex; flex-direction:column; align-items:center; justify-content:center; min-width:54px; height:32px; padding:0 6px; border:1px solid; border-radius:4px; background:var(--tv-bg); line-height:1.1; pointer-events:auto; }
+.pc-bs small{ font-size:9px; font-weight:600; letter-spacing:.2px; }
+.pc-bs b{ font-size:13px; font-weight:500; font-variant-numeric:tabular-nums; }
+.pc-bs.is-sell{ color:var(--tv-down); border-color:var(--tv-down); }
+.pc-bs.is-buy{ color:var(--tv-accent); border-color:var(--tv-accent); }
+.pc-bs-spread{ font-size:11px; color:var(--tv-sub); min-width:22px; text-align:center; }
+.pc-legend-vol{ color:var(--tv-sub); } .pc-legend-vol b{ font-weight:400; } .pc-legend-vol b.is-up{ color:var(--tv-up); } .pc-legend-vol b.is-down{ color:var(--tv-down); }
+html body .pc-term .pc-legend-ind{ font-size:13px; display:flex; flex-wrap:nowrap; gap:0 6px; }
+.pc-lg-iname{ color:var(--tv-text); }
+.pc-lg-iparams{ color:var(--tv-sub); }
+.pc-lg-ival{ font-variant-numeric:tabular-nums; }
+html body .pc-term .pc-legend-acts{ gap:0; margin-inline-start:2px; }
+html body .pc-term .pc-legend-acts button, html body .pc-term .pc-legend-acts button:hover{ width:22px; height:22px; border-radius:4px; color:var(--tv-text); }
+html body .pc-term .pc-legend-acts button:hover{ background:var(--tv-hover); }
+
+/* آخرین قیمت و شمارنده: همون جعبه‌ی TradingView (متن سفید روی رنگ کندل، شمارنده درست زیرش با همون رنگ) */
+html body .pc-term .pc-closein{ font-family:var(--tv-font); font-weight:400; border-radius:0 0 3px 3px; padding:2px 0 3px; }
+
+/* ناوبری شناور پایین چارت (بزرگ‌نمایی و ...) مثل TV: کوچک و ساده */
+html body .pc-term .pc-nav{ bottom:30px; inset-inline-end:auto; inset-inline-start:50%; transform:translateX(-50%); background:var(--tv-bg2); border:1px solid var(--tv-border); border-radius:6px; box-shadow:var(--tv-shadow); padding:2px; opacity:0; transition:opacity .15s ease; }
+html body .pc-term .pc-chartwrap:hover .pc-nav{ opacity:1; }
+@media (hover:none){ html body .pc-term .pc-nav{ opacity:1; } }
+html body .pc-term .pc-nav .btn{ --btn-h:28px; width:28px; border-radius:4px; color:var(--tv-text); }
+html body .pc-term .pc-nav .btn:hover{ background:var(--tv-hover); }
+
+/* ── نوار بازه‌ی پایین (1D 5D ... ساعت % log auto) ─────── */
+.pc-trange{ display:flex; align-items:center; height:38px; min-height:38px; flex-shrink:0; padding:0 4px; background:var(--tv-bg); border-top:1px solid var(--tv-border); font-size:12px; color:var(--tv-text); overflow:hidden; }
+.pc-trange-l, .pc-trange-r{ display:flex; align-items:center; gap:0; min-width:0; }
+html body .pc-root .pc-trange .pc-rb{ height:26px; min-width:30px; padding:0 8px; border-radius:4px; font-size:13px; font-weight:500; color:var(--tv-text); white-space:nowrap; }
+html body .pc-root .pc-trange .pc-rb-ic{ min-width:28px; width:28px; padding:0; }
+html body .pc-root .pc-trange .pc-rb.is-on, html body .pc-root .pc-trange .pc-rb.is-on:hover{ color:var(--tv-accent); background:var(--tv-sel); }
+html body .pc-root .pc-trange .pc-clock{ font-variant-numeric:tabular-nums; font-weight:400; min-width:130px; }
+.pc-attrib{ color:var(--tv-sub); font-size:11px; text-decoration:none; margin-inline-end:10px; white-space:nowrap; }
+.pc-attrib:hover{ color:var(--tv-text); text-decoration:underline; }
+.pc-pop.is-up{ position:fixed; }
+.pc-tzlist{ max-height:min(60vh, 420px); overflow-y:auto; scrollbar-width:thin; }
+.pc-tzoff{ width:70px; color:var(--tv-sub); font-variant-numeric:tabular-nums; font-size:13px; }
+.pc-tzname{ flex:1; }
+.pc-goto{ display:flex; flex-direction:column; gap:8px; padding:4px 12px 10px; }
+.pc-input, html body .pc-root .pc-input{ height:34px; box-sizing:border-box; padding:0 10px; border:1px solid var(--tv-border); border-radius:4px; background:var(--tv-input); color:var(--tv-text); font-size:14px; }
+html body .pc-root .pc-btn-blue, html body .pc-pop .pc-btn-blue{ height:34px; padding:0 16px; border-radius:4px; background:var(--tv-accent); color:#fff; font-size:14px; font-weight:500; display:inline-flex; align-items:center; justify-content:center; cursor:pointer; border:0; }
+html body .pc-pop .pc-btn-blue:disabled{ opacity:.5; cursor:default; }
+
+/* ── پنل پایین (Strategy Tester) ───────────────────── */
+html body .pc-term .pc-bottom{ background:var(--tv-bg); border-top:1px solid var(--tv-border); padding-top:0; }
+html body .pc-term .pc-bottom-bar{ height:38px; min-height:38px; padding:0 4px 0 8px; gap:0; background:var(--tv-bg); border-bottom:1px solid var(--tv-border); }
+html body .pc-term .pc-bottom:not(.is-open) .pc-bottom-bar{ border-bottom:0; }
+.pc-btabs{ display:flex; align-items:stretch; height:100%; gap:2px; overflow-x:auto; scrollbar-width:none; }
+.pc-btabs::-webkit-scrollbar{ display:none; }
+html body .pc-root .pc-btab, html body .pc-root .pc-btab:hover{ padding:0 10px; height:100%; font-size:13px; font-weight:500; color:var(--tv-sub); position:relative; border-radius:0; white-space:nowrap; }
+html body .pc-root .pc-btab:hover{ color:var(--tv-text); }
+html body .pc-root .pc-btab.is-on, html body .pc-root .pc-btab.is-on:hover{ color:var(--tv-text); }
+html body .pc-root .pc-btab.is-on::after{ content:""; position:absolute; inset-inline:8px; bottom:0; height:2px; background:var(--tv-text); border-radius:2px 2px 0 0; }
+html body .pc-root .pc-iconbtn{ width:28px; height:28px; border-radius:4px; color:var(--tv-text); }
+html body .pc-term .pc-bottom-body{ background:var(--tv-bg); font-size:13px; }
+
+/* ── ریل و پنل راست ─────────────────────────────────── */
+html body .pc-term .pc-split-v{ width:4px; margin:0; cursor:col-resize; background:var(--tv-gap); }
+html body .pc-term .pc-split-v::after{ inset:0; }
+html body .pc-term .pc-rail-panel{ background:var(--tv-bg); border:0; width:var(--pc-rail-w, 300px); direction:ltr; }
+html body .pc-term .pc-rail-head{ height:38px; display:flex; align-items:center; padding:0 12px; font-size:14px; font-weight:600; background:var(--tv-bg); border-bottom:1px solid var(--tv-border); }
+html body .pc-term .pc-rail-body{ padding:0; background:var(--tv-bg); overflow-y:auto; }
+html body .pc-term .pc-rail-pane{ height:100%; }
+html body .pc-term .pc-rail-pane .pc-watch{ height:100%; }
+html body .pc-term .pc-rail-pane:not(:has(.pc-watch)){ padding:8px 12px; box-sizing:border-box; }
+html body .pc-term .pc-rail-strip{ width:45px; padding:4px 0; gap:2px; background:var(--tv-bg); border-inline-start:1px solid var(--tv-border); border-left:1px solid var(--tv-border); }
+html body .pc-root .pc-rail-btn{ width:36px; height:36px; border-radius:4px; color:var(--tv-text); position:relative; }
+html body .pc-root .pc-rail-btn.is-on, html body .pc-root .pc-rail-btn.is-on:hover{ background:var(--tv-sel); color:var(--tv-accent); }
+html body .pc-term .pc-rail-badge{ position:absolute; top:2px; right:2px; font:600 9px/14px var(--tv-font); min-width:14px; height:14px; padding:0 3px; border-radius:7px; background:var(--tv-accent); color:#fff; text-align:center; font-style:normal; }
+
+/* واچ‌لیست */
+html body .pc-term .pc-watch{ width:auto; direction:ltr; border:0; padding:0; background:var(--tv-bg); height:100%; display:flex; flex-direction:column; min-height:0; position:relative; }
+html body .pc-term .pc-watch-head{ height:38px; min-height:38px; padding:0 4px 0 12px; display:flex; align-items:center; gap:2px; border-bottom:1px solid var(--tv-border); flex-shrink:0; }
+html body .pc-term .pc-rail-pane .pc-watch-head > :first-child{ display:block; }
+html body .pc-term .pc-rail-pane .pc-watch-head{ justify-content:flex-start; }
+html body .pc-root .pc-wl-name{ height:32px; padding:0 4px; gap:4px; font-size:14px; border-radius:4px; }
+html body .pc-root .pc-wl-name b{ font-weight:600; }
+.pc-wl-menuwrap{ position:relative; display:inline-flex; }
+.pc-wl-menu{ position:absolute; top:34px; left:0; z-index:20; min-width:200px; padding:4px 0; background:var(--tv-bg2); border:1px solid var(--tv-border); border-radius:6px; box-shadow:var(--tv-shadow); }
+.pc-wl-menu.is-end{ left:auto; right:0; }
+html body .pc-root .pc-iconbtn svg{ pointer-events:none; }
+.pc-watch-cols{ display:grid; grid-template-columns:minmax(0,1fr) 72px 62px 56px; align-items:center; height:28px; padding:0 12px; font-size:11px; color:var(--tv-sub); border-bottom:1px solid var(--tv-border); flex-shrink:0; }
+.pc-watch-cols span:not(:first-child){ text-align:right; }
+html body .pc-term .pc-watch-list{ margin:0; padding:0; flex:1; min-height:60px; overflow-y:auto; }
+html body .pc-term .pc-watch-row{ border-radius:0; position:relative; }
+html body .pc-term .pc-watch-row.is-active{ box-shadow:none; }
+html body .pc-term .pc-watch-row.is-active::after{ content:""; position:absolute; inset:0 4px; border:1px solid var(--tv-text); border-radius:3px; pointer-events:none; }
+html body .pc-term .pc-watch-row:hover{ background:var(--tv-hover); }
+html body .pc-term .pc-watch-main, html body .pc-term .pc-watch-main:hover{ all:unset; box-sizing:border-box; width:100%; height:28px; display:grid; grid-template-columns:minmax(0,1fr) 72px 62px 56px; gap:0; align-items:center; padding:0 12px; cursor:pointer; font-size:12px; font-variant-numeric:tabular-nums; direction:ltr; color:var(--tv-text); font-family:var(--tv-font); }
+.pc-watch-sym{ display:flex; align-items:center; gap:6px; min-width:0; }
+html body .pc-term .pc-watch-code{ font-weight:400; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+html body .pc-term .pc-watch-price, html body .pc-term .pc-watch-chg, html body .pc-term .pc-watch-pct{ text-align:right; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:var(--tv-text); }
+html body .pc-term .pc-watch-chg.is-up, html body .pc-term .pc-watch-pct.is-up{ color:var(--tv-up); }
+html body .pc-term .pc-watch-chg.is-down, html body .pc-term .pc-watch-pct.is-down{ color:var(--tv-down); }
+html body .pc-term .pc-watch-x, html body .pc-term .pc-watch-x:hover{ all:unset; position:absolute; inset-inline-start:auto; right:4px; top:50%; transform:translateY(-50%); width:20px; height:20px; display:none; align-items:center; justify-content:center; cursor:pointer; color:var(--tv-sub); background:var(--tv-hover); border-radius:3px; z-index:2; }
+html body .pc-term .pc-watch-x:hover{ color:var(--tv-down); }
+html body .pc-term .pc-watch-row:hover .pc-watch-x{ display:flex; }
+.pc-watch-note{ margin:0; padding:4px 12px; font-size:11px; color:var(--tv-sub); }
+html body .pc-term .pc-empty{ padding:24px 12px; font-size:13px; color:var(--tv-sub); text-align:center; }
+.pc-wl-split{ height:5px; flex-shrink:0; cursor:row-resize; background:var(--tv-gap); position:relative; touch-action:none; }
+.pc-wl-split:hover, .pc-wl-split:focus-visible{ background:var(--tv-accent); outline:0; }
+
+/* جزئیات نماد */
+.pc-detail{ flex-shrink:0; padding:12px 12px 8px; overflow-y:auto; background:var(--tv-bg); box-sizing:border-box; scrollbar-width:thin; }
+.pc-detail-head{ display:flex; align-items:center; gap:8px; font-size:14px; }
+.pc-detail-head b{ font-weight:600; font-size:14px; }
+.pc-detail-sub{ margin-top:6px; font-size:12px; color:var(--tv-sub); }
+.pc-detail-kind{ margin-top:2px; font-size:12px; color:var(--tv-sub); }
+.pc-detail-px{ margin-top:12px; display:flex; align-items:baseline; gap:4px; font-variant-numeric:tabular-nums; }
+.pc-detail-last{ font-size:30px; line-height:1.1; font-weight:600; letter-spacing:-.2px; }
+.pc-detail-px sup{ font-size:12px; color:var(--tv-sub); font-weight:500; position:static; vertical-align:baseline; }
+.pc-detail-chg{ margin-top:4px; font-size:14px; font-weight:500; font-variant-numeric:tabular-nums; }
+.pc-detail-chg.is-up{ color:var(--tv-up); } .pc-detail-chg.is-down{ color:var(--tv-down); }
+.pc-detail-status{ margin-top:8px; display:flex; align-items:center; gap:6px; font-size:12px; color:var(--tv-sub); }
+.pc-detail-status i{ width:6px; height:6px; border-radius:50%; background:var(--tv-sub); }
+.pc-detail-status.is-open{ color:var(--tv-up); } .pc-detail-status.is-open i{ background:var(--tv-up); }
+.pc-detail-note{ margin-top:6px; font-size:11px; color:var(--tv-sub); }
+.pc-detail-rows{ margin-top:14px; border-top:1px solid var(--tv-border); padding-top:8px; }
+.pc-detail-rows > div{ display:flex; justify-content:space-between; font-size:12px; color:var(--tv-sub); padding:2px 0; }
+.pc-detail-rows b{ color:var(--tv-text); font-weight:500; }
+
+/* ── آیکون نماد ─────────────────────────────────────── */
+.pc-symicon{ display:inline-flex; align-items:center; justify-content:center; border-radius:50%; color:#fff; font:700 10px/1 var(--tv-font); flex-shrink:0; overflow:hidden; }
+.pc-symicon.is-pair{ position:relative; background:transparent !important; overflow:visible; }
+.pc-symicon.is-pair i{ position:absolute; display:flex; align-items:center; justify-content:center; border-radius:50%; font-style:normal; font-weight:700; color:#fff; box-shadow:0 0 0 1.5px var(--tv-bg); }
+.pc-symicon.is-img{ background:transparent !important; }
+.pc-symicon.is-img > img{ display:block; border-radius:50%; object-fit:cover; }
+.pc-symicon.is-pair > img{ position:absolute; box-shadow:0 0 0 1.5px var(--tv-bg); }
+.pc-symicon.is-pair > img:first-child{ top:0; left:0; z-index:1; }
+.pc-symicon.is-pair > img:last-child{ bottom:0; right:0; }
+.pc-symicon.is-pair i:first-child{ top:0; left:0; z-index:1; }
+.pc-symicon.is-pair i:last-child{ bottom:0; right:0; }
+
+/* ── منوهای کشویی ───────────────────────────────────── */
+html body .pc-pop{ position:fixed; z-index:70; min-width:190px; padding:4px 0; border-radius:6px; background:var(--tv-bg2); border:1px solid var(--tv-border); box-shadow:var(--tv-shadow); direction:ltr; font-family:var(--tv-font); color:var(--tv-text); }
+html body .pc-root.is-full .pc-pop{ position:absolute; }
+.pc-pop-title{ padding:8px 12px 4px; font-size:11px; font-weight:600; letter-spacing:.4px; color:var(--tv-sub); text-transform:uppercase; }
+html body .pc-pop .pc-pop-item, html body .pc-pop .pc-pop-item:hover, html body .pc-wl-menu .pc-pop-item, html body .pc-wl-menu .pc-pop-item:hover{
+  all:unset; box-sizing:border-box; width:100%; min-height:32px; display:flex; align-items:center; gap:10px; padding:0 12px; cursor:pointer; font-size:14px; color:var(--tv-text); font-family:var(--tv-font); border-radius:0; background:transparent;
+}
+html body .pc-pop .pc-pop-item:hover, html body .pc-wl-menu .pc-pop-item:hover{ background:var(--tv-hover); color:var(--tv-text); }
+html body .pc-pop .pc-pop-item.is-on, html body .pc-wl-menu .pc-pop-item.is-on{ background:var(--tv-sel); color:var(--tv-text); }
+html body .pc-pop .pc-pop-item:disabled{ opacity:.4; cursor:default; }
+html body .pc-pop .pd-item-row{ display:flex; align-items:center; }
+html body .pc-pop .pd-item-row:hover .pc-pop-item:not(.is-on){ background:var(--tv-hover); }
+html body .pc-pop .pd-item-row .pc-pop-item.is-on ~ .pd-star{ background:var(--tv-sel); }
+html body .pc-pop .pd-star, html body .pc-pop .pd-star:hover{ width:32px; height:32px; border-radius:0; color:var(--tv-sub); background:transparent; }
+html body .pc-pop .pd-star.is-on{ color:#f5b83d; }
+html body .pc-pop .pd-star.is-on svg{ fill:#f5b83d; }
+
+/* ── پنجره‌ها (جست‌وجوی نماد، شاخص‌ها، تنظیمات) ───────── */
+html body .pc-ov.modal-overlay{ background:rgba(19,23,34,.5); backdrop-filter:none; -webkit-backdrop-filter:none; z-index:75; }
+html body .pc-dialog.modal-panel{
+  left:50%; right:auto; inset-inline-end:auto; border-radius:6px; padding:0; gap:0; max-width:600px; width:92%;
+  background:var(--tv-bg2); border:1px solid var(--tv-border); box-shadow:0 4px 24px rgba(0,0,0,.25); color:var(--tv-text);
+  -webkit-mask-image:none; mask-image:none; font-size:13px; direction:ltr; text-align:left; z-index:76; backdrop-filter:none; -webkit-backdrop-filter:none;
+}
+html body .pc-dialog .pc-dialog-head{ padding:14px 16px 10px; min-height:52px; box-sizing:border-box; }
+html body .pc-dialog .pc-dialog-head h3{ font-size:18px; font-weight:600; margin:0; color:var(--tv-text); }
+html body .pc-dialog .pc-search-field{ margin:0 16px 8px; }
+html body .pc-dialog .pc-search-field svg{ inset-inline-start:12px; left:12px; right:auto; color:var(--tv-sub); }
+html body .pc-dialog .pc-search-input, html body .pc-dialog input.wsearch-newform-name{
+  height:40px; border-radius:6px; background:var(--tv-input); border:1px solid var(--tv-border); box-shadow:none; backdrop-filter:none; -webkit-backdrop-filter:none; color:var(--tv-text); font-size:15px; padding-inline:36px 12px; padding-left:36px; padding-right:12px;
+}
+html body .pc-dialog .pc-search-field .pc-search-input.pc-search-input{ padding-inline-start:36px; padding-inline-end:12px; }
+html body .pc-dialog .pc-search-input:focus{ border-color:var(--tv-accent); outline:0; box-shadow:0 0 0 1px var(--tv-accent); }
+html body .pc-dialog :is(input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]), select, textarea){
+  background:var(--tv-input); border:1px solid var(--tv-border); border-radius:4px; box-shadow:none; backdrop-filter:none; -webkit-backdrop-filter:none; color:var(--tv-text); font-size:14px;
+}
+html body .pc-dialog .btn{ border-radius:4px; }
+html body .pc-dialog .btn-bare, html body .pc-dialog .btn-bare:hover{ background:transparent; box-shadow:none; color:var(--tv-text); }
+html body .pc-dialog .btn-bare:hover{ background:var(--tv-hover); }
+html body .pc-dialog .btn-primary{ background:var(--tv-accent); color:#fff; box-shadow:none; border-color:transparent; }
+html body .pc-dialog .btn-tonal, html body .pc-dialog .btn-outline{ background:transparent; border:1px solid var(--tv-border); color:var(--tv-text); box-shadow:none; }
+html body .pc-dialog .btn-ghost:hover{ background:var(--tv-hover); }
+
+/* دسته‌ها در جست‌وجوی نماد و شاخص‌ها مثل چیپ‌های TV */
+html body .pc-dialog .pc-scroll-x{ padding:0 16px 8px; }
+html body .pc-dialog .pc-scroll-x > .auth-tabs, html body .pc-dialog > .auth-tabs, html body .pc-dialog .pc-ind-filters .auth-tabs{
+  background:transparent; border:0; box-shadow:none; backdrop-filter:none; -webkit-backdrop-filter:none; padding:0; gap:6px; border-radius:0; width:max-content; min-width:0;
+}
+html body .pc-dialog .auth-tabs .auth-tab{ height:28px; padding:0 12px; border-radius:14px; font-size:13px; font-weight:500; color:var(--tv-text); background:var(--tv-ctl); flex:0 0 auto; }
+html body .pc-dialog.pc-dialog .auth-tabs .auth-tab.active, html body .pc-dialog.pc-dialog .auth-tabs .auth-tab.active:hover{ background:var(--tv-text); color:var(--tv-bg2); }
+html body .pc-dialog .auth-tabs .auth-tab-indicator{ display:none; }
+
+html body .pc-dialog .pc-sym-list{ max-height:min(52vh, 440px); border-top:1px solid var(--tv-border); padding:0; }
+html body .pc-dialog .pc-sym-row, html body .pc-dialog .pc-sym-row:hover{
+  all:unset; box-sizing:border-box; width:100%; display:grid; grid-template-columns:24px 92px 1fr auto; align-items:center; gap:10px; height:44px; padding:0 16px; cursor:pointer; font-size:14px; font-family:var(--tv-font); color:var(--tv-text); direction:ltr;
+}
+html body .pc-dialog .pc-sym-row:hover{ background:var(--tv-hover); color:var(--tv-text); }
+html body .pc-dialog .pc-sym-row.is-current{ background:var(--tv-sel); }
+html body .pc-dialog .pc-sym-row.is-current b{ color:var(--tv-text); }
+html body .pc-dialog .pc-sym-row b{ font-weight:700; }
+html body .pc-dialog .pc-sym-row span{ color:var(--tv-sub); font-size:13px; }
+html body .pc-dialog .pc-sym-row em{ font-style:normal; font-size:12px; color:var(--tv-sub); }
+html body .pc-dialog .pc-sym-row.pc-ind-row, html body .pc-dialog .pc-sym-row.pc-ind-row:hover{ grid-template-columns:1fr auto auto 18px; height:auto; min-height:44px; padding:6px 16px; }
+html body .pc-dialog .pc-empty{ padding:24px; text-align:center; color:var(--tv-sub); }
+html body .pc-dialog .pc-ind-dialog, html body .pc-dialog.pc-ind-dialog{ padding:0; }
+html body .pc-dialog .pc-ind-filters{ padding:0 16px; }
+html body .pc-dialog .pc-ind-scroll{ margin-inline:0; padding-inline:0; }
+html body .pc-dialog .pc-ind-active{ padding:0 16px; }
+html body .pc-dialog .pc-ind-active li{ border-color:var(--tv-border); border-radius:6px; }
+html body .pc-dialog .pc-ind-chip{ border-color:var(--tv-border); color:var(--tv-sub); border-radius:4px; }
+
+/* پنل‌های داخل ترمینال (بک‌تست، هشدار، ...) */
+html body .pc-term .pp-panel{ color:var(--tv-text); font-size:13px; }
+html body .pc-term :is(.pp-item, .pp-group, .pp-tile, .pp-chip, .pp-table-wrap){ border-color:var(--tv-border); border-radius:6px; }
+html body .pc-term .pp-panel :is(input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]), select, textarea){
+  background:var(--tv-input); border:1px solid var(--tv-border); border-radius:4px; box-shadow:none; backdrop-filter:none; -webkit-backdrop-filter:none; color:var(--tv-text); font-size:13px; height:32px; padding:0 8px;
+}
+html body .pc-term .pp-panel .btn{ border-radius:4px; }
+html body .pc-term .pp-panel .btn-primary{ background:var(--tv-accent); color:#fff; box-shadow:none; border-color:transparent; }
+html body .pc-term .pp-panel .btn-tonal, html body .pc-term .pp-panel .btn-outline{ background:transparent; border:1px solid var(--tv-border); color:var(--tv-text); box-shadow:none; }
+html body .pc-term .pp-panel .btn-ghost, html body .pc-term .pp-panel .btn-bare{ background:transparent; box-shadow:none; color:var(--tv-text); }
+html body .pc-term .pp-panel .btn-ghost:hover, html body .pc-term .pp-panel .btn-bare:hover{ background:var(--tv-hover); }
+html body .pc-term .pp-tile.is-pos b, html body .pc-term .is-pos{ color:var(--tv-up); }
+html body .pc-term .pp-tile.is-neg b, html body .pc-term .is-neg{ color:var(--tv-down); }
+
+/* هدر سایت بالای ترمینال همون هدر خود سایته؛ فقط نوار باریک زیرش با رنگ ترمینال هماهنگ می‌شه */
+
+/* ── موبایل (<= 899px): نوار فشرده بالا، ابزار پایین ──── */
+@media (max-width:899px){
+  html body .pc-term .pc-bar{ height:44px; min-height:44px; }
+  html body .pc-term .pc-bar .pc-tb{ height:36px; padding:0 8px; }
+  html body .pc-term .pc-bar .pc-tb-ic{ width:36px; }
+  html body .pc-term .pc-bar .pc-symbtn-t{ font-size:15px; }
+  html body .pc-term .pc-legend{ font-size:12px; line-height:18px; max-width:calc(100% - 70px); top:4px; left:6px; }
+  .pc-lg-line{ gap:0 6px; }
+  .pc-trange{ overflow-x:auto; scrollbar-width:none; }
+  .pc-trange::-webkit-scrollbar{ display:none; }
+  html body .pc-root .pc-trange .pc-clock{ min-width:0; font-size:11px; }
+  html body .pc-term .pc-railbar{ gap:0; padding:0 4px; height:48px; align-items:center; justify-content:space-around; background:var(--tv-bg); border-top:1px solid var(--tv-border); }
+  html body .pc-root .pc-railbar .pc-rail-btn{ flex:1; width:auto; height:44px; }
+  html body .pc-term .pc-foot{ justify-content:center; padding:2px 8px; background:var(--tv-bg); }
+  html body .pc-dialog.modal-panel.open.liquid-glass-panel{ left:0; right:0; border-radius:12px 12px 0 0; background:var(--tv-bg2); }
+}
+html body .pc-term .pc-foot{ font-size:11px; color:var(--tv-sub); }
+html body .pc-term .pc-foot a{ color:var(--tv-sub); }
+
+/* ── فیلدها و تب‌های دو‌گزینه‌ای داخل ترمینال (به‌جای شیشه‌ی پیلی سایت) ───── */
+html body :is(.pc-term, .pc-dialog) :is(.wsearch-newform-name, .trade-glass-field, .jdate-btn, .pp-num, .pp-op):is(.wsearch-newform-name, .trade-glass-field, .jdate-btn, .pp-num, .pp-op){
+  height:32px; border-radius:4px; background-color:var(--tv-input); border:1px solid var(--tv-border); box-shadow:none; backdrop-filter:none; -webkit-backdrop-filter:none; color:var(--tv-text); font-size:13px; padding-block:0; padding-inline:10px;
+}
+html body :is(.pc-term, .pc-dialog) :is(.wsearch-newform-name, .trade-glass-field):is(.wsearch-newform-name, .trade-glass-field):focus{ border-color:var(--tv-accent); outline:0; box-shadow:0 0 0 1px var(--tv-accent); }
+html body :is(.pc-term, .pc-dialog) select.wsearch-newform-name{ padding-inline-end:30px !important; background-position:right 10px center !important; background-size:12px 12px !important; }
+html body :is(.pc-term, .pc-dialog) .auth-tabs{ background:var(--tv-ctl); border:0; border-radius:4px; padding:2px; box-shadow:none; backdrop-filter:none; -webkit-backdrop-filter:none; gap:0; }
+html body :is(.pc-term, .pc-dialog) .auth-tabs .auth-tab{ height:28px; padding:0 12px; font-size:13px; font-weight:500; border-radius:3px; color:var(--tv-sub); }
+html body :is(.pc-term, .pc-dialog) .auth-tabs .auth-tab.active, html body :is(.pc-term, .pc-dialog) .auth-tabs .auth-tab.active:hover{ color:var(--tv-text); }
+html body :is(.pc-term, .pc-dialog) .auth-tabs .auth-tab-indicator{ background:var(--tv-bg2); border-radius:3px; box-shadow:0 0 0 1px var(--tv-border); }
+html body :is(.pc-term, .pc-dialog) .btn-primary{ background:var(--tv-accent); color:#fff; box-shadow:none; border:0; border-radius:4px; }
+html body :is(.pc-term, .pc-dialog) .btn{ --btn-radius:4px; border-radius:4px; }
+
+/* ترمینال همیشه ltr است، مستقل از جهت صفحه */
+html body :is(.pc-root, .pc-dialog, .pc-pop, .pc-sheet) *{ direction:ltr; }
+html body :is(.pc-root, .pc-dialog, .pc-pop, .pc-sheet) :is(input, textarea, select){ text-align:left; }
+@media (max-width:899px){
+  html body .pc-term .pc-bar .pc-sep{ display:none; }
+  html body .pc-term .pc-bar .pc-symbtn{ padding:0 6px; }
+  html body .pc-term .pc-bar .pc-tb{ padding:0 6px; }
+  html body .pc-term .pc-bar .pc-tb-ic{ width:34px; padding:0; }
+  .pc-trange-r{ display:none; }
+  .pc-trange-l{ overflow-x:auto; scrollbar-width:none; width:100%; }
+  .pc-trange-l::-webkit-scrollbar{ display:none; }
+}
+
+/* ---- TV feel: smoothing, tabular numbers, flat motion ---- */
+:is(.pc-root,.pc-pop,.pc-dialog,.pc-sheet,.pc-ov,.pc-tvx){ -webkit-font-smoothing:antialiased; -moz-osx-font-smoothing:grayscale; text-rendering:optimizeLegibility; font-synthesis:none; }
+.pc-watch-price,.pc-watch-chg,.pc-watch-pct,.pc-ohlc,.pc-lg-ival,.pc-clock{ font-variant-numeric:tabular-nums; }
+@keyframes pcFlashUp{ from{ background:rgba(8,153,129,.35); } to{ background:transparent; } }
+@keyframes pcFlashDown{ from{ background:rgba(242,54,69,.35); } to{ background:transparent; } }
+@keyframes pcPopIn{ from{ opacity:0; transform:scale(.98); } to{ opacity:1; transform:none; } }
+html body .pc-term .pc-flash-up{ animation:pcFlashUp .6s ease-out; border-radius:2px; }
+html body .pc-term .pc-flash-down{ animation:pcFlashDown .6s ease-out; border-radius:2px; }
+.pc-pop{ animation:pcPopIn .1s ease-out; transform-origin:top left; }
+.pc-dialog{ animation:pcPopIn .12s ease-out; }
+html body .pc-term .pc-watch-row{ transition:none; }
+.pc-root [title]{ transition-delay:0s; }
+@media (prefers-reduced-motion:reduce){
+  .pc-pop,.pc-dialog,html body .pc-term .pc-flash-up,html body .pc-term .pc-flash-down{ animation:none; }
+  .pc-root *{ transition-duration:.01ms !important; }
+}
+
+/* لوگوی Arion پایین-چپ پانل چارت (جای واترمارک TradingView): کوچک، نیمه‌شفاف، بدون رویداد */
+.pc-brandmark{ position:absolute; inset-inline-start:auto; left:10px; bottom:38px; width:66px; height:auto; opacity:.4; pointer-events:none; user-select:none; z-index:2; }
+
+/* TV-like corner radii for floating chart boxes (menus / dialogs 6-8px, small tools 6px); the page chrome keeps flat edges */
+html body .pc-term :is(.pc-favbar, .pp-toast){ border-radius:6px; }
+html body .pc-term :is(.pp-menu, .pp-replay){ border-radius:8px; }
+html body .pc-term .pc-nav{ border-radius:6px; }

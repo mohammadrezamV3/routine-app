@@ -3156,6 +3156,19 @@ model PriceAlert {
   lastPrice       Float?
   triggeredAt     DateTime?
   lastTriggeredAt DateTime?
+  /// PRICE (سطح ثابت) | LINE (خط روند/افقی، lib/marketData/lineAlert.ts)؛ ردیف‌های قدیمی PRICE
+  kind            String    @default("PRICE")
+  /// دو نقطه‌ی خط (ثانیه‌ی یونیکس و قیمت)؛ فقط برای LINE
+  p1Time          Int?
+  p1Price         Float?
+  p2Time          Int?
+  p2Price         Float?
+  extendLeft      Boolean   @default(false)
+  extendRight     Boolean   @default(false)
+  /// شناسه‌ی ترسیم روی چارت (اختیاری)
+  drawingId       String?
+  /// زمان آخرین بررسی (برای محاسبه‌ی قیمت خط در نمونه‌ی قبلی)
+  lastCheckAt     DateTime?
   createdAt       DateTime  @default(now())
   updatedAt       DateTime  @updatedAt
 

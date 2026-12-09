@@ -38,7 +38,7 @@ async function buildStats(ctx: Ctx): Promise<{ kpi: HubKpi; accounts: { items: H
   // نماد معامله‌های باز (یکتا) فقط وقتی معامله‌ی باز هست
   const openSymbols = t.openTrades
     ? (await prisma.tradeEntry.findMany({
-        where: { userId: ctx.userId, status: "OPEN", account: { archived: false } },
+        where: { userId: ctx.userId, status: "OPEN", account: { archived: false, type: { not: "BACKTEST" } } },
         distinct: ["symbol"],
         orderBy: { openedAt: "desc" },
         take: 3,

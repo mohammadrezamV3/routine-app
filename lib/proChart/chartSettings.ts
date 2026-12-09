@@ -2,6 +2,9 @@
 // ذخیره: کاربر واردشده در UserSetting (lib/storage.ts → کلید proChartSettings)، مهمان در localStorage؛ سراسری، نه برای هر نماد.
 // رنگ null یعنی «رنگ تم/پیش‌فرض». همه‌ی رنگ‌ها hex یا rgba.
 
+import type { DrawingTool } from "@/lib/marketData/types";
+import { sanitizeFavorites, sanitizeFloatPos, type FloatPos } from "./drawStyle";
+
 export const CHART_SETTINGS_KEY = "proChartSettings";
 
 export type LineStyleName = "solid" | "dashed" | "dotted";
@@ -17,7 +20,7 @@ export type ChartSettings = {
   /** null = خودکار از نماد */
   precision: number | null;
   status: { symbol: boolean; ohlc: boolean; change: boolean; volume: boolean; indTitles: boolean; indValues: boolean };
-  scale: { side: "right" | "left"; lastLabel: boolean; countdown: boolean; mode: ScaleMode };
+  scale: { side: "right" | "left"; lastLabel: boolean; closeTimer: boolean; mode: ScaleMode };
   canvas: {
     bgType: "solid" | "gradient";
     bg1: string | null; bg2: string | null;
@@ -28,21 +31,38 @@ export type ChartSettings = {
     watermark: boolean;
   };
   magnet: MagnetMode;
+  /** ابزارهای ترسیم محبوب (نوار شناور روی چارت) */
+  drawFavorites: DrawingTool[];
+  /** جای نوار محبوب‌ها به‌صورت نسبت 0 تا 1 از فضای چارت؛ null = جای پیش‌فرض */
+  favBarPos: FloatPos | null;
+  /** نمایش نوار محبوب‌ها */
+  favBarShow: boolean;
 };
 
-/** پالت آشنای خود lightweight-charts */
-export const UP = "#26a69a";
-export const DOWN = "#ef5350";
+/** پالت پیش‌فرض فعلی TradingView (بالا/پایین)؛ رنگ‌های قدیمی lightweight-charts در normalize به این مهاجرت می‌کنن */
+export const UP = "#089981";
+export const DOWN = "#F23645";
+const OLD_UP = "#26a69a";
+const OLD_DOWN = "#ef5350";
+const migrateCol = (v: string): string => (v.toLowerCase() === OLD_UP ? UP : v.toLowerCase() === OLD_DOWN ? DOWN : v);
 
 export const DEFAULT_CHART_SETTINGS: ChartSettings = {
   candle: { bodyOn: true, borderOn: true, wickOn: true, upBody: UP, downBody: DOWN, upBorder: UP, downBorder: DOWN, upWick: UP, downWick: DOWN },
   lineColor: null,
   precision: null,
   status: { symbol: true, ohlc: true, change: true, volume: true, indTitles: true, indValues: true },
-  scale: { side: "right", lastLabel: true, countdown: false, mode: "auto" },
-  canvas: { bgType: "solid", bg1: null, bg2: null, vGrid: true, vGridColor: null, hGrid: true, hGridColor: null, crossColor: null, crossStyle: "dashed", textColor: null, fontSize: 11, watermark: false },
+  scale: { side: "right", lastLabel: true, closeTimer: true, mode: "auto" },
+  canvas: { bgType: "solid", bg1: null, bg2: null, vGrid: true, vGridColor: null, hGrid: true, hGridColor: null, crossColor: null, crossStyle: "dashed", textColor: null, fontSize: 12, watermark: false },
   magnet: "off",
+  drawFavorites: [],
+  favBarPos: null,
+  favBarShow: true,
 };
+
+/** بازنشانی ظاهر چارت بدون پاک‌کردن ابزارهای محبوب و جای نوارشون */
+export function resetAppearance(cur: ChartSettings): ChartSettings {
+  return { ...DEFAULT_CHART_SETTINGS, drawFavorites: cur.drawFavorites, favBarPos: cur.favBarPos, favBarShow: cur.favBarShow };
+}
 
 const COLOR_RE = /^(#[0-9a-f]{3,8}|rgba?\([\d\s.,%]+\))$/i;
 export const isColor = (v: unknown): v is string => typeof v === "string" && v.length <= 40 && COLOR_RE.test(v.trim());
@@ -60,9 +80,9 @@ export function normalizeChartSettings(raw: unknown): ChartSettings {
   return {
     candle: {
       bodyOn: bool(c.bodyOn, d.candle.bodyOn), borderOn: bool(c.borderOn, d.candle.borderOn), wickOn: bool(c.wickOn, d.candle.wickOn),
-      upBody: col(c.upBody, d.candle.upBody), downBody: col(c.downBody, d.candle.downBody),
-      upBorder: col(c.upBorder, d.candle.upBorder), downBorder: col(c.downBorder, d.candle.downBorder),
-      upWick: col(c.upWick, d.candle.upWick), downWick: col(c.downWick, d.candle.downWick),
+      upBody: migrateCol(col(c.upBody, d.candle.upBody)), downBody: migrateCol(col(c.downBody, d.candle.downBody)),
+      upBorder: migrateCol(col(c.upBorder, d.candle.upBorder)), downBorder: migrateCol(col(c.downBorder, d.candle.downBorder)),
+      upWick: migrateCol(col(c.upWick, d.candle.upWick)), downWick: migrateCol(col(c.downWick, d.candle.downWick)),
     },
     lineColor: colN((r as { lineColor?: unknown }).lineColor, null),
     precision: typeof (r as { precision?: unknown }).precision === "number" ? Math.round(num((r as { precision?: unknown }).precision, 4, 0, 8)) : null,
@@ -71,16 +91,19 @@ export function normalizeChartSettings(raw: unknown): ChartSettings {
       indTitles: bool(s.indTitles, true), indValues: bool(s.indValues, true),
     },
     scale: {
-      side: pick(sc.side, ["right", "left"] as const, "right"), lastLabel: bool(sc.lastLabel, true), countdown: bool(sc.countdown, false),
+      side: pick(sc.side, ["right", "left"] as const, "right"), lastLabel: bool(sc.lastLabel, true), closeTimer: bool(sc.closeTimer, true),
       mode: pick(sc.mode, ["auto", "log", "percent"] as const, "auto"),
     },
     canvas: {
       bgType: pick(cv.bgType, ["solid", "gradient"] as const, "solid"), bg1: colN(cv.bg1, null), bg2: colN(cv.bg2, null),
       vGrid: bool(cv.vGrid, true), vGridColor: colN(cv.vGridColor, null), hGrid: bool(cv.hGrid, true), hGridColor: colN(cv.hGridColor, null),
       crossColor: colN(cv.crossColor, null), crossStyle: pick(cv.crossStyle, ["solid", "dashed", "dotted"] as const, "dashed"),
-      textColor: colN(cv.textColor, null), fontSize: Math.round(num(cv.fontSize, 11, 9, 16)), watermark: bool(cv.watermark, false),
+      textColor: colN(cv.textColor, null), fontSize: cv.fontSize === 11 ? 12 : Math.round(num(cv.fontSize, 12, 9, 16)), watermark: bool(cv.watermark, false),
     },
     magnet: pick((r as { magnet?: unknown }).magnet, ["off", "weak", "strong"] as const, "off"),
+    drawFavorites: sanitizeFavorites((r as { drawFavorites?: unknown }).drawFavorites),
+    favBarPos: sanitizeFloatPos((r as { favBarPos?: unknown }).favBarPos),
+    favBarShow: bool((r as { favBarShow?: unknown }).favBarShow, true),
   };
 }
 
@@ -124,15 +147,4 @@ export function backgroundCss(s: ChartSettings): string | null {
   if (!bg1 && !bg2) return null;
   if (bgType === "gradient") return `linear-gradient(180deg, ${bg1 ?? bg2}, ${bg2 ?? bg1})`;
   return bg1 ?? bg2;
-}
-
-/** ثانیه‌های باقی‌مانده تا بسته‌شدن کندل فعلی (تایم‌فریم ماهانه تقریبی) */
-export function barCloseSeconds(nowSec: number, tfSec: number): number {
-  return tfSec - (Math.floor(nowSec) % tfSec);
-}
-export function fmtCountdown(sec: number): string {
-  const s = Math.max(0, Math.floor(sec));
-  const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), x = s % 60;
-  const p = (n: number) => String(n).padStart(2, "0");
-  return h > 0 ? `${p(h)}:${p(m)}:${p(x)}` : `${p(m)}:${p(x)}`;
 }

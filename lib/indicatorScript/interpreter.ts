@@ -1,7 +1,7 @@
 // مفسر درختی Arion Script: به‌ازای هر کندل یک بار دستورها رو اجرا می‌کنه.
 // هیچ eval/Function/import پویایی نیست؛ بودجه‌ی گام و سقف حلقه جلوی کار بی‌پایان رو می‌گیره.
 import type { Candle, IndicatorLine, IndicatorShape } from "@/lib/marketData/types";
-import { tr } from "@/lib/i18n";
+import { tr } from "@/lib/proChart/en";
 import { FUNCTIONS, type Cands, type Site, type Val } from "./builtins";
 import {
   MAX_CANDLES, MAX_LOOP, STEP_BUDGET, ScriptFail,
@@ -38,7 +38,7 @@ class Runner {
     for (let k = 0; k < n; k++) {
       const x = candles[k];
       if (!x || !Number.isFinite(x.open) || !Number.isFinite(x.high) || !Number.isFinite(x.low) || !Number.isFinite(x.close)) {
-        throw new ScriptFail(1, 1, "bad_candles", tr("داده‌ی کندل نامعتبره", "Invalid candle data"));
+        throw new ScriptFail(1, 1, "bad_candles", "Invalid candle data");
       }
       o.push(x.open); h.push(x.high); l.push(x.low); c.push(x.close);
       v.push(typeof x.volume === "number" && Number.isFinite(x.volume) ? x.volume : null);
@@ -77,7 +77,7 @@ class Runner {
     if ((this.steps & 0xffff) === 0 && Date.now() - this.t0 > MAX_MS) this.budget();
   }
   private budget(): never {
-    throw new ScriptFail(this.pos.line, this.pos.col, "budget", tr("کد خیلی سنگینه و اجرا متوقف شد", "The script is too heavy and was stopped"));
+    throw new ScriptFail(this.pos.line, this.pos.col, "budget", "The script is too heavy and was stopped");
   }
 
   run() {
@@ -113,7 +113,7 @@ class Runner {
         case "assign": this.hist[s.slot][i] = this.scalar(s.e); break;
         case "tuple": {
           const r = this.ev(s.e);
-          if (!Array.isArray(r)) throw new ScriptFail(s.line, s.col, "tuple", tr("خروجی چندتایی نیست", "Not a multi-value result"));
+          if (!Array.isArray(r)) throw new ScriptFail(s.line, s.col, "tuple", "Not a multi-value result");
           s.slots.forEach((sl, j) => { const q = r[j]; this.hist[sl][i] = typeof q === "number" ? fin(q) : null; });
           break;
         }
@@ -137,7 +137,7 @@ class Runner {
     if (a === null || b === null) return;
     const from = Math.floor(a), to = Math.floor(b);
     let by = s.by ? toNum(this.ev(s.by)) : to >= from ? 1 : -1;
-    if (by === null || Math.floor(by) === 0) throw new ScriptFail(s.line, s.col, "loop_step", tr("گام حلقه نباید صفر باشه", "The loop step must not be zero"));
+    if (by === null || Math.floor(by) === 0) throw new ScriptFail(s.line, s.col, "loop_step", "The loop step must not be zero");
     by = Math.floor(by);
     if ((to - from) * by < 0) return;
     const count = Math.floor(Math.abs(to - from) / Math.abs(by)) + 1;
@@ -150,7 +150,7 @@ class Runner {
 
   private scalar(e: Expr): Scalar {
     const v = this.ev(e);
-    if (Array.isArray(v)) throw new ScriptFail(e.line, e.col, "tuple_value", tr("اینجا فقط یک مقدار مجازه", "A single value is expected here"));
+    if (Array.isArray(v)) throw new ScriptFail(e.line, e.col, "tuple_value", "A single value is expected here");
     return typeof v === "number" ? fin(v) : v;
   }
 
@@ -180,7 +180,7 @@ class Runner {
       case "num": return e.v;
       case "bool": return e.v;
       case "na": return null;
-      case "str": throw new ScriptFail(e.line, e.col, "string_value", tr("متن فقط برای عنوان و رنگ مجازه", "Text is only allowed for titles and colors"));
+      case "str": throw new ScriptFail(e.line, e.col, "string_value", "Text is only allowed for titles and colors");
       case "series": return this.series(e.name, this.i);
       case "slot": return this.hist[e.slot][this.i] ?? null;
       case "un": {
@@ -227,7 +227,7 @@ class Runner {
 
   private call(e: Extract<Expr, { k: "call" }>): Val {
     const def = FUNCTIONS.get(e.fn);
-    if (!def) throw new ScriptFail(e.line, e.col, "unknown_fn", tr("تابع نامعتبر", "Unknown function"));
+    if (!def) throw new ScriptFail(e.line, e.col, "unknown_fn", "Unknown function");
     const site = (this.sites[e.site] ??= { args: [], out: [], aux: [], hits: [], last: -1 });
     const a: (number | boolean | null | undefined)[] = [];
     for (let k = 0; k < e.args.length; k++) {
@@ -250,13 +250,13 @@ class Runner {
 export function runScript(ast: ScriptAst, meta: ScriptMeta, candles: Candle[], inputValues: InputValues = {}): RunResult {
   try {
     if (!Array.isArray(candles) || candles.length > MAX_CANDLES) {
-      throw new ScriptFail(1, 1, "too_many_candles", tr("تعداد کندل‌ها زیاده", "Too many candles"));
+      throw new ScriptFail(1, 1, "too_many_candles", "Too many candles");
     }
     const r = new Runner(ast, meta, candles, inputValues);
     r.candleTimes = candles.map((c) => c.time);
     return { ok: true, ...r.run() };
   } catch (e) {
     if (e instanceof ScriptFail) return { ok: false, errors: [e.toError()] };
-    return { ok: false, errors: [{ line: 1, col: 1, code: "internal", message: tr("اجرای کد ممکن نشد", "The script could not be run") }] };
+    return { ok: false, errors: [{ line: 1, col: 1, code: "internal", message: "The script could not be run" }] };
   }
 }

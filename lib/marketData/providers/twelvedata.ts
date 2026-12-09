@@ -1,6 +1,6 @@
 // Twelve Data: فقط وقتی MARKET_DATA_PROVIDER=twelvedata و TWELVEDATA_API_KEY ست باشه.
 // کلید هیچ‌وقت لاگ نمی‌شه و در پیام خطا نمیاد.
-import { guardedFetch } from "../../guard/fetchGuard";
+import { upstreamFetch } from "../upstream";
 import type { Candle, MarketSymbol, Timeframe } from "../types";
 import { ProviderError, type CandleRequest, type CandleResult, type MarketProvider } from "./types";
 
@@ -41,7 +41,9 @@ export function parseTwelveData(json: unknown): Candle[] {
 
 export function makeTwelveDataProvider(apiKey: string): MarketProvider {
   return {
+    id: "twelvedata",
     name: "Twelve Data",
+    describe: (s) => ({ source: "Twelve Data", sourceSymbol: `Twelve Data ${twelveSymbol(s) ?? s.code}` }),
     supports: (s) => twelveSymbol(s) !== null,
     async candles({ symbol, tf, to, limit }: CandleRequest): Promise<CandleResult> {
       const sym = twelveSymbol(symbol);
@@ -50,7 +52,7 @@ export function makeTwelveDataProvider(apiKey: string): MarketProvider {
       if (to !== undefined) qs.set("end_date", new Date(to * 1000).toISOString().slice(0, 19).replace("T", " "));
       let res: Response;
       try {
-        res = await guardedFetch("twelvedata", `https://api.twelvedata.com/time_series?${qs.toString()}`, { timeoutMs: 8000, cache: "no-store" });
+        res = await upstreamFetch("twelvedata", `https://api.twelvedata.com/time_series?${qs.toString()}`, { timeoutMs: 8000, cache: "no-store" });
       } catch {
         throw new ProviderError("twelvedata request failed");
       }

@@ -9,6 +9,7 @@
 .pp-grow{ flex:1; }
 .pp-err{ margin:0; color:var(--pnl-loss, #ef4444); font-size:12px; }
 .pp-note, .pp-empty{ margin:0; opacity:.7; font-size:12px; }
+.pp-muted{ opacity:.65; font-style:normal; }
 .pp-list{ list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:6px; }
 .pp-item{ display:flex; align-items:center; gap:8px; padding:6px 8px; border-radius:12px; border:1px solid var(--surface-line); }
 .pp-item.is-off{ opacity:.55; }
@@ -106,3 +107,24 @@
 
 /* سرتیتر بخش‌های بک‌تست: در تم روشن ریست سراسری button بک‌گراند سفید می‌ذاشت */
 html body .pp-sec-head, html body .pp-sec-head:hover{ background:transparent; border:0; box-shadow:none; backdrop-filter:none; -webkit-backdrop-filter:none; border-radius:0; }
+
+/* پرش بازپخش: پنجره‌ی توپر بالای نوار */
+.pp-replay{ background:var(--pc-chrome, var(--surface-2)); backdrop-filter:none; -webkit-backdrop-filter:none; }
+.pp-jump{
+  position:absolute; left:50%; inset-block-end:calc(100% + 8px); transform:translateX(-50%); width:min(300px, calc(100vw - 32px));
+  display:flex; flex-direction:column; gap:10px; padding:12px; border-radius:14px; z-index:9;
+  background:var(--pc-chrome, var(--surface-2)); border:1px solid var(--pc-chrome-border, var(--surface-line)); box-shadow:0 12px 34px rgba(0,0,0,.35);
+  text-align:start;
+}
+.pp-jump-sec{ display:flex; flex-direction:column; gap:6px; }
+.pp-jump-lbl{ font-size:11.5px; color:var(--muted); }
+.pp-jump-row{ display:flex; gap:6px; align-items:center; }
+.pp-jump-row .pp-date{ flex:1; width:auto; }
+.pp-jump-quick{ direction:ltr; display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:6px; }
+.pp-jump-note{ margin:0; font-size:12px; color:var(--muted); }
+.pp-jump-inline{ flex-basis:100%; text-align:center; }
+@media (max-width:899px){
+  /* موبایل: بوم چارت کوتاهه و دورش overflow:hidden داره، پس پنجره‌ی پرش برگه‌ی ثابت پایین صفحه می‌شه */
+  .pp-jump{ position:fixed; left:8px; right:8px; top:auto; transform:none; width:auto; z-index:80; }
+  .pp-jump{ bottom:calc(8px + env(safe-area-inset-bottom)); }
+}

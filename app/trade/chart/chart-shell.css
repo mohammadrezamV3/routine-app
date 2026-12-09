@@ -1,0 +1,21 @@
+/* چارت حرفه‌ای روی موبایل = برنامه‌ی تمام‌صفحه (lib/chartScreen.ts). فقط زیر 900px و فقط وقتی <html data-chart="1">
+   (از اولین بایت HTML میاد). دسکتاپ هیچ‌کدوم از این قاعده‌ها رو نمی‌بینه. */
+@media (max-width:899px){
+  html[data-chart="1"] .app-topbar,
+  html[data-chart="1"] .app-topbar-statusbar-blur,
+  html[data-chart="1"] .offline-pill-wrap{ display:none; }
+  html[data-chart="1"], html[data-chart="1"] body{
+    overflow:hidden; overscroll-behavior:none; height:100dvh; min-block-size:0;
+    -webkit-tap-highlight-color:transparent; -webkit-touch-callout:none;
+  }
+  html[data-chart="1"]:is([data-theme="dark"]), html[data-chart="1"] body[data-theme="dark"]{ background:#131722; }
+  html[data-chart="1"][data-theme="light"], html[data-chart="1"] body[data-theme="light"]{ background:#ffffff; }
+  html[data-chart="1"] body{ padding:0 !important; margin:0; }
+  html[data-chart="1"] body::before, html[data-chart="1"] body::after{ display:none; }
+  html[data-chart="1"] .wrap{ max-width:none; margin:0; padding:0; }
+  html[data-chart="1"] .trade-desktop,
+  html[data-chart="1"] .trade-desktop-bare{ margin:0 !important; padding:0 !important; max-width:none; transform:none !important; animation:none !important; }
+  /* ترمینال کل صفحه رو می‌گیره: ارتفاع واقعی 100dvh، ناحیه‌ی امن بالا/پایین داخل خود ترمینال حساب می‌شه */
+  html[data-chart="1"] .tv-term{ position:fixed; inset:0; z-index:30; width:100%; height:100dvh; min-width:0; }
+  html[data-chart="1"] .tv-term > .pc-root.pc-term{ height:100%; min-height:0; }
+}

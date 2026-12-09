@@ -12,18 +12,21 @@ import "./pro-panels.css";
 import type { ProChartApi, ProChartBottomTab } from "./ProChart";
 import { useProAlerts, type ProToast } from "./useProAlerts";
 import { ProReplayBar, useProReplay } from "./ProReplay";
-import { tr } from "@/lib/i18n";
-import type { Candle } from "@/lib/marketData/types";
+import { useProPaper } from "./useProPaper";
+import type { Candle, Drawing } from "@/lib/marketData/types";
 
 const ProAlertsPanel = dynamic(() => import("./ProAlertsPanel"), { ssr: false });
 const ProBacktestPanel = dynamic(() => import("./ProBacktestPanel"), { ssr: false });
+const ProPaperTrade = dynamic(() => import("./ProPaperTrade"), { ssr: false });
 
 type Menu = { x: number; y: number; price: number; time: number | null };
 
 export type ProPanels = {
   onReady: (api: ProChartApi) => void;
-  /** تب «بک‌تست» برای bottomTabs */
+  /** تب‌های «بک‌تست» و (وسط بازپخش) «معامله‌ی تمرینی» برای bottomTabs */
   bottomTabs: ProChartBottomTab[];
+  /** درخواست باز شدن یک تب پایین (مثلا تب معامله‌ی تمرینی با شروع بازپخش) */
+  bottomRequest: { id: string; n: number } | null;
   /** برای overlaySlot: منوی راست‌کلیک/نگه‌داشتن، نوار بازپخش و تویست‌ها */
   overlay: React.ReactNode;
   /** محتوای پنل کناری/ریل هشدارها */
@@ -35,6 +38,7 @@ export type ProPanels = {
   replayActive: boolean;
   toggleReplay: () => void;
   createAlertAtPrice: (price: number) => void;
+  createAlertOnLine: (d: Drawing) => void;
 };
 
 export function useProPanels(): ProPanels {
@@ -50,6 +54,9 @@ export function useProPanels(): ProPanels {
 
   const alerts = useProAlerts(api, pushToast);
   const replay = useProReplay(api);
+  const paper = useProPaper(api, replay);
+  const [bottomRequest, setBottomRequest] = useState<{ id: string; n: number } | null>(null);
+  useEffect(() => { if (replay.active) setBottomRequest((r) => ({ id: "paper", n: (r?.n ?? 0) + 1 })); }, [replay.active]);
   const { createAlertAtPrice } = alerts;
 
   // راست‌کلیک / نگه‌داشتن طولانی روی چارت
@@ -93,9 +100,13 @@ export function useProPanels(): ProPanels {
     };
   }, [api]);
 
+  const symInfo = api?.getSymbol();
   const bottomTabs = useMemo<ProChartBottomTab[]>(
-    () => [{ id: "backtest", label: tr("بک‌تست", "Backtest"), content: <ProBacktestPanel api={api} /> }],
-    [api],
+    () => [
+      { id: "backtest", label: "Backtest", content: <ProBacktestPanel api={api} /> },
+      ...(replay.active ? [{ id: "paper", label: "Paper trading", content: <ProPaperTrade paper={paper} digits={symInfo?.digits ?? 5} symbol={symInfo?.code ?? ""} /> }] : []),
+    ],
+    [api, replay.active, paper, symInfo?.digits, symInfo?.code],
   );
   const alertsPanel = useMemo(() => <ProAlertsPanel api={api} ctrl={alerts} />, [api, alerts]);
 
@@ -105,28 +116,28 @@ export function useProPanels(): ProPanels {
       {menu && (
         <>
           <div className="pp-menu-backdrop" onPointerDown={() => setMenu(null)} />
-          <div className="pp-menu" style={{ left: menu.x, top: menu.y }} role="menu" dir={tr("rtl", "ltr")}>
+          <div className="pp-menu" style={{ left: menu.x, top: menu.y }} role="menu" dir="ltr">
             <button type="button" role="menuitem" className="btn btn-ghost btn-sm" onClick={() => { void createAlertAtPrice(menu.price); setMenu(null); }}>
-              <Bell size={14} />{tr("هشدار روی", "Alert at")} <b dir="ltr">{menu.price.toFixed(api?.getSymbol()?.digits ?? 5)}</b>
+              <Bell size={14} />{"Alert at"} <b dir="ltr">{menu.price.toFixed(api?.getSymbol()?.digits ?? 5)}</b>
             </button>
             <button type="button" role="menuitem" className="btn btn-ghost btn-sm" onClick={() => { api?.chart.timeScale().scrollToRealTime(); api?.chart.priceScale("right").applyOptions({ autoScale: true }); api?.chart.priceScale("left").applyOptions({ autoScale: true }); setMenu(null); }}>
-              <RotateCcw size={14} />{tr("بازنشانی نمای چارت", "Reset chart view")}
+              <RotateCcw size={14} />{"Reset chart view"}
             </button>
             {api?.updateSettings && (
-              <div className="pp-menu-row" role="group" aria-label={tr("نوع مقیاس", "Scale mode")}>
+              <div className="pp-menu-row" role="group" aria-label="Scale mode">
                 {(["auto", "log", "percent"] as const).map((m) => (
                   <button key={m} type="button" role="menuitemradio" aria-checked={api.getSettings?.().scale.mode === m} className={`btn btn-sm ${api.getSettings?.().scale.mode === m ? "btn-tonal" : "btn-ghost"}`}
                     onClick={() => { api.updateSettings?.((c) => ({ ...c, scale: { ...c.scale, mode: m } })); setMenu(null); }}>
-                    {m === "auto" ? tr("عادی", "Regular") : m === "log" ? tr("لگاریتمی", "Log") : tr("درصدی", "Percent")}
+                    {m === "auto" ? "Regular" : m === "log" ? "Log" : "Percent"}
                   </button>
                 ))}
               </div>
             )}
             <button type="button" role="menuitem" className="btn btn-ghost btn-sm" onClick={() => { api?.openSettings?.(); setMenu(null); }}>
-              <Settings size={14} />{tr("تنظیمات…", "Settings…")}
+              <Settings size={14} />{"Settings…"}
             </button>
             <button type="button" role="menuitem" className="btn btn-ghost btn-sm" disabled={menu.time === null} onClick={() => { if (menu.time !== null) replay.startAtTime(menu.time); setMenu(null); }}>
-              <History size={14} />{tr("بازپخش از اینجا", "Replay from here")}
+              <History size={14} />{"Replay from here"}
             </button>
           </div>
         </>
@@ -140,10 +151,11 @@ export function useProPanels(): ProPanels {
   );
 
   return {
-    onReady: setApi, bottomTabs, overlay, alertsPanel,
+    onReady: setApi, bottomTabs, bottomRequest, overlay, alertsPanel,
     activeAlertCount: alerts.alerts.filter((a) => a.active).length,
     replayCandles: replay.replayCandles, replayActive: replay.active || replay.picking,
     toggleReplay: () => (replay.active || replay.picking ? replay.stop() : replay.beginPick()),
     createAlertAtPrice: (p) => void createAlertAtPrice(p),
+    createAlertOnLine: (d) => void alerts.createAlertOnLine(d),
   };
 }

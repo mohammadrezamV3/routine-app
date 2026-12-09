@@ -1,0 +1,101 @@
+// نگاشت کد کاتالوگ ما → نماد هر ارائه‌دهنده. خالص و بدون وابستگی سروری.
+// کد نمادهای کاتالوگ هیچ‌وقت عوض نمی‌شه؛ فقط اینجا به نام منبع ترجمه می‌شن.
+import type { MarketSymbol } from "./types";
+
+/** جفت‌ارزهایی که روی OANDA هستن (بقیه‌ی فارکس کاتالوگ از زنجیره‌ی بعدی می‌گیرن) */
+const OANDA_FOREX = new Set([
+  "EURUSD", "GBPUSD", "USDJPY", "USDCHF", "USDCAD", "AUDUSD", "NZDUSD",
+  "EURGBP", "EURJPY", "EURCHF", "EURAUD", "EURCAD", "EURNZD", "GBPJPY", "GBPCHF", "GBPAUD", "GBPCAD", "GBPNZD",
+  "AUDJPY", "AUDNZD", "AUDCAD", "AUDCHF", "CADJPY", "CADCHF", "CHFJPY", "NZDJPY", "NZDCAD", "NZDCHF",
+  "USDTRY", "USDZAR", "USDMXN", "USDSGD", "USDHKD", "USDSEK", "USDNOK", "USDPLN", "USDCNH", "USDDKK",
+  "USDHUF", "USDCZK", "USDINR", "USDTHB", "EURTRY", "EURPLN", "EURSEK", "EURNOK", "EURHUF", "EURCZK",
+  "EURDKK", "EURZAR", "GBPPLN", "GBPZAR", "SGDJPY", "ZARJPY", "USDSAR",
+]);
+
+/** فلزات، شاخص‌های CFD، انرژی و چند کالا → نام ابزار OANDA */
+const OANDA_CFD: Record<string, string> = {
+  XAUUSD: "XAU_USD", XAGUSD: "XAG_USD", XPTUSD: "XPT_USD", XPDUSD: "XPD_USD", COPPER: "XCU_USD",
+  US30: "US30_USD", US500: "SPX500_USD", NAS100: "NAS100_USD", US2000: "US2000_USD",
+  GER40: "DE30_EUR", UK100: "UK100_GBP", FRA40: "FR40_EUR", JPN225: "JP225_USD", HK50: "HK33_HKD",
+  AUS200: "AU200_AUD", EU50: "EU50_EUR", SPAIN35: "ESPIX_EUR", SWI20: "CH20_CHF",
+  USOIL: "WTICO_USD", UKOIL: "BCO_USD", NGAS: "NATGAS_USD",
+  WHEAT: "WHEAT_USD", CORN: "CORN_USD", SOYBEAN: "SOYBN_USD", SUGAR: "SUGAR_USD",
+};
+
+/** نام ابزار OANDA (EUR_USD، XAU_USD، ...) یا null اگه OANDA نداره */
+export function oandaInstrument(s: Pick<MarketSymbol, "code" | "category">): string | null {
+  if (s.category === "forex") {
+    if (!OANDA_FOREX.has(s.code) || s.code.length !== 6) return null;
+    return `${s.code.slice(0, 3)}_${s.code.slice(3)}`;
+  }
+  return OANDA_CFD[s.code] ?? null;
+}
+
+/** کریپتوهایی که روی بایننس اسپات با USDT معامله می‌شن (TON/XMR/MKR الان BREAK ان؛ اگه برگشتن اینجا اضافه کن) */
+const BINANCE_BASES = new Set([
+  "BTC", "ETH", "SOL", "XRP", "BNB", "ADA", "DOGE", "TRX", "AVAX", "DOT", "LINK", "LTC", "BCH", "POL", "SHIB", "XLM",
+  "ATOM", "UNI", "NEAR", "ETC", "FIL", "ICP", "HBAR", "VET", "ALGO", "AAVE", "GRT",
+]);
+
+/** BTCUSD → BTCUSDT (قیمت USDT ≈ USD) یا null */
+export function binanceSymbol(s: Pick<MarketSymbol, "code" | "category">): string | null {
+  if (s.category !== "crypto" || !s.code.endsWith("USD")) return null;
+  const base = s.code.slice(0, -3);
+  return BINANCE_BASES.has(base) ? `${base}USDT` : null;
+}
+
+/** جفت‌ارزهایی که فید عمومی Swissquote نداره (آزموده‌شده؛ پاسخ خالی []) — از مجموعه‌ی OANDA حذف می‌شن */
+const SWISSQUOTE_FOREX_MISSING = new Set(["USDINR", "USDTHB", "GBPZAR", "USDSAR"]);
+/** جفت‌های کاتالوگ که روی Swissquote هستن ولی در مجموعه‌ی OANDA نیستن */
+const SWISSQUOTE_FOREX_EXTRA = new Set(["GBPTRY", "GBPSEK", "GBPNOK", "USDILS"]);
+const SWISSQUOTE_METALS = new Set(["XAUUSD", "XAGUSD", "XPTUSD", "XPDUSD"]);
+
+/** "XAU/USD" (پایه/مقابل) برای فید Swissquote یا null؛ اسپات واقعی فارکس و چهار فلز گران‌بها (شاخص/انرژی/کالا نه) */
+export function swissquotePair(s: Pick<MarketSymbol, "code" | "category">): string | null {
+  if (s.code.length !== 6) return null;
+  if (s.category === "forex") {
+    const ok = (OANDA_FOREX.has(s.code) && !SWISSQUOTE_FOREX_MISSING.has(s.code)) || SWISSQUOTE_FOREX_EXTRA.has(s.code);
+    return ok ? `${s.code.slice(0, 3)}/${s.code.slice(3)}` : null;
+  }
+  if (s.category === "metals" && SWISSQUOTE_METALS.has(s.code)) return `${s.code.slice(0, 3)}/${s.code.slice(3)}`;
+  return null;
+}
+
+// ── قراردادهای پرپچوال بدون کلید (OKX / Hyperliquid xyz / Gate.io) ───────────────
+// فقط مواردی که با curl و مقایسه‌ی قیمت با یاهو تایید شدن (اختلاف کمتر از 8٪). نماد نامطمئن (مثلا SPX گیت = سکه‌ی SPX6900) نیست.
+const OKX_SWAP: Record<string, string> = {
+  XAUUSD: "XAU", XAGUSD: "XAG", XPTUSD: "XPT", XPDUSD: "XPD", COPPER: "XCU",
+  USOIL: "CL", UKOIL: "BZ", NGAS: "NG",
+  US500: "US500", NAS100: "US100", JPN225: "JP225",
+};
+const HYPERLIQUID_COIN: Record<string, string> = {
+  XAUUSD: "GOLD", XAGUSD: "SILVER", XPTUSD: "PLATINUM", XPDUSD: "PALLADIUM", COPPER: "COPPER",
+  USOIL: "CL", UKOIL: "BRENTOIL", NGAS: "NATGAS", HEATOIL: "HO",
+  US500: "SP500", NAS100: "XYZ100", JPN225: "JP225",
+};
+const GATE_CONTRACT: Record<string, string> = {
+  XAUUSD: "XAU", XAGUSD: "XAG", XPTUSD: "XPT", XPDUSD: "XPD", COPPER: "XCU",
+  USOIL: "CL", UKOIL: "BZ", NGAS: "NG", NAS100: "NAS100",
+};
+const words = (s: string) => new Set(s.split(/\s+/).filter(Boolean));
+const OKX_STOCKS = words("AAPL MSFT NVDA TSLA AMZN GOOGL META NFLX AMD JPM BRKB JNJ V WMT XOM KO PEP DIS INTC ORCL CRM ADBE CSCO IBM QCOM AVGO TXN PYPL SHOP COIN PLTR GE NKE MCD BAC GS PFE MRK ABBV LLY UNH COST MRNA AMGN GILD NOW MU AMAT LRCX ZM SNOW TSM BIDU JD SONY ASML NVO PDD");
+const HYPERLIQUID_STOCKS = words("AAPL MSFT NVDA TSLA AMZN GOOGL META NFLX AMD CVX INTC ORCL IBM QCOM AVGO COIN PLTR LLY COST MRNA NOW MU AMAT LRCX ZM SNOW SNAP TSM BABA ASML");
+const GATE_STOCKS = words("AAPL MSFT NVDA TSLA AMZN GOOGL META NFLX AMD JPM BRKB JNJ V WMT PG XOM KO PEP DIS INTC ORCL CRM ADBE CSCO IBM QCOM AVGO TXN PYPL UBER ABNB SHOP COIN PLTR BA CAT GE NKE MCD SBUX BAC WFC GS MS PFE MRK ABBV LLY UNH VZ HD COST TMO MRNA AMGN GILD CVS LMT RTX AXP SCHW NOW INTU MU AMAT LRCX ZM SNOW SPOT TSM BABA BIDU JD NIO SONY TM ASML NVO HSBC PDD RIO");
+
+type CodeCat = Pick<MarketSymbol, "code" | "category">;
+
+/** "XAU-USDT-SWAP" یا null */
+export function okxSwap(s: CodeCat): string | null {
+  const b = s.category === "stocks" ? (OKX_STOCKS.has(s.code) ? s.code : undefined) : OKX_SWAP[s.code];
+  return b ? `${b}-USDT-SWAP` : null;
+}
+/** "xyz:GOLD" (دکس xyz هایپرلیکوئید) یا null */
+export function hyperliquidCoin(s: CodeCat): string | null {
+  const b = s.category === "stocks" ? (HYPERLIQUID_STOCKS.has(s.code) ? s.code : undefined) : HYPERLIQUID_COIN[s.code];
+  return b ? `xyz:${b}` : null;
+}
+/** "XAU_USDT" یا null */
+export function gateContract(s: CodeCat): string | null {
+  const b = s.category === "stocks" ? (GATE_STOCKS.has(s.code) ? s.code : undefined) : GATE_CONTRACT[s.code];
+  return b ? `${b}_USDT` : null;
+}

@@ -11,12 +11,14 @@ import { findSymbol } from "@/lib/marketData/catalog";
 import { TradingViewChart } from "./TradingViewChart";
 
 const ProChart = dynamic(() => import("./ProChart"), { ssr: false, loading: () => <PanelSkeleton /> });
-import { ChartTradePanel } from "./ChartTradePanel";
-import { ChartCalendarPanel } from "./ChartCalendarPanel";
-import { SymbolChatPanel } from "./SymbolChatPanel";
 import { PanelSkeleton } from "./PanelSkeleton";
+import { ChartScreen } from "./ChartScreen";
+// rail panels open only on demand: kept out of the first chart load
+const ChartTradePanel = dynamic(() => import("./ChartTradePanel").then((m) => m.ChartTradePanel), { ssr: false, loading: () => <PanelSkeleton /> });
+const ChartCalendarPanel = dynamic(() => import("./ChartCalendarPanel").then((m) => m.ChartCalendarPanel), { ssr: false, loading: () => <PanelSkeleton /> });
+const SymbolChatPanel = dynamic(() => import("./SymbolChatPanel").then((m) => m.SymbolChatPanel), { ssr: false, loading: () => <PanelSkeleton /> });
 import { useLiveRefresh } from "@/lib/liveSync";
-import { Bell, BookOpen, CalendarDays, MessageCircle } from "lucide-react";
+import { AlarmClock, BookOpen, CalendarDays, MessageCircle } from "lucide-react";
 import { useProPanels } from "./useProPanels";
 import { useCustomIndicators } from "./useCustomIndicators";
 import type { ProChartApi } from "./ProChart";
@@ -161,13 +163,13 @@ export function TradeChartView() {
     return () => { clearTimeout(t); window.removeEventListener("resize", apply); };
   }, [loading]);
 
-  if (loading) return <PanelSkeleton />;
+  if (loading) return proOn ? <><ChartScreen /><PanelSkeleton /></> : <PanelSkeleton />;
 
   if (proOn) {
     const rail: ProRailTab[] = [
-      { id: "alerts", label: tr("هشدارها", "Alerts"), icon: <Bell size={18} />, content: pro.alertsPanel, badge: pro.activeAlertCount || undefined },
+      { id: "alerts", label: "Alerts", icon: <AlarmClock size={20} strokeWidth={1.5} />, content: pro.alertsPanel, badge: pro.activeAlertCount || undefined },
       {
-        id: "journal", label: tr("ژورنال و ابزارها", "Journal and tools"), icon: <BookOpen size={18} />,
+        id: "journal", label: "Journal and tools", icon: <BookOpen size={20} strokeWidth={1.5} />,
         content: (
           <ChartTradePanel
             symbol={symbol}
@@ -180,11 +182,12 @@ export function TradeChartView() {
           />
         ),
       },
-      { id: "calendar", label: tr("تقویم اقتصادی", "Economic calendar"), icon: <CalendarDays size={18} />, content: <ChartCalendarPanel /> },
-      ...(chatOn ? [{ id: "chat", label: tr("گفت‌وگوی نماد", "Symbol chat"), icon: <MessageCircle size={18} />, content: <SymbolChatPanel symbol={symbol} /> }] : []),
+      { id: "calendar", label: "Economic calendar", icon: <CalendarDays size={20} strokeWidth={1.5} />, content: <ChartCalendarPanel /> },
+      ...(chatOn ? [{ id: "chat", label: "Symbol chat", icon: <MessageCircle size={20} strokeWidth={1.5} />, content: <SymbolChatPanel symbol={symbol} /> }] : []),
     ];
     return (
       <div className="tv-term" ref={termRef}>
+        <ChartScreen />
         <ProChart
           initialSymbol={urlSymbol ?? undefined}
           symbol={symbol}
@@ -192,7 +195,10 @@ export function TradeChartView() {
           onReady={(api) => { setChartApi(api); pro.onReady(api); }}
           customInd={customInd}
           bottomTabs={pro.bottomTabs}
+          bottomRequest={pro.bottomRequest}
           overlaySlot={pro.overlay}
+          onAlertAtPrice={pro.createAlertAtPrice}
+          onAlertLine={pro.createAlertOnLine}
           replayCandles={pro.replayCandles}
           replayActive={pro.replayActive}
           onReplayToggle={pro.toggleReplay}

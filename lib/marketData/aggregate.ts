@@ -1,6 +1,6 @@
 // تجمیع کندل‌ها به تایم‌فریم بزرگ‌تر. خالص و کلاینت‌سیف.
 // 4h و کمتر از یک هفته: هم‌تراز با UTC 0؛ هفتگی: شروع از دوشنبه UTC؛ ماهانه: ماه میلادی.
-import type { Candle } from "./types";
+import { TF_SECONDS, type Candle, type Timeframe } from "./types";
 
 const DAY = 86400;
 const WEEK = 7 * DAY;
@@ -16,16 +16,32 @@ export function bucketStart(time: number, tfSeconds: number): number {
   return Math.floor(time / tfSeconds) * tfSeconds;
 }
 
-/** ورودی باید به ترتیب زمان باشه (اگه نبود مرتب می‌شه). کندل‌های نامعتبر (NaN) رد می‌شن. */
-export function aggregateCandles(candles: Candle[], tfSeconds: number): Candle[] {
+/** فاصله‌ای که از اون به بعد دو کندل پشت‌سرهم دو جلسه‌ی معاملاتی جدا حساب می‌شن */
+const SESSION_GAP = 4 * 3600;
+
+/**
+ * ورودی باید به ترتیب زمان باشه (اگه نبود مرتب می‌شه). کندل‌های نامعتبر (NaN) رد می‌شن.
+ * `session: true` (سهام و شاخص‌ها): کندل 4 ساعته از اولین کندل هر جلسه شروع می‌شه، نه از شبکه‌ی UTC،
+ * پس سهام آمریکا 14:30 و 18:30 UTC می‌شه (9:30 و 13:30 نیویورک) و کندل نیمه‌ی 20:00 UTC ساخته نمی‌شه.
+ */
+export function aggregateCandles(candles: Candle[], tfSeconds: number, opts: { session?: boolean } = {}): Candle[] {
   const sorted = [...candles]
     .filter((c) => [c.time, c.open, c.high, c.low, c.close].every(Number.isFinite))
     .sort((a, b) => a.time - b.time);
   const out: Candle[] = [];
   let cur: Candle | null = null;
   let curStart = -1;
+  let sessionOpen = 0;
+  let prevTime = -Infinity;
   for (const c of sorted) {
-    const start = bucketStart(c.time, tfSeconds);
+    let start: number;
+    if (opts.session && tfSeconds < DAY) {
+      if (c.time - prevTime >= SESSION_GAP) sessionOpen = c.time;
+      start = sessionOpen + Math.floor((c.time - sessionOpen) / tfSeconds) * tfSeconds;
+    } else {
+      start = bucketStart(c.time, tfSeconds);
+    }
+    prevTime = c.time;
     if (!cur || start !== curStart) {
       if (cur) out.push(cur);
       curStart = start;
@@ -39,4 +55,40 @@ export function aggregateCandles(candles: Candle[], tfSeconds: number): Candle[]
   }
   if (cur) out.push(cur);
   return out;
+}
+
+/**
+ * اولین جلسه‌ی ناقص یک پنجره‌ی دریافتی (که شاید از وسط جلسه شروع شده) رو حذف می‌کنه تا ساخت کندل 4 ساعته
+ * با شروع جلسه، بین صفحه‌های تاریخچه یکسان بمونه. اگه فقط یک جلسه باشه دست نمی‌زنه.
+ */
+export function dropLeadingPartialSession(sorted: Candle[]): Candle[] {
+  for (let i = 1; i < sorted.length; i++) {
+    if (sorted[i].time - sorted[i - 1].time >= SESSION_GAP) return sorted.slice(i);
+  }
+  return sorted;
+}
+
+/**
+ * یاهو قیمت‌ها رو با نویز float32 می‌ده (1.086130142211914). تا یک رقم بیشتر از ارقام نماد گرد می‌کنیم
+ * تا همه‌جا (راهنمای OHLC، هشدار، اندیکاتور) مقدار تمیز باشه و دو دریافت پشت‌سرهم یک کندل رو متفاوت نبینن.
+ */
+export function roundCandles(candles: Candle[], digits: number): Candle[] {
+  const f = 10 ** Math.min(10, digits + 1);
+  const r = (v: number) => Math.round(v * f) / f;
+  return candles.map((c) => ({ ...c, open: r(c.open), high: r(c.high), low: r(c.low), close: r(c.close) }));
+}
+
+/**
+ * قیمت زنده (bid) رو روی کندل در حال شکل‌گیری می‌شونه: close = bid و high/low گسترش پیدا می‌کنن.
+ * فقط وقتی آخرین کندل واقعا الان در جریانه و قیمت با اون هم‌مقیاسه (حداکثر 2% فاصله؛ وگرنه منبع‌ها قاطی شدن) اعمال می‌شه.
+ * ورودی دست نمی‌خوره (آرایه‌ی تازه برمی‌گردونه).
+ */
+export function applySpotToLastCandle(candles: Candle[], tf: Timeframe, bid: number, nowSec: number, digits: number): Candle[] {
+  const last = candles[candles.length - 1];
+  if (!last || !Number.isFinite(bid) || bid <= 0) return candles;
+  if (nowSec < last.time || nowSec >= last.time + TF_SECONDS[tf]) return candles;
+  if (Math.abs(bid - last.close) / last.close > 0.02) return candles;
+  const f = 10 ** Math.min(10, digits + 1);
+  const v = Math.round(bid * f) / f;
+  return [...candles.slice(0, -1), { ...last, close: v, high: Math.max(last.high, v), low: Math.min(last.low, v) }];
 }

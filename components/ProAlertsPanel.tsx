@@ -12,7 +12,7 @@ import { MARKET_SYMBOLS } from "@/lib/marketData/catalog";
 import type { AlertCondition } from "@/lib/marketData/types";
 import { ALERT_CONDITIONS, conditionText, suggestCondition } from "@/lib/proPanels/alertLogic";
 import { checkNumber } from "@/lib/numberLimits";
-import { tr } from "@/lib/i18n";
+import { formatLineAlert } from "@/lib/marketData/lineAlert";
 import type { ProChartApi } from "./ProChart";
 import type { useProAlerts } from "./useProAlerts";
 
@@ -41,59 +41,64 @@ export default function ProAlertsPanel({ api, ctrl }: { api: ProChartApi | null;
   const submit = async () => {
     setMsg(null);
     const p = checkNumber(Number(price), "alertPrice");
-    if (!sym) { setMsg(tr("نماد رو انتخاب کن", "Pick a symbol")); return; }
+    if (!sym) { setMsg("Pick a symbol"); return; }
     if (!p.ok) { setMsg(p.error); return; }
     setBusy(true);
     try {
       await ctrl.create({ symbol: sym, condition: cond, price: p.value, note: note.trim() || undefined, once });
       setNote(""); setTouched({ sym: false, price: false });
-    } catch (e) { setMsg(e instanceof Error ? e.message : tr("خطایی پیش اومد", "Something went wrong")); }
+    } catch (e) { setMsg(e instanceof Error ? e.message : "Something went wrong"); }
     finally { setBusy(false); }
   };
-  const run = async (fn: () => Promise<void>) => { try { await fn(); } catch (e) { setMsg(e instanceof Error ? e.message : tr("خطایی پیش اومد", "Something went wrong")); } };
+  const run = async (fn: () => Promise<void>) => { try { await fn(); } catch (e) { setMsg(e instanceof Error ? e.message : "Something went wrong"); } };
 
   return (
     <div className="pp-panel">
-      <div className="pp-head"><Bell size={16} /><b>{tr("هشدارهای من", "My alerts")}</b>{loading && <Spinner size={14} />}</div>
+      <div className="pp-head"><Bell size={16} /><b>My alerts</b>{loading && <Spinner size={14} />}</div>
 
       <div className="pp-form">
-        <select className="wsearch-newform-name trade-glass-field" value={sym} aria-label={tr("نماد", "Symbol")}
+        <select className="wsearch-newform-name trade-glass-field" value={sym} aria-label="Symbol"
           onChange={(e) => { setSym(e.target.value); setTouched((t) => ({ ...t, sym: true })); }}>
-          {!sym && <option value="">{tr("نماد", "Symbol")}</option>}
+          {!sym && <option value="">Symbol</option>}
           {MARKET_SYMBOLS.map((s) => <option key={s.code} value={s.code}>{s.code}</option>)}
         </select>
-        <select className="wsearch-newform-name trade-glass-field" value={cond} aria-label={tr("شرط", "Condition")} onChange={(e) => setCond(e.target.value as AlertCondition)}>
+        <select className="wsearch-newform-name trade-glass-field" value={cond} aria-label="Condition" onChange={(e) => setCond(e.target.value as AlertCondition)}>
           {ALERT_CONDITIONS.map((c) => <option key={c} value={c}>{conditionText(c)}</option>)}
         </select>
         <div className="pp-row">
-          <NumberInput className="wsearch-newform-name trade-glass-field" decimal limit="alertPrice" value={price} placeholder={tr("قیمت", "Price")}
+          <NumberInput className="wsearch-newform-name trade-glass-field" decimal limit="alertPrice" value={price} placeholder="Price"
             onChange={(v) => { setPrice(v); setTouched((t) => ({ ...t, price: true })); }} />
           <button type="button" className="btn btn-ghost btn-sm" disabled={lastPrice === null}
             onClick={() => { if (lastPrice !== null) { setPrice(lastPrice.toFixed(Math.min(digits, 8))); setCond(suggestCondition(lastPrice, lastPrice)); } }}>
-            {tr("قیمت فعلی", "Last")}
+            {"Last"}
           </button>
         </div>
-        <input className="wsearch-newform-name trade-glass-field" maxLength={140} value={note} placeholder={tr("یادداشت (اختیاری)", "Note (optional)")} onChange={(e) => setNote(e.target.value)} />
-        <SegmentedTabs ariaLabel={tr("تکرار", "Repeat")} active={once ? "once" : "repeat"} onChange={(v) => setOnce(v === "once")}
-          options={[{ value: "once", label: tr("یک بار", "Once") }, { value: "repeat", label: tr("هر بار", "Every time") }]} />
+        <input className="wsearch-newform-name trade-glass-field" maxLength={140} value={note} placeholder="Note (optional)" onChange={(e) => setNote(e.target.value)} />
+        <SegmentedTabs ariaLabel="Repeat" active={once ? "once" : "repeat"} onChange={(v) => setOnce(v === "once")}
+          options={[{ value: "once", label: "Once" }, { value: "repeat", label: "Every time" }]} />
         <button type="button" className={`btn btn-primary ${busy ? "is-loading" : ""}`} disabled={busy} onClick={submit}>
-          {busy ? <Spinner size={16} /> : tr("ساخت هشدار", "Create alert")}
+          {busy ? <Spinner size={16} /> : "Create alert"}
         </button>
         {msg && <p className="pp-err" role="alert">{msg}</p>}
       </div>
 
       {error && <p className="pp-err">{error}</p>}
-      {!loading && alerts.length === 0 && !error && <p className="pp-empty">{tr("هنوز هشداری نداری. روی چارت راست‌کلیک کن یا از فرم بالا بساز.", "No alerts yet. Right-click the chart or use the form above.")}</p>}
+      {!loading && alerts.length === 0 && !error && <p className="pp-empty">No alerts yet. Right-click the chart or use the form above.</p>}
       <ul className="pp-list">
         {alerts.map((a) => (
           <li key={a.id} className={`pp-item ${a.active ? "" : "is-off"}`}>
-            <TickButton checked={a.active} size={22} label={a.active ? tr("غیرفعال کن", "Turn off") : tr("فعال کن", "Turn on")} onToggle={() => run(() => ctrl.patch(a.id, { active: !a.active }))} />
+            <TickButton checked={a.active} size={22} label={a.active ? "Turn off" : "Turn on"} onToggle={() => run(() => ctrl.patch(a.id, { active: !a.active }))} />
             <div className="pp-item-main">
               <b className="pp-sym">{a.symbol}</b>
-              <span>{conditionText(a.condition)} <b dir="ltr">{fmt(a.price)}</b></span>
-              <small>{a.once ? tr("یک بار", "Once") : tr("هر بار", "Repeat")}{a.triggeredAt ? ` · ${tr("فعال شد", "Triggered")} ${fmtTime(a.triggeredAt)}` : ""}{a.note ? ` · ${a.note}` : ""}</small>
+              {(a as { kind?: string }).kind === "LINE"
+                ? (() => {
+                  const f = formatLineAlert(a as Parameters<typeof formatLineAlert>[0], Math.floor(Date.now() / 1000), MARKET_SYMBOLS.find((m) => m.code === a.symbol)?.digits ?? 5);
+                  return <span>{conditionText(a.condition)} {f.title} {f.price != null ? <b dir="ltr">{f.price}</b> : <em className="pp-muted">ended</em>}</span>;
+                })()
+                : <span>{conditionText(a.condition)} <b dir="ltr">{fmt(a.price)}</b></span>}
+              <small>{a.once ? "Once" : "Repeat"}{a.triggeredAt ? ` · Triggered ${fmtTime(a.triggeredAt)}` : ""}{a.note ? ` · ${a.note}` : ""}</small>
             </div>
-            <button type="button" className="btn btn-icon btn-bare btn-sm" aria-label={tr("حذف", "Delete")} onClick={() => run(() => ctrl.remove(a.id))}><Trash2 size={15} /></button>
+            <button type="button" className="btn btn-icon btn-bare btn-sm" aria-label="Delete" onClick={() => run(() => ctrl.remove(a.id))}><Trash2 size={15} /></button>
           </li>
         ))}
       </ul>

@@ -1,0 +1,4 @@
+/* شمارش معکوس تا بسته‌شدن کندل، چسبیده زیر برچسب آخرین قیمت روی مقیاس قیمت. جای دقیق با JS (left/right/top) ست می‌شه
+   تا در rtl و ltr یکسان باشه (بوم چارت همیشه ltr). رنگ پس‌زمینه = رنگ برچسب آخرین قیمت (بالا/پایین). */
+.pc-closein{ position:absolute; z-index:4; display:none; box-sizing:border-box; padding:1px 0; text-align:center; line-height:1.25; font-weight:600; color:#fff; pointer-events:none; user-select:none; white-space:nowrap; border-radius:0 0 2px 2px;
+  font-family:ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace; font-variant-numeric:tabular-nums; }
