@@ -3,11 +3,11 @@
 // نوار شناور ابزارهای محبوب روی چارت (مثل تریدینگ‌ویو): دستگیره‌ی کشیدن + دکمه‌ی هر ابزار؛ جاش با نسبت ذخیره می‌شه
 // و همیشه داخل چارت می‌مونه. بدون محبوب یا خاموش‌شده نمایش داده نمی‌شه.
 import { useCallback, useEffect, useLayoutEffect, useRef } from "react";
-import { GripVertical } from "lucide-react";
 import type { DrawingTool } from "@/lib/marketData/types";
 import { floatToPx, pxToFloat, type FloatPos } from "@/lib/proChart/drawStyle";
 import { drawToolMeta } from "./ProDrawToolbar";
-import { tr } from "@/lib/i18n";
+import { GripDots } from "./ProDrawIcons";
+import "./pro-draw.css";
 
 const DEFAULT_POS: FloatPos = { x: 0.5, y: 0.1 };
 
@@ -68,13 +68,13 @@ export function ProDrawFavBar({
   const items = favs.map((t) => ({ t, m: drawToolMeta(t) })).filter((x) => x.m);
   if (!items.length) return null;
   return (
-    <div ref={el} className="pd-ui pd-fav" dir="ltr" role="toolbar" aria-label={tr("ابزارهای محبوب", "Favorite tools")}>
-      <button type="button" className="pd-grip" aria-label={tr("جابه‌جایی نوار", "Move toolbar")} title={tr("جابه‌جایی", "Drag to move")} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}>
-        <GripVertical size={16} />
+    <div ref={el} className="tvd pd-ui pd-fav" dir="ltr" role="toolbar" aria-label="Favorite drawing tools">
+      <button type="button" className="tvd-grip" aria-label="Drag to move" title="Drag to move" onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}>
+        <GripDots />
       </button>
       <div className="pd-fav-tools">
         {items.map(({ t, m }) => (
-          <button key={t} type="button" className={`btn btn-icon btn-bare btn-sm${tool === t ? " btn-tonal" : ""}`} aria-pressed={tool === t} aria-label={m!.label} title={m!.label} onClick={() => onTool(tool === t ? null : t)}>{m!.icon}</button>
+          <button key={t} type="button" className={`tvd-ib${tool === t ? " is-active" : ""}`} aria-pressed={tool === t} aria-label={m!.label} title={m!.label} onClick={() => onTool(tool === t ? null : t)}>{m!.icon}</button>
         ))}
       </div>
     </div>

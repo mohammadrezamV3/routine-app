@@ -31,20 +31,46 @@ export type ToolCaps = {
 
 const NONE: ToolCaps = { line: true, fill: false, text: false, extend: false, price: false, levels: false, alert: false };
 const CAPS: Partial<Record<DrawingTool, Partial<ToolCaps>>> = {
-  trend: { extend: true },
-  ray: { extend: true },
-  extended: { extend: true },
-  hline: { price: true, alert: true },
-  hray: { price: true, alert: true },
-  rect: { fill: true },
-  ellipse: { fill: true },
+  trend: { extend: true, text: true },
+  ray: { extend: true, text: true },
+  extended: { extend: true, text: true },
+  infoline: { extend: true, text: true },
+  trendangle: { extend: true },
+  hline: { price: true, alert: true, text: true },
+  hray: { price: true, alert: true, text: true },
+  crossline: { price: true, alert: true },
+  rect: { fill: true, text: true },
+  ellipse: { fill: true, text: true },
+  circle: { fill: true, text: true },
   triangle: { fill: true },
+  polyline: { fill: true },
+  path: {},
   channel: { fill: true },
+  flattop: { fill: true },
+  pitchfork: { fill: true },
   fib: { levels: true },
   fibExt: { levels: true },
+  fibcircles: { levels: true },
+  fibtime: {},
+  abcd: { text: false },
+  xabcd: { fill: true },
+  long: { fill: false },
+  short: { fill: false },
+  daterange: { fill: false },
+  pricerange: { fill: false },
+  datepricerange: { fill: false },
   text: { line: false, text: true },
+  note: { line: false, text: true, fill: false },
+  callout: { text: true },
+  pricelabel: { line: false, text: true },
   pricenote: { text: true, price: true, alert: true },
+  arrowup: { line: false, fill: false },
+  arrowdown: { line: false, fill: false },
+  flag: {},
+  highlighter: {},
 };
+/** ابزارهای سطح‌دار فیبوناچی (پنجره‌ی تنظیمات شبکه‌ی سطح‌ها رو نشون می‌ده) */
+export const FIB_TOOLS: DrawingTool[] = ["fib", "fibExt", "fibcircles"];
 export function toolCaps(tool: DrawingTool): ToolCaps {
   return { ...NONE, ...(CAPS[tool] ?? {}) };
 }
@@ -56,18 +82,23 @@ export function extendOf(tool: DrawingTool, st: DrawingStyle | undefined): { l: 
 
 export const FIB_DEFAULT_LEVELS: DrawLevel[] = [
   { v: 0, on: true }, { v: 0.236, on: true }, { v: 0.382, on: true }, { v: 0.5, on: true }, { v: 0.618, on: true }, { v: 0.786, on: true }, { v: 1, on: true },
-  { v: 1.272, on: false }, { v: 1.618, on: false }, { v: 2.618, on: false },
+  { v: 1.618, on: false }, { v: 2.618, on: false }, { v: 3.618, on: false }, { v: 4.236, on: false },
 ];
 export const FIB_EXT_DEFAULT_LEVELS: DrawLevel[] = [
   { v: 0, on: true }, { v: 0.382, on: true }, { v: 0.618, on: true }, { v: 1, on: true }, { v: 1.272, on: true }, { v: 1.618, on: true }, { v: 2.618, on: true },
   { v: 3.618, on: false }, { v: 4.236, on: false },
 ];
-export const FIB_COLORS = ["#9AA5B1", "#E05252", "#F5B83D", "#16C79A", "#2DD4BF", "#4C9AFF", "#9AA5B1", "#C77DFF", "#FF7A59", "#D1D4DC"];
+/** رنگ سطح‌ها (پالت تریدینگ‌ویو) */
+export const FIB_COLORS = ["#787B86", "#F23645", "#FF9800", "#4CAF50", "#089981", "#00BCD4", "#787B86", "#2962FF", "#F23645", "#9C27B0", "#E91E63"];
+export const FIBC_DEFAULT_LEVELS: DrawLevel[] = [
+  { v: 0.236, on: true }, { v: 0.382, on: true }, { v: 0.5, on: true }, { v: 0.618, on: true }, { v: 0.786, on: true }, { v: 1, on: true },
+  { v: 1.618, on: false }, { v: 2.618, on: false },
+];
 export const MAX_LEVELS = 12;
 
 export function levelsOf(tool: DrawingTool, st: DrawingStyle | undefined): DrawLevel[] {
   if (st?.levels && st.levels.length) return st.levels;
-  return tool === "fibExt" ? FIB_EXT_DEFAULT_LEVELS : FIB_DEFAULT_LEVELS;
+  return tool === "fibExt" ? FIB_EXT_DEFAULT_LEVELS : tool === "fibcircles" ? FIBC_DEFAULT_LEVELS : FIB_DEFAULT_LEVELS;
 }
 /** رنگ پیش‌فرض یک سطح بر اساس جایگاهش */
 export const levelColor = (l: DrawLevel, i: number) => l.c ?? FIB_COLORS[i % FIB_COLORS.length];
@@ -96,6 +127,28 @@ export function toggleGroup(tfs: Timeframe[] | undefined, id: TfGroupId): Timefr
   const cur = visibleTfs(tfs);
   const turnOn = !groupOn(tfs, id);
   for (const t of g.tfs) { if (turnOn) cur.add(t); else cur.delete(t); }
+  const next = TIMEFRAMES.filter((t) => cur.has(t));
+  return next.length === TIMEFRAMES.length ? undefined : next;
+}
+
+/** Visibility tab: value range of each interval group (TV shows min/max inputs + slider per group) */
+export const TF_GROUP_DOMAIN: Record<TfGroupId, [number, number]> = { minutes: [1, 59], hours: [1, 24], days: [1, 366], weeks: [1, 52], months: [1, 12] };
+const TF_VALUE: Record<Timeframe, number> = { "1m": 1, "5m": 5, "15m": 15, "30m": 30, "1h": 1, "4h": 4, "1D": 1, "1W": 1, "1M": 1 };
+/** current [min, max] shown for a group (full domain when every interval of the group is on) */
+export function tfGroupRange(tfs: Timeframe[] | undefined, id: TfGroupId): [number, number] {
+  const g = TF_GROUPS.find((x) => x.id === id)!;
+  const dom = TF_GROUP_DOMAIN[id];
+  const v = visibleTfs(tfs);
+  const on = g.tfs.filter((t) => v.has(t));
+  if (on.length === g.tfs.length || on.length === 0) return dom;
+  const vals = on.map((t) => TF_VALUE[t]);
+  return [Math.min(...vals), Math.max(...vals)];
+}
+/** show only the intervals of the group whose value is inside [min, max]; other groups unchanged */
+export function setTfGroupRange(tfs: Timeframe[] | undefined, id: TfGroupId, min: number, max: number): Timeframe[] | undefined {
+  const g = TF_GROUPS.find((x) => x.id === id)!;
+  const cur = visibleTfs(tfs);
+  for (const t of g.tfs) { if (TF_VALUE[t] >= min && TF_VALUE[t] <= max) cur.add(t); else cur.delete(t); }
   const next = TIMEFRAMES.filter((t) => cur.has(t));
   return next.length === TIMEFRAMES.length ? undefined : next;
 }
@@ -131,7 +184,7 @@ export function pxToFloat(px: { left: number; top: number }, box: { w: number; h
 }
 
 // ── الگوی پیش‌فرض هر ابزار ────────────────────────────────────────────────
-export const TEMPLATE_KEYS = ["color", "width", "dash", "lineStyle", "fill", "fillOn", "textColor", "fontSize", "bold", "extL", "extR", "showPrice", "levels"] as const;
+export const TEMPLATE_KEYS = ["color", "width", "dash", "lineStyle", "fill", "fillOn", "textColor", "fontSize", "bold", "italic", "extL", "extR", "showPrice", "levels", "fibTrend", "fibTrendColor", "lvlWidth", "lvlStyle", "bgAlpha", "reverse", "showPrices", "lvlMode", "lblSide", "leftEnd", "rightEnd", "midPoint"] as const;
 export type ToolTemplates = Partial<Record<DrawingTool, DrawingStyle>>;
 
 /** فقط کلیدهای الگوپذیر (متن خود ترسیم هرگز) */
@@ -160,6 +213,16 @@ export function sanitizeTemplates(raw: unknown): ToolTemplates {
     if (typeof s.extL === "boolean") st.extL = s.extL;
     if (typeof s.extR === "boolean") st.extR = s.extR;
     if (typeof s.showPrice === "boolean") st.showPrice = s.showPrice;
+    if (typeof s.italic === "boolean") st.italic = s.italic;
+    for (const k of ["fibTrend", "reverse", "showPrices", "midPoint"] as const) if (typeof s[k] === "boolean") st[k] = s[k] as boolean;
+    if (typeof s.fibTrendColor === "string" && s.fibTrendColor.length <= 40) st.fibTrendColor = s.fibTrendColor;
+    if (typeof s.lvlWidth === "number" && Number.isFinite(s.lvlWidth)) st.lvlWidth = Math.min(8, Math.max(1, s.lvlWidth));
+    if (s.lvlStyle === "solid" || s.lvlStyle === "dashed" || s.lvlStyle === "dotted") st.lvlStyle = s.lvlStyle;
+    if (typeof s.bgAlpha === "number" && Number.isFinite(s.bgAlpha)) st.bgAlpha = Math.min(1, Math.max(0, s.bgAlpha));
+    if (s.lvlMode === "values" || s.lvlMode === "percents") st.lvlMode = s.lvlMode;
+    if (s.lblSide === "left" || s.lblSide === "right") st.lblSide = s.lblSide;
+    if (s.leftEnd === "normal" || s.leftEnd === "arrow") st.leftEnd = s.leftEnd;
+    if (s.rightEnd === "normal" || s.rightEnd === "arrow") st.rightEnd = s.rightEnd;
     if (Array.isArray(s.levels)) {
       const lv = s.levels.slice(0, 16).filter((l): l is DrawLevel => !!l && typeof (l as DrawLevel).v === "number" && Number.isFinite((l as DrawLevel).v) && typeof (l as DrawLevel).on === "boolean")
         .map((l) => ({ v: l.v, on: l.on, ...(typeof l.c === "string" ? { c: l.c } : {}) }));
@@ -184,5 +247,5 @@ export function saveTemplate(tool: DrawingTool, st: DrawingStyle | null): void {
 
 /** شفافیت پیش‌فرض پرکردن هر شکل (وقتی کاربر رنگ پرکردن نداده) */
 export function defaultFillAlpha(tool: DrawingTool): number {
-  return tool === "ellipse" ? 0.1 : tool === "channel" ? 0.08 : 0.12;
+  return tool === "channel" || tool === "pitchfork" ? 0.1 : 0.2;
 }

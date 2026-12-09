@@ -85,7 +85,12 @@ export type IndicatorConfig = { id: string; kind: IndicatorKind; params: Record<
 /** ابزارهای ترسیم */
 export type DrawingTool =
   | "trend" | "ray" | "extended" | "hline" | "vline" | "hray" | "channel" | "rect" | "ellipse" | "triangle"
-  | "fib" | "fibExt" | "pitchfork" | "long" | "short" | "measure" | "text" | "arrow" | "brush" | "pricenote";
+  | "fib" | "fibExt" | "pitchfork" | "long" | "short" | "measure" | "text" | "arrow" | "brush" | "pricenote"
+  | "infoline" | "crossline" | "trendangle" | "flattop" | "fibtime" | "fibcircles" | "abcd" | "xabcd"
+  | "daterange" | "pricerange" | "datepricerange" | "highlighter" | "arrowup" | "arrowdown"
+  | "circle" | "path" | "polyline" | "note" | "callout" | "pricelabel" | "flag"
+  /** فقط حالت رابط کاربری (پاک‌کن)؛ هیچ‌وقت ذخیره نمی‌شه */
+  | "eraser";
 /** یک سطح فیبوناچی (مقدار، روشن/خاموش، رنگ اختیاری) */
 export type DrawLevel = { v: number; on: boolean; c?: string };
 export type DrawingStyle = {
@@ -102,6 +107,12 @@ export type DrawingStyle = {
   showPrice?: boolean;
   /** سطح‌های فیبوناچی */
   levels?: DrawLevel[];
+  /** فیبوناچی: خط روند (نبودن = روشن)، رنگ آن، ضخامت و سبک خط سطح‌ها، شفافیت پس‌زمینه، معکوس، قیمت‌ها، حالت سطح، سمت برچسب */
+  fibTrend?: boolean; fibTrendColor?: string; lvlWidth?: number; lvlStyle?: "solid" | "dashed" | "dotted";
+  bgAlpha?: number; reverse?: boolean; showPrices?: boolean; lvlMode?: "values" | "percents"; lblSide?: "left" | "right";
+  /** سر خط‌ها (فلش) و نقطه‌ی میانی */
+  leftEnd?: "normal" | "arrow"; rightEnd?: "normal" | "arrow"; midPoint?: boolean;
+  italic?: boolean;
 };
 /** یک نقطه‌ی لنگر ترسیم روی محور زمان/قیمت */
 export type DrawPoint = { time: number; price: number };

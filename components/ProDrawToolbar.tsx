@@ -1,96 +1,21 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+// Left drawing toolbar of the chart terminal (English-only, LTR; layout, groups and behaviour follow the reference terminal):
+// a 52px column of 32px buttons; every group button shows the last used tool of the group and has a corner arrow that opens
+// a flyout with grey section headers, shortcut hints and a favorite star. Bottom actions: magnet, stay in drawing mode,
+// lock all, hide all (submenu), remove objects (submenu), favorites toolbar toggle.
+import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import {
-  AlignJustify, ArrowUpRight, Star, Brush, Circle, Crosshair, Eye, EyeOff, GitFork, ListOrdered, Magnet, Minus, MoveUpRight, Pencil, Pin,
-  Redo2, Ruler, SeparatorVertical, Square, StickyNote, Tag, Trash2, TrendingDown, TrendingUp, Triangle, Type, Undo2, ArrowRight, Columns2,
-} from "lucide-react";
+import { Check, Eye, EyeOff, Lock, LockOpen, Magnet, PenLine, Star, Trash2, X, Pencil } from "lucide-react";
 import type { DrawingTool } from "@/lib/marketData/types";
 import type { DrawingStore } from "@/lib/proChart/drawStore";
-import { tr } from "@/lib/i18n";
 import type { MagnetMode } from "@/lib/proChart/chartSettings";
+import { CURSORS, DRAW_GROUPS, entryOf, groupItems, MEASURE_ENTRY, toolForHotkey, type ToolEntry, type ToolGroup } from "@/lib/proChart/drawCatalog";
+import { DrawIcon } from "./ProDrawIcons";
+import { FloatMenu } from "./ProDrawControls";
+import "./pro-draw.css";
 
-type ToolDef = { tool: DrawingTool; label: () => string; icon: React.ReactNode };
-type Group = { id: string; label: () => string; tools: ToolDef[] };
-const I = 17;
-
-export const DRAW_GROUPS: Group[] = [
-  {
-    id: "lines", label: () => tr("خط‌ها", "Lines"), tools: [
-      { tool: "trend", label: () => tr("خط روند", "Trend line"), icon: <TrendingUp size={I} /> },
-      { tool: "ray", label: () => tr("نیم‌خط", "Ray"), icon: <MoveUpRight size={I} /> },
-      { tool: "extended", label: () => tr("خط امتدادی", "Extended line"), icon: <Minus size={I} /> },
-      { tool: "hline", label: () => tr("خط افقی", "Horizontal line"), icon: <Minus size={I} /> },
-      { tool: "hray", label: () => tr("نیم‌خط افقی", "Horizontal ray"), icon: <ArrowRight size={I} /> },
-      { tool: "vline", label: () => tr("خط عمودی", "Vertical line"), icon: <SeparatorVertical size={I} /> },
-      { tool: "channel", label: () => tr("کانال موازی", "Parallel channel"), icon: <Columns2 size={I} /> },
-      { tool: "pitchfork", label: () => tr("چنگال اندروز", "Pitchfork"), icon: <GitFork size={I} /> },
-    ],
-  },
-  {
-    id: "fib", label: () => tr("فیبوناچی", "Fibonacci"), tools: [
-      { tool: "fib", label: () => tr("بازگشت فیبوناچی", "Fib retracement"), icon: <ListOrdered size={I} /> },
-      { tool: "fibExt", label: () => tr("امتداد فیبوناچی", "Fib extension"), icon: <AlignJustify size={I} /> },
-    ],
-  },
-  {
-    id: "shapes", label: () => tr("شکل‌ها", "Shapes"), tools: [
-      { tool: "brush", label: () => tr("قلم آزاد", "Brush"), icon: <Brush size={I} /> },
-      { tool: "rect", label: () => tr("مستطیل", "Rectangle"), icon: <Square size={I} /> },
-      { tool: "ellipse", label: () => tr("بیضی", "Ellipse"), icon: <Circle size={I} /> },
-      { tool: "triangle", label: () => tr("مثلث", "Triangle"), icon: <Triangle size={I} /> },
-      { tool: "arrow", label: () => tr("فلش", "Arrow"), icon: <ArrowUpRight size={I} /> },
-    ],
-  },
-  {
-    id: "pos", label: () => tr("پوزیشن و اندازه‌گیری", "Positions and measure"), tools: [
-      { tool: "long", label: () => tr("پوزیشن خرید", "Long position"), icon: <TrendingUp size={I} /> },
-      { tool: "short", label: () => tr("پوزیشن فروش", "Short position"), icon: <TrendingDown size={I} /> },
-      { tool: "measure", label: () => tr("اندازه‌گیری", "Measure"), icon: <Ruler size={I} /> },
-    ],
-  },
-  {
-    id: "notes", label: () => tr("یادداشت", "Annotations"), tools: [
-      { tool: "text", label: () => tr("متن", "Text"), icon: <Type size={I} /> },
-      { tool: "pricenote", label: () => tr("یادداشت قیمت", "Price note"), icon: <StickyNote size={I} /> },
-    ],
-  },
-];
-
-function useGroupMemory(): [Record<string, DrawingTool>, (g: string, t: DrawingTool) => void] {
-  const [m, setM] = useState<Record<string, DrawingTool>>({});
-  return [m, (g, t) => setM((p) => ({ ...p, [g]: t }))];
-}
-
-function Pop({ anchor, host, onClose, side, children }: { anchor: HTMLElement | null; host: HTMLElement | null; onClose: () => void; side: "end" | "below"; children: React.ReactNode }) {
-  const ref = useRef<HTMLDivElement>(null);
-  const [pos, setPos] = useState<{ top: number; left: number } | null>(null);
-  useEffect(() => {
-    if (!anchor) return;
-    const r = anchor.getBoundingClientRect();
-    const hr = host && host !== document.body ? host.getBoundingClientRect() : { top: 0, left: 0 };
-    const top = side === "end" ? r.top : r.bottom + 6;
-    const left = side === "end" ? r.right + 6 : Math.max(8, Math.min(window.innerWidth - 268, r.left));
-    setPos({ top: Math.max(8, Math.min(window.innerHeight - 330, top)) - hr.top, left: left - hr.left });
-  }, [anchor, host, side]);
-  useEffect(() => {
-    const down = (e: MouseEvent) => {
-      if (ref.current?.contains(e.target as Node) || anchor?.contains(e.target as Node)) return;
-      onClose();
-    };
-    const key = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); };
-    document.addEventListener("mousedown", down);
-    document.addEventListener("keydown", key);
-    return () => { document.removeEventListener("mousedown", down); document.removeEventListener("keydown", key); };
-  }, [anchor, onClose]);
-  return createPortal(
-    <div ref={ref} className="pc-pop pd-pop" role="menu" style={pos ? { top: pos.top, left: pos.left } : { visibility: "hidden" }}>{children}</div>,
-    host ?? document.body,
-  );
-}
-
-type Common = {
+export type DrawToolbarProps = {
   store: DrawingStore;
   version: number;
   tool: DrawingTool | null;
@@ -99,125 +24,300 @@ type Common = {
   onKeep: () => void;
   magnet: MagnetMode;
   onMagnet: () => void;
-  /** ابزارهای محبوب (نوار شناور) */
+  /** set a specific magnet mode (optional; falls back to cycling with onMagnet) */
+  onMagnetSet?: (m: MagnetMode) => void;
   favs?: DrawingTool[];
   onFav?: (t: DrawingTool) => void;
-  /** نمایش/پنهان‌کردن نوار شناور محبوب‌ها */
   favShow?: boolean;
   onFavShow?: () => void;
+  /** indicators (owned by the chart): hide / remove all */
+  indCount?: number;
+  indHidden?: boolean;
+  onHideInd?: (hidden: boolean) => void;
+  onClearInd?: () => void;
   host: HTMLElement | null;
 };
 
-function ToolItems({ g, tool, onPick, favs, onFav }: { g: Group; tool: DrawingTool | null; onPick: (t: DrawingTool) => void; favs?: DrawingTool[]; onFav?: (t: DrawingTool) => void }) {
+const MEM_KEY = "arion:proDrawGroupMem";
+const MAGNET_KEY = "arion:proMagnetMode";
+function readMem(): Record<string, DrawingTool> { try { return JSON.parse(localStorage.getItem(MEM_KEY) || "{}") ?? {}; } catch { return {}; } }
+
+function useGroupMemory(): [Record<string, DrawingTool>, (g: string, t: DrawingTool) => void] {
+  const [m, setM] = useState<Record<string, DrawingTool>>({});
+  useEffect(() => { setM(readMem()); }, []);
+  const set = (g: string, t: DrawingTool) => setM((p) => { const n = { ...p, [g]: t }; try { localStorage.setItem(MEM_KEY, JSON.stringify(n)); } catch { /* optional */ } return n; });
+  return [m, set];
+}
+
+/** one row of a flyout: icon, name, shortcut, favorite star */
+function ToolRow({ e, active, fav, onPick, onFav }: { e: ToolEntry; active: boolean; fav: boolean; onPick: () => void; onFav?: () => void }) {
+  return (
+    <div className={`tvd-mi tvd-trow${active ? " is-on" : ""}`}>
+      <button type="button" role="menuitem" className="tvd-trow-main" onClick={onPick}>
+        <span className="tvd-mico"><DrawIcon name={e.icon} /></span>
+        <span className="tvd-ml">{e.label}</span>
+        {e.hotkey && <span className="tvd-mkey">{e.hotkey}</span>}
+      </button>
+      {onFav && (
+        <button type="button" className={`tvd-star${fav ? " is-on" : ""}`} aria-pressed={fav} aria-label={fav ? `Remove ${e.label} from favorites` : `Add ${e.label} to favorites`} title={fav ? "Remove from favorites" : "Add to favorites"} onClick={onFav}>
+          <Star size={16} strokeWidth={1.5} fill={fav ? "currentColor" : "none"} />
+        </button>
+      )}
+    </div>
+  );
+}
+
+function GroupFlyout({ g, tool, favs, onFav, onPick }: { g: ToolGroup; tool: DrawingTool | null; favs?: DrawingTool[]; onFav?: (t: DrawingTool) => void; onPick: (t: DrawingTool) => void }) {
   return (
     <>
-      {g.tools.map((t) => (
-        <div key={t.tool} className="pd-item-row">
-          <button type="button" role="menuitem" className={`pc-pop-item${tool === t.tool ? " is-on" : ""}`} aria-label={t.label()} title={t.label()} onClick={() => onPick(t.tool)}>
-            {t.icon}<span>{t.label()}</span>
-          </button>
-          {onFav && (
-            <button type="button" className={`pd-star${favs?.includes(t.tool) ? " is-on" : ""}`} aria-pressed={!!favs?.includes(t.tool)} aria-label={tr("افزودن به ابزارهای محبوب", "Add to favorites")} title={tr("ابزار محبوب", "Favorite")} onClick={() => onFav(t.tool)}>
-              <Star size={13} />
-            </button>
-          )}
+      {g.sections.map((s, i) => (
+        <div key={s.title} className="tvd-sec">
+          <div className={`tvd-mh${i === 0 ? " is-first" : ""}`}>{s.title}</div>
+          {s.items.map((e) => <ToolRow key={e.tool} e={e} active={tool === e.tool} fav={!!favs?.includes(e.tool)} onPick={() => onPick(e.tool)} onFav={onFav ? () => onFav(e.tool) : undefined} />)}
         </div>
       ))}
     </>
   );
 }
 
-const magnetLabel = (m: MagnetMode) => (m === "off" ? tr("خاموش", "Off") : m === "weak" ? tr("ضعیف", "Weak") : tr("قوی", "Strong"));
+type Menu = null | "cursor" | "magnet" | "hide" | "remove" | string;
 
-function Actions({ store, keep, onKeep, magnet, onMagnet, version, favShow, onFavShow, favs }: Pick<Common, "store" | "keep" | "onKeep" | "magnet" | "onMagnet" | "version" | "favShow" | "onFavShow" | "favs">) {
-  void version;
+/** the group button: main button + corner arrow */
+function GroupBtn({ icon, label, hotkey, active, open, onMain, onArrow, arrowRef, mainRef, hover }: {
+  icon: React.ReactNode; label: string; hotkey?: string; active: boolean; open: boolean; onMain: () => void; onArrow?: () => void;
+  arrowRef?: (el: HTMLButtonElement | null) => void; mainRef?: (el: HTMLButtonElement | null) => void; hover?: () => void;
+}) {
   return (
-    <>
-      <button type="button" className={`btn btn-icon btn-bare btn-sm pd-magnet ${magnet !== "off" ? "btn-tonal" : ""}`} data-mode={magnet} aria-pressed={magnet !== "off"} aria-label={tr("مغناطیس به قیمت کندل", "Magnet to candle prices") + ": " + magnetLabel(magnet)} title={`${tr("مغناطیس", "Magnet")}: ${magnetLabel(magnet)}`} onClick={onMagnet}><Magnet size={16} />{magnet === "strong" && <i className="pd-magnet-dot" aria-hidden />}</button>
-      <button type="button" className={`btn btn-icon btn-bare btn-sm ${keep ? "btn-tonal" : ""}`} aria-pressed={keep} aria-label={tr("ادامه‌ی ترسیم با همان ابزار", "Keep drawing")} title={tr("ادامه‌ی ترسیم", "Keep drawing")} onClick={onKeep}><Pin size={16} /></button>
-      <button type="button" className={`btn btn-icon btn-bare btn-sm ${store.hideAll ? "btn-tonal" : ""}`} aria-pressed={store.hideAll} aria-label={tr("پنهان‌کردن همه‌ی ترسیم‌ها", "Hide all drawings")} title={tr("پنهان‌کردن همه", "Hide all")} onClick={() => store.setHideAll(!store.hideAll)}>{store.hideAll ? <EyeOff size={16} /> : <Eye size={16} />}</button>
-      <button type="button" className="btn btn-icon btn-bare btn-sm" disabled={!store.canUndo} aria-label={tr("برگشت", "Undo")} title="Ctrl+Z" onClick={() => store.undo()}><Undo2 size={16} /></button>
-      <button type="button" className="btn btn-icon btn-bare btn-sm" disabled={!store.canRedo} aria-label={tr("تکرار", "Redo")} title="Ctrl+Y" onClick={() => store.redo()}><Redo2 size={16} /></button>
-      <button type="button" className="btn btn-icon btn-bare btn-sm" disabled={store.items.length === 0} aria-label={tr("حذف همه‌ی ترسیم‌ها", "Remove all drawings")} title={tr("حذف همه", "Remove all")} onClick={() => store.clear()}><Trash2 size={16} /></button>
-      {onFavShow && (
-        <button type="button" className={`btn btn-icon btn-bare btn-sm ${favShow && favs?.length ? "btn-tonal" : ""}`} aria-pressed={!!favShow} aria-label={tr("نوار ابزارهای محبوب", "Favorites toolbar")} title={tr("نوار ابزارهای محبوب", "Favorites toolbar") + ": " + (favShow ? tr("روشن", "On") : tr("خاموش", "Off"))} onClick={onFavShow}><Star size={16} /></button>
+    <div className={`tvd-cell-grp${open ? " is-open" : ""}`}>
+      <button ref={mainRef} type="button" className={`tvd-tb-btn${active ? " is-active" : ""}`} aria-pressed={active} aria-label={label} title={hotkey ? `${label}  ${hotkey}` : label} data-tip={label} onClick={onMain}>
+        {icon}
+      </button>
+      {onArrow && (
+        <button ref={arrowRef} type="button" className="tvd-tb-arrow" aria-haspopup="menu" aria-expanded={open} aria-label={`${label} - more tools`} title={`${label}: more tools`} onClick={onArrow} onMouseEnter={hover}>
+          <svg width="6" height="9" viewBox="0 0 6 9" aria-hidden><path d="M1 1.2l3.6 3.3L1 7.8" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" /></svg>
+        </button>
       )}
-    </>
+    </div>
   );
 }
 
-/** ستون ابزار ترسیم (دسکتاپ، سمت چپ چارت) */
-export function ProDrawToolbar(props: Common) {
-  const { tool, onTool, host } = props;
+function useHotkeys(props: DrawToolbarProps, rootRef: React.RefObject<HTMLElement | null>) {
+  const P = useRef(props); P.current = props;
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const t = e.target as HTMLElement | null;
+      if (t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.tagName === "SELECT" || t.isContentEditable)) return;
+      const root = rootRef.current?.closest(".pc-root") as HTMLElement | null;
+      if (!root || !(root.matches(":hover") || root.contains(document.activeElement))) return;
+      const tool = toolForHotkey(e);
+      if (tool) {
+        e.preventDefault();
+        P.current.onTool(P.current.tool === tool ? null : tool);
+        try { const n = readMem(); const g = DRAW_GROUPS.find((x) => groupItems(x).some((i) => i.tool === tool)); if (g) { n[g.id] = tool; localStorage.setItem(MEM_KEY, JSON.stringify(n)); } } catch { /* optional */ }
+        return;
+      }
+      if (e.altKey && (e.ctrlKey || e.metaKey) && e.code === "KeyH") { e.preventDefault(); P.current.store.setHideAll(!P.current.store.hideAll); }
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [rootRef]);
+}
+
+/** desktop column */
+export function ProDrawToolbar(props: DrawToolbarProps) {
+  const { tool, onTool, host, store, magnet } = props;
   const [mem, setMem] = useGroupMemory();
-  const [open, setOpen] = useState<string | null>(null);
-  const refs = useRef<Record<string, HTMLButtonElement | null>>({});
+  const [menu, setMenu] = useState<Menu>(null);
+  const anchors = useRef<Record<string, HTMLElement | null>>({});
+  const rootRef = useRef<HTMLDivElement>(null);
+  const hoverTimer = useRef(0);
+  useHotkeys(props, rootRef);
+  const closeMenu = useCallback(() => setMenu(null), []);
+  const lastMagnet = useRef<MagnetMode>("weak");
+  useEffect(() => { try { const v = localStorage.getItem(MAGNET_KEY); if (v === "weak" || v === "strong") lastMagnet.current = v; } catch { /* optional */ } }, []);
+  useEffect(() => { if (magnet !== "off") { lastMagnet.current = magnet; try { localStorage.setItem(MAGNET_KEY, magnet); } catch { /* optional */ } } }, [magnet]);
+  const setMagnet = (m: MagnetMode) => {
+    if (props.onMagnetSet) props.onMagnetSet(m);
+    else { let n = 0; let cur = magnet; while (cur !== m && n++ < 3) { props.onMagnet(); cur = cur === "off" ? "weak" : cur === "weak" ? "strong" : "off"; } }
+  };
+  const openLater = (id: string) => { window.clearTimeout(hoverTimer.current); hoverTimer.current = window.setTimeout(() => setMenu(id), 140); };
+  useEffect(() => () => window.clearTimeout(hoverTimer.current), []);
+  const anchor = (id: string) => (el: HTMLElement | null) => { anchors.current[id] = el; };
+
+  const cursor = store.cursor;
+  const cursorActive = tool === null || tool === "eraser";
+  const cursorIcon = tool === "eraser" ? "eraser" : cursor === "dot" ? "dot" : cursor === "arrow" ? "arrowcur" : "cross";
+  const hideBtnOn = store.hideAll || !!props.indHidden;
+  const toggleHide = () => { store.setHideAll(!store.hideAll); };
+
+  const MenuRow = ({ label, onClick, checked, disabled, danger, icon, hint }: { label: string; onClick: () => void; checked?: boolean; disabled?: boolean; danger?: boolean; icon?: React.ReactNode; hint?: string }) => (
+    <button type="button" role="menuitem" className={`tvd-mi${danger ? " is-danger" : ""}`} disabled={disabled} onClick={() => { onClick(); closeMenu(); }}>
+      {icon && <span className="tvd-mico is-sm">{icon}</span>}
+      <span className="tvd-ml">{label}</span>
+      {hint && <span className="tvd-mkey">{hint}</span>}
+      {checked && <Check size={15} className="tvd-mcheck" aria-hidden />}
+    </button>
+  );
+
   return (
-    <>
-      <button type="button" className={`btn btn-icon btn-bare btn-sm ${tool === null ? "btn-tonal" : ""}`} aria-pressed={tool === null} aria-label={tr("نشانگر و انتخاب", "Cursor and select")} title={tr("نشانگر", "Cursor")} onClick={() => { onTool(null); setOpen(null); }}><Crosshair size={16} /></button>
-      <span className="pc-left-sep" aria-hidden />
-      {DRAW_GROUPS.map((g) => {
-        const cur = g.tools.find((t) => t.tool === mem[g.id]) ?? g.tools[0];
-        const active = g.tools.some((t) => t.tool === tool);
-        const shown = active ? g.tools.find((t) => t.tool === tool)! : cur;
+    <div ref={rootRef} className="tvd tvd-tb" role="toolbar" aria-orientation="vertical" aria-label="Drawing tools" dir="ltr">
+      {/* cursors */}
+      <GroupBtn
+        icon={<DrawIcon name={cursorIcon} />} label={tool === "eraser" ? "Eraser" : cursor === "dot" ? "Dot" : cursor === "arrow" ? "Arrow" : "Cross"} active={cursorActive} open={menu === "cursor"}
+        mainRef={anchor("cursor-main")} arrowRef={anchor("cursor")}
+        onMain={() => { onTool(null); setMenu(null); }} onArrow={() => setMenu(menu === "cursor" ? null : "cursor")} hover={() => openLater("cursor")}
+      />
+      {menu === "cursor" && (
+        <FloatMenu anchor={anchors.current["cursor-main"]} host={host} placement="end" label="Cursors" minWidth={232} onClose={closeMenu}>
+          <div className="tvd-mh is-first">CURSORS</div>
+          {CURSORS.map((c) => {
+            const on = c.id === "eraser" ? tool === "eraser" : tool !== "eraser" && cursor === c.id;
+            return (
+              <button key={c.id} type="button" role="menuitemradio" aria-checked={on} className={`tvd-mi${on ? " is-on" : ""}`} onClick={() => {
+                if (c.id === "eraser") onTool("eraser"); else { store.setCursor(c.id); onTool(null); }
+                closeMenu();
+              }}>
+                <span className="tvd-mico"><DrawIcon name={c.icon} /></span><span className="tvd-ml">{c.label}</span>
+              </button>
+            );
+          })}
+        </FloatMenu>
+      )}
+
+      {DRAW_GROUPS.map((g, gi) => {
+        const items = groupItems(g);
+        const active = items.some((i) => i.tool === tool);
+        const shown = (active ? items.find((i) => i.tool === tool) : items.find((i) => i.tool === mem[g.id])) ?? items[0];
         return (
-          <div key={g.id} className="pd-grp">
-            <button
-              ref={(el) => { refs.current[g.id] = el; }}
-              type="button"
-              className={`btn btn-icon btn-bare btn-sm ${active ? "btn-tonal" : ""}`}
-              aria-pressed={active}
-              aria-haspopup="menu"
-              aria-label={shown.label()}
-              title={`${g.label()}: ${shown.label()}`}
-              onClick={() => { onTool(shown.tool); setMem(g.id, shown.tool); }}
-            >{shown.icon}</button>
-            <button type="button" className="pd-more" aria-label={g.label()} title={g.label()} onClick={() => setOpen(open === g.id ? null : g.id)}><span aria-hidden>›</span></button>
-            {open === g.id && (
-              <Pop anchor={refs.current[g.id]} host={host} side="end" onClose={() => setOpen(null)}>
-                <ToolItems g={g} tool={tool} favs={props.favs} onFav={props.onFav} onPick={(t) => { onTool(t); setMem(g.id, t); setOpen(null); }} />
-              </Pop>
+          <div key={g.id} className="tvd-grp">
+            {gi === 4 && <span className="tvd-sepline" aria-hidden />}
+            <GroupBtn
+              icon={<DrawIcon name={shown.icon} />} label={shown.label} hotkey={shown.hotkey} active={active} open={menu === g.id}
+              mainRef={anchor(`${g.id}-main`)} arrowRef={anchor(g.id)}
+              onMain={() => { onTool(tool === shown.tool ? null : shown.tool); setMem(g.id, shown.tool); setMenu(null); }}
+              onArrow={() => setMenu(menu === g.id ? null : g.id)} hover={() => openLater(g.id)}
+            />
+            {menu === g.id && (
+              <FloatMenu anchor={anchors.current[`${g.id}-main`]} host={host} placement="end" label={g.title} minWidth={276} className="tvd-flyout" onClose={closeMenu}>
+                <GroupFlyout g={g} tool={tool} favs={props.favs} onFav={props.onFav} onPick={(t) => { onTool(t); setMem(g.id, t); closeMenu(); }} />
+              </FloatMenu>
             )}
           </div>
         );
       })}
-      <span className="pc-left-sep" aria-hidden />
-      <Actions {...props} />
-    </>
+
+      <span className="tvd-sepline" aria-hidden />
+      <GroupBtn
+        icon={<DrawIcon name={MEASURE_ENTRY.icon} />} label="Measure" active={tool === "measure"} open={false}
+        onMain={() => onTool(tool === "measure" ? null : "measure")}
+      />
+
+      <span className="tvd-sepline" aria-hidden />
+      {/* magnet */}
+      <GroupBtn
+        icon={<Magnet size={24} strokeWidth={1.5} />} label={magnet === "off" ? "Magnet Mode" : magnet === "weak" ? "Weak Magnet" : "Strong Magnet"} active={magnet !== "off"} open={menu === "magnet"}
+        mainRef={anchor("magnet-main")} arrowRef={anchor("magnet")}
+        onMain={() => setMagnet(magnet === "off" ? lastMagnet.current : "off")} onArrow={() => setMenu(menu === "magnet" ? null : "magnet")} hover={() => openLater("magnet")}
+      />
+      {menu === "magnet" && (
+        <FloatMenu anchor={anchors.current["magnet-main"]} host={host} placement="end" label="Magnet mode" minWidth={200} onClose={closeMenu}>
+          <MenuRow label="Weak Magnet" checked={magnet === "weak"} onClick={() => setMagnet("weak")} />
+          <MenuRow label="Strong Magnet" checked={magnet === "strong"} onClick={() => setMagnet("strong")} />
+        </FloatMenu>
+      )}
+      <GroupBtn icon={<PenLine size={24} strokeWidth={1.5} />} label="Stay in Drawing Mode" active={props.keep} open={false} onMain={props.onKeep} />
+      <GroupBtn icon={store.lockAll ? <Lock size={24} strokeWidth={1.5} /> : <LockOpen size={24} strokeWidth={1.5} />} label="Lock All Drawing Tools" active={store.lockAll} open={false} onMain={() => store.setLockAll(!store.lockAll)} />
+      {/* hide */}
+      <GroupBtn
+        icon={hideBtnOn ? <EyeOff size={24} strokeWidth={1.5} /> : <Eye size={24} strokeWidth={1.5} />} label={hideBtnOn ? "Show all drawings" : "Hide All Drawing Tools"} active={hideBtnOn} open={menu === "hide"}
+        mainRef={anchor("hide-main")} arrowRef={anchor("hide")}
+        onMain={toggleHide} onArrow={() => setMenu(menu === "hide" ? null : "hide")} hover={() => openLater("hide")}
+      />
+      {menu === "hide" && (
+        <FloatMenu anchor={anchors.current["hide-main"]} host={host} placement="end" label="Hide" minWidth={290} onClose={closeMenu}>
+          <MenuRow label={store.hideAll ? "Show all drawings" : "Hide all drawings"} onClick={() => store.setHideAll(!store.hideAll)} hint="Ctrl+Alt+H" />
+          <MenuRow label={props.indHidden ? "Show all indicators" : "Hide all indicators"} disabled={!props.onHideInd || !props.indCount} onClick={() => props.onHideInd?.(!props.indHidden)} />
+          <MenuRow label={store.hideAll && props.indHidden ? "Show all drawings and indicators" : "Hide all drawings and indicators"} disabled={!props.onHideInd}
+            onClick={() => { const hide = !(store.hideAll && (props.indHidden || !props.indCount)); store.setHideAll(hide); props.onHideInd?.(hide); }} />
+        </FloatMenu>
+      )}
+      {/* remove */}
+      <GroupBtn
+        icon={<Trash2 size={24} strokeWidth={1.5} />} label="Remove Objects" active={false} open={menu === "remove"}
+        mainRef={anchor("remove-main")} arrowRef={anchor("remove")}
+        onMain={() => store.clear()} onArrow={() => setMenu(menu === "remove" ? null : "remove")} hover={() => openLater("remove")}
+      />
+      {menu === "remove" && (
+        <FloatMenu anchor={anchors.current["remove-main"]} host={host} placement="end" label="Remove objects" minWidth={260} onClose={closeMenu}>
+          <MenuRow label="Remove drawings" disabled={store.items.length === 0} onClick={() => store.clear()} />
+          <MenuRow label="Remove indicators" disabled={!props.onClearInd || !props.indCount} onClick={() => props.onClearInd?.()} />
+          <MenuRow label="Remove drawings and indicators" disabled={store.items.length === 0 && !props.indCount} onClick={() => { store.clear(); props.onClearInd?.(); }} />
+        </FloatMenu>
+      )}
+
+      {props.onFavShow && (
+        <button type="button" className={`tvd-tb-btn tvd-fav-toggle${props.favShow && props.favs?.length ? " is-active" : ""}`} aria-pressed={!!props.favShow} aria-label="Show Favorite Drawing Tools Toolbar" title="Show Favorite Drawing Tools Toolbar" onClick={props.onFavShow}>
+          <Star size={24} strokeWidth={1.5} fill={props.favShow && props.favs?.length ? "currentColor" : "none"} />
+        </button>
+      )}
+    </div>
   );
 }
 
-/** نسخه‌ی جمع‌وجور موبایل: یک دکمه که پنجره‌ی کشویی ابزارها رو باز می‌کنه */
-export function ProDrawCompact(props: Common) {
-  const { tool, onTool, host } = props;
+/** mobile: one button in the top bar that opens a bottom tray with every tool (scrollable) and the quick actions */
+export function ProDrawCompact(props: DrawToolbarProps) {
+  const { tool, onTool, host, store, magnet } = props;
   const [open, setOpen] = useState(false);
-  const ref = useRef<HTMLButtonElement>(null);
-  const cur = DRAW_GROUPS.flatMap((g) => g.tools).find((t) => t.tool === tool);
+  const cur = tool && tool !== "eraser" ? entryOf(tool) : undefined;
+  useEffect(() => {
+    if (!open) return;
+    const key = (e: KeyboardEvent) => { if (e.key === "Escape") setOpen(false); };
+    document.addEventListener("keydown", key);
+    return () => document.removeEventListener("keydown", key);
+  }, [open]);
+  const pick = (t: DrawingTool | null) => { onTool(t); setOpen(false); };
+  const sheet = open && createPortal(
+    <>
+      <div className="tvd-sheet-ov" onPointerDown={() => setOpen(false)} />
+      <div className="tvd tvd-sheet pd-ui" role="dialog" aria-label="Drawing tools" dir="ltr">
+        <div className="tvd-sheet-head">
+          <b>Drawing tools</b>
+          <button type="button" className="tvd-ib" aria-label="Close" onClick={() => setOpen(false)}><X size={20} strokeWidth={1.5} /></button>
+        </div>
+        <div className="tvd-sheet-acts">
+          <button type="button" className={`tvd-chip${magnet !== "off" ? " is-on" : ""}`} onClick={() => props.onMagnet()}><Magnet size={18} strokeWidth={1.5} />Magnet{magnet === "strong" ? " (strong)" : ""}</button>
+          <button type="button" className={`tvd-chip${props.keep ? " is-on" : ""}`} onClick={props.onKeep}><Pencil size={18} strokeWidth={1.5} />Stay in drawing mode</button>
+          <button type="button" className={`tvd-chip${store.lockAll ? " is-on" : ""}`} onClick={() => store.setLockAll(!store.lockAll)}>{store.lockAll ? <Lock size={18} strokeWidth={1.5} /> : <LockOpen size={18} strokeWidth={1.5} />}Lock all</button>
+          <button type="button" className={`tvd-chip${store.hideAll ? " is-on" : ""}`} onClick={() => store.setHideAll(!store.hideAll)}>{store.hideAll ? <EyeOff size={18} strokeWidth={1.5} /> : <Eye size={18} strokeWidth={1.5} />}Hide all</button>
+          <button type="button" className="tvd-chip" disabled={store.items.length === 0} onClick={() => store.clear()}><Trash2 size={18} strokeWidth={1.5} />Remove drawings</button>
+        </div>
+        <div className="tvd-sheet-body">
+          <div className="tvd-mh is-first">CURSORS</div>
+          {CURSORS.map((c) => (
+            <button key={c.id} type="button" className={`tvd-mi${(c.id === "eraser" ? tool === "eraser" : tool === null && store.cursor === c.id) ? " is-on" : ""}`} onClick={() => { if (c.id === "eraser") pick("eraser"); else { store.setCursor(c.id); pick(null); } }}>
+              <span className="tvd-mico"><DrawIcon name={c.icon} /></span><span className="tvd-ml">{c.label}</span>
+            </button>
+          ))}
+          {DRAW_GROUPS.map((g) => <GroupFlyout key={g.id} g={g} tool={tool} favs={props.favs} onFav={props.onFav} onPick={(t) => pick(t)} />)}
+          <div className="tvd-mh">MEASURE</div>
+          <ToolRow e={MEASURE_ENTRY} active={tool === "measure"} fav={!!props.favs?.includes("measure")} onPick={() => pick("measure")} onFav={props.onFav ? () => props.onFav!("measure") : undefined} />
+        </div>
+      </div>
+    </>,
+    host ?? document.body,
+  );
   return (
     <>
-      <button ref={ref} type="button" className={`btn btn-sm ${tool ? "btn-tonal" : "btn-ghost"}`} aria-haspopup="menu" aria-expanded={open} aria-label={tr("ابزار ترسیم", "Drawing tools")} onClick={() => setOpen((o) => !o)}>
-        {cur ? cur.icon : <Pencil size={16} />}
+      <button type="button" className={`tvd-ib tvd-compact-btn${tool ? " is-active" : ""}`} aria-haspopup="dialog" aria-expanded={open} aria-label="Drawing tools" title="Drawing tools" onClick={() => setOpen((o) => !o)}>
+        <DrawIcon name={cur ? cur.icon : "trend"} size={26} />
       </button>
-      {open && (
-        <Pop anchor={ref.current} host={host} side="below" onClose={() => setOpen(false)}>
-          <div className="pd-compact">
-            <button type="button" className={`pc-pop-item${tool === null ? " is-on" : ""}`} onClick={() => { onTool(null); setOpen(false); }}><Crosshair size={I} /><span>{tr("نشانگر", "Cursor")}</span></button>
-            {DRAW_GROUPS.map((g) => (
-              <div key={g.id}>
-                <div className="pd-compact-h">{g.label()}</div>
-                <ToolItems g={g} tool={tool} favs={props.favs} onFav={props.onFav} onPick={(t) => { onTool(t); setOpen(false); }} />
-              </div>
-            ))}
-            <div className="pd-compact-acts"><Actions {...props} /></div>
-          </div>
-        </Pop>
-      )}
+      {sheet}
     </>
   );
 }
 
-/** آیکون و برچسب یک ابزار (برای نوار محبوب‌ها) */
+/** icon + label of a tool (floating favorites bar, settings dialog title) */
 export function drawToolMeta(tool: DrawingTool): { label: string; icon: React.ReactNode } | null {
-  const t = DRAW_GROUPS.flatMap((g) => g.tools).find((x) => x.tool === tool);
-  return t ? { label: t.label(), icon: t.icon } : null;
+  const e = entryOf(tool);
+  return e ? { label: e.label, icon: <DrawIcon name={e.icon} /> } : null;
 }

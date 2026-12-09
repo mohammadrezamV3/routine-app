@@ -8,6 +8,10 @@ export class DrawingStore {
   items: Drawing[] = [];
   selectedId: string | null = null;
   hideAll = false;
+  /** قفل همه‌ی ترسیم‌ها (دکمه‌ی قفل ستون ابزار) */
+  lockAll = false;
+  /** نوع نشانگر: ضربدر، نقطه یا فلش */
+  cursor: "cross" | "dot" | "arrow" = "cross";
   private undoStack: Drawing[][] = [];
   private redoStack: Drawing[][] = [];
   private txBase: Drawing[] | null = null;
@@ -117,18 +121,22 @@ export class DrawingStore {
     if (base) { this.items = base; this.emit(); }
   }
 
-  /** یک ترسیم رو به جلو/عقب‌ترین لایه می‌بره */
-  reorder(id: string, to: "front" | "back") {
-    const d = this.get(id);
-    if (!d) return;
-    const rest = this.items.filter((x) => x.id !== id);
-    this.commit(to === "front" ? [...rest, d] : [d, ...rest]);
+  /** ترتیب لایه: جلوترین، یک پله جلو، یک پله عقب، عقب‌ترین */
+  reorder(id: string, to: "front" | "back" | "forward" | "backward") {
+    const i = this.items.findIndex((x) => x.id === id);
+    if (i < 0) return;
+    const arr = this.items.slice();
+    const [d] = arr.splice(i, 1);
+    const j = to === "front" ? arr.length : to === "back" ? 0 : to === "forward" ? Math.min(arr.length, i + 1) : Math.max(0, i - 1);
+    arr.splice(j, 0, d);
+    if (arr.every((x, k) => x === this.items[k])) return;
+    this.commit(arr);
   }
 
   remove(id: string) { this.commit(this.items.filter((d) => d.id !== id)); }
   clear() { if (this.items.length) this.commit([]); }
-  clone(id: string, newId: string, dTime: number, dPrice: number) {
-    const d = this.get(id);
+  clone(id: string, newId: string, dTime: number, dPrice: number, src?: Drawing) {
+    const d = src ?? this.get(id);
     if (!d || this.items.length >= MAX_DRAWINGS) return;
     const c: Drawing = { ...d, id: newId, locked: false, points: d.points.map((p) => ({ time: p.time + dTime, price: p.price + dPrice })), style: { ...d.style } };
     this.commit([...this.items, c]);
@@ -136,6 +144,10 @@ export class DrawingStore {
   }
   select(id: string | null) { if (this.selectedId !== id) { this.selectedId = id; this.emit(); } }
   setHideAll(v: boolean) { this.hideAll = v; if (v) this.selectedId = null; this.emit(); }
+  setLockAll(v: boolean) { this.lockAll = v; this.emit(); }
+  setCursor(c: "cross" | "dot" | "arrow") { if (this.cursor !== c) { this.cursor = c; this.emit(); } }
+  /** قفل مؤثر یک ترسیم (قفل خودش یا قفل همه) */
+  isLocked(d: Drawing | null | undefined) { return !!d && (!!d.locked || this.lockAll); }
 
   undo() {
     const prev = this.undoStack.pop();

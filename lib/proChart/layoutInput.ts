@@ -7,6 +7,9 @@ export const MAX_LAYOUT_BYTES = 200 * 1024;
 export const DRAWING_TOOLS: DrawingTool[] = [
   "trend", "ray", "extended", "hline", "vline", "hray", "channel", "rect", "ellipse", "triangle",
   "fib", "fibExt", "pitchfork", "long", "short", "measure", "text", "arrow", "brush", "pricenote",
+  "infoline", "crossline", "trendangle", "flattop", "fibtime", "fibcircles", "abcd", "xabcd",
+  "daterange", "pricerange", "datepricerange", "highlighter", "arrowup", "arrowdown",
+  "circle", "path", "polyline", "note", "callout", "pricelabel", "flag",
 ];
 const STYLES: ChartStyle[] = ["candles", "bars", "hollow", "heikin", "line", "area"];
 
@@ -45,6 +48,19 @@ export function sanitizeDrawing(raw: unknown): Drawing | null {
   if (typeof s.extL === "boolean") style.extL = s.extL;
   if (typeof s.extR === "boolean") style.extR = s.extR;
   if (typeof s.showPrice === "boolean") style.showPrice = s.showPrice;
+  if (typeof s.fibTrend === "boolean") style.fibTrend = s.fibTrend;
+  if (typeof s.fibTrendColor === "string" && s.fibTrendColor.length <= 40) style.fibTrendColor = s.fibTrendColor;
+  if (fin(s.lvlWidth)) style.lvlWidth = Math.min(8, Math.max(1, s.lvlWidth));
+  if (s.lvlStyle === "solid" || s.lvlStyle === "dashed" || s.lvlStyle === "dotted") style.lvlStyle = s.lvlStyle;
+  if (fin(s.bgAlpha)) style.bgAlpha = Math.min(1, Math.max(0, s.bgAlpha));
+  if (typeof s.reverse === "boolean") style.reverse = s.reverse;
+  if (typeof s.showPrices === "boolean") style.showPrices = s.showPrices;
+  if (s.lvlMode === "values" || s.lvlMode === "percents") style.lvlMode = s.lvlMode;
+  if (s.lblSide === "left" || s.lblSide === "right") style.lblSide = s.lblSide;
+  if (s.leftEnd === "normal" || s.leftEnd === "arrow") style.leftEnd = s.leftEnd;
+  if (s.rightEnd === "normal" || s.rightEnd === "arrow") style.rightEnd = s.rightEnd;
+  if (typeof s.midPoint === "boolean") style.midPoint = s.midPoint;
+  if (typeof s.italic === "boolean") style.italic = s.italic;
   if (Array.isArray(s.levels)) {
     const lv = s.levels.slice(0, 16).filter((l) => l && fin((l as { v: unknown }).v) && typeof (l as { on: unknown }).on === "boolean")
       .map((l) => ({ v: Math.min(100, Math.max(-100, l.v)), on: l.on, ...(typeof l.c === "string" && l.c.length <= 40 ? { c: l.c } : {}) }));

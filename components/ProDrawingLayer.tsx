@@ -6,14 +6,15 @@ import { Eye } from "lucide-react";
 import type { IChartApi, ISeriesApi, Logical, SeriesType } from "lightweight-charts";
 import { TF_SECONDS, type Candle, type Drawing, type DrawingTool, type DrawPoint, type Timeframe } from "@/lib/marketData/types";
 import {
-  applyHandleDrag, buildShapes, handlesFor, hitShapes, indexToTime, makeDrawing, moveDrawing, simplifyRDP,
-  snapOHLC, timeToIndex, TOOL_POINTS, type Ctx, type Pt,
+  applyHandleDrag, axisMarks, buildShapes, handlesFor, hitShapes, indexToTime, isFreehand, isMultiTool, makeDrawing, moveDrawing, simplifyRDP,
+  snapOHLC, timeToIndex, TOOL_DEFAULT_COLOR, TOOL_POINTS, TV_BLUE, type Ctx, type Pt,
 } from "@/lib/proChart/drawGeom";
-import { renderHandles, renderShapes } from "@/lib/proChart/drawRender";
+import { DRAW_FONT, renderHandles, renderShapes } from "@/lib/proChart/drawRender";
+import { fmtCrossTime, fmtPriceTv } from "@/lib/proChart/tvFormat";
+import { composeColor, parseColor } from "@/lib/proChart/chartSettings";
 import { newDrawingId, type DrawingStore } from "@/lib/proChart/drawStore";
 import { ProDrawContextBar, type OpenTab } from "./ProDrawContextBar";
 import { loadTemplates } from "@/lib/proChart/drawStyle";
-import { tr } from "@/lib/i18n";
 
 
 export type DrawLayerProps = {
@@ -43,11 +44,15 @@ export type DrawLayerProps = {
   onToolDone: () => void;
   /** با هر تغییر نمای چارت (برای هم‌گام‌سازی اجباری) */
   version?: number;
+  /** منطقه‌ی زمانی برچسب‌های محور زمان */
+  tz?: string;
 };
 
 type Creating = { tool: DrawingTool; pts: DrawPoint[]; px: Pt[]; brush?: boolean };
 type Drag = { kind: "handle" | "move"; id: string; i: number; orig: Drawing; startIdx: number; startPrice: number };
 const HIT_TOL = 7;
+/** internal clipboard (Ctrl+C / Ctrl+V) */
+let drawClip: Drawing | null = null;
 const visibleOn = (d: { hidden?: boolean; tfs?: Timeframe[] }, tf: Timeframe) => !d.hidden && (!d.tfs || d.tfs.length === 0 || d.tfs.includes(tf));
 
 export function ProDrawingLayer(props: DrawLayerProps) {
@@ -65,6 +70,10 @@ export function ProDrawingLayer(props: DrawLayerProps) {
   const sigRef = useRef("");
   const timesRef = useRef<{ src: Candle[]; n: number; times: number[] }>({ src: [], n: -1, times: [] });
   const hoverRef = useRef(false);
+  const hoverIdRef = useRef<string | null>(null);
+  const ctrlRef = useRef(false);
+  const lastPtRef = useRef<DrawPoint | null>(null);
+  const appliedCursor = useRef<{ chart: IChartApi | null; cursor: string }>({ chart: null, cursor: "" });
 
   // ── هندسه‌ی فعلی چارت ───────────────────────────
   const geom = useCallback((): { c: Ctx; times: number[]; chart: IChartApi; series: ISeriesApi<SeriesType> } | null => {
@@ -141,33 +150,95 @@ export function ProDrawingLayer(props: DrawLayerProps) {
     const ox = offX();
     ctx.save();
     ctx.translate(ox, 0);
+    ctx.save();
     ctx.beginPath(); ctx.rect(0, 0, g.c.b.w, g.c.b.h); ctx.clip();
+    const hoverId = P.current.tool && P.current.tool !== "eraser" ? null : hoverIdRef.current;
     if (!hideAll) {
       for (const d of items) {
         if (!visibleOn(d, P.current.tf)) continue;
         const shapes = buildShapes(d, g.c);
-        renderShapes(ctx, shapes, { color: d.style?.color ?? P.current.color });
+        renderShapes(ctx, shapes, { color: d.style?.color ?? P.current.color, alpha: P.current.tool === "eraser" && d.id === hoverIdRef.current ? 0.45 : 1 });
       }
     }
     const cr = creatingRef.current;
     if (cr) {
       const pts = [...cr.pts];
-      if (!cr.brush && cursorRef.current && pts.length < Math.max(TOOL_POINTS[cr.tool], 1)) {
-        while (pts.length < TOOL_POINTS[cr.tool]) pts.push(cursorRef.current);
+      const cur = cursorRef.current;
+      if (isMultiTool(cr.tool)) { if (cur) pts.push(cur); }
+      else if (!cr.brush && cur && pts.length < Math.max(TOOL_POINTS[cr.tool], 1)) {
+        while (pts.length < TOOL_POINTS[cr.tool]) pts.push(cur);
       }
-      if (pts.length >= 1 && (cr.brush || pts.length >= TOOL_POINTS[cr.tool])) {
+      const ready = cr.brush || isMultiTool(cr.tool) ? pts.length >= 1 : pts.length >= TOOL_POINTS[cr.tool];
+      if (pts.length >= 1 && ready) {
         const pd = makeDrawing(cr.tool, pts, "preview", P.current.color);
         renderShapes(ctx, buildShapes(pd, g.c), { color: P.current.color, alpha: 0.85 });
-        renderHandles(ctx, handlesFor(pd, g.c).filter((_, i) => i < cr.pts.length), P.current.color);
+        renderHandles(ctx, handlesFor(pd, g.c).filter((_, i) => i < cr.pts.length), pd.style?.color ?? P.current.color);
       }
-    } else if (P.current.tool && cursorRef.current && TOOL_POINTS[P.current.tool] === 1) {
+    } else if (P.current.tool && P.current.tool !== "eraser" && cursorRef.current && TOOL_POINTS[P.current.tool] === 1) {
       const pd = makeDrawing(P.current.tool, [cursorRef.current], "preview", P.current.color);
       renderShapes(ctx, buildShapes(pd, g.c), { color: P.current.color, alpha: 0.5 });
     }
     const sel = store.get(selectedId);
-    if (sel && visibleOn(sel, P.current.tf) && !hideAll && !sel.locked) renderHandles(ctx, handlesFor(sel, g.c), sel.style?.color ?? P.current.color, dragRef.current?.i);
+    if (sel && visibleOn(sel, P.current.tf) && !hideAll && !store.isLocked(sel)) renderHandles(ctx, handlesFor(sel, g.c), sel.style?.color ?? TOOL_DEFAULT_COLOR[sel.tool] ?? TV_BLUE, dragRef.current?.i);
+    ctx.restore();
+    if (!hideAll) drawAxisMarks(ctx, g, ox, hoverId);
     ctx.restore();
   }, [geom, store]);
+
+  /** price / time labels and range bands on the axes for the selected or hovered drawing (always for price-labelled lines) */
+  const drawAxisMarks = (ctx: CanvasRenderingContext2D, g: NonNullable<ReturnType<typeof geom>>, ox: number, hoverId: string | null) => {
+    const { items, selectedId } = store;
+    const side = P.current.side === "left" ? "left" : "right";
+    let pw = 0, th = 0;
+    try { pw = g.chart.priceScale(side).width(); th = g.chart.timeScale().height(); } catch { /* */ }
+    if (!pw && !th) return;
+    const { b } = g.c;
+    const x0 = side === "left" ? -pw : b.w;
+    const tag = (cx: number, cy: number, w: number, h: number, text: string, bg: string) => {
+      ctx.fillStyle = bg;
+      ctx.fillRect(cx, cy, w, h);
+      const { hex } = parseColor(bg);
+      const n = parseInt(hex.slice(1), 16);
+      const lum = (0.299 * ((n >> 16) & 255) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255)) / 255;
+      ctx.fillStyle = lum > 0.72 ? "#131722" : "#ffffff";
+      ctx.textAlign = "center"; ctx.textBaseline = "middle";
+      ctx.fillText(text, cx + w / 2, cy + h / 2 + 0.5);
+    };
+    ctx.font = `12px ${DRAW_FONT}`;
+    const tz = P.current.tz ?? "UTC";
+    for (const d of items) {
+      if (!visibleOn(d, P.current.tf)) continue;
+      const active = d.id === selectedId || d.id === hoverId;
+      const m = axisMarks(d);
+      const col = parseColor(d.style?.color ?? TOOL_DEFAULT_COLOR[d.tool] ?? TV_BLUE).hex;
+      if (active && m.pBand && pw) {
+        const ya = g.series.priceToCoordinate(m.pBand[0]), yb = g.series.priceToCoordinate(m.pBand[1]);
+        if (ya != null && yb != null) { ctx.fillStyle = composeColor(col, 0.22); ctx.fillRect(x0, Math.min(ya, yb), pw, Math.abs(yb - ya)); }
+      }
+      if (active && m.tBand && th) {
+        const xa = g.c.m.x(m.tBand[0]), xb = g.c.m.x(m.tBand[1]);
+        if (xa != null && xb != null) { ctx.fillStyle = composeColor(col, 0.22); ctx.fillRect(Math.min(xa, xb), b.h, Math.abs(xb - xa), th); }
+      }
+      if (pw) {
+        for (const pr of m.prices) {
+          if (!active && !pr.always) continue;
+          const y = g.series.priceToCoordinate(pr.price);
+          if (y == null) continue;
+          const h = 20, y0 = Math.max(0, Math.min(b.h - h, y - h / 2));
+          tag(x0, y0, pw, h, fmtPriceTv(pr.price, P.current.digits), col);
+        }
+      }
+      if (th && active) {
+        for (const t of m.times) {
+          const x = g.c.m.x(t);
+          if (x == null) continue;
+          const text = fmtCrossTime(t, P.current.tf, tz);
+          const w = ctx.measureText(text).width + 16, h = Math.min(th, 22);
+          tag(Math.max(0, Math.min(b.w - w, x - w / 2)), b.h + (th - h) / 2, w, h, text, col);
+        }
+      }
+    }
+  };
 
   const schedule = useCallback(() => { if (!rafRef.current) rafRef.current = requestAnimationFrame(draw); }, [draw]);
 
@@ -247,7 +318,7 @@ export function ProDrawingLayer(props: DrawLayerProps) {
       const g = geom();
       if (!g || store.hideAll) return null;
       const sel = store.get(store.selectedId);
-      if (sel && visibleOn(sel, P.current.tf) && !sel.locked) {
+      if (sel && visibleOn(sel, P.current.tf) && !store.isLocked(sel)) {
         for (const h of handlesFor(sel, g.c)) if (Math.hypot(h.x - p.x, h.y - p.y) <= 10) return { id: sel.id, handle: h.i };
       }
       const items = store.items;
@@ -274,7 +345,7 @@ export function ProDrawingLayer(props: DrawLayerProps) {
       const d = tpl ? { ...made, style: { ...made.style, ...tpl } } : made;
       creatingRef.current = null;
       store.add(d);
-      if (tool === "text" || tool === "pricenote") P.current.onOpenSettings?.(d.id);
+      if (tool === "text" || tool === "pricenote" || tool === "note" || tool === "callout") P.current.onOpenSettings?.(d.id);
       if (!P.current.keep) P.current.onToolDone();
       schedule();
     };
@@ -292,11 +363,20 @@ export function ProDrawingLayer(props: DrawLayerProps) {
       e.stopPropagation();
       e.preventDefault();
       const tool = P.current.tool;
+      ctrlRef.current = e.ctrlKey || e.metaKey;
       downRef.current = { x: p.x, y: p.y, started: false };
+      if (tool === "eraser") {
+        const h = hitTest(p);
+        const d = h && store.get(h.id);
+        if (d && !store.isLocked(d)) { store.remove(d.id); hoverIdRef.current = null; }
+        downRef.current = null;
+        schedule();
+        return;
+      }
       if (tool) {
-        const pt = toPoint(p, P.current.magnet);
+        const pt = toPoint(p, P.current.magnet || ctrlRef.current);
         if (!pt) return;
-        if (tool === "brush") { creatingRef.current = { tool, pts: [pt], px: [p], brush: true }; schedule(); return; }
+        if (isFreehand(tool)) { creatingRef.current = { tool, pts: [pt], px: [p], brush: true }; schedule(); return; }
         if (!creatingRef.current) {
           if (TOOL_POINTS[tool] === 1) { finish(tool, [pt]); downRef.current = null; return; }
           creatingRef.current = { tool, pts: [pt], px: [p] };
@@ -309,7 +389,7 @@ export function ProDrawingLayer(props: DrawLayerProps) {
       if (!hit) return;
       store.select(hit.id);
       const d = store.get(hit.id)!;
-      if (d.locked) return;
+      if (store.isLocked(d)) return;
       const g = geom();
       const lg = g?.chart.timeScale().coordinateToLogical(p.x);
       const pr = g?.series.coordinateToPrice(p.y);
@@ -343,6 +423,7 @@ export function ProDrawingLayer(props: DrawLayerProps) {
     const clearLp = () => { if (lpRef.current) { window.clearTimeout(lpRef.current.timer); lpRef.current = null; } };
     const onWinMove = (e: PointerEvent) => {
       if (lpRef.current && Math.hypot(e.clientX - lpRef.current.x, e.clientY - lpRef.current.y) > 8) clearLp();
+      ctrlRef.current = e.ctrlKey || e.metaKey;
       const p = local(e.clientX, e.clientY);
       const cr = creatingRef.current;
       if (dragRef.current) {
@@ -350,7 +431,7 @@ export function ProDrawingLayer(props: DrawLayerProps) {
         const g = geom();
         if (!g) return;
         if (dr.kind === "handle") {
-          const pt = toPoint(p, P.current.magnet);
+          const pt = toPoint(p, P.current.magnet || ctrlRef.current);
           if (pt) store.live(store.items.map((d) => (d.id === dr.id ? applyHandleDrag(dr.orig, dr.i, pt) : d)));
         } else {
           const lg = g.chart.timeScale().coordinateToLogical(p.x);
@@ -372,8 +453,8 @@ export function ProDrawingLayer(props: DrawLayerProps) {
         }
         return;
       }
-      if (P.current.tool && hoverRef.current) {
-        const pt = toPoint(p, P.current.magnet);
+      if (P.current.tool && P.current.tool !== "eraser" && hoverRef.current) {
+        const pt = toPoint(p, P.current.magnet || ctrlRef.current);
         if (pt) { cursorRef.current = pt; if (cr || TOOL_POINTS[P.current.tool] === 1) schedule(); }
       }
     };
@@ -390,22 +471,24 @@ export function ProDrawingLayer(props: DrawLayerProps) {
         const idx = simplifyRDP(cr.px, 1.5);
         const pts = idx.map((i) => cr.pts[i]);
         creatingRef.current = null;
-        if (pts.length >= 2) finish("brush", pts);
+        if (pts.length >= 2) finish(cr.tool, pts);
         else schedule();
         return;
       }
       const need = TOOL_POINTS[cr.tool];
       const moved = Math.hypot(p.x - dn.x, p.y - dn.y) > 8;
+      const snap = P.current.magnet || e.ctrlKey || e.metaKey;
       if (dn.started) {
-        // اولین نقطه همین الان گذاشته شد: اگه کشیده شده، نقطه‌ی دوم همین‌جاست
+        // the first point was just placed: when dragged, the second point is right here
         if (moved) {
-          const pt = toPoint(p, P.current.magnet);
+          const pt = toPoint(p, snap);
           if (pt) { cr.pts.push(pt); cr.px.push(p); }
         }
       } else {
-        const pt = toPoint(p, P.current.magnet);
+        const pt = toPoint(p, snap);
         if (pt) { cr.pts.push(pt); cr.px.push(p); }
       }
+      if (isMultiTool(cr.tool)) { schedule(); return; }
       if (cr.pts.length >= need) finish(cr.tool, cr.pts.slice(0, need));
       else schedule();
     };
@@ -416,18 +499,37 @@ export function ProDrawingLayer(props: DrawLayerProps) {
       const p = local(e.clientX, e.clientY);
       const t = e.target as HTMLElement | null;
       if (t?.closest?.(".pd-ui, .pp-replay, .pp-menu, .pc-nav, .pc-axisbtns")) { wrap.classList.remove("pd-hit"); return; }
-      if (P.current.tool) {
-        const pt = inPlot(p) ? toPoint(p, P.current.magnet) : null;
+      ctrlRef.current = e.ctrlKey || e.metaKey;
+      if (P.current.tool && P.current.tool !== "eraser") {
+        const pt = inPlot(p) ? toPoint(p, P.current.magnet || ctrlRef.current) : null;
         cursorRef.current = pt;
+        if (pt) lastPtRef.current = pt;
         if (creatingRef.current || TOOL_POINTS[P.current.tool] === 1) schedule();
         return;
       }
-      wrap.classList.toggle("pd-hit", inPlot(p) && !!hitTest(p));
+      const hit = inPlot(p) ? hitTest(p) : null;
+      wrap.classList.toggle("pd-hit", !!hit);
+      if (!P.current.tool) { const pt = inPlot(p) ? toPoint(p, false) : null; if (pt) lastPtRef.current = pt; }
+      const hid = hit?.id ?? null;
+      if (hid !== hoverIdRef.current) { hoverIdRef.current = hid; schedule(); }
     };
-    const onLeave = () => { hoverRef.current = false; cursorRef.current = null; wrap.classList.remove("pd-hit"); if (creatingRef.current || P.current.tool) schedule(); };
+    const onLeave = () => { hoverRef.current = false; cursorRef.current = null; wrap.classList.remove("pd-hit"); if (hoverIdRef.current) { hoverIdRef.current = null; schedule(); } if (creatingRef.current || P.current.tool) schedule(); };
+
+    /** multi-click tools (Path, Polyline) end with a double click or Enter */
+    const finishMulti = (dropLast: boolean) => {
+      const cr = creatingRef.current;
+      if (!cr || !isMultiTool(cr.tool)) return false;
+      const pts: DrawPoint[] = [], px: Pt[] = [];
+      cr.pts.forEach((q, i) => { const pp = cr.px[i]; const prev = px[px.length - 1]; if (!prev || Math.hypot(pp.x - prev.x, pp.y - prev.y) > 5) { pts.push(q); px.push(pp); } });
+      void dropLast;
+      if (pts.length >= 2) finish(cr.tool, pts);
+      else { creatingRef.current = null; schedule(); }
+      return true;
+    };
 
     const onDbl = (e: MouseEvent) => {
       const p = local(e.clientX, e.clientY);
+      if (finishMulti(true)) { e.stopPropagation(); return; }
       if (P.current.tool || !inPlot(p)) return;
       const hit = hitTest(p);
       const d = hit && store.get(hit.id);
@@ -455,13 +557,25 @@ export function ProDrawingLayer(props: DrawLayerProps) {
     window.addEventListener("pointerup", onWinUp);
     window.addEventListener("pointercancel", onWinUp);
 
+    const paste = () => {
+      const src = drawClip;
+      if (!src || !src.points.length) return;
+      const g = geom();
+      const at = lastPtRef.current;
+      let dT = P.current.tf ? TF_SECONDS[P.current.tf] * 2 : 600, dP = 0;
+      if (at) { dT = at.time - src.points[0].time; dP = at.price - src.points[0].price; }
+      else if (g) { const y = g.series.priceToCoordinate(src.points[0].price); const p2 = y != null ? g.series.coordinateToPrice(y + 18) : null; if (p2 != null) dP = (p2 as number) - src.points[0].price; }
+      store.clone(src.id, newDrawingId(), dT, dP, src);
+    };
     const onKey = (e: KeyboardEvent) => {
       const t = e.target as HTMLElement | null;
       if (t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.tagName === "SELECT" || t.isContentEditable)) return;
       const active = hoverRef.current || !!store.selectedId || !!P.current.tool || !!creatingRef.current;
       if (!active) return;
       const mod = e.ctrlKey || e.metaKey;
+      if (e.key === "Enter" && creatingRef.current && finishMulti(false)) { e.preventDefault(); return; }
       if (e.key === "Escape") {
+        if (creatingRef.current && isMultiTool(creatingRef.current.tool) && creatingRef.current.pts.length >= 2) { finishMulti(false); return; }
         if (creatingRef.current) { creatingRef.current = null; schedule(); }
         else if (P.current.tool) P.current.onToolDone();
         else if (store.selectedId) store.select(null);
@@ -469,9 +583,11 @@ export function ProDrawingLayer(props: DrawLayerProps) {
       }
       if ((e.key === "Delete" || e.key === "Backspace") && store.selectedId) {
         const d = store.get(store.selectedId);
-        if (d && !d.locked) { e.preventDefault(); store.remove(d.id); }
+        if (d && !store.isLocked(d)) { e.preventDefault(); store.remove(d.id); }
         return;
       }
+      if (mod && (e.key === "c" || e.key === "C") && store.selectedId) { const d = store.get(store.selectedId); if (d) { e.preventDefault(); drawClip = d; } return; }
+      if (mod && (e.key === "v" || e.key === "V") && drawClip) { e.preventDefault(); paste(); return; }
       if (mod && (e.key === "z" || e.key === "Z") && !e.shiftKey) { e.preventDefault(); store.undo(); return; }
       if (mod && (e.key === "y" || e.key === "Y" || ((e.key === "z" || e.key === "Z") && e.shiftKey))) { e.preventDefault(); store.redo(); }
     };
@@ -496,12 +612,26 @@ export function ProDrawingLayer(props: DrawLayerProps) {
   useEffect(() => {
     const wrap = canvasRef.current?.parentElement;
     if (!wrap) return;
-    wrap.classList.toggle("pd-tool", !!props.tool);
-    if (!props.tool) creatingRef.current = null;
-  }, [props.tool]);
+    wrap.classList.toggle("pd-tool", !!props.tool && props.tool !== "eraser");
+    wrap.classList.toggle("pd-eraser", props.tool === "eraser");
+    wrap.classList.toggle("pd-cur-dot", !props.tool && store.cursor === "dot");
+    wrap.classList.toggle("pd-cur-arrow", !props.tool && store.cursor === "arrow");
+    if (!props.tool || props.tool === "eraser") creatingRef.current = null;
+  }, [props.tool, store.cursor, store]);
+
+  // cursor type: Cross shows the crosshair lines, Dot and Arrow hide them (price / time labels stay)
+  useEffect(() => {
+    const ch = props.getChart();
+    const key = store.cursor;
+    if (!ch || (appliedCursor.current.chart === ch && appliedCursor.current.cursor === key)) return;
+    appliedCursor.current = { chart: ch, cursor: key };
+    const v = key === "cross";
+    try { ch.applyOptions({ crosshair: { vertLine: { visible: v }, horzLine: { visible: v } } }); } catch { /* chart not ready yet */ }
+  });
 
   // ── نوار کوچک ترسیم انتخاب‌شده ─────────────────────
   const sel = store.get(store.selectedId);
+  const copySel = () => { if (sel) drawClip = sel; };
   const clone = () => {
     if (!sel) return;
     const g = geom();
@@ -521,14 +651,16 @@ export function ProDrawingLayer(props: DrawLayerProps) {
           store={store}
           sel={sel}
           host={props.host ?? null}
+          tf={props.tf}
           onClone={clone}
+          onCopy={copySel}
           onAlert={props.onAlert}
           onOpenSettings={(id, tab?: OpenTab) => { store.dialogTab = tab ?? null; props.onOpenSettings?.(id); }}
         />
       )}
       {store.items.some((d) => d.hidden) && !store.hideAll && (
         <button type="button" className="pd-ui pd-unhide btn btn-outline btn-sm" onClick={() => store.commit(store.items.map((d) => (d.hidden ? { ...d, hidden: false } : d)))}>
-          <Eye size={14} />{tr("نمایش پنهان‌ها", "Show hidden")}
+          <Eye size={14} />Show hidden
         </button>
       )}
     </>

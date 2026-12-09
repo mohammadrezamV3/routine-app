@@ -77,7 +77,7 @@ describe("line style and capabilities", () => {
     expect(toolCaps("hline")).toMatchObject({ alert: true, price: true });
     expect(toolCaps("fib").levels).toBe(true);
     expect(toolCaps("trend").fill).toBe(false);
-    expect(defaultFillAlpha("ellipse")).toBe(0.1);
+    expect(defaultFillAlpha("ellipse")).toBe(0.2);
   });
   it("extension defaults per tool", () => {
     expect(extendOf("trend", undefined)).toEqual({ l: false, r: false });
@@ -142,7 +142,7 @@ describe("shapes follow the style", () => {
   });
   it("rect fill can be turned off or recoloured", () => {
     const base = makeDrawing("rect", P2, "r");
-    expect(buildShapes(base, ctx)[0]).toMatchObject({ fillAlpha: 0.12 });
+    expect(buildShapes(base, ctx)[0]).toMatchObject({ fillAlpha: 0.2 });
     expect(buildShapes({ ...base, style: { ...base.style, fillOn: false } }, ctx)[0]).toMatchObject({ fillAlpha: 0 });
     expect(buildShapes({ ...base, style: { ...base.style, fill: "rgba(1,2,3,0.5)" } }, ctx)[0]).toMatchObject({ fillColor: "rgba(1,2,3,0.5)", fillAlpha: 1 });
   });
@@ -150,7 +150,7 @@ describe("shapes follow the style", () => {
     const h = makeDrawing("hline", [P2[0]], "h");
     const dotted = buildShapes({ ...h, style: { ...h.style, lineStyle: "dotted" } }, ctx);
     expect(dotted[0]).toMatchObject({ dash: "dot" });
-    expect(dotted).toHaveLength(2);
+    expect(dotted).toHaveLength(1);
     expect(buildShapes({ ...h, style: { ...h.style, showPrice: false } }, ctx)).toHaveLength(1);
   });
   it("fib respects disabled levels and custom values", () => {

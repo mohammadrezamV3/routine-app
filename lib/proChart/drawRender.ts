@@ -1,5 +1,8 @@
 // رسم شکل‌های ترسیم روی canvas (فقط زمان اجرا؛ هندسه در drawGeom.ts)
-import { labelBox, type Handle, type Shape } from "./drawGeom";
+import type { Handle, Shape } from "./drawGeom";
+
+/** فونت برچسب ترسیم‌ها و محور (مثل تریدینگ‌ویو) */
+export const DRAW_FONT = '-apple-system, BlinkMacSystemFont, "Trebuchet MS", Roboto, Ubuntu, sans-serif';
 
 export function renderShapes(ctx: CanvasRenderingContext2D, shapes: Shape[], opt: { color: string; alpha?: number }) {
   const base = opt.alpha ?? 1;
@@ -36,20 +39,26 @@ export function renderShapes(ctx: CanvasRenderingContext2D, shapes: Shape[], opt
         break;
       case "label": {
         const size = s.size ?? 12;
-        ctx.font = `${s.bold ? "600 " : ""}${size}px Inter, var(--font-latin), sans-serif`;
+        ctx.font = `${s.italic ? "italic " : ""}${s.bold ? "bold " : ""}${size}px ${DRAW_FONT}`;
         const lines = s.text.split("\n");
-        const bx = labelBox(s);
+        const tw = Math.max(...lines.map((l) => ctx.measureText(l).width));
+        const padX = s.plain ? 1 : 6, lh = size + (s.plain ? 3 : 4);
+        const w = tw + padX * 2, h = lines.length * lh + (s.plain ? 2 : 6);
+        let x = s.x;
+        if (s.align === "middle") x -= w / 2; else if (s.align === "end") x -= w;
+        let y = s.y;
+        if (s.baseline === "middle") y -= h / 2; else if (s.baseline === "bottom") y -= h;
         ctx.setLineDash([]);
         if (s.box) {
           ctx.fillStyle = s.bg ?? col;
           ctx.beginPath();
           const rr = (ctx as unknown as { roundRect?: (x: number, y: number, w: number, h: number, r: number) => void }).roundRect;
-          if (rr) rr.call(ctx, bx.x, bx.y, bx.w, bx.h, 4); else ctx.rect(bx.x, bx.y, bx.w, bx.h);
+          if (rr) rr.call(ctx, x, y, w, h, 3); else ctx.rect(x, y, w, h);
           ctx.fill();
         }
         ctx.fillStyle = s.fg ?? (s.box ? "#fff" : col);
-        ctx.textAlign = "left"; ctx.textBaseline = "top";
-        lines.forEach((l, i) => ctx.fillText(l, bx.x + 6, bx.y + 4 + i * (size + 4) + 1));
+        ctx.textAlign = "left"; ctx.textBaseline = "middle";
+        lines.forEach((l, i) => ctx.fillText(l, x + padX, y + (s.plain ? 1 : 3) + i * lh + lh / 2));
         break;
       }
     }
@@ -64,7 +73,7 @@ export function renderHandles(ctx: CanvasRenderingContext2D, hs: Handle[], color
     ctx.arc(h.x, h.y, h.i === active ? 6 : 5, 0, Math.PI * 2);
     ctx.fillStyle = "#ffffff";
     ctx.fill();
-    ctx.lineWidth = 2;
+    ctx.lineWidth = 1.5;
     ctx.strokeStyle = color;
     ctx.stroke();
   }
