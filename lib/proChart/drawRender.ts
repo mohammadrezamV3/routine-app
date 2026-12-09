@@ -67,9 +67,20 @@ export function renderShapes(ctx: CanvasRenderingContext2D, shapes: Shape[], opt
   ctx.setLineDash([]);
 }
 
-export function renderHandles(ctx: CanvasRenderingContext2D, hs: Handle[], color: string, active?: number | null) {
+/** Handle look: desktop keeps the small dot in the drawing colour; touch uses TV-style hollow-looking rings (white fill, blue stroke) */
+export const HANDLE_TOUCH_RADIUS = 10;
+export function renderHandles(ctx: CanvasRenderingContext2D, hs: Handle[], color: string, active?: number | null, touch = false, touchStroke = "#2962FF") {
   for (const h of hs) {
     ctx.beginPath();
+    if (touch) {
+      ctx.arc(h.x, h.y, HANDLE_TOUCH_RADIUS - 1, 0, Math.PI * 2);
+      ctx.fillStyle = "#ffffff";
+      ctx.fill();
+      ctx.lineWidth = 2;
+      ctx.strokeStyle = touchStroke;
+      ctx.stroke();
+      continue;
+    }
     ctx.arc(h.x, h.y, h.i === active ? 6 : 5, 0, Math.PI * 2);
     ctx.fillStyle = "#ffffff";
     ctx.fill();
@@ -77,4 +88,22 @@ export function renderHandles(ctx: CanvasRenderingContext2D, hs: Handle[], color
     ctx.strokeStyle = color;
     ctx.stroke();
   }
+}
+
+/** Left edges for axis labels so they never overlap: sorted by centre, pushed apart by `gap`, kept inside [min, max]. Returns left edges in input order. */
+export function spreadLabels(items: { cx: number; w: number }[], min: number, max: number, gap = 3): number[] {
+  const order = items.map((_, i) => i).sort((a, b) => items[a].cx - items[b].cx);
+  const left = order.map((i) => Math.max(min, Math.min(max - items[i].w, items[i].cx - items[i].w / 2)));
+  for (let k = 1; k < order.length; k++) {
+    const need = left[k - 1] + items[order[k - 1]].w + gap;
+    if (left[k] < need) left[k] = need;
+  }
+  // if the run overflows the right edge, pull labels back left (they may then only overlap when there is no room at all)
+  for (let k = order.length - 1; k >= 0; k--) {
+    const lim = k === order.length - 1 ? max - items[order[k]].w : left[k + 1] - gap - items[order[k]].w;
+    if (left[k] > lim) left[k] = Math.max(min, lim);
+  }
+  const out = new Array<number>(items.length);
+  order.forEach((i, k) => { out[i] = left[k]; });
+  return out;
 }

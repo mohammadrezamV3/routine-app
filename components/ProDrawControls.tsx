@@ -61,7 +61,7 @@ export function LinePreview({ width, style = "solid", w = 36 }: { width: number;
   );
 }
 
-export function WidthPicker({ value, onChange, host, className, label = "Line width", compact }: { value: number; onChange: (v: number) => void; host: HTMLElement | null; className?: string; label?: string; compact?: boolean }) {
+export function WidthPicker({ value, onChange, host, className, label = "Line width", compact, menuClass }: { value: number; onChange: (v: number) => void; host: HTMLElement | null; className?: string; label?: string; compact?: boolean; menuClass?: string }) {
   const [open, setOpen] = useState(false);
   const btn = useRef<HTMLButtonElement>(null);
   const cur = Math.max(1, Math.min(4, Math.round(value)));
@@ -71,7 +71,7 @@ export function WidthPicker({ value, onChange, host, className, label = "Line wi
         {compact ? <><LinePreview width={cur} w={22} /><span className="tvd-pick-n">{cur}px</span></> : <span className="tvd-pick-n">{cur}px</span>}
       </button>
       {open && (
-        <FloatMenu anchor={btn.current} host={host} onClose={() => setOpen(false)} label={label} minWidth={118}>
+        <FloatMenu anchor={btn.current} host={host} onClose={() => setOpen(false)} label={label} minWidth={118} className={menuClass}>
           {[1, 2, 3, 4].map((n) => (
             <button key={n} type="button" role="menuitemradio" aria-checked={n === cur} className={`tvd-mi${n === cur ? " is-on" : ""}`} onClick={() => { onChange(n); setOpen(false); }}>
               <LinePreview width={n} w={30} /><span className="tvd-ml">{n}px</span>{n === cur && <Check size={14} className="tvd-mcheck" aria-hidden />}
@@ -84,8 +84,9 @@ export function WidthPicker({ value, onChange, host, className, label = "Line wi
 }
 
 const STYLE_LABEL: Record<LineStyleName, string> = { solid: "Solid line", dashed: "Dashed line", dotted: "Dotted line" };
+const STYLE_LABEL_MOBILE: Record<LineStyleName, string> = { solid: "Line", dashed: "Dashed line", dotted: "Dotted line" };
 
-export function StylePicker({ value, onChange, host, className, label = "Line style" }: { value: LineStyleName; onChange: (v: LineStyleName) => void; host: HTMLElement | null; className?: string; label?: string }) {
+export function StylePicker({ value, onChange, host, className, label = "Line style", menuClass, mobile }: { value: LineStyleName; onChange: (v: LineStyleName) => void; host: HTMLElement | null; className?: string; label?: string; menuClass?: string; mobile?: boolean }) {
   const [open, setOpen] = useState(false);
   const btn = useRef<HTMLButtonElement>(null);
   return (
@@ -94,10 +95,10 @@ export function StylePicker({ value, onChange, host, className, label = "Line st
         <LinePreview width={1.5} style={value} w={26} />
       </button>
       {open && (
-        <FloatMenu anchor={btn.current} host={host} onClose={() => setOpen(false)} label={label} minWidth={150}>
+        <FloatMenu anchor={btn.current} host={host} onClose={() => setOpen(false)} label={label} minWidth={mobile ? 190 : 150} className={menuClass}>
           {(["solid", "dashed", "dotted"] as LineStyleName[]).map((s) => (
             <button key={s} type="button" role="menuitemradio" aria-checked={s === value} className={`tvd-mi${s === value ? " is-on" : ""}`} onClick={() => { onChange(s); setOpen(false); }}>
-              <LinePreview width={1.5} style={s} w={30} /><span className="tvd-ml">{STYLE_LABEL[s]}</span>{s === value && <Check size={14} className="tvd-mcheck" aria-hidden />}
+              <LinePreview width={1.5} style={s} w={30} /><span className="tvd-ml">{(mobile ? STYLE_LABEL_MOBILE : STYLE_LABEL)[s]}</span>{s === value && <Check size={14} className="tvd-mcheck" aria-hidden />}
             </button>
           ))}
         </FloatMenu>

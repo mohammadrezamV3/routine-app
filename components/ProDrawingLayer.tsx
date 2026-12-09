@@ -9,7 +9,7 @@ import {
   applyHandleDrag, axisMarks, buildShapes, handlesFor, hitShapes, indexToTime, isFreehand, isMultiTool, makeDrawing, moveDrawing, simplifyRDP,
   snapOHLC, timeToIndex, TOOL_DEFAULT_COLOR, TOOL_POINTS, TV_BLUE, type Ctx, type Pt,
 } from "@/lib/proChart/drawGeom";
-import { DRAW_FONT, renderHandles, renderShapes } from "@/lib/proChart/drawRender";
+import { DRAW_FONT, HANDLE_TOUCH_RADIUS, renderHandles, renderShapes, spreadLabels } from "@/lib/proChart/drawRender";
 import { fmtCrossTime, fmtPriceTv } from "@/lib/proChart/tvFormat";
 import { composeColor, parseColor } from "@/lib/proChart/chartSettings";
 import { newDrawingId, type DrawingStore } from "@/lib/proChart/drawStore";
@@ -172,18 +172,21 @@ export function ProDrawingLayer(props: DrawLayerProps) {
       if (pts.length >= 1 && ready) {
         const pd = makeDrawing(cr.tool, pts, "preview", P.current.color);
         renderShapes(ctx, buildShapes(pd, g.c), { color: P.current.color, alpha: 0.85 });
-        renderHandles(ctx, handlesFor(pd, g.c).filter((_, i) => i < cr.pts.length), pd.style?.color ?? P.current.color);
+        renderHandles(ctx, handlesFor(pd, g.c).filter((_, i) => i < cr.pts.length), pd.style?.color ?? P.current.color, null, touchUi());
       }
     } else if (P.current.tool && P.current.tool !== "eraser" && cursorRef.current && TOOL_POINTS[P.current.tool] === 1) {
       const pd = makeDrawing(P.current.tool, [cursorRef.current], "preview", P.current.color);
       renderShapes(ctx, buildShapes(pd, g.c), { color: P.current.color, alpha: 0.5 });
     }
     const sel = store.get(selectedId);
-    if (sel && visibleOn(sel, P.current.tf) && !hideAll && !store.isLocked(sel)) renderHandles(ctx, handlesFor(sel, g.c), sel.style?.color ?? TOOL_DEFAULT_COLOR[sel.tool] ?? TV_BLUE, dragRef.current?.i);
+    if (sel && visibleOn(sel, P.current.tf) && !hideAll && !store.isLocked(sel)) renderHandles(ctx, handlesFor(sel, g.c), sel.style?.color ?? TOOL_DEFAULT_COLOR[sel.tool] ?? TV_BLUE, dragRef.current?.i, touchUi());
     ctx.restore();
     if (!hideAll) drawAxisMarks(ctx, g, ox, hoverId);
     ctx.restore();
   }, [geom, store]);
+
+  /** touch layout (phone / tablet in the narrow layout or a coarse pointer): bigger hollow handles */
+  const touchUi = (): boolean => { try { return window.matchMedia("(max-width: 899px)").matches || window.matchMedia("(pointer: coarse)").matches; } catch { return false; } };
 
   /** price / time labels and range bands on the axes for the selected or hovered drawing (always for price-labelled lines) */
   const drawAxisMarks = (ctx: CanvasRenderingContext2D, g: NonNullable<ReturnType<typeof geom>>, ox: number, hoverId: string | null) => {
@@ -210,14 +213,15 @@ export function ProDrawingLayer(props: DrawLayerProps) {
       if (!visibleOn(d, P.current.tf)) continue;
       const active = d.id === selectedId || d.id === hoverId;
       const m = axisMarks(d);
-      const col = parseColor(d.style?.color ?? TOOL_DEFAULT_COLOR[d.tool] ?? TV_BLUE).hex;
+      // selected / hovered drawings use the terminal blue on the axes (bands and labels), always-on price tags keep the drawing colour
+      const col = active ? TV_BLUE : parseColor(d.style?.color ?? TOOL_DEFAULT_COLOR[d.tool] ?? TV_BLUE).hex;
       if (active && m.pBand && pw) {
         const ya = g.series.priceToCoordinate(m.pBand[0]), yb = g.series.priceToCoordinate(m.pBand[1]);
-        if (ya != null && yb != null) { ctx.fillStyle = composeColor(col, 0.22); ctx.fillRect(x0, Math.min(ya, yb), pw, Math.abs(yb - ya)); }
+        if (ya != null && yb != null) { ctx.fillStyle = composeColor(TV_BLUE, 0.2); ctx.fillRect(x0, Math.min(ya, yb), pw, Math.abs(yb - ya)); }
       }
       if (active && m.tBand && th) {
         const xa = g.c.m.x(m.tBand[0]), xb = g.c.m.x(m.tBand[1]);
-        if (xa != null && xb != null) { ctx.fillStyle = composeColor(col, 0.22); ctx.fillRect(Math.min(xa, xb), b.h, Math.abs(xb - xa), th); }
+        if (xa != null && xb != null) { ctx.fillStyle = composeColor(TV_BLUE, 0.2); ctx.fillRect(Math.min(xa, xb), b.h, Math.abs(xb - xa), th); }
       }
       if (pw) {
         for (const pr of m.prices) {
@@ -229,13 +233,21 @@ export function ProDrawingLayer(props: DrawLayerProps) {
         }
       }
       if (th && active) {
+        const labs: { text: string; cx: number; w: number }[] = [];
+        const texts: { text: string; cx: number }[] = [];
         for (const t of m.times) {
           const x = g.c.m.x(t);
           if (x == null) continue;
-          const text = fmtCrossTime(t, P.current.tf, tz);
-          const w = ctx.measureText(text).width + 16, h = Math.min(th, 22);
-          tag(Math.max(0, Math.min(b.w - w, x - w / 2)), b.h + (th - h) / 2, w, h, text, col);
+          texts.push({ text: fmtCrossTime(t, P.current.tf, tz), cx: x });
         }
+        // two wide labels on a phone-sized axis: tighten font and padding so they fit side by side
+        const measure = (pad: number) => texts.map((t) => ({ ...t, w: ctx.measureText(t.text).width + pad }));
+        labs.push(...measure(16));
+        if (labs.reduce((a, l) => a + l.w + 3, 0) > b.w) { ctx.font = `10.5px ${DRAW_FONT}`; labs.length = 0; labs.push(...measure(10)); }
+        const lefts = spreadLabels(labs, 0, b.w, 3);
+        const h = Math.min(th, 22);
+        labs.forEach((l, i) => tag(lefts[i], b.h + (th - h) / 2, l.w, h, l.text, col));
+        ctx.font = `12px ${DRAW_FONT}`;
       }
     }
   };
@@ -319,7 +331,7 @@ export function ProDrawingLayer(props: DrawLayerProps) {
       if (!g || store.hideAll) return null;
       const sel = store.get(store.selectedId);
       if (sel && visibleOn(sel, P.current.tf) && !store.isLocked(sel)) {
-        for (const h of handlesFor(sel, g.c)) if (Math.hypot(h.x - p.x, h.y - p.y) <= 10) return { id: sel.id, handle: h.i };
+        for (const h of handlesFor(sel, g.c)) if (Math.hypot(h.x - p.x, h.y - p.y) <= (touchUi() ? HANDLE_TOUCH_RADIUS + 6 : 10)) return { id: sel.id, handle: h.i };
       }
       const items = store.items;
       for (let i = items.length - 1; i >= 0; i--) {

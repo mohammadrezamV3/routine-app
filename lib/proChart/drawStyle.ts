@@ -193,42 +193,47 @@ export function templateFrom(st: DrawingStyle | undefined): DrawingStyle {
   if (st) for (const k of TEMPLATE_KEYS) if (st[k] !== undefined) out[k] = st[k];
   return out as DrawingStyle;
 }
+/** یک الگو را پاک‌سازی می‌کنه؛ خالی یا نامعتبر = null */
+export function sanitizeTemplateStyle(v: unknown): DrawingStyle | null {
+  if (!v || typeof v !== "object") return null;
+  const s = v as Record<string, unknown>;
+  const st: DrawingStyle = {};
+  if (typeof s.color === "string" && s.color.length <= 40) st.color = s.color;
+  if (typeof s.width === "number" && Number.isFinite(s.width)) st.width = Math.min(8, Math.max(1, s.width));
+  if (typeof s.dash === "boolean") st.dash = s.dash;
+  if (s.lineStyle === "solid" || s.lineStyle === "dashed" || s.lineStyle === "dotted") st.lineStyle = s.lineStyle;
+  if (typeof s.fill === "string" && s.fill.length <= 40) st.fill = s.fill;
+  if (typeof s.fillOn === "boolean") st.fillOn = s.fillOn;
+  if (typeof s.textColor === "string" && s.textColor.length <= 40) st.textColor = s.textColor;
+  if (typeof s.fontSize === "number" && Number.isFinite(s.fontSize)) st.fontSize = Math.min(48, Math.max(8, s.fontSize));
+  if (typeof s.bold === "boolean") st.bold = s.bold;
+  if (typeof s.extL === "boolean") st.extL = s.extL;
+  if (typeof s.extR === "boolean") st.extR = s.extR;
+  if (typeof s.showPrice === "boolean") st.showPrice = s.showPrice;
+  if (typeof s.italic === "boolean") st.italic = s.italic;
+  for (const k of ["fibTrend", "reverse", "showPrices", "midPoint"] as const) if (typeof s[k] === "boolean") st[k] = s[k] as boolean;
+  if (typeof s.fibTrendColor === "string" && s.fibTrendColor.length <= 40) st.fibTrendColor = s.fibTrendColor;
+  if (typeof s.lvlWidth === "number" && Number.isFinite(s.lvlWidth)) st.lvlWidth = Math.min(8, Math.max(1, s.lvlWidth));
+  if (s.lvlStyle === "solid" || s.lvlStyle === "dashed" || s.lvlStyle === "dotted") st.lvlStyle = s.lvlStyle;
+  if (typeof s.bgAlpha === "number" && Number.isFinite(s.bgAlpha)) st.bgAlpha = Math.min(1, Math.max(0, s.bgAlpha));
+  if (s.lvlMode === "values" || s.lvlMode === "percents") st.lvlMode = s.lvlMode;
+  if (s.lblSide === "left" || s.lblSide === "right") st.lblSide = s.lblSide;
+  if (s.leftEnd === "normal" || s.leftEnd === "arrow") st.leftEnd = s.leftEnd;
+  if (s.rightEnd === "normal" || s.rightEnd === "arrow") st.rightEnd = s.rightEnd;
+  if (Array.isArray(s.levels)) {
+    const lv = s.levels.slice(0, 16).filter((l): l is DrawLevel => !!l && typeof (l as DrawLevel).v === "number" && Number.isFinite((l as DrawLevel).v) && typeof (l as DrawLevel).on === "boolean")
+      .map((l) => ({ v: l.v, on: l.on, ...(typeof l.c === "string" ? { c: l.c } : {}) }));
+    if (lv.length) st.levels = lv;
+  }
+  return Object.keys(st).length ? st : null;
+}
+
 export function sanitizeTemplates(raw: unknown): ToolTemplates {
   if (!raw || typeof raw !== "object") return {};
   const out: ToolTemplates = {};
   for (const t of DRAWING_TOOLS) {
-    const v = (raw as Record<string, unknown>)[t];
-    if (!v || typeof v !== "object") continue;
-    const s = v as Record<string, unknown>;
-    const st: DrawingStyle = {};
-    if (typeof s.color === "string" && s.color.length <= 40) st.color = s.color;
-    if (typeof s.width === "number" && Number.isFinite(s.width)) st.width = Math.min(8, Math.max(1, s.width));
-    if (typeof s.dash === "boolean") st.dash = s.dash;
-    if (s.lineStyle === "solid" || s.lineStyle === "dashed" || s.lineStyle === "dotted") st.lineStyle = s.lineStyle;
-    if (typeof s.fill === "string" && s.fill.length <= 40) st.fill = s.fill;
-    if (typeof s.fillOn === "boolean") st.fillOn = s.fillOn;
-    if (typeof s.textColor === "string" && s.textColor.length <= 40) st.textColor = s.textColor;
-    if (typeof s.fontSize === "number" && Number.isFinite(s.fontSize)) st.fontSize = Math.min(48, Math.max(8, s.fontSize));
-    if (typeof s.bold === "boolean") st.bold = s.bold;
-    if (typeof s.extL === "boolean") st.extL = s.extL;
-    if (typeof s.extR === "boolean") st.extR = s.extR;
-    if (typeof s.showPrice === "boolean") st.showPrice = s.showPrice;
-    if (typeof s.italic === "boolean") st.italic = s.italic;
-    for (const k of ["fibTrend", "reverse", "showPrices", "midPoint"] as const) if (typeof s[k] === "boolean") st[k] = s[k] as boolean;
-    if (typeof s.fibTrendColor === "string" && s.fibTrendColor.length <= 40) st.fibTrendColor = s.fibTrendColor;
-    if (typeof s.lvlWidth === "number" && Number.isFinite(s.lvlWidth)) st.lvlWidth = Math.min(8, Math.max(1, s.lvlWidth));
-    if (s.lvlStyle === "solid" || s.lvlStyle === "dashed" || s.lvlStyle === "dotted") st.lvlStyle = s.lvlStyle;
-    if (typeof s.bgAlpha === "number" && Number.isFinite(s.bgAlpha)) st.bgAlpha = Math.min(1, Math.max(0, s.bgAlpha));
-    if (s.lvlMode === "values" || s.lvlMode === "percents") st.lvlMode = s.lvlMode;
-    if (s.lblSide === "left" || s.lblSide === "right") st.lblSide = s.lblSide;
-    if (s.leftEnd === "normal" || s.leftEnd === "arrow") st.leftEnd = s.leftEnd;
-    if (s.rightEnd === "normal" || s.rightEnd === "arrow") st.rightEnd = s.rightEnd;
-    if (Array.isArray(s.levels)) {
-      const lv = s.levels.slice(0, 16).filter((l): l is DrawLevel => !!l && typeof (l as DrawLevel).v === "number" && Number.isFinite((l as DrawLevel).v) && typeof (l as DrawLevel).on === "boolean")
-        .map((l) => ({ v: l.v, on: l.on, ...(typeof l.c === "string" ? { c: l.c } : {}) }));
-      if (lv.length) st.levels = lv;
-    }
-    if (Object.keys(st).length) out[t] = st;
+    const st = sanitizeTemplateStyle((raw as Record<string, unknown>)[t]);
+    if (st) out[t] = st;
   }
   return out;
 }
@@ -248,4 +253,69 @@ export function saveTemplate(tool: DrawingTool, st: DrawingStyle | null): void {
 /** شفافیت پیش‌فرض پرکردن هر شکل (وقتی کاربر رنگ پرکردن نداده) */
 export function defaultFillAlpha(tool: DrawingTool): number {
   return tool === "channel" || tool === "pitchfork" ? 0.1 : 0.2;
+}
+
+// ── الگوهای نام‌دار (جدا از الگوی پیش‌فرض هر ابزار، فقط روی همین دستگاه) ─────────
+export type NamedTemplate = { name: string; style: DrawingStyle };
+export type NamedTemplates = Partial<Record<DrawingTool, NamedTemplate[]>>;
+export const NAMED_TEMPLATES_KEY = "arion:proDrawTplNamed";
+export const MAX_NAMED_TEMPLATES = 30;
+export const MAX_TEMPLATE_NAME = 40;
+
+export function cleanTemplateName(raw: unknown): string {
+  return typeof raw === "string" ? raw.replace(/\s+/g, " ").trim().slice(0, MAX_TEMPLATE_NAME) : "";
+}
+const sameName = (a: string, b: string) => a.toLocaleLowerCase() === b.toLocaleLowerCase();
+
+export function sanitizeNamedTemplates(raw: unknown): NamedTemplates {
+  if (!raw || typeof raw !== "object") return {};
+  const out: NamedTemplates = {};
+  for (const t of DRAWING_TOOLS) {
+    const arr = (raw as Record<string, unknown>)[t];
+    if (!Array.isArray(arr)) continue;
+    const list: NamedTemplate[] = [];
+    for (const it of arr) {
+      if (!it || typeof it !== "object") continue;
+      const name = cleanTemplateName((it as { name?: unknown }).name);
+      const style = sanitizeTemplateStyle((it as { style?: unknown }).style);
+      if (!name || !style || list.some((x) => sameName(x.name, name))) continue;
+      list.push({ name, style });
+      if (list.length >= MAX_NAMED_TEMPLATES) break;
+    }
+    if (list.length) out[t] = list;
+  }
+  return out;
+}
+/** افزودن یا جایگزینی (هم‌نام بدون توجه به بزرگی و کوچکی حروف)؛ نام یا الگوی خالی = بدون تغییر */
+export function upsertNamed(list: NamedTemplate[] | undefined, name: string, st: DrawingStyle): NamedTemplate[] {
+  const n = cleanTemplateName(name);
+  const style = sanitizeTemplateStyle(st);
+  const cur = list ?? [];
+  if (!n || !style) return cur;
+  const i = cur.findIndex((x) => sameName(x.name, n));
+  if (i >= 0) return cur.map((x, k) => (k === i ? { name: n, style } : x));
+  return [...cur, { name: n, style }].slice(-MAX_NAMED_TEMPLATES);
+}
+export function removeNamed(list: NamedTemplate[] | undefined, name: string): NamedTemplate[] {
+  return (list ?? []).filter((x) => !sameName(x.name, name));
+}
+export function loadNamedTemplates(): NamedTemplates {
+  try { return sanitizeNamedTemplates(JSON.parse(localStorage.getItem(NAMED_TEMPLATES_KEY) || "{}")); } catch { return {}; }
+}
+function writeNamed(all: NamedTemplates): void {
+  try { localStorage.setItem(NAMED_TEMPLATES_KEY, JSON.stringify(all)); } catch { /* بدون ذخیره هم کار می‌کنه */ }
+}
+export function saveNamedTemplate(tool: DrawingTool, name: string, st: DrawingStyle | null): NamedTemplate[] {
+  const all = loadNamedTemplates();
+  const next = st ? upsertNamed(all[tool], name, st) : all[tool] ?? [];
+  if (next.length) all[tool] = next; else delete all[tool];
+  writeNamed(all);
+  return next;
+}
+export function deleteNamedTemplate(tool: DrawingTool, name: string): NamedTemplate[] {
+  const all = loadNamedTemplates();
+  const next = removeNamed(all[tool], name);
+  if (next.length) all[tool] = next; else delete all[tool];
+  writeNamed(all);
+  return next;
 }

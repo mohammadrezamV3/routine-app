@@ -2,17 +2,20 @@
 
 // Floating toolbar for the selected drawing (English-only chart terminal): drag handle, template, line / fill / text colour,
 // width, style, settings, alert, lock, delete and "More" (clone, copy, visual order, visibility on intervals, hide, remove).
-// Desktop: floating above the chart, draggable (position remembered on this device). Mobile: compact scrollable bar docked on top.
+// Desktop: floating above the chart, draggable (position remembered on this device). Mobile (max-width 899px): dark floating bar (8px inset,
+// still draggable) whose Settings / Lock / Alert live in the "..." bottom sheet.
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { AlarmClockPlus, Check, ChevronRight, Copy, EyeOff, LayoutTemplate, Lock, LockOpen, MoreHorizontal, PaintBucket, Pencil, Settings, Trash2, Type } from "lucide-react";
 import { TIMEFRAMES, type Drawing, type Timeframe } from "@/lib/marketData/types";
 import type { DrawingStore } from "@/lib/proChart/drawStore";
-import { defaultFillAlpha, floatToPx, lineStyleOf, loadTemplates, pxToFloat, sanitizeFloatPos, saveTemplate, templateFrom, toolCaps, withLineStyle, type FloatPos } from "@/lib/proChart/drawStyle";
+import { cleanTemplateName, defaultFillAlpha, deleteNamedTemplate, floatToPx, lineStyleOf, loadNamedTemplates, loadTemplates, MAX_TEMPLATE_NAME, pxToFloat, sanitizeFloatPos, saveNamedTemplate, saveTemplate, templateFrom, toolCaps, withLineStyle, type FloatPos, type NamedTemplate } from "@/lib/proChart/drawStyle";
+import { toolLabel } from "@/lib/proChart/drawCatalog";
 import { composeColor } from "@/lib/proChart/chartSettings";
 import { TV_BLUE, TOOL_DEFAULT_COLOR } from "@/lib/proChart/drawGeom";
 import { ProColorField } from "./ProColorField";
 import { FloatMenu, StylePicker, WidthPicker } from "./ProDrawControls";
 import { GripDots } from "./ProDrawIcons";
+import { ProDrawSheet, SheetRow } from "./ProDrawSheet";
 import "./pro-draw.css";
 
 const POS_KEY = "arion:proDrawBarPos";
@@ -21,9 +24,64 @@ function loadPos(): FloatPos {
   try { return sanitizeFloatPos(JSON.parse(localStorage.getItem(POS_KEY) || "null")) ?? DEFAULT_POS; } catch { return DEFAULT_POS; }
 }
 
+const NARROW_MQ = "(max-width: 899px)";
+function useNarrow(): boolean {
+  const [n, setN] = useState(() => { try { return window.matchMedia(NARROW_MQ).matches; } catch { return false; } });
+  useEffect(() => {
+    const mq = window.matchMedia(NARROW_MQ);
+    const f = () => setN(mq.matches);
+    f();
+    mq.addEventListener("change", f);
+    return () => mq.removeEventListener("change", f);
+  }, []);
+  return n;
+}
+
+/** Template items (shared by the dropdown and the mobile sheet): save as a named template, default template, saved names with delete. */
+function TemplateItems({ sel, store, done, sheet }: { sel: Drawing; store: DrawingStore; done: () => void; sheet?: boolean }) {
+  const [named, setNamed] = useState<NamedTemplate[]>([]);
+  const [hasDef, setHasDef] = useState(false);
+  const [naming, setNaming] = useState(false);
+  const [name, setName] = useState("");
+  useEffect(() => { setNamed(loadNamedTemplates()[sel.tool] ?? []); setHasDef(!!loadTemplates()[sel.tool]); }, [sel.tool]);
+  const apply = (st: NonNullable<Drawing["style"]>) => { store.update(sel.id, (d) => ({ ...d, style: { ...d.style, ...st } })); done(); };
+  const save = () => {
+    const n = cleanTemplateName(name);
+    if (!n) return;
+    setNamed(saveNamedTemplate(sel.tool, n, templateFrom(sel.style)));
+    setNaming(false); setName("");
+  };
+  const cls = sheet ? "tvd-sheet2-row" : "tvd-mi";
+  const lbl = sheet ? "tvd-sheet2-lbl" : "tvd-ml";
+  return (
+    <>
+      {naming ? (
+        <form className="tvd-tplname" onSubmit={(e) => { e.preventDefault(); save(); }}>
+          <input autoFocus className="tvd-tplinput" value={name} maxLength={MAX_TEMPLATE_NAME} placeholder="Template name" aria-label="Template name" onChange={(e) => setName(e.target.value)} onKeyDown={(e) => { if (e.key === "Escape") { e.stopPropagation(); setNaming(false); } }} />
+          <button type="submit" className="tvd-tplok" disabled={!cleanTemplateName(name)} aria-label="Save template" title="Save template"><Check size={18} strokeWidth={1.8} /></button>
+        </form>
+      ) : (
+        <button type="button" role="menuitem" className={cls} onClick={() => setNaming(true)}><span className={lbl}>Save Drawing Template As...</span></button>
+      )}
+      <button type="button" role="menuitem" className={cls} disabled={!hasDef} onClick={() => { const t = loadTemplates()[sel.tool]; if (t) apply(t); }}><span className={lbl}>Apply Default Drawing Template</span></button>
+      {!sheet && (
+        <button type="button" role="menuitem" className={`${cls} tvd-desk-only`} onClick={() => { saveTemplate(sel.tool, templateFrom(sel.style)); setHasDef(true); }}><span className={lbl}>Save as Default Drawing Template</span></button>
+      )}
+      {named.length > 0 && <div className="tvd-msep" />}
+      {named.map((t) => (
+        <div key={t.name} className={`tvd-tplrow${sheet ? " is-sheet" : ""}`}>
+          <button type="button" role="menuitem" className={`${cls} tvd-tplpick`} onClick={() => apply(t.style)}><span className={lbl}>{t.name}</span></button>
+          <button type="button" className="tvd-tpldel" aria-label={`Delete template ${t.name}`} title="Delete template" onClick={() => setNamed(deleteNamedTemplate(sel.tool, t.name))}><Trash2 size={sheet ? 20 : 16} strokeWidth={1.5} /></button>
+        </div>
+      ))}
+    </>
+  );
+}
+
 export type OpenTab = "style" | "text" | "coords" | "vis";
 
 type Sub = null | "order" | "vis";
+type SheetPage = "root" | "tpl" | "order" | "vis";
 
 export function ProDrawContextBar({
   store, sel, host, tf, onOpenSettings, onClone, onCopy, onAlert,
@@ -41,6 +99,9 @@ export function ProDrawContextBar({
   const posRef = useRef<FloatPos>(DEFAULT_POS);
   const [menu, setMenu] = useState<null | "more" | "tpl">(null);
   const [sub, setSub] = useState<Sub>(null);
+  const [page, setPage] = useState<SheetPage>("root");
+  const narrow = useNarrow();
+  const mcls = narrow ? "tvd-mdark" : undefined;
   const moreBtn = useRef<HTMLButtonElement>(null);
   const tplBtn = useRef<HTMLButtonElement>(null);
   const subRow = useRef<HTMLButtonElement | null>(null);
@@ -48,7 +109,7 @@ export function ProDrawContextBar({
   const st = sel.style ?? {};
   const color = st.color ?? TOOL_DEFAULT_COLOR[sel.tool] ?? TV_BLUE;
   const locked = store.isLocked(sel);
-  const closeMenu = useCallback(() => { setMenu(null); setSub(null); }, []);
+  const closeMenu = useCallback(() => { setMenu(null); setSub(null); setPage("root"); }, []);
 
   const place = useCallback(() => {
     const el = barEl.current, parent = el?.parentElement;
@@ -103,8 +164,7 @@ export function ProDrawContextBar({
     const tfs: Timeframe[] | undefined = mode === "all" ? undefined : mode === "only" ? [tf] : mode === "above" ? TIMEFRAMES.filter((_, k) => k >= i) : TIMEFRAMES.filter((_, k) => k <= i);
     store.update(sel.id, (d) => { const { tfs: _o, ...rest } = d; void _o; return tfs && tfs.length < TIMEFRAMES.length ? { ...rest, tfs } : rest; });
   };
-  const applyTpl = () => { const tpl = loadTemplates()[sel.tool]; if (tpl) store.update(sel.id, (d) => ({ ...d, style: { ...d.style, ...tpl } })); };
-  const hasTpl = !!loadTemplates()[sel.tool];
+  const resetStyle = () => store.update(sel.id, (d) => ({ ...d, style: { color: TOOL_DEFAULT_COLOR[d.tool] ?? TV_BLUE, width: 1, ...(d.style?.text != null ? { text: d.style.text } : {}) } }));
 
   const row = (label: string, onClick: () => void, opts?: { icon?: React.ReactNode; hint?: string; danger?: boolean; disabled?: boolean; checked?: boolean }) => (
     <button type="button" role="menuitem" className={`tvd-mi${opts?.danger ? " is-danger" : ""}`} disabled={opts?.disabled} onClick={() => { onClick(); closeMenu(); }}>
@@ -124,10 +184,9 @@ export function ProDrawContextBar({
         <LayoutTemplate size={20} strokeWidth={1.5} /><svg width="8" height="5" viewBox="0 0 8 5" aria-hidden><path d="M1 1l3 3 3-3" fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" /></svg>
       </button>
       {menu === "tpl" && (
-        <FloatMenu anchor={tplBtn.current} host={host} onClose={closeMenu} label="Templates" minWidth={250}>
-          {row("Save Drawing Template As...", () => saveTemplate(sel.tool, templateFrom(sel.style)))}
-          {row("Apply Default Drawing Template", applyTpl, { disabled: !hasTpl })}
-          {row("Reset Settings", () => store.update(sel.id, (d) => ({ ...d, style: { color: TOOL_DEFAULT_COLOR[d.tool] ?? TV_BLUE, width: 1, ...(d.style?.text != null ? { text: d.style.text } : {}) } })))}
+        <FloatMenu anchor={tplBtn.current} host={host} onClose={closeMenu} label="Templates" minWidth={narrow ? 270 : 250} className={mcls}>
+          <TemplateItems sel={sel} store={store} done={closeMenu} />
+          <button type="button" role="menuitem" className="tvd-mi tvd-desk-only" onClick={() => { resetStyle(); closeMenu(); }}><span className="tvd-ml">Reset Settings</span></button>
         </FloatMenu>
       )}
       <span className="tvd-sep" aria-hidden />
@@ -141,19 +200,19 @@ export function ProDrawContextBar({
         <ProColorField host={host} icon={<Type size={20} strokeWidth={1.5} />} label="Text color" value={st.textColor ?? (textOnly ? color : "#FFFFFF")} fallback={color} onChange={(v) => v && tweak({ textColor: v }, "textColor")} />
       )}
       {caps.line && <span className="tvd-sep" aria-hidden />}
-      {caps.line && <WidthPicker compact host={host} value={st.width ?? 1} onChange={(n) => patch({ width: n })} />}
-      {caps.line && <StylePicker host={host} value={lineStyleOf(st)} onChange={(v) => store.update(sel.id, (d) => ({ ...d, style: withLineStyle(d.style, v) }))} />}
-      <span className="tvd-sep" aria-hidden />
-      <button type="button" className="tvd-ib" aria-label="Settings" title="Settings" onClick={() => onOpenSettings(sel.id)}><Settings size={20} strokeWidth={1.5} /></button>
+      {caps.line && <WidthPicker compact host={host} menuClass={mcls} value={st.width ?? 1} onChange={(n) => patch({ width: n })} />}
+      {caps.line && <StylePicker host={host} menuClass={mcls} mobile={narrow} value={lineStyleOf(st)} onChange={(v) => store.update(sel.id, (d) => ({ ...d, style: withLineStyle(d.style, v) }))} />}
+      <span className="tvd-sep tvd-desk-only" aria-hidden />
+      <button type="button" className="tvd-ib tvd-desk-only" aria-label="Settings" title="Settings" onClick={() => onOpenSettings(sel.id)}><Settings size={20} strokeWidth={1.5} /></button>
       {caps.alert && onAlert && alertPrice != null && (
-        <button type="button" className="tvd-ib" aria-label="Add alert" title="Add alert" onClick={() => onAlert(alertPrice)}><AlarmClockPlus size={20} strokeWidth={1.5} /></button>
+        <button type="button" className="tvd-ib tvd-desk-only" aria-label="Add alert" title="Add alert" onClick={() => onAlert(alertPrice)}><AlarmClockPlus size={20} strokeWidth={1.5} /></button>
       )}
-      <button type="button" className={`tvd-ib${sel.locked ? " is-active" : ""}`} aria-pressed={!!sel.locked} aria-label={sel.locked ? "Unlock" : "Lock"} title={sel.locked ? "Unlock" : "Lock"} onClick={() => store.update(sel.id, { locked: !sel.locked })}>
+      <button type="button" className={`tvd-ib tvd-desk-only${sel.locked ? " is-active" : ""}`} aria-pressed={!!sel.locked} aria-label={sel.locked ? "Unlock" : "Lock"} title={sel.locked ? "Unlock" : "Lock"} onClick={() => store.update(sel.id, { locked: !sel.locked })}>
         {locked ? <Lock size={20} strokeWidth={1.5} /> : <LockOpen size={20} strokeWidth={1.5} />}
       </button>
       <button type="button" className="tvd-ib" aria-label="Remove" title="Remove" onClick={() => store.remove(sel.id)}><Trash2 size={20} strokeWidth={1.5} /></button>
-      <button ref={moreBtn} type="button" className="tvd-ib" aria-haspopup="menu" aria-expanded={menu === "more"} aria-label="More" title="More" onClick={() => { setSub(null); setMenu(menu === "more" ? null : "more"); }}><MoreHorizontal size={20} strokeWidth={1.5} /></button>
-      {menu === "more" && (
+      <button ref={moreBtn} type="button" className="tvd-ib" aria-haspopup="menu" aria-expanded={menu === "more"} aria-label="More" title="More" onClick={() => { setSub(null); setPage("root"); setMenu(menu === "more" ? null : "more"); }}><MoreHorizontal size={20} strokeWidth={1.5} /></button>
+      {menu === "more" && !narrow && (
         <FloatMenu anchor={moreBtn.current} host={host} onClose={closeMenu} label="More" minWidth={240}>
           {row("Clone", onClone, { icon: <Copy size={16} strokeWidth={1.5} />, hint: "Ctrl + Drag" })}
           {row("Copy", () => onCopy?.(), { hint: "Ctrl + C", disabled: !onCopy })}
@@ -189,6 +248,43 @@ export function ProDrawContextBar({
             </FloatMenu>
           )}
         </FloatMenu>
+      )}
+      {menu === "more" && narrow && (
+        <ProDrawSheet host={host} onClose={closeMenu} onBack={page === "root" ? undefined : () => setPage("root")} title={page === "tpl" ? "Template" : page === "order" ? "Visual order" : page === "vis" ? "Visibility on intervals" : undefined}>
+          {page === "root" && (
+            <>
+              {caps.alert && onAlert && alertPrice != null && (
+                <SheetRow first icon={<AlarmClockPlus size={26} strokeWidth={1.4} />} label={`Add alert on ${toolLabel(sel.tool)}...`} onClick={() => { onAlert(alertPrice); closeMenu(); }} />
+              )}
+              <SheetRow first={!(caps.alert && onAlert && alertPrice != null)} label="Template" chevron onClick={() => setPage("tpl")} />
+              <SheetRow label="Visual order" chevron onClick={() => setPage("order")} />
+              <SheetRow label="Visibility on intervals" chevron onClick={() => setPage("vis")} />
+              <SheetRow first icon={<Copy size={26} strokeWidth={1.4} />} label="Clone" onClick={() => { onClone(); closeMenu(); }} />
+              <SheetRow first icon={locked ? <LockOpen size={26} strokeWidth={1.4} /> : <Lock size={26} strokeWidth={1.4} />} label={sel.locked ? "Unlock" : "Lock"} onClick={() => { store.update(sel.id, { locked: !sel.locked }); closeMenu(); }} />
+              <SheetRow icon={<EyeOff size={26} strokeWidth={1.4} />} label="Hide" onClick={() => { store.update(sel.id, { hidden: true }); closeMenu(); }} />
+              <SheetRow icon={<Trash2 size={26} strokeWidth={1.4} />} label="Remove" onClick={() => { store.remove(sel.id); closeMenu(); }} />
+              <SheetRow first icon={<Settings size={26} strokeWidth={1.4} />} label="Settings..." onClick={() => { onOpenSettings(sel.id); closeMenu(); }} />
+            </>
+          )}
+          {page === "tpl" && <TemplateItems sel={sel} store={store} done={closeMenu} sheet />}
+          {page === "order" && (
+            <>
+              <SheetRow label="Bring to Front" onClick={() => { store.reorder(sel.id, "front"); closeMenu(); }} />
+              <SheetRow label="Bring Forward" onClick={() => { store.reorder(sel.id, "forward"); closeMenu(); }} />
+              <SheetRow label="Send Backward" onClick={() => { store.reorder(sel.id, "backward"); closeMenu(); }} />
+              <SheetRow label="Send to Back" onClick={() => { store.reorder(sel.id, "back"); closeMenu(); }} />
+            </>
+          )}
+          {page === "vis" && (
+            <>
+              <SheetRow label="Current interval and above" onClick={() => { setVis("above"); closeMenu(); }} />
+              <SheetRow label="Current interval and below" onClick={() => { setVis("below"); closeMenu(); }} />
+              <SheetRow label="Current interval only" onClick={() => { setVis("only"); closeMenu(); }} />
+              <SheetRow label="All intervals" on={!sel.tfs || sel.tfs.length === 0} onClick={() => { setVis("all"); closeMenu(); }} />
+              <SheetRow first label="Settings..." onClick={() => { onOpenSettings(sel.id, "vis"); closeMenu(); }} />
+            </>
+          )}
+        </ProDrawSheet>
       )}
     </div>
   );

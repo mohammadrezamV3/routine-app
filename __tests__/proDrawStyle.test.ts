@@ -1,6 +1,6 @@
-import { describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 import {
-  defaultFillAlpha, extendOf, floatToPx, groupOn, levelsOf, lineStyleOf, pxToFloat, sanitizeFavorites, sanitizeFloatPos, sanitizeTemplates,
+  defaultFillAlpha, extendOf, floatToPx, groupOn, levelsOf, lineStyleOf, pxToFloat, sanitizeFavorites, sanitizeFloatPos, sanitizeTemplates, sanitizeNamedTemplates, upsertNamed, removeNamed, cleanTemplateName, saveNamedTemplate, deleteNamedTemplate, loadNamedTemplates, saveTemplate, loadTemplates, MAX_NAMED_TEMPLATES,
   templateFrom, toggleGroup, toolCaps, withLineStyle,
 } from "@/lib/proChart/drawStyle";
 import { DEFAULT_CHART_SETTINGS, normalizeChartSettings, resetAppearance } from "@/lib/proChart/chartSettings";
@@ -114,6 +114,50 @@ describe("templates", () => {
     expect(Object.keys(t).sort()).toEqual(["fib", "trend"]);
     expect(t.fib?.levels).toEqual([{ v: 0.5, on: true }]);
     expect(sanitizeTemplates(null)).toEqual({});
+  });
+});
+
+describe("named templates", () => {
+  const mem = new Map<string, string>();
+  beforeEach(() => {
+    mem.clear();
+    (globalThis as unknown as { localStorage: Storage }).localStorage = {
+      getItem: (k: string) => mem.get(k) ?? null, setItem: (k: string, v: string) => void mem.set(k, v), removeItem: (k: string) => void mem.delete(k),
+      clear: () => mem.clear(), key: () => null, length: 0,
+    } as Storage;
+  });
+  it("cleans names", () => {
+    expect(cleanTemplateName("  FF   OPEN  ")).toBe("FF OPEN");
+    expect(cleanTemplateName(5)).toBe("");
+    expect(cleanTemplateName("x".repeat(80))).toHaveLength(40);
+  });
+  it("upsert replaces a same-name template case-insensitively and ignores empty input", () => {
+    let l = upsertNamed(undefined, "Red", { color: "#f00" });
+    l = upsertNamed(l, "Blue", { color: "#00f" });
+    l = upsertNamed(l, "red", { color: "#a00", width: 2 });
+    expect(l.map((x) => x.name)).toEqual(["red", "Blue"]);
+    expect(l[0].style).toEqual({ color: "#a00", width: 2 });
+    expect(upsertNamed(l, "  ", { color: "#fff" })).toBe(l);
+    expect(upsertNamed(l, "Empty", {})).toBe(l);
+    expect(removeNamed(l, "BLUE").map((x) => x.name)).toEqual(["red"]);
+  });
+  it("caps the list and sanitizes stored data", () => {
+    let l = upsertNamed(undefined, "t0", { color: "#fff" });
+    for (let i = 1; i < MAX_NAMED_TEMPLATES + 5; i++) l = upsertNamed(l, `t${i}`, { color: "#fff" });
+    expect(l).toHaveLength(MAX_NAMED_TEMPLATES);
+    const s = sanitizeNamedTemplates({ trend: [{ name: "A", style: { color: "#abc", width: 99 } }, { name: "a", style: { color: "#000" } }, { name: "", style: { color: "#000" } }, { name: "B", style: {} }, 7], nope: [{ name: "X", style: { color: "#000" } }], hline: "x" });
+    expect(s).toEqual({ trend: [{ name: "A", style: { color: "#abc", width: 8 } }] });
+    expect(sanitizeNamedTemplates(null)).toEqual({});
+  });
+  it("persists per tool without touching the default template", () => {
+    saveTemplate("trend", { color: "#111" });
+    saveNamedTemplate("trend", "FF OPEN", templateFrom({ color: "#222", width: 3, text: "secret" }));
+    saveNamedTemplate("hline", "Lvl", { color: "#333" });
+    expect(loadTemplates().trend).toEqual({ color: "#111" });
+    expect(loadNamedTemplates().trend).toEqual([{ name: "FF OPEN", style: { color: "#222", width: 3 } }]);
+    expect(deleteNamedTemplate("trend", "ff open")).toEqual([]);
+    expect(loadNamedTemplates()).toEqual({ hline: [{ name: "Lvl", style: { color: "#333" } }] });
+    expect(loadTemplates().trend).toEqual({ color: "#111" });
   });
 });
 

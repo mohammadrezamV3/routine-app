@@ -527,6 +527,12 @@ export function axisMarks(d: Drawing): AxisMarks {
   const pr = (arr: DrawPoint[]) => [Math.min(...arr.map((p) => p.price)), Math.max(...arr.map((p) => p.price))] as [number, number];
   const tm = (arr: DrawPoint[]) => [Math.min(...arr.map((p) => p.time)), Math.max(...arr.map((p) => p.time))] as [number, number];
   const two = pts.slice(0, 2);
+  // every multi-point drawing highlights its price / time extent on the axes (like the reference terminal)
+  if (pts.length > 1) {
+    const all = pr(lim), tt = tm(lim);
+    if (all[0] !== all[1]) mk.pBand = all;
+    if (tt[0] !== tt[1]) mk.tBand = tt;
+  }
   if (t === "rect" || t === "ellipse" || t === "measure" || t === "datepricerange") { mk.pBand = pr(two); mk.tBand = tm(two); }
   else if (t === "pricerange") mk.pBand = pr(two);
   else if (t === "daterange") mk.tBand = tm(two);
