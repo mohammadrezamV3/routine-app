@@ -76,13 +76,30 @@ export type IndicatorConfig = { id: string; kind: IndicatorKind; params: Record<
 export type DrawingTool =
   | "trend" | "ray" | "extended" | "hline" | "vline" | "hray" | "channel" | "rect" | "ellipse" | "triangle"
   | "fib" | "fibExt" | "pitchfork" | "long" | "short" | "measure" | "text" | "arrow" | "brush" | "pricenote";
+/** یک سطح فیبوناچی (مقدار، روشن/خاموش، رنگ اختیاری) */
+export type DrawLevel = { v: number; on: boolean; c?: string };
+export type DrawingStyle = {
+  color?: string; width?: number; dash?: boolean; fill?: string; text?: string; fontSize?: number;
+  /** خط ساده/خط‌چین/نقطه‌چین؛ نبودن = از dash */
+  lineStyle?: "solid" | "dashed" | "dotted";
+  /** پرکردن شکل (نبودن = روشن) */
+  fillOn?: boolean;
+  textColor?: string;
+  bold?: boolean;
+  /** امتداد به چپ/راست برای خط روند و نیم‌خط */
+  extL?: boolean; extR?: boolean;
+  /** نمایش برچسب قیمت روی خط افقی (نبودن = روشن) */
+  showPrice?: boolean;
+  /** سطح‌های فیبوناچی */
+  levels?: DrawLevel[];
+};
 /** یک نقطه‌ی لنگر ترسیم روی محور زمان/قیمت */
 export type DrawPoint = { time: number; price: number };
 export type Drawing = {
   id: string;
   tool: DrawingTool;
   points: DrawPoint[];
-  style?: { color?: string; width?: number; dash?: boolean; fill?: string; text?: string; fontSize?: number };
+  style?: DrawingStyle;
   locked?: boolean;
   hidden?: boolean;
   /** فقط روی این تایم‌فریم‌ها دیده می‌شه؛ نبودن = همه */

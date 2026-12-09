@@ -1,20 +1,20 @@
 "use client";
 
 import "./pro-draw.css";
-import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
-import { Copy, Eye, EyeOff, Lock, LockOpen, Minus, Trash2 } from "lucide-react";
+import { useCallback, useEffect, useRef, useSyncExternalStore } from "react";
+import { Eye } from "lucide-react";
 import type { IChartApi, ISeriesApi, Logical, SeriesType } from "lightweight-charts";
 import { TF_SECONDS, type Candle, type Drawing, type DrawingTool, type DrawPoint, type Timeframe } from "@/lib/marketData/types";
 import {
-  applyHandleDrag, buildShapes, handlesFor, hitShapes, indexToTime, makeDrawing, moveDrawing, shapesBBox, simplifyRDP,
-  snapOHLC, timeToIndex, TOOL_POINTS, type Ctx, type Pt, type Shape,
+  applyHandleDrag, buildShapes, handlesFor, hitShapes, indexToTime, makeDrawing, moveDrawing, simplifyRDP,
+  snapOHLC, timeToIndex, TOOL_POINTS, type Ctx, type Pt,
 } from "@/lib/proChart/drawGeom";
 import { renderHandles, renderShapes } from "@/lib/proChart/drawRender";
 import { newDrawingId, type DrawingStore } from "@/lib/proChart/drawStore";
-import { SegmentedTabs } from "./SegmentedTabs";
+import { ProDrawContextBar, type OpenTab } from "./ProDrawContextBar";
+import { loadTemplates } from "@/lib/proChart/drawStyle";
 import { tr } from "@/lib/i18n";
 
-export const DRAW_COLORS = ["#4C9AFF", "#F5B83D", "#16C79A", "#E05252", "#C77DFF", "#FF7A59", "#D1D4DC"];
 
 export type DrawLayerProps = {
   store: DrawingStore;
@@ -29,6 +29,10 @@ export type DrawLayerProps = {
   onOpenSettings?: (id: string) => void;
   /** راست‌کلیک روی ترسیم (مختصات نسبت به ظرف چارت) */
   onContextHit?: (id: string, x: number, y: number) => void;
+  /** میزبان پنجره‌های شناور (حالت تمام‌صفحه) */
+  host?: HTMLElement | null;
+  /** ساخت هشدار قیمت روی قیمت ترسیم (اختیاری) */
+  onAlert?: (price: number) => void;
   tf: Timeframe;
   digits: number;
   pip: number;
@@ -61,11 +65,6 @@ export function ProDrawingLayer(props: DrawLayerProps) {
   const sigRef = useRef("");
   const timesRef = useRef<{ src: Candle[]; n: number; times: number[] }>({ src: [], n: -1, times: [] });
   const hoverRef = useRef(false);
-  // نوار کوچک: موقعیت در ref و مستقیم روی DOM تا کشیدن رسم هر حرکت یک رندر React نسازه؛ state فقط نمایش/پنهان‌شدنه
-  const [barOn, setBarOn] = useState(false);
-  const barPos = useRef({ x: 0, y: 0 });
-  const barEl = useRef<HTMLDivElement | null>(null);
-  const [focusText, setFocusText] = useState(false);
 
   // ── هندسه‌ی فعلی چارت ───────────────────────────
   const geom = useCallback((): { c: Ctx; times: number[]; chart: IChartApi; series: ISeriesApi<SeriesType> } | null => {
@@ -137,19 +136,17 @@ export function ProDrawingLayer(props: DrawLayerProps) {
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, W, H);
     const g = geom();
-    if (!g) { setBarOn((b) => (b ? false : b)); return; }
+    if (!g) return;
     const { items, selectedId, hideAll } = store;
     const ox = offX();
     ctx.save();
     ctx.translate(ox, 0);
     ctx.beginPath(); ctx.rect(0, 0, g.c.b.w, g.c.b.h); ctx.clip();
-    let selShapes: Shape[] | null = null;
     if (!hideAll) {
       for (const d of items) {
         if (!visibleOn(d, P.current.tf)) continue;
         const shapes = buildShapes(d, g.c);
         renderShapes(ctx, shapes, { color: d.style?.color ?? P.current.color });
-        if (d.id === selectedId) selShapes = shapes;
       }
     }
     const cr = creatingRef.current;
@@ -170,24 +167,9 @@ export function ProDrawingLayer(props: DrawLayerProps) {
     const sel = store.get(selectedId);
     if (sel && visibleOn(sel, P.current.tf) && !hideAll && !sel.locked) renderHandles(ctx, handlesFor(sel, g.c), sel.style?.color ?? P.current.color, dragRef.current?.i);
     ctx.restore();
-    // جای نوار کوچک
-    if (sel && selShapes && !hideAll) {
-      const bb = shapesBBox(selShapes, g.c.b);
-      if (bb) {
-        const half = Math.min((barEl.current?.offsetWidth ?? 220) / 2, W / 2 - 4);
-        const nx = Math.round(Math.max(half + 4, Math.min(W - half - 4, ox + bb.x + bb.w / 2)));
-        let ny = bb.y - 46;
-        if (ny < 4) ny = bb.y + bb.h + 10;
-        ny = Math.round(Math.max(4, Math.min(H - 48, ny)));
-        barPos.current = { x: nx, y: ny };
-        if (barEl.current) { barEl.current.style.left = `${nx}px`; barEl.current.style.top = `${ny}px`; }
-        setBarOn((b) => (b ? b : true));
-      }
-    } else setBarOn((b) => (b ? false : b));
   }, [geom, store]);
 
   const schedule = useCallback(() => { if (!rafRef.current) rafRef.current = requestAnimationFrame(draw); }, [draw]);
-  useEffect(() => { if (barOn) schedule(); }, [barOn, schedule]);
 
   // امضای نمای چارت: اگه عوض شده بود دوباره بکش
   const check = useCallback(() => {
@@ -287,10 +269,12 @@ export function ProDrawingLayer(props: DrawLayerProps) {
     };
 
     const finish = (tool: DrawingTool, pts: DrawPoint[]) => {
-      const d = makeDrawing(tool, pts, newDrawingId(), P.current.color);
+      const made = makeDrawing(tool, pts, newDrawingId(), P.current.color);
+      const tpl = loadTemplates()[tool];
+      const d = tpl ? { ...made, style: { ...made.style, ...tpl } } : made;
       creatingRef.current = null;
       store.add(d);
-      if (tool === "text" || tool === "pricenote") setFocusText(true);
+      if (tool === "text" || tool === "pricenote") P.current.onOpenSettings?.(d.id);
       if (!P.current.keep) P.current.onToolDone();
       schedule();
     };
@@ -447,8 +431,7 @@ export function ProDrawingLayer(props: DrawLayerProps) {
       if (P.current.tool || !inPlot(p)) return;
       const hit = hitTest(p);
       const d = hit && store.get(hit.id);
-      if (d && (d.tool === "text" || d.tool === "pricenote")) setFocusText(true);
-      else if (d && P.current.onOpenSettings) P.current.onOpenSettings(d.id);
+      if (d && P.current.onOpenSettings) { store.dialogTab = null; P.current.onOpenSettings(d.id); }
     };
 
     wrap.addEventListener("pointerdown", onDown, true);
@@ -519,7 +502,6 @@ export function ProDrawingLayer(props: DrawLayerProps) {
 
   // ── نوار کوچک ترسیم انتخاب‌شده ─────────────────────
   const sel = store.get(store.selectedId);
-  const patchStyle = (st: Partial<NonNullable<Drawing["style"]>>) => { if (sel) store.update(sel.id, (d) => ({ ...d, style: { ...d.style, ...st } })); };
   const clone = () => {
     if (!sel) return;
     const g = geom();
@@ -531,46 +513,18 @@ export function ProDrawingLayer(props: DrawLayerProps) {
     }
     store.clone(sel.id, newDrawingId(), TF_SECONDS[P.current.tf] * 2, dPrice);
   };
-  const hasText = sel && (sel.tool === "text" || sel.tool === "pricenote");
-  const curColor = sel?.style?.color ?? props.color;
-
   return (
     <>
       <canvas ref={canvasRef} className="pd-canvas" aria-hidden />
-      {sel && barOn && !store.hideAll && visibleOn(sel, props.tf) && (
-        <div ref={barEl} className="pd-ui pd-bar" style={{ left: barPos.current.x, top: barPos.current.y }} dir="ltr" role="toolbar" aria-label={tr("ویرایش ترسیم", "Edit drawing")}>
-          <div className="pd-swatches">
-            {DRAW_COLORS.map((c) => (
-              <button key={c} type="button" className={`pd-sw${curColor === c ? " is-on" : ""}`} style={{ background: c }} aria-label={tr("رنگ", "Color") + " " + c} title={tr("رنگ", "Color")} onClick={() => patchStyle({ color: c })} />
-            ))}
-          </div>
-          <SegmentedTabs<string>
-            className="pd-width"
-            options={[1, 2, 3, 4].map((n) => ({ value: String(n), label: String(n) }))}
-            active={String(Math.round(sel.style?.width ?? 2))}
-            onChange={(v) => patchStyle({ width: Number(v) })}
-            ariaLabel={tr("ضخامت", "Width")}
-          />
-          <button type="button" className="btn btn-icon btn-bare btn-sm" aria-pressed={!!sel.style?.dash} aria-label={tr("خط‌چین", "Dashed")} title={tr("خط‌چین", "Dashed")} onClick={() => patchStyle({ dash: !sel.style?.dash })}><Minus size={15} strokeDasharray="3 2" /></button>
-          <button type="button" className="btn btn-icon btn-bare btn-sm" aria-pressed={!!sel.locked} aria-label={tr("قفل", "Lock")} title={tr("قفل", "Lock")} onClick={() => store.update(sel.id, { locked: !sel.locked })}>{sel.locked ? <Lock size={15} /> : <LockOpen size={15} />}</button>
-          <button type="button" className="btn btn-icon btn-bare btn-sm" aria-label={tr("پنهان کردن", "Hide")} title={tr("پنهان کردن", "Hide")} onClick={() => store.update(sel.id, { hidden: true })}><EyeOff size={15} /></button>
-          <button type="button" className="btn btn-icon btn-bare btn-sm" aria-label={tr("کپی", "Duplicate")} title={tr("کپی", "Duplicate")} onClick={clone}><Copy size={15} /></button>
-          <button type="button" className="btn btn-icon btn-bare btn-sm" aria-label={tr("حذف", "Delete")} title={tr("حذف", "Delete")} onClick={() => store.remove(sel.id)}><Trash2 size={15} /></button>
-          {hasText && (
-            <input
-              className="wsearch-newform-name pd-text"
-              dir="auto"
-              maxLength={200}
-              autoFocus={focusText}
-              value={sel.style?.text ?? ""}
-              placeholder={tr("متن", "Text")}
-              aria-label={tr("متن", "Text")}
-              onChange={(e) => patchStyle({ text: e.target.value })}
-              onBlur={() => setFocusText(false)}
-              onKeyDown={(e) => { if (e.key === "Enter") (e.target as HTMLInputElement).blur(); e.stopPropagation(); }}
-            />
-          )}
-        </div>
+      {sel && !store.hideAll && visibleOn(sel, props.tf) && (
+        <ProDrawContextBar
+          store={store}
+          sel={sel}
+          host={props.host ?? null}
+          onClone={clone}
+          onAlert={props.onAlert}
+          onOpenSettings={(id, tab?: OpenTab) => { store.dialogTab = tab ?? null; props.onOpenSettings?.(id); }}
+        />
       )}
       {store.items.some((d) => d.hidden) && !store.hideAll && (
         <button type="button" className="pd-ui pd-unhide btn btn-outline btn-sm" onClick={() => store.commit(store.items.map((d) => (d.hidden ? { ...d, hidden: false } : d)))}>

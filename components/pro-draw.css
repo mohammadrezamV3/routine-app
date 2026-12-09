@@ -5,19 +5,104 @@
 .pc-chartwrap, .pc-chartwrap .pc-chart, .pc-chartwrap .pc-chart *{ touch-action:none; }
 
 .pd-ui{ pointer-events:auto; }
+
+/* نوار شناور ویرایش ترسیم (دسکتاپ: بالای چارت، قابل جابه‌جایی؛ جای دقیق با JS) */
 .pd-bar{
-  position:absolute; z-index:7; transform:translateX(-50%); display:flex; align-items:center; flex-wrap:wrap; gap:4px; padding:5px 8px;
-  max-width:calc(100% - 8px); width:max-content; border-radius:14px;
+  position:absolute; z-index:7; display:flex; align-items:center; flex-wrap:nowrap; gap:2px; padding:4px 6px;
+  max-width:calc(100% - 12px); width:max-content; border-radius:12px;
   background:var(--surface-2);
   border:1px solid var(--surface-line); box-shadow:0 8px 28px rgba(0,0,0,.3);
+  -webkit-backdrop-filter:none; backdrop-filter:none;
 }
-html body .pd-bar .btn{ --btn-h:28px; width:28px; padding:0; }
-.pd-swatches{ display:flex; gap:4px; padding-inline-end:4px; }
-.pd-sw{ all:unset; box-sizing:border-box; width:18px; height:18px; border-radius:50%; cursor:pointer; border:2px solid transparent; box-shadow:0 0 0 1px rgba(255,255,255,.18); }
-.pd-sw.is-on{ border-color:var(--text); }
-.pd-width{ min-width:104px; }
-html body .pd-width button{ --btn-h:26px; min-width:24px; width:auto; }
-.pd-text{ width:130px; padding:5px 10px; font-size:12.5px; box-sizing:border-box; }
+html body .pd-bar .btn{ --btn-h:30px; width:30px; padding:0; }
+.pd-grip, .pd-grip:hover{ all:unset; box-sizing:border-box; width:20px; height:30px; display:inline-flex; align-items:center; justify-content:center; cursor:grab; color:var(--muted); touch-action:none; }
+.pd-grip:active{ cursor:grabbing; }
+html body .pd-grip, html body .pd-grip:hover{ background:transparent; box-shadow:none; border:0; }
+.pd-sep{ width:1px; height:20px; background:var(--surface-line); margin-inline:3px; flex:none; }
+.pd-ctl-color{ display:inline-flex; }
+.pcs-iconbtn, .pcs-iconbtn:hover{ all:unset; box-sizing:border-box; position:relative; width:30px; height:30px; display:inline-flex; align-items:center; justify-content:center; border-radius:8px; cursor:pointer; color:var(--text); }
+html body .pcs-iconbtn, html body .pcs-iconbtn:hover{ background:transparent; box-shadow:none; border:0; }
+html body .pcs-iconbtn:hover{ background:rgba(var(--surface-rgb),.12); }
+.pcs-iconbtn:focus-visible{ outline:2px solid var(--accent); outline-offset:1px; }
+.pcs-iconbar{ position:absolute; inset-inline:7px; bottom:3px; height:3px; border-radius:2px; box-shadow:0 0 0 1px rgba(128,128,128,.35); }
+.pcs-pop.pcs-pop-fixed{ position:fixed; inset-inline-end:auto; inset-block-start:auto; z-index:95; background:var(--surface-2); -webkit-backdrop-filter:none; backdrop-filter:none; }
+
+.pd-pick, .pd-pick:hover{ all:unset; box-sizing:border-box; height:30px; min-width:34px; padding-inline:6px; display:inline-flex; align-items:center; justify-content:center; gap:5px; border-radius:8px; cursor:pointer; color:var(--text); }
+html body .pd-pick, html body .pd-pick:hover{ background:transparent; box-shadow:none; border:0; }
+html body .pd-pick:hover, .pd-pick[aria-expanded="true"]{ background:rgba(var(--surface-rgb),.12); }
+.pd-pick:focus-visible{ outline:2px solid var(--accent); outline-offset:1px; }
+.pd-pick-n{ font-size:11.5px; font-variant-numeric:tabular-nums; color:var(--muted); }
+.pd-prev{ display:block; flex:none; overflow:visible; }
+
+/* منوی شناور غلیظ (روی چارت: بدون شیشه‌ی شفاف) */
+.pd-menu{
+  position:fixed; z-index:96; padding:5px; border-radius:12px; background:var(--surface-2); border:1px solid var(--surface-line);
+  box-shadow:0 14px 40px rgba(0,0,0,.4); -webkit-backdrop-filter:none; backdrop-filter:none; display:flex; flex-direction:column; gap:1px;
+}
+.pc-root.is-full .pd-menu{ position:absolute; }
+.pd-menu-item, .pd-menu-item:hover{ all:unset; box-sizing:border-box; width:100%; display:flex; align-items:center; gap:9px; padding:8px 10px; border-radius:8px; cursor:pointer; font-size:13px; color:var(--text); }
+html body .pd-menu-item, html body .pd-menu-item:hover{ background:transparent; box-shadow:none; border:0; }
+html body .pd-menu-item:hover{ background:rgba(var(--surface-rgb),.12); }
+.pd-menu-item.is-on{ color:var(--accent); }
+.pd-menu-item.is-danger{ color:#e05252; }
+.pd-menu-item[disabled]{ opacity:.45; cursor:default; }
+.pd-menu-item:focus-visible{ outline:2px solid var(--accent); outline-offset:-2px; }
+.pd-menu-check{ margin-inline-start:auto; }
+.pd-menu-item > span{ flex:1; text-align:start; }
+.pd-menu-item .pd-prev + span{ flex:none; }
+
+@media (max-width:899px){
+  /* موبایل: نوار فشرده‌ی ثابت بالای چارت، اسکرول افقی، بدون کشیدن */
+  .pd-bar{ inset-inline:0 !important; left:0 !important; top:0 !important; width:auto; max-width:none; border-radius:0 0 12px 12px; border-top:0; overflow-x:auto; overflow-y:hidden; scrollbar-width:none; }
+  .pd-bar::-webkit-scrollbar{ display:none; }
+  .pd-bar .pd-grip{ display:none; }
+}
+
+/* نوار ابزارهای محبوب (شناور و قابل جابه‌جایی) */
+.pd-fav{
+  position:absolute; z-index:6; display:flex; align-items:center; gap:2px; padding:3px 5px; border-radius:12px; max-width:calc(100% - 12px);
+  background:var(--surface-2); border:1px solid var(--surface-line); box-shadow:0 6px 20px rgba(0,0,0,.25); visibility:hidden;
+}
+html body .pd-fav .btn{ --btn-h:30px; width:30px; padding:0; }
+.pd-fav .pd-grip{ height:30px; }
+.pd-fav-tools{ display:flex; gap:2px; min-width:0; overflow-x:auto; scrollbar-width:none; }
+.pd-fav-tools::-webkit-scrollbar{ display:none; }
+
+/* ستاره‌ی ابزار در منوی ابزارها: روی ماوس دیده می‌شه، موبایل و لمسی همیشه */
+.pd-item-row .pd-star{ opacity:0; transition:opacity .12s; }
+.pd-item-row:hover .pd-star, .pd-item-row:focus-within .pd-star, .pd-item-row .pd-star.is-on{ opacity:1; }
+@media (hover:none){ .pd-item-row .pd-star{ opacity:.7; } .pd-item-row .pd-star.is-on{ opacity:1; } }
+
+/* پنجره‌ی تنظیمات ترسیم */
+.pc-dialog.modal-panel.pdd-dialog{ max-width:480px; width:94%; height:auto; max-height:min(82dvh,660px); gap:10px; padding:14px 16px 12px; }
+.pdd-head{ cursor:grab; user-select:none; touch-action:none; }
+.pdd-head h3{ font-size:15px; }
+.pdd-tabs.auth-tabs{ margin:0; }
+.pdd-body{ min-height:220px; flex:1 1 auto; }
+.pdd-composite{ gap:4px; flex-wrap:nowrap; }
+.pdd-composite .pd-pick{ border:1px solid var(--surface-line); }
+html body .pdd-composite .pd-pick{ border:1px solid var(--surface-line); }
+.pdd-levels{ display:flex; flex-direction:column; gap:4px; }
+.pdd-level{ display:flex; align-items:center; gap:10px; }
+.pdd-level .tick-option{ flex:0 0 auto; width:auto; }
+.pdd-sr{ position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }
+.pdd-level-v{ width:84px; }
+.pdd-addlevel{ align-self:flex-start; }
+.pdd-text{ flex:1; min-width:0; max-width:260px; }
+.pdd-time{ min-width:0; width:218px; font-size:12.5px; }
+.pdd-point{ display:flex; flex-direction:column; }
+.pdd-vis{ display:flex; flex-direction:column; gap:6px; }
+.pdd-vis .pdd-vis-tick{ width:100%; }
+.pdd-vis-line{ display:flex; align-items:center; justify-content:space-between; gap:10px; width:100%; }
+.pdd-vis-range{ font-size:12px; color:var(--muted); font-variant-numeric:tabular-nums; white-space:pre; }
+.pdd-foot{ flex-wrap:nowrap; }
+@media (max-width:899px){
+  .pc-dialog.modal-panel.pdd-dialog{ width:100%; max-width:none; max-height:86dvh; }
+  .pdd-head{ cursor:default; }
+  /* دکمه‌ی شناور دستیار همیشه پایین-چپ فیزیکیه؛ پاورقی زیرش نره */
+  .pdd-foot{ padding-left:56px; }
+  .pdd-time{ width:200px; }
+}
 .pd-unhide{ position:absolute; z-index:7; inset-inline-start:10px; bottom:34px; }
 
 /* ستون ابزارها */

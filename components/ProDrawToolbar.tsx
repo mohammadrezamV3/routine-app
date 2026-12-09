@@ -102,6 +102,9 @@ type Common = {
   /** ابزارهای محبوب (نوار شناور) */
   favs?: DrawingTool[];
   onFav?: (t: DrawingTool) => void;
+  /** نمایش/پنهان‌کردن نوار شناور محبوب‌ها */
+  favShow?: boolean;
+  onFavShow?: () => void;
   host: HTMLElement | null;
 };
 
@@ -126,7 +129,7 @@ function ToolItems({ g, tool, onPick, favs, onFav }: { g: Group; tool: DrawingTo
 
 const magnetLabel = (m: MagnetMode) => (m === "off" ? tr("خاموش", "Off") : m === "weak" ? tr("ضعیف", "Weak") : tr("قوی", "Strong"));
 
-function Actions({ store, keep, onKeep, magnet, onMagnet, version }: Pick<Common, "store" | "keep" | "onKeep" | "magnet" | "onMagnet" | "version">) {
+function Actions({ store, keep, onKeep, magnet, onMagnet, version, favShow, onFavShow, favs }: Pick<Common, "store" | "keep" | "onKeep" | "magnet" | "onMagnet" | "version" | "favShow" | "onFavShow" | "favs">) {
   void version;
   return (
     <>
@@ -136,6 +139,9 @@ function Actions({ store, keep, onKeep, magnet, onMagnet, version }: Pick<Common
       <button type="button" className="btn btn-icon btn-bare btn-sm" disabled={!store.canUndo} aria-label={tr("برگشت", "Undo")} title="Ctrl+Z" onClick={() => store.undo()}><Undo2 size={16} /></button>
       <button type="button" className="btn btn-icon btn-bare btn-sm" disabled={!store.canRedo} aria-label={tr("تکرار", "Redo")} title="Ctrl+Y" onClick={() => store.redo()}><Redo2 size={16} /></button>
       <button type="button" className="btn btn-icon btn-bare btn-sm" disabled={store.items.length === 0} aria-label={tr("حذف همه‌ی ترسیم‌ها", "Remove all drawings")} title={tr("حذف همه", "Remove all")} onClick={() => store.clear()}><Trash2 size={16} /></button>
+      {onFavShow && (
+        <button type="button" className={`btn btn-icon btn-bare btn-sm ${favShow && favs?.length ? "btn-tonal" : ""}`} aria-pressed={!!favShow} aria-label={tr("نوار ابزارهای محبوب", "Favorites toolbar")} title={tr("نوار ابزارهای محبوب", "Favorites toolbar") + ": " + (favShow ? tr("روشن", "On") : tr("خاموش", "Off"))} onClick={onFavShow}><Star size={16} /></button>
+      )}
     </>
   );
 }

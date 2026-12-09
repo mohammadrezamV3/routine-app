@@ -1,10 +1,12 @@
 "use client";
 
 // انتخاب‌گر رنگ شبیه ابزارهای چارت: جعبه‌ی رنگ + جدول نمونه‌رنگ + اسلایدر شفافیت + رنگ دلخواه.
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { Plus } from "lucide-react";
 import { composeColor, parseColor } from "@/lib/proChart/chartSettings";
 import { tr } from "@/lib/i18n";
+import "./pro-settings.css";
 
 const GREYS = ["#ffffff", "#d1d4dc", "#b2b5be", "#787b86", "#5d606b", "#363a45", "#131722", "#000000"];
 const HUES = [
@@ -17,7 +19,7 @@ const HUES = [
 ];
 
 export function ProColorField({
-  value, fallback, onChange, label, alpha = true, allowReset = false,
+  value, fallback, onChange, label, alpha = true, allowReset = false, icon, host, className,
 }: {
   value: string | null;
   /** رنگی که وقتی value=null واقعا نمایش داده می‌شه */
@@ -27,15 +29,35 @@ export function ProColorField({
   alpha?: boolean;
   /** گزینه‌ی «پیش‌فرض تم» (null) */
   allowReset?: boolean;
+  /** به‌جای جعبه‌ی رنگ: آیکون با نوار رنگ زیرش (مثل نوار ابزار تریدینگ‌ویو) */
+  icon?: React.ReactNode;
+  /** عنصر میزبان پنجره‌ها (حالت تمام‌صفحه) */
+  host?: HTMLElement | null;
+  className?: string;
 }) {
   const [open, setOpen] = useState(false);
   const wrap = useRef<HTMLDivElement>(null);
+  const pop = useRef<HTMLDivElement>(null);
+  const btn = useRef<HTMLButtonElement>(null);
+  const [pos, setPos] = useState<{ top: number; left: number } | null>(null);
   const cur = value ?? fallback;
   const { hex, alpha: a } = parseColor(cur);
 
+  // جای پنجره‌ی رنگ: ثابت نسبت‌به صفحه تا داخل نوار اسکرولی یا پنجره‌ی اسکرولی بریده نشه
+  useLayoutEffect(() => {
+    if (!open || !btn.current) { setPos(null); return; }
+    const r = btn.current.getBoundingClientRect();
+    const pw = pop.current?.offsetWidth ?? 220, ph = pop.current?.offsetHeight ?? 300;
+    const hr = host && host !== document.body ? host.getBoundingClientRect() : { top: 0, left: 0 };
+    let top = r.bottom + 6;
+    if (top + ph > window.innerHeight - 8) top = Math.max(8, r.top - ph - 6);
+    const left = Math.max(8, Math.min(window.innerWidth - pw - 8, r.left + r.width / 2 - pw / 2));
+    setPos({ top: top - hr.top, left: left - hr.left });
+  }, [open, host]);
+
   useEffect(() => {
     if (!open) return;
-    const down = (e: PointerEvent) => { if (!wrap.current?.contains(e.target as Node)) setOpen(false); };
+    const down = (e: PointerEvent) => { const t = e.target as Node; if (!wrap.current?.contains(t) && !pop.current?.contains(t)) setOpen(false); };
     const key = (e: KeyboardEvent) => { if (e.key === "Escape") { e.stopPropagation(); setOpen(false); } };
     document.addEventListener("pointerdown", down, true);
     document.addEventListener("keydown", key, true);
@@ -44,12 +66,18 @@ export function ProColorField({
 
   const set = (h: string, al = a) => onChange(composeColor(h, al));
   return (
-    <div className="pcs-color" ref={wrap}>
-      <button type="button" className="pcs-swatch" aria-label={label} aria-expanded={open} onClick={() => setOpen((o) => !o)}>
-        <i style={{ background: cur }} />
-      </button>
-      {open && (
-        <div className="pcs-pop" role="dialog" aria-label={label} dir="ltr">
+    <div className={`pcs-color${className ? ` ${className}` : ""}`} ref={wrap}>
+      {icon ? (
+        <button ref={btn} type="button" className="pcs-iconbtn" aria-label={label} title={label} aria-expanded={open} onClick={() => setOpen((o) => !o)}>
+          {icon}<i className="pcs-iconbar" style={{ background: cur }} />
+        </button>
+      ) : (
+        <button ref={btn} type="button" className="pcs-swatch" aria-label={label} aria-expanded={open} onClick={() => setOpen((o) => !o)}>
+          <i style={{ background: cur }} />
+        </button>
+      )}
+      {open && createPortal(
+        <div ref={pop} className="pcs-pop pcs-pop-fixed" role="dialog" aria-label={label} dir="ltr" style={pos ? { top: pos.top, left: pos.left } : { visibility: "hidden", top: 0, left: 0 }}>
           <div className="pcs-grid">
             {[GREYS, ...HUES].map((row, ri) => (
               <div key={ri} className="pcs-grid-row">
@@ -73,7 +101,8 @@ export function ProColorField({
               <b dir="ltr">{Math.round(a * 100)}%</b>
             </label>
           )}
-        </div>
+        </div>,
+        host ?? document.body,
       )}
     </div>
   );

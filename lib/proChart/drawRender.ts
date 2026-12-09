@@ -8,7 +8,9 @@ export function renderShapes(ctx: CanvasRenderingContext2D, shapes: Shape[], opt
   for (const s of shapes) {
     const col = ("color" in s && s.color) || opt.color;
     ctx.globalAlpha = base * (("alpha" in s && s.alpha) || 1);
-    ctx.setLineDash(("dash" in s && s.dash) ? [6, 5] : []);
+    const dashV = "dash" in s ? s.dash : undefined;
+    const lw = ("w" in s && s.w) || 2;
+    ctx.setLineDash(dashV === "dot" ? [0.1, lw * 2 + 2] : dashV ? [6, 5] : []);
     switch (s.k) {
       case "seg":
         ctx.strokeStyle = col; ctx.lineWidth = s.w ?? 2;
@@ -19,7 +21,7 @@ export function renderShapes(ctx: CanvasRenderingContext2D, shapes: Shape[], opt
         ctx.beginPath();
         s.pts.forEach((p, i) => (i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y)));
         if (s.close) ctx.closePath();
-        if (s.fill) { ctx.globalAlpha = base * (s.fillAlpha ?? 0.1); ctx.fillStyle = col; ctx.fill(); ctx.globalAlpha = base; }
+        if (s.fill) { ctx.globalAlpha = base * (s.fillAlpha ?? 0.1); ctx.fillStyle = s.fillColor ?? col; ctx.fill(); ctx.globalAlpha = base; }
         if ((s.w ?? 2) > 0) { ctx.strokeStyle = col; ctx.lineWidth = s.w ?? 2; ctx.stroke(); }
         break;
       }
@@ -29,7 +31,7 @@ export function renderShapes(ctx: CanvasRenderingContext2D, shapes: Shape[], opt
         break;
       case "ell":
         ctx.beginPath(); ctx.ellipse(s.cx, s.cy, Math.max(s.rx, 0.5), Math.max(s.ry, 0.5), 0, 0, Math.PI * 2);
-        if (s.fillAlpha) { ctx.globalAlpha = base * s.fillAlpha; ctx.fillStyle = col; ctx.fill(); ctx.globalAlpha = base; }
+        if (s.fillAlpha) { ctx.globalAlpha = base * s.fillAlpha; ctx.fillStyle = s.fillColor ?? col; ctx.fill(); ctx.globalAlpha = base; }
         ctx.strokeStyle = col; ctx.lineWidth = s.w ?? 2; ctx.stroke();
         break;
       case "label": {

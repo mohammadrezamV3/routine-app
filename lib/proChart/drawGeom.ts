@@ -1,6 +1,7 @@
 // هندسه‌ی خالص ابزارهای ترسیم چارت حرفه‌ای: تبدیل زمان/قیمت به شکل‌های پیکسلی،
 // تشخیص برخورد، فیبوناچی، اندازه‌گیری، پوزیشن. بدون DOM و canvas (تست‌دار).
 import type { Candle, Drawing, DrawingTool, DrawPoint } from "@/lib/marketData/types";
+import { extendOf, levelColor, levelsOf, lineStyleOf } from "./drawStyle";
 
 export type Pt = { x: number; y: number };
 export type Bounds = { w: number; h: number };
@@ -147,12 +148,12 @@ export function positionInfo(pts: DrawPoint[], pip: number) {
 }
 
 // ── شکل‌ها ────────────────────────────────────────
-type Look = { color?: string; w?: number; dash?: boolean; alpha?: number };
+type Look = { color?: string; w?: number; dash?: boolean | "dot"; alpha?: number };
 export type Shape =
   | ({ k: "seg"; a: Pt; b: Pt } & Look)
-  | ({ k: "poly"; pts: Pt[]; close?: boolean; fill?: boolean; fillAlpha?: number; hitFill?: boolean } & Look)
+  | ({ k: "poly"; pts: Pt[]; close?: boolean; fill?: boolean; fillAlpha?: number; fillColor?: string; hitFill?: boolean } & Look)
   | ({ k: "rect"; x: number; y: number; w2: number; h2: number; fillColor?: string; fillAlpha?: number; noStroke?: boolean } & Look)
-  | ({ k: "ell"; cx: number; cy: number; rx: number; ry: number; fillAlpha?: number } & Look)
+  | ({ k: "ell"; cx: number; cy: number; rx: number; ry: number; fillAlpha?: number; fillColor?: string } & Look)
   | { k: "label"; x: number; y: number; text: string; align?: "start" | "middle" | "end"; baseline?: "top" | "middle" | "bottom"; box?: boolean; bg?: string; fg?: string; size?: number; bold?: boolean };
 
 export function labelBox(s: Extract<Shape, { k: "label" }>): { x: number; y: number; w: number; h: number } {
@@ -179,8 +180,14 @@ export function buildShapes(d: Drawing, c: Ctx): Shape[] {
   const st = d.style ?? {};
   const color = st.color ?? "#4C9AFF";
   const w = st.width ?? 2;
-  const dash = st.dash;
+  const ls = lineStyleOf(st);
+  const dash: Look["dash"] = ls === "dashed" ? true : ls === "dotted" ? "dot" : undefined;
   const look: Look = { color, w, dash };
+  const showPrice = st.showPrice !== false;
+  const fillOn = st.fillOn !== false;
+  /** رنگ پرکردن: انتخاب کاربر (با شفافیت خودش) یا رنگ خط با شفافیت پیش‌فرض */
+  const fillOf = (defAlpha: number): { fillColor?: string; fillAlpha: number } =>
+    !fillOn ? { fillAlpha: 0 } : st.fill ? { fillColor: st.fill, fillAlpha: 1 } : { fillColor: color, fillAlpha: defAlpha };
   const pts = d.points;
   const out: Shape[] = [];
   const tool = d.tool;
@@ -188,7 +195,9 @@ export function buildShapes(d: Drawing, c: Ctx): Shape[] {
   if (tool === "hline" || tool === "pricenote" && false) {
     const y = c.m.y(pts[0].price);
     if (y == null) return [];
-    return [{ k: "seg", a: { x: 0, y }, b: { x: c.b.w, y }, ...look }, { k: "label", x: c.b.w - 4, y, text: fp(pts[0].price, c.digits), align: "end", baseline: "bottom", size: 11 }];
+    const hl: Shape[] = [{ k: "seg", a: { x: 0, y }, b: { x: c.b.w, y }, ...look }];
+    if (showPrice) hl.push({ k: "label", x: c.b.w - 4, y, text: fp(pts[0].price, c.digits), align: "end", baseline: "bottom", size: 11 });
+    return hl;
   }
   if (tool === "vline") {
     const x = c.m.x(pts[0].time);
@@ -203,43 +212,50 @@ export function buildShapes(d: Drawing, c: Ctx): Shape[] {
 
   switch (tool) {
     case "hray":
-      out.push({ k: "seg", a, b: { x: c.b.w, y: a.y }, ...look }, { k: "label", x: c.b.w - 4, y: a.y, text: fp(pts[0].price, c.digits), align: "end", baseline: "bottom", size: 11 });
+      out.push({ k: "seg", a, b: { x: c.b.w, y: a.y }, ...look });
+      if (showPrice) out.push({ k: "label", x: c.b.w - 4, y: a.y, text: fp(pts[0].price, c.digits), align: "end", baseline: "bottom", size: 11 });
       break;
-    case "trend": out.push({ k: "seg", a, b, ...look }); break;
-    case "ray": { const [s, t] = extendSeg(a, b, "fwd", reach); out.push({ k: "seg", a: s, b: t, ...look }); break; }
-    case "extended": { const [s, t] = extendSeg(a, b, "both", reach); out.push({ k: "seg", a: s, b: t, ...look }); break; }
+    case "trend": case "ray": case "extended": {
+      const ex = extendOf(tool, st);
+      const [s, t] = extendSeg(a, b, ex.l && ex.r ? "both" : ex.r ? "fwd" : "none", reach);
+      if (ex.l && !ex.r) {
+        const [, left] = extendSeg(b, a, "fwd", reach);
+        out.push({ k: "seg", a: left, b, ...look });
+      } else out.push({ k: "seg", a: s, b: t, ...look });
+      break;
+    }
     case "arrow": {
       out.push({ k: "seg", a, b, ...look });
       const ang = Math.atan2(b.y - a.y, b.x - a.x), hs = 9 + w * 2;
       out.push({ k: "poly", close: true, fill: true, fillAlpha: 1, color, w: 1, pts: [b, { x: b.x - hs * Math.cos(ang - 0.4), y: b.y - hs * Math.sin(ang - 0.4) }, { x: b.x - hs * Math.cos(ang + 0.4), y: b.y - hs * Math.sin(ang + 0.4) }] });
       break;
     }
-    case "rect": out.push({ k: "rect", x: Math.min(a.x, b.x), y: Math.min(a.y, b.y), w2: Math.abs(b.x - a.x), h2: Math.abs(b.y - a.y), fillColor: st.fill ?? color, fillAlpha: 0.12, ...look }); break;
-    case "ellipse": out.push({ k: "ell", cx: (a.x + b.x) / 2, cy: (a.y + b.y) / 2, rx: Math.abs(b.x - a.x) / 2, ry: Math.abs(b.y - a.y) / 2, fillAlpha: 0.1, ...look }); break;
-    case "triangle": out.push({ k: "poly", pts: [a, b, e ?? b], close: true, fill: true, fillAlpha: 0.12, hitFill: true, ...look }); break;
+    case "rect": out.push({ k: "rect", x: Math.min(a.x, b.x), y: Math.min(a.y, b.y), w2: Math.abs(b.x - a.x), h2: Math.abs(b.y - a.y), ...fillOf(0.12), ...look }); break;
+    case "ellipse": out.push({ k: "ell", cx: (a.x + b.x) / 2, cy: (a.y + b.y) / 2, rx: Math.abs(b.x - a.x) / 2, ry: Math.abs(b.y - a.y) / 2, ...fillOf(0.1), ...look }); break;
+    case "triangle": out.push({ k: "poly", pts: [a, b, e ?? b], close: true, fill: true, hitFill: true, ...fillOf(0.12), ...look }); break;
     case "brush": out.push({ k: "poly", pts: P, ...look }); break;
     case "channel": {
       const third = e ?? b;
       const baseY = Math.abs(b.x - a.x) < 1e-6 ? a.y : a.y + ((b.y - a.y) * (third.x - a.x)) / (b.x - a.x);
       const off = third.y - baseY;
       const a2 = { x: a.x, y: a.y + off }, b2 = { x: b.x, y: b.y + off };
-      out.push({ k: "poly", pts: [a, b, b2, a2], close: true, fill: true, fillAlpha: 0.08, color, w: 0 });
+      out.push({ k: "poly", pts: [a, b, b2, a2], close: true, fill: true, color, w: 0, ...fillOf(0.08) });
       out.push({ k: "seg", a, b, ...look }, { k: "seg", a: a2, b: b2, ...look });
       out.push({ k: "seg", a: { x: a.x, y: a.y + off / 2 }, b: { x: b.x, y: b.y + off / 2 }, color, w: 1, dash: true, alpha: 0.6 });
       break;
     }
     case "fib": {
       const xa = Math.min(a.x, b.x), xb = Math.max(a.x, b.x);
-      const lv = FIB_LEVELS.map((l, i) => ({ l, y: c.m.y(fibPrice(pts[0].price, pts[1].price, l)), col: FIB_COLORS[i] }));
+      const lv = levelsOf(tool, st).map((l, i) => ({ ...l, y: c.m.y(fibPrice(pts[0].price, pts[1].price, l.v)), col: levelColor(l, i) })).filter((l) => l.on);
       for (let i = 0; i < lv.length - 1; i++) {
         const y1 = lv[i].y, y2 = lv[i + 1].y;
-        if (y1 == null || y2 == null) continue;
+        if (y1 == null || y2 == null || !fillOn) continue;
         out.push({ k: "rect", x: xa, y: Math.min(y1, y2), w2: xb - xa, h2: Math.abs(y2 - y1), fillColor: lv[i + 1].col, fillAlpha: 0.07, noStroke: true });
       }
       for (const L of lv) {
         if (L.y == null) continue;
-        out.push({ k: "seg", a: { x: xa, y: L.y }, b: { x: xb, y: L.y }, color: L.col, w: 1 });
-        out.push({ k: "label", x: xa - 4, y: L.y, text: `${L.l} (${fp(fibPrice(pts[0].price, pts[1].price, L.l), c.digits)})`, align: "end", baseline: "middle", size: 11, fg: L.col });
+        out.push({ k: "seg", a: { x: xa, y: L.y }, b: { x: xb, y: L.y }, color: L.col, w: Math.min(w, 2), dash });
+        out.push({ k: "label", x: xa - 4, y: L.y, text: `${L.v} (${fp(fibPrice(pts[0].price, pts[1].price, L.v), c.digits)})`, align: "end", baseline: "middle", size: 11, fg: L.col });
       }
       out.push({ k: "seg", a, b, color: color ?? "#9AA5B1", w: 1, dash: true });
       break;
@@ -247,13 +263,14 @@ export function buildShapes(d: Drawing, c: Ctx): Shape[] {
     case "fibExt": {
       const third = e ?? b;
       const xa = Math.min(a.x, b.x, third.x), xb = Math.max(a.x, b.x, third.x) + 80;
-      FIB_EXT_LEVELS.forEach((l, i) => {
-        const price = fibExtPrice(pts[0].price, pts[1].price, (pts[2] ?? pts[1]).price, l);
+      levelsOf(tool, st).forEach((l, i) => {
+        if (!l.on) return;
+        const price = fibExtPrice(pts[0].price, pts[1].price, (pts[2] ?? pts[1]).price, l.v);
         const y = c.m.y(price);
         if (y == null) return;
-        const col = FIB_COLORS[i % FIB_COLORS.length];
-        out.push({ k: "seg", a: { x: xa, y }, b: { x: xb, y }, color: col, w: 1 });
-        out.push({ k: "label", x: xa - 4, y, text: `${l} (${fp(price, c.digits)})`, align: "end", baseline: "middle", size: 11, fg: col });
+        const col = levelColor(l, i);
+        out.push({ k: "seg", a: { x: xa, y }, b: { x: xb, y }, color: col, w: Math.min(w, 2), dash });
+        out.push({ k: "label", x: xa - 4, y, text: `${l.v} (${fp(price, c.digits)})`, align: "end", baseline: "middle", size: 11, fg: col });
       });
       out.push({ k: "seg", a, b, color: color ?? "#9AA5B1", w: 1, dash: true }, { k: "seg", a: b, b: third, color: color ?? "#9AA5B1", w: 1, dash: true });
       break;
@@ -301,12 +318,12 @@ export function buildShapes(d: Drawing, c: Ctx): Shape[] {
       break;
     }
     case "text":
-      out.push({ k: "label", x: a.x, y: a.y, text: st.text || "Text", align: "start", baseline: "middle", size: st.fontSize ?? 14, fg: color, bold: true });
+      out.push({ k: "label", x: a.x, y: a.y, text: st.text || "Text", align: "start", baseline: "middle", size: st.fontSize ?? 14, fg: st.textColor ?? color, bold: st.bold !== false });
       break;
     case "pricenote": {
       out.push({ k: "seg", a, b: { x: c.b.w, y: a.y }, color, w: 1, dash: true, alpha: 0.7 });
-      out.push({ k: "label", x: a.x, y: a.y, text: st.text || "", align: "start", baseline: "bottom", size: st.fontSize ?? 12, box: !!st.text, bg: color, fg: "#0b0e11" });
-      out.push({ k: "label", x: c.b.w - 4, y: a.y, text: fp(pts[0].price, c.digits), align: "end", baseline: "top", size: 11, box: true, bg: color, fg: "#0b0e11" });
+      out.push({ k: "label", x: a.x, y: a.y, text: st.text || "", align: "start", baseline: "bottom", size: st.fontSize ?? 12, box: !!st.text, bg: color, fg: st.textColor ?? "#0b0e11", bold: st.bold });
+      if (showPrice) out.push({ k: "label", x: c.b.w - 4, y: a.y, text: fp(pts[0].price, c.digits), align: "end", baseline: "top", size: 11, box: true, bg: color, fg: "#0b0e11" });
       break;
     }
     default: break;

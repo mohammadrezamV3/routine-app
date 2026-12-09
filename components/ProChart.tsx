@@ -25,12 +25,13 @@ import type { CustomIndicatorsApi } from "./useCustomIndicators";
 import { ProCommunityIndicators } from "./ProCommunityIndicators";
 import type { IndicatorKind } from "@/lib/marketData/types";
 import { ProDrawingLayer } from "./ProDrawingLayer";
-import { drawToolMeta, ProDrawCompact, ProDrawToolbar } from "./ProDrawToolbar";
+import { ProDrawCompact, ProDrawToolbar } from "./ProDrawToolbar";
+import { ProDrawFavBar } from "./ProDrawFavBar";
 import { DrawingStore } from "@/lib/proChart/drawStore";
 import { sanitizeDrawings } from "@/lib/proChart/layoutInput";
 import { flushChartLayout, getChartLayout, getSetting, saveChartLayout, setSetting } from "@/lib/storage";
 import {
-  backgroundCss, candleColors, CHART_SETTINGS_KEY, DEFAULT_CHART_SETTINGS, normalizeChartSettings, type ChartSettings,
+  backgroundCss, candleColors, CHART_SETTINGS_KEY, DEFAULT_CHART_SETTINGS, normalizeChartSettings, resetAppearance, type ChartSettings,
 } from "@/lib/proChart/chartSettings";
 import { fmtCloseIn, nextBarClose } from "@/lib/proChart/barClose";
 import { loadTermState, saveTermState, TERM_LIMITS, type TermState } from "@/lib/proChart/termState";
@@ -79,6 +80,8 @@ type Props = {
   bottomTabs?: ProChartBottomTab[];
   /** روی چارت (مثلا لایه‌ی ترسیم) — کنار legend، با pointer-events خودش */
   overlaySlot?: React.ReactNode;
+  /** ساخت هشدار قیمت از نوار ویرایش ترسیم (خط افقی) */
+  onAlertAtPrice?: (price: number) => void;
   onReady?: (api: ProChartApi) => void;
   /** تب‌های ریل کناری بعد از واچ‌لیست */
   rail?: ProRailTab[];
@@ -171,7 +174,7 @@ function fmtNum(v: number | undefined, digits: number): string {
 type IndSeries = { cfg: IndicatorConfig; lineIdx: number; key: string; label: string; color: string; histogram: boolean; series: ISeriesApi<SeriesType> };
 type Legend = { time: number | null; o?: number; h?: number; l?: number; c?: number; prevClose?: number; vals: Record<string, number | undefined> };
 
-export default function ProChart({ initialSymbol, symbol: symbolProp, onSymbolChange, leftSlot, bottomTabs, overlaySlot, onReady, rail, customInd, replayCandles, replayActive, onReplayToggle, bottomRequest }: Props) {
+export default function ProChart({ initialSymbol, symbol: symbolProp, onSymbolChange, leftSlot, bottomTabs, overlaySlot, onAlertAtPrice, onReady, rail, customInd, replayCandles, replayActive, onReplayToggle, bottomRequest }: Props) {
   const { theme } = useTheme();
   const light = theme === "light";
 
@@ -196,9 +199,9 @@ export default function ProChart({ initialSymbol, symbol: symbolProp, onSymbolCh
   const [realFull, setRealFull] = useState(false);
   const [pseudoFull, setPseudoFull] = useState(false);
   const [dialog, setDialog] = useState<null | "symbol" | "indicators" | "watchAdd">(null);
-  const [favs, setFavs] = useState<DrawingTool[]>([]);
-  useEffect(() => { try { const v = JSON.parse(localStorage.getItem("arion:proDrawFav") || "[]"); if (Array.isArray(v)) setFavs((v as DrawingTool[]).filter((x) => typeof x === "string").slice(0, 8)); } catch { /* */ } }, []);
-  const toggleFav = (t: DrawingTool) => setFavs((f) => { const n = f.includes(t) ? f.filter((x) => x !== t) : [...f, t].slice(-8); try { localStorage.setItem("arion:proDrawFav", JSON.stringify(n)); } catch { /* */ } return n; });
+  // ابزارهای محبوب ترسیم: جزو تنظیمات سراسری کاربر (کاربر = حساب، مهمان = همین دستگاه)
+  const favs = cs.drawFavorites;
+  const toggleFav = (t: DrawingTool) => setCs((c) => ({ ...c, drawFavorites: c.drawFavorites.includes(t) ? c.drawFavorites.filter((x) => x !== t) : [...c.drawFavorites, t].slice(-12) }));
   const [typed, setTyped] = useState("");
   const [indTab, setIndTab] = useState<"active" | "builtin">("builtin");
   const cdRef = useRef<HTMLDivElement>(null);
@@ -1004,7 +1007,7 @@ export default function ProChart({ initialSymbol, symbol: symbolProp, onSymbolCh
   const volNow = (() => { const cs2 = viewCandles(); if (!lgd) return null; const t = lgd.time; const i = t == null ? cs2.length - 1 : cs2.findIndex((c) => c.time === t); return i >= 0 ? (cs2[i]?.volume ?? null) : null; })();
   const drawProps = {
     store, version: storeVer, tool, onTool: setTool, keep: keepTool, onKeep: () => setKeepTool((k) => !k),
-    magnet: cs.magnet, favs, onFav: toggleFav, onMagnet: () => setCs((c) => ({ ...c, magnet: c.magnet === "off" ? "weak" : c.magnet === "weak" ? "strong" : "off" })), host,
+    magnet: cs.magnet, favs, onFav: toggleFav, favShow: cs.favBarShow, onFavShow: () => setCs((c) => ({ ...c, favBarShow: !c.favBarShow })), onMagnet: () => setCs((c) => ({ ...c, magnet: c.magnet === "off" ? "weak" : c.magnet === "weak" ? "strong" : "off" })), host,
   };
 
   const sheetRail = narrow && sheetOpen ? railTabs.find((t) => t.id === term.railTab) : null;
@@ -1093,6 +1096,8 @@ export default function ProChart({ initialSymbol, symbol: symbolProp, onSymbolCh
                 side={cs.scale.side}
                 onOpenSettings={(id) => setDrawSetId(id)}
                 onContextHit={(id, x, y) => setDrawMenu({ id, x, y })}
+                host={host}
+                onAlert={onAlertAtPrice}
                 tf={st.tf}
                 digits={digits}
                 pip={symInfo?.pip ?? 0.0001}
@@ -1131,13 +1136,7 @@ export default function ProChart({ initialSymbol, symbol: symbolProp, onSymbolCh
                 ))}
               </div>
             )}
-            {favs.length > 0 && !narrow && (
-              <div className="pc-favbar pd-ui" role="toolbar" aria-label={tr("ابزارهای محبوب", "Favorite tools")}>
-                {favs.map((t) => { const m = drawToolMeta(t); return m ? (
-                  <button key={t} type="button" className={`btn btn-icon btn-bare btn-sm ${tool === t ? "btn-tonal" : ""}`} aria-pressed={tool === t} aria-label={m.label} title={m.label} onClick={() => setTool(tool === t ? null : t)}>{m.icon}</button>
-                ) : null; })}
-              </div>
-            )}
+            {favs.length > 0 && cs.favBarShow && <ProDrawFavBar favs={favs} tool={tool} onTool={setTool} pos={cs.favBarPos} onPos={(p) => setCs((c) => ({ ...c, favBarPos: p }))} />}
             {overlaySlot}
             {cs.scale.closeTimer && cs.scale.lastLabel && <div ref={cdRef} className="pc-closein" dir="ltr" role="timer" aria-label={tr("زمان باقی‌مانده تا بسته‌شدن کندل", "Time to bar close")} />}
             {drawMenu && (() => {
@@ -1248,7 +1247,7 @@ export default function ProChart({ initialSymbol, symbol: symbolProp, onSymbolCh
           host={host}
           settings={cs}
           onChange={setCs}
-          onReset={() => setCs(DEFAULT_CHART_SETTINGS)}
+          onReset={() => setCs((c) => resetAppearance(c))}
           onClose={() => setCsOpen(false)}
           precisionAuto={digits}
           themeColors={{ bg: light ? "#ffffff" : "#0b1220", grid: colorsRef.current?.grid ?? "rgba(128,128,128,0.1)", cross: colorsRef.current?.cross ?? "#888888", text: colorsRef.current?.text ?? "#8a9099", accent: colorsRef.current?.accent ?? "#00a86b" }}

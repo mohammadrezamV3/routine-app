@@ -38,6 +38,18 @@ export function sanitizeDrawing(raw: unknown): Drawing | null {
   if (typeof s.fill === "string" && s.fill.length <= 40) style.fill = s.fill;
   if (typeof s.text === "string") style.text = s.text.slice(0, 500);
   if (fin(s.fontSize)) style.fontSize = Math.min(48, Math.max(8, s.fontSize));
+  if (s.lineStyle === "solid" || s.lineStyle === "dashed" || s.lineStyle === "dotted") style.lineStyle = s.lineStyle;
+  if (typeof s.fillOn === "boolean") style.fillOn = s.fillOn;
+  if (typeof s.textColor === "string" && s.textColor.length <= 40) style.textColor = s.textColor;
+  if (typeof s.bold === "boolean") style.bold = s.bold;
+  if (typeof s.extL === "boolean") style.extL = s.extL;
+  if (typeof s.extR === "boolean") style.extR = s.extR;
+  if (typeof s.showPrice === "boolean") style.showPrice = s.showPrice;
+  if (Array.isArray(s.levels)) {
+    const lv = s.levels.slice(0, 16).filter((l) => l && fin((l as { v: unknown }).v) && typeof (l as { on: unknown }).on === "boolean")
+      .map((l) => ({ v: Math.min(100, Math.max(-100, l.v)), on: l.on, ...(typeof l.c === "string" && l.c.length <= 40 ? { c: l.c } : {}) }));
+    if (lv.length) style.levels = lv;
+  }
   const tfs = Array.isArray(r.tfs) ? r.tfs.filter((t): t is Timeframe => (TIMEFRAMES as readonly string[]).includes(t as string)) : [];
   return { id: r.id, tool: r.tool as DrawingTool, points, style, ...(r.locked ? { locked: true } : {}), ...(r.hidden ? { hidden: true } : {}), ...(tfs.length > 0 && tfs.length < TIMEFRAMES.length ? { tfs } : {}) };
 }

@@ -2,6 +2,9 @@
 // ذخیره: کاربر واردشده در UserSetting (lib/storage.ts → کلید proChartSettings)، مهمان در localStorage؛ سراسری، نه برای هر نماد.
 // رنگ null یعنی «رنگ تم/پیش‌فرض». همه‌ی رنگ‌ها hex یا rgba.
 
+import type { DrawingTool } from "@/lib/marketData/types";
+import { sanitizeFavorites, sanitizeFloatPos, type FloatPos } from "./drawStyle";
+
 export const CHART_SETTINGS_KEY = "proChartSettings";
 
 export type LineStyleName = "solid" | "dashed" | "dotted";
@@ -28,6 +31,12 @@ export type ChartSettings = {
     watermark: boolean;
   };
   magnet: MagnetMode;
+  /** ابزارهای ترسیم محبوب (نوار شناور روی چارت) */
+  drawFavorites: DrawingTool[];
+  /** جای نوار محبوب‌ها به‌صورت نسبت 0 تا 1 از فضای چارت؛ null = جای پیش‌فرض */
+  favBarPos: FloatPos | null;
+  /** نمایش نوار محبوب‌ها */
+  favBarShow: boolean;
 };
 
 /** پالت آشنای خود lightweight-charts */
@@ -42,7 +51,15 @@ export const DEFAULT_CHART_SETTINGS: ChartSettings = {
   scale: { side: "right", lastLabel: true, closeTimer: true, mode: "auto" },
   canvas: { bgType: "solid", bg1: null, bg2: null, vGrid: true, vGridColor: null, hGrid: true, hGridColor: null, crossColor: null, crossStyle: "dashed", textColor: null, fontSize: 11, watermark: false },
   magnet: "off",
+  drawFavorites: [],
+  favBarPos: null,
+  favBarShow: true,
 };
+
+/** بازنشانی ظاهر چارت بدون پاک‌کردن ابزارهای محبوب و جای نوارشون */
+export function resetAppearance(cur: ChartSettings): ChartSettings {
+  return { ...DEFAULT_CHART_SETTINGS, drawFavorites: cur.drawFavorites, favBarPos: cur.favBarPos, favBarShow: cur.favBarShow };
+}
 
 const COLOR_RE = /^(#[0-9a-f]{3,8}|rgba?\([\d\s.,%]+\))$/i;
 export const isColor = (v: unknown): v is string => typeof v === "string" && v.length <= 40 && COLOR_RE.test(v.trim());
@@ -81,6 +98,9 @@ export function normalizeChartSettings(raw: unknown): ChartSettings {
       textColor: colN(cv.textColor, null), fontSize: Math.round(num(cv.fontSize, 11, 9, 16)), watermark: bool(cv.watermark, false),
     },
     magnet: pick((r as { magnet?: unknown }).magnet, ["off", "weak", "strong"] as const, "off"),
+    drawFavorites: sanitizeFavorites((r as { drawFavorites?: unknown }).drawFavorites),
+    favBarPos: sanitizeFloatPos((r as { favBarPos?: unknown }).favBarPos),
+    favBarShow: bool((r as { favBarShow?: unknown }).favBarShow, true),
   };
 }
 

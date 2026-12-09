@@ -11,6 +11,11 @@ export class DrawingStore {
   private undoStack: Drawing[][] = [];
   private redoStack: Drawing[][] = [];
   private txBase: Drawing[] | null = null;
+  private previewBase: Drawing[] | null = null;
+  private tweakKey = "";
+  private tweakAt = 0;
+  /** تب درخواستی پنجره‌ی تنظیمات (پنجره موقع باز شدن می‌خونه) */
+  dialogTab: "style" | "text" | "coords" | "vis" | null = null;
   private listeners = new Set<() => void>();
   private version = 0;
   /** با هر تغییر ماندگار صدا زده می‌شه (برای ذخیره) */
@@ -30,6 +35,7 @@ export class DrawingStore {
 
   /** جایگزینی کامل (بارگذاری از ذخیره)؛ تاریخچه پاک می‌شه */
   load(items: Drawing[]) {
+    this.previewBase = null; this.tweakKey = "";
     this.items = items;
     this.undoStack = []; this.redoStack = []; this.txBase = null;
     if (!items.some((d) => d.id === this.selectedId)) this.selectedId = null;
@@ -37,6 +43,7 @@ export class DrawingStore {
   }
 
   private push(next: Drawing[]) {
+    this.tweakKey = "";
     this.undoStack.push(this.items);
     if (this.undoStack.length > HISTORY_MAX) this.undoStack.shift();
     this.redoStack = [];
@@ -70,6 +77,54 @@ export class DrawingStore {
   update(id: string, patch: Partial<Drawing> | ((d: Drawing) => Drawing)) {
     this.commit(this.items.map((d) => (d.id === id ? (typeof patch === "function" ? patch(d) : { ...d, ...patch }) : d)));
   }
+  /** تغییر پشت‌سرهم یک ویژگی (اسلایدر شفافیت، رنگ): در یک مرحله‌ی برگشت ادغام می‌شه */
+  tweak(id: string, patch: (d: Drawing) => Drawing, key: string) {
+    const now = Date.now();
+    const next = this.items.map((d) => (d.id === id ? patch(d) : d));
+    if (this.tweakKey === key && now - this.tweakAt < 1500 && this.undoStack.length) {
+      this.items = next;
+      this.tweakAt = now;
+      this.emit(true);
+      return;
+    }
+    this.commit(next);
+    this.tweakKey = key;
+    this.tweakAt = now;
+  }
+
+  /** پیش‌نمایش زنده‌ی پنجره‌ی تنظیمات: بدون تاریخچه و بدون ذخیره تا applyPreview */
+  preview(id: string, d: Drawing) {
+    if (!this.previewBase) this.previewBase = this.items;
+    this.items = this.previewBase.map((x) => (x.id === id ? d : x));
+    this.emit();
+  }
+  get previewing() { return this.previewBase !== null; }
+  applyPreview() {
+    const base = this.previewBase;
+    this.previewBase = null;
+    if (!base) return;
+    if (base !== this.items) {
+      this.tweakKey = "";
+      this.undoStack.push(base);
+      if (this.undoStack.length > HISTORY_MAX) this.undoStack.shift();
+      this.redoStack = [];
+      this.emit(true);
+    }
+  }
+  cancelPreview() {
+    const base = this.previewBase;
+    this.previewBase = null;
+    if (base) { this.items = base; this.emit(); }
+  }
+
+  /** یک ترسیم رو به جلو/عقب‌ترین لایه می‌بره */
+  reorder(id: string, to: "front" | "back") {
+    const d = this.get(id);
+    if (!d) return;
+    const rest = this.items.filter((x) => x.id !== id);
+    this.commit(to === "front" ? [...rest, d] : [d, ...rest]);
+  }
+
   remove(id: string) { this.commit(this.items.filter((d) => d.id !== id)); }
   clear() { if (this.items.length) this.commit([]); }
   clone(id: string, newId: string, dTime: number, dPrice: number) {
@@ -85,6 +140,7 @@ export class DrawingStore {
   undo() {
     const prev = this.undoStack.pop();
     if (!prev) return;
+    this.tweakKey = "";
     this.redoStack.push(this.items);
     this.items = prev;
     if (!prev.some((d) => d.id === this.selectedId)) this.selectedId = null;
@@ -93,6 +149,7 @@ export class DrawingStore {
   redo() {
     const nx = this.redoStack.pop();
     if (!nx) return;
+    this.tweakKey = "";
     this.undoStack.push(this.items);
     this.items = nx;
     if (!nx.some((d) => d.id === this.selectedId)) this.selectedId = null;
