@@ -57,6 +57,18 @@ export function parseYahooChart(json: unknown, intervalSec?: number): Candle[] {
     const off = (last.time - out[out.length - 2].time) % intervalSec;
     if (off) last.time -= off;
   }
+  // یاهو برای فارکس (و بعضی نمادهای دیگه) در هر کندل فقط یک تیک نمونه می‌ده: open=high=low=close. نتیجه روی چارت
+  // ابری از خط‌چین‌های جدا از هم می‌شد. کندل کاملا تخت رو به close کندل قبلی وصل می‌کنیم (باز شدن = بسته شدن قبلی).
+  // فقط کندل تخت و دارای قبلی؛ مسیر tail هم از همین تابع رد می‌شه و باز شدن کندل زنده به کندل بسته‌ی قبلی میاد،
+  // نه به نمونه‌ی قبلی، پس بین درخواست‌های پشت هم ثابت می‌مونه.
+  for (let i = 1; i < out.length; i++) {
+    const c = out[i];
+    if (c.open === c.high && c.high === c.low && c.low === c.close) {
+      c.open = out[i - 1].close;
+      c.high = Math.max(c.open, c.close);
+      c.low = Math.min(c.open, c.close);
+    }
+  }
   return out;
 }
 

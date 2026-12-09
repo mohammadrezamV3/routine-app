@@ -147,3 +147,27 @@ describe("roundCandles", () => {
     expect(r.close).toBe(1.08613);
   });
 });
+
+describe("parseYahooChart flat FX bars", () => {
+  const base = 1_796_800_140;
+  it("connects fully flat bars to the previous close and leaves the first and non-flat bars alone", () => {
+    const o = [1.1, 1.102, 1.101, 1.1005];
+    const h = [1.1, 1.102, 1.1012, 1.1005];
+    const l = [1.1, 1.102, 1.0998, 1.1005];
+    const c = [1.1, 1.102, 1.1008, 1.1005];
+    const out = parseYahooChart(chart([base, base + 60, base + 120, base + 180], o, h, l, c), 60);
+    expect(out[0]).toMatchObject({ open: 1.1, high: 1.1, low: 1.1, close: 1.1 });
+    expect(out[1]).toMatchObject({ open: 1.1, high: 1.102, low: 1.1, close: 1.102 });
+    expect(out[2]).toMatchObject({ open: 1.101, high: 1.1012, low: 1.0998, close: 1.1008 });
+    expect(out[3]).toMatchObject({ open: 1.1008, high: 1.1008, low: 1.1005, close: 1.1005 });
+    for (const x of out) expect(x.low <= Math.min(x.open, x.close) && x.high >= Math.max(x.open, x.close)).toBe(true);
+  });
+  it("keeps the live bar's open stable across polls (based on previous closed bar, not previous poll)", () => {
+    const a = parseYahooChart(chart([base, base + 60, base + 125], [1.1, 1.102, 1.103]), 60);
+    const b = parseYahooChart(chart([base, base + 60, base + 131], [1.1, 1.102, 1.1035]), 60);
+    expect(a[2].time).toBe(b[2].time);
+    expect(a[2].open).toBe(1.102);
+    expect(b[2].open).toBe(1.102);
+    expect(b[2].close).toBe(1.1035);
+  });
+});
