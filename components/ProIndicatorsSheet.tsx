@@ -1,5 +1,6 @@
 "use client";
 
+import { useDialogDismiss } from "@/lib/proChart/useDialogDismiss";
 import { useMemo, useState } from "react";
 import { createPortal } from "react-dom";
 import { Eye, EyeOff, Plus, Search, Trash2, X } from "lucide-react";
@@ -43,6 +44,7 @@ export function ProIndicatorsSheet({
   initialTab?: Source;
 }) {
   useLockBodyScroll(true);
+  useDialogDismiss(onClose);
   const [source, setSource] = useState<Source>(initialTab);
   const activeTotal = indicators.length + (customInd?.active.length ?? 0);
   const counts = useMemo(() => { const m: Record<string, number> = {}; for (const i of indicators) m[i.kind] = (m[i.kind] ?? 0) + 1; return m; }, [indicators]);

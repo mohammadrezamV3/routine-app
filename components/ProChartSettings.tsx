@@ -9,6 +9,7 @@ import { TickOption } from "./TickOption";
 import { ProColorField } from "./ProColorField";
 import { DEFAULT_CHART_SETTINGS, type ChartSettings } from "@/lib/proChart/chartSettings";
 import { useLockBodyScroll } from "@/lib/useLockBodyScroll";
+import { useDialogDismiss } from "@/lib/proChart/useDialogDismiss";
 import { tr } from "@/lib/proChart/en";
 import "./pro-settings.css";
 
@@ -32,6 +33,7 @@ export function ProChartSettingsDialog({
   precisionAuto: number;
 }) {
   useLockBodyScroll(true);
+  useDialogDismiss(onClose);
   const [tab, setTab] = useState<Tab>(initialTab);
   const s = settings;
   const cd = (p: Partial<ChartSettings["candle"]>) => onChange({ ...s, candle: { ...s.candle, ...p } });

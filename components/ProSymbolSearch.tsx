@@ -6,6 +6,7 @@ import { Search, X } from "lucide-react";
 import { MARKET_SYMBOLS, searchSymbols } from "@/lib/marketData/catalog";
 import type { MarketCategory, MarketSymbol } from "@/lib/marketData/types";
 import { useLockBodyScroll } from "@/lib/useLockBodyScroll";
+import { useDialogDismiss } from "@/lib/proChart/useDialogDismiss";
 import { SegmentedTabs } from "./SegmentedTabs";
 import { ProSymIcon } from "./ProSymIcon";
 import { symbolKind, symbolName } from "@/lib/proChart/symbolMeta";
@@ -42,11 +43,7 @@ export function ProSymbolSearch({
   const inputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => { const el = inputRef.current; if (!el) return; el.focus(); const n = el.value.length; try { el.setSelectionRange(n, n); } catch { /* */ } }, []);
-  useEffect(() => {
-    const k = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); };
-    window.addEventListener("keydown", k);
-    return () => window.removeEventListener("keydown", k);
-  }, [onClose]);
+  useDialogDismiss(onClose);
 
   const cats = useMemo(() => {
     const present = new Set(MARKET_SYMBOLS.map((s) => s.category));

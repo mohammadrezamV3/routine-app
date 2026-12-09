@@ -21,6 +21,7 @@ import {
 } from "@/lib/proChart/state";
 import { useTheme } from "./ThemeProvider";
 import { useLockBodyScroll } from "@/lib/useLockBodyScroll";
+import { useNarrow } from "./ProDrawSheet";
 import { ProChartToolbar } from "./ProChartToolbar";
 import type { CustomIndicatorsApi } from "./useCustomIndicators";
 import type { IndicatorKind } from "@/lib/marketData/types";
@@ -189,7 +190,7 @@ export default function ProChart({ initialSymbol, symbol: symbolProp, onSymbolCh
   const [drawSetId, setDrawSetId] = useState<string | null>(null);
   const [drawMenu, setDrawMenu] = useState<{ id: string; x: number; y: number } | null>(null);
   // ProChart is client-only (ssr:false), so the real breakpoint is known on the first render: no desktop flash on phones
-  const [narrow, setNarrow] = useState(() => { try { return window.matchMedia("(max-width: 899px)").matches; } catch { return false; } });
+  const narrow = useNarrow();
   const [focus, setFocus] = useState(false);
   const [lgOpen, setLgOpen] = useState(false);
   const [realFull, setRealFull] = useState(false);
@@ -281,15 +282,6 @@ export default function ProChart({ initialSymbol, symbol: symbolProp, onSymbolCh
       update({ symbol: code });
     }
   }, [symbolProp, update]);
-
-  // موبایل/دسکتاپ
-  useEffect(() => {
-    const mq = window.matchMedia("(max-width: 899px)");
-    const f = () => setNarrow(mq.matches);
-    f();
-    mq.addEventListener("change", f);
-    return () => mq.removeEventListener("change", f);
-  }, []);
 
   // تمام‌صفحه
   useEffect(() => {
@@ -1220,7 +1212,7 @@ export default function ProChart({ initialSymbol, symbol: symbolProp, onSymbolCh
                 {lgd.c != null && (
                   <div className={`pa-lg2${up ? "" : " is-down"}`}>
                     <b>{fmtNum(lgd.c, cs.precision ?? digits)}</b>
-                    {chg != null && <span>{fmtSigned(chg, cs.precision ?? digits)} {fmtPct(chgPct ?? 0, true)}</span>}
+                    {chg != null && <span><i className="pa-chg-abs">{fmtSigned(chg, cs.precision ?? digits)} </i>{fmtPct(chgPct ?? 0, true)}</span>}
                   </div>
                 )}
                 <button type="button" className="pa-lg-chev" aria-expanded={lgOpen} aria-label={lgOpen ? "Hide chart details" : "Show chart details"} onClick={() => setLgOpen((o) => !o)}><ChevronDown size={20} strokeWidth={1.5} /></button>

@@ -17,27 +17,29 @@
   html body .pc-term.is-narrow :is(.pc-nav, .pc-foot, .pc-bottom, .pc-railbar){ display:none; }
 
   /* ---- chart corner buttons (top right) ---- */
-  .pa-tr{ position:absolute; z-index:6; top:6px; inset-inline-end:68px; display:flex; gap:6px; }
+  .pa-tr{ position:absolute; z-index:6; top:6px; inset-inline-end:82px; display:flex; gap:6px; }
   html body .pc-term .pa-tr button{
-    all:unset; box-sizing:border-box; width:34px; height:34px; display:inline-flex; align-items:center; justify-content:center; border-radius:6px; cursor:pointer;
+    all:unset; box-sizing:border-box; width:40px; height:40px; display:inline-flex; align-items:center; justify-content:center; border-radius:6px; cursor:pointer;
     background:var(--tv-bg); color:var(--tv-text); border:1px solid var(--tv-border); box-shadow:0 1px 2px rgba(0,0,0,.12);
   }
   html body .pc-term .pa-tr button:active{ background:var(--tv-hover); }
   html body .pc-term .pa-tr button.is-on{ background:var(--tv-text); color:var(--tv-bg); border-color:var(--tv-text); }
 
   /* ---- legend (symbol + price, expandable) ---- */
-  html body .pc-term .pc-legend.pa-legend{ top:6px; left:8px; max-width:calc(100% - 156px); font-size:13px; pointer-events:none; }
+  html body .pc-term .pc-legend.pa-legend{ top:6px; left:8px; max-width:calc(100% - 184px); font-size:13px; pointer-events:none; }
   .pa-lg1{ display:flex; align-items:center; gap:7px; min-width:0; height:24px; }
   .pa-lg-name{ font-size:16px; font-weight:500; color:var(--tv-text); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; min-width:0; }
   .pa-chip{ display:inline-flex; align-items:center; gap:5px; height:20px; padding:0 8px 0 7px; border-radius:10px; font-size:11px; font-weight:500; flex:none; color:var(--tv-sub); background:var(--tv-ctl); }
   .pa-chip i{ width:8px; height:8px; border-radius:50%; background:var(--tv-sub); }
   .pa-chip.is-open i{ background:var(--tv-up); } .pa-chip.is-open{ color:var(--tv-up); background:color-mix(in srgb, var(--tv-up) 14%, transparent); }
   .pa-chip.is-proxy{ color:var(--tv-sub); }
-  .pa-lg2{ display:flex; align-items:baseline; gap:8px; height:22px; font-size:15px; font-variant-numeric:tabular-nums; color:var(--tv-up); white-space:nowrap; }
+  .pa-lg2{ overflow:hidden; display:flex; align-items:baseline; gap:8px; height:22px; font-size:15px; font-variant-numeric:tabular-nums; color:var(--tv-up); white-space:nowrap; }
   .pa-lg2.is-down{ color:var(--tv-down); }
   .pa-lg2 b{ font-weight:500; }
+  .pa-lg2 i{ font-style:normal; }
+  @media (max-width:389px){ .pa-chg-abs{ display:none; } .pa-lg2{ font-size:14px; gap:6px; } }
   html body .pc-term .pa-lg-chev{
-    all:unset; box-sizing:border-box; pointer-events:auto; cursor:pointer; margin-top:6px; width:44px; height:30px; display:flex; align-items:center; justify-content:center;
+    all:unset; box-sizing:border-box; pointer-events:auto; cursor:pointer; margin-top:4px; width:44px; height:40px; display:flex; align-items:center; justify-content:center;
     border-radius:6px; border:1px solid var(--tv-border); background:var(--tv-bg); color:var(--tv-text);
   }
   html body .pc-term .pa-lg-chev svg{ transition:transform .2s ease-out; }
@@ -49,7 +51,7 @@
 
   /* brandmark + the visible TradingView attribution link (bottom-left of the chart pane, above the time axis) */
   html body .pc-term.is-narrow .pc-brandmark{ bottom:34px; left:8px; }
-  html body .pc-term .pa-tvlink{ position:absolute; z-index:3; left:78px; bottom:33px; font-size:9.5px; line-height:12px; color:var(--tv-sub); opacity:.85; text-decoration:underline; text-underline-offset:2px; padding:2px 0; }
+  html body .pc-term .pa-tvlink{ position:absolute; z-index:3; left:72px; bottom:21px; font-size:9.5px; line-height:12px; color:var(--tv-sub); opacity:.85; text-decoration:underline; text-underline-offset:2px; padding:12px 6px; }
 
   /* ---- bottom chart toolbar ---- */
   .pa-grow{ flex:1 1 auto; }
@@ -59,8 +61,8 @@
   .pa-sym-track{ position:absolute; inset:0; will-change:transform; --k:0; }
   .pa-sym-row{ position:absolute; inset-inline:0; height:28px; top:0; display:flex; align-items:center; font-size:17px; font-weight:600; letter-spacing:0; white-space:nowrap; }
   .pa-sym-row.is-cur{ top:12px; height:28px; opacity:calc(1 - var(--k) * .55); }
-  .pa-sym-row.is-nb{ margin-top:12px; font-size:15px; font-weight:500; color:var(--tv-sub); opacity:calc(.32 + var(--k) * .68); }
-  html body .pc-term .pa-tf{ height:var(--pa-bar-h, 52px); min-width:36px; padding:0 4px; display:inline-flex; align-items:center; font-size:17px; font-weight:500; color:var(--tv-text); }
+  .pa-sym-row.is-nb{ margin-top:12px; font-size:15px; font-weight:500; color:var(--tv-sub); opacity:calc(var(--k) * .9); }
+  html body .pc-term .pa-tf{ height:var(--pa-bar-h, 52px); min-width:40px; padding:0 4px; display:inline-flex; align-items:center; font-size:17px; font-weight:500; color:var(--tv-text); }
   html body .pc-term .pa-ib{ position:relative; width:42px; height:44px; flex:none; display:inline-flex; align-items:center; justify-content:center; border-radius:8px; }
   html body .pc-term .pa-ib:active, html body .pc-term .pa-tf:active{ background:var(--tv-hover); }
   html body .pc-term .pa-ib[disabled]{ opacity:.35; }
@@ -108,7 +110,6 @@
   .pa-title{ font-size:18px; font-weight:600; }
   html body .pc-term .pa-hbtn{ all:unset; box-sizing:border-box; cursor:pointer; width:40px; height:40px; display:inline-flex; align-items:center; justify-content:center; border-radius:8px; color:var(--tv-text); }
   html body .pc-term .pa-hbtn:active{ background:var(--tv-hover); }
-  .pa-tvhead{ font-size:11px; color:var(--tv-sub); text-decoration:underline; text-underline-offset:2px; padding:4px; }
   .pa-body{ flex:1 1 auto; min-height:0; overflow-y:auto; overscroll-behavior:contain; -webkit-overflow-scrolling:touch; touch-action:pan-y; padding-bottom:8px; -webkit-user-select:text; user-select:text; }
   .pa-pane{ padding:0 10px 10px; }
   .pa-sec{ padding:10px 16px 4px; font-size:11px; font-weight:600; letter-spacing:.06em; color:var(--tv-sub); }
@@ -121,6 +122,21 @@
   .pa-row-val{ color:var(--tv-sub); font-size:15px; }
   .pa-row-chev{ color:var(--tv-sub); flex:none; }
   .pa-tfchip{ min-width:28px; text-align:center; font-size:14px; font-weight:600; }
+  /* while the drawing actions bar is up it carries the Drawing tools button, so the toolbar does not repeat it */
+  html body .pc-term:has(.pd-mbar) .pa-drawwrap{ display:none; }
+  /* keyboard shortcut hints mean nothing on a phone */
+  html body .tvd-sheet2 .tvd-mkey{ display:none; }
+  /* sheet panes (watchlist, alerts, journal): 40px tap targets and 16px fields so iOS never zooms on focus */
+  html body .pc-term .pa-pane :is(.pc-watch-main, .pc-wl-name, .pc-iconbtn){ min-height:40px; }
+  html body .pc-term .pa-pane .pc-iconbtn{ min-width:40px; }
+  html body .pc-term .pa-pane :is(select, input.wsearch-newform-name, .trade-glass-field, .btn, .account-outline-btn){ min-height:40px; }
+  html body .pc-term .pa-pane .auth-tabs .auth-tab{ height:40px; }
+  html body .pc-term .pa-pane .btn-icon{ min-width:40px; }
+  html body .pc-term .pa-pane .tick-btn{ position:relative; }
+  html body .pc-term .pa-pane .tick-btn::after{ content:""; position:absolute; inset:-9px; }
+  html body .pc-term .pa-lg-more .pc-legend-acts button{ min-width:36px; min-height:32px; }
+  /* iOS zooms into fields under 16px: every field of the phone terminal, its dialogs and popups */
+  html body :is(.pc-term, .pc-dialog, .pc-pop) :is(input, select, textarea):not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]){ font-size:16px !important; }
   /* floating drawing bars sit in the chart pane (above the time axis), never over the toolbar */
   html body .pc-term.is-narrow .pc-chartwrap{ overflow:hidden; }
 }
@@ -133,8 +149,8 @@
 /* narrow phones (iPhone SE and smaller): keep every toolbar button on screen */
 @media (max-width:389px){
   html body .pc-term .pa-sym{ width:88px; }
-  html body .pc-term .pa-ib, html body .pc-term .pa-drawwrap .tvd-ib{ width:36px; }
-  html body .pc-term .pa-tf{ min-width:30px; font-size:16px; }
+  html body .pc-term .pa-ib, html body .pc-term .pa-drawwrap .tvd-ib{ width:40px; }
+  html body .pc-term .pa-tf{ min-width:40px; font-size:16px; }
   html body .pc-term .pa-sym-row{ font-size:16px; }
   .pa-bar{ padding-inline:6px 0; }
 }

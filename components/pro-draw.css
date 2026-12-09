@@ -287,8 +287,8 @@ html body .tvd .tvd-tpldel:hover{ color:var(--tv-danger); background:var(--tv-ho
   }
   .pd-bar .tvd-sep{ display:none; }
   html body .tvd.pd-bar .tvd-grip{ width:22px; height:44px; color:#6f6f6f; }
-  html body .tvd.pd-bar .tvd-ib{ width:38px; height:44px; border-radius:8px; }
-  html body .tvd.pd-bar .tvd-tplbtn{ width:38px; padding:0; }
+  html body .tvd.pd-bar .tvd-ib{ width:40px; height:44px; border-radius:8px; flex:none; }
+  html body .tvd.pd-bar .tvd-tplbtn{ width:40px; padding:0; }
   html body .tvd.pd-bar .tvd-tplbtn svg:not(:first-child){ display:none; }
   html body .tvd.pd-bar .tvd-pick{ height:44px; min-width:0; padding:0 6px; border-radius:8px; }
   html body .tvd.pd-bar .tvd-pick.is-compact .tvd-prev{ display:none; }
@@ -385,10 +385,10 @@ html body .tvd .otree-act.is-on{ color:var(--tv-accent); }
 .pd-mbar{ display:none; }
 @media (max-width:899px){
   html body .tvd.pd-mbar{
-    position:absolute; z-index:6; inset-inline:8px; bottom:34px; display:flex; align-items:center; gap:2px; height:48px; padding:0 6px 0 5px;
+    position:absolute; z-index:6; inset-inline:8px; bottom:52px; display:flex; align-items:center; gap:2px; height:48px; padding:0 6px 0 5px;
     background:rgba(24,24,24,.97); color:#e6e6e6; border-radius:12px; box-shadow:0 4px 14px rgba(0,0,0,.45), 0 1px 3px rgba(0,0,0,.4);
   }
-  .pc-chartwrap:has(.pd-mbar) .pc-nav{ bottom:92px; }
+  .pc-chartwrap:has(.pd-mbar) .pc-nav{ bottom:110px; }
   html body .tvd .pd-mbar-btn, html body .tvd .pd-mbar-tool{ display:inline-flex; align-items:center; justify-content:center; width:40px; height:40px; flex:none; border-radius:10px; color:#d6d6d6; cursor:pointer; }
   html body .tvd .pd-mbar-tool{ width:44px; height:40px; background:#383838; color:#fff; }
   html body .tvd .pd-mbar-btn.is-on{ color:#fff; background:#333; }
@@ -396,4 +396,10 @@ html body .tvd .otree-act.is-on{ color:var(--tv-accent); }
   html body .tvd .pd-mbar-btn[disabled]{ opacity:.4; }
   .pd-mbar-fill{ flex:1 1 auto; }
   .pd-mbar-sep{ width:1px; height:22px; margin:0 4px; background:#444; flex:none; }
+}
+
+/* 320px phones: keep every action of the bottom drawing bar on screen */
+@media (max-width:359px){
+  html body .tvd .pd-mbar-btn{ width:36px; }
+  html body .tvd.pd-mbar{ gap:0; }
 }

@@ -243,6 +243,7 @@ html body .pc-dialog .pc-search-field svg{ inset-inline-start:12px; left:12px; r
 html body .pc-dialog .pc-search-input, html body .pc-dialog input.wsearch-newform-name{
   height:40px; border-radius:6px; background:var(--tv-input); border:1px solid var(--tv-border); box-shadow:none; backdrop-filter:none; -webkit-backdrop-filter:none; color:var(--tv-text); font-size:15px; padding-inline:36px 12px; padding-left:36px; padding-right:12px;
 }
+html body .pc-dialog .pc-search-field .pc-search-input.pc-search-input{ padding-inline-start:36px; padding-inline-end:12px; }
 html body .pc-dialog .pc-search-input:focus{ border-color:var(--tv-accent); outline:0; box-shadow:0 0 0 1px var(--tv-accent); }
 html body .pc-dialog :is(input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]), select, textarea){
   background:var(--tv-input); border:1px solid var(--tv-border); border-radius:4px; box-shadow:none; backdrop-filter:none; -webkit-backdrop-filter:none; color:var(--tv-text); font-size:14px;
@@ -260,7 +261,7 @@ html body .pc-dialog .pc-scroll-x > .auth-tabs, html body .pc-dialog > .auth-tab
   background:transparent; border:0; box-shadow:none; backdrop-filter:none; -webkit-backdrop-filter:none; padding:0; gap:6px; border-radius:0; width:max-content; min-width:0;
 }
 html body .pc-dialog .auth-tabs .auth-tab{ height:28px; padding:0 12px; border-radius:14px; font-size:13px; font-weight:500; color:var(--tv-text); background:var(--tv-ctl); flex:0 0 auto; }
-html body .pc-dialog .auth-tabs .auth-tab.active, html body .pc-dialog .auth-tabs .auth-tab.active:hover{ background:var(--tv-text); color:var(--tv-bg2); }
+html body .pc-dialog.pc-dialog .auth-tabs .auth-tab.active, html body .pc-dialog.pc-dialog .auth-tabs .auth-tab.active:hover{ background:var(--tv-text); color:var(--tv-bg2); }
 html body .pc-dialog .auth-tabs .auth-tab-indicator{ display:none; }
 
 html body .pc-dialog .pc-sym-list{ max-height:min(52vh, 440px); border-top:1px solid var(--tv-border); padding:0; }

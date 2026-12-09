@@ -12,6 +12,7 @@ import {
 import type { ChartStyle, Timeframe } from "@/lib/marketData/types";
 import { INTERVAL_GROUPS, legendInterval } from "@/lib/proChart/tvFormat";
 import type { ProRailTab } from "./ProChart";
+import { isSelfPop } from "@/lib/proChart/useDialogDismiss";
 import { ProAppSheet } from "./ProAppSheet";
 import "./pro-app.css";
 
@@ -60,6 +61,19 @@ export type ProMobileChromeProps = {
   panels: ProRailTab[];
   host: HTMLElement | null;
 };
+
+function useMq(query: string): boolean {
+  const [m, setM] = useState(false);
+  useEffect(() => {
+    let mq: MediaQueryList;
+    try { mq = window.matchMedia(query); } catch { return; }
+    const on = () => setM(mq.matches);
+    on();
+    mq.addEventListener("change", on);
+    return () => mq.removeEventListener("change", on);
+  }, [query]);
+  return m;
+}
 
 /** vertical swipe on the symbol: previous / next watchlist symbol, the neighbours peek faded above and below */
 function SymbolSwipe({ symbol, list, onPick, onTap }: { symbol: string; list: string[]; onPick: (code: string) => void; onTap: () => void }) {
@@ -144,11 +158,11 @@ export default function ProMobileChrome(p: ProMobileChromeProps) {
       try { window.history.pushState({ ...(window.history.state ?? {}), pcSheet: 1 }, "", window.location.href); } catch { pushed.current = false; }
     } else if (!isOpen && pushed.current) {
       pushed.current = false;
-      try { if ((window.history.state as { pcSheet?: number } | null)?.pcSheet) window.history.back(); } catch { /* */ }
+      try { window.history.back(); } catch { /* */ }
     }
   }, [isOpen]);
   useEffect(() => {
-    const onPop = () => { if (pushed.current) { pushed.current = false; setSheet(null); } };
+    const onPop = () => { if (isSelfPop()) return; if (pushed.current) { pushed.current = false; setSheet(null); } };
     window.addEventListener("popstate", onPop);
     return () => window.removeEventListener("popstate", onPop);
   }, []);
@@ -184,6 +198,12 @@ export default function ProMobileChrome(p: ProMobileChromeProps) {
     [],
   );
 
+  // the bottom nav is hidden in focus mode and on landscape phones (same query as pro-app.css): only then the More sheet repeats its entries
+  const landscape = useMq("(orientation:landscape) and (max-height:520px)");
+  const navHidden = p.focus || landscape;
+  // 320px phones: the toolbar drops Fullscreen (tap targets stay 40px) and the More sheet carries it instead
+  const tiny = useMq("(max-width:359px)");
+
   const more = (page: "main" | "style") => open({ kind: "more", page });
   const run = (fn: () => void) => () => { close(); window.setTimeout(fn, 60); };
 
@@ -200,9 +220,11 @@ export default function ProMobileChrome(p: ProMobileChromeProps) {
         <button type="button" className="pa-ib" aria-label="More" aria-haspopup="dialog" onClick={() => more("main")}><Ellipsis size={24} strokeWidth={1.5} /></button>
         <span className="pa-bar-sep" aria-hidden />
         <button type="button" className="pa-ib" aria-label="Undo" disabled={!p.canUndo} onClick={p.onUndo}><Undo2 size={24} strokeWidth={1.5} /></button>
-        <button type="button" className="pa-ib" aria-label={p.fullscreen ? "Exit full screen" : "Fullscreen mode"} onClick={p.onFullscreen}>
-          {p.fullscreen ? <Minimize size={24} strokeWidth={1.5} /> : <Maximize size={24} strokeWidth={1.5} />}
-        </button>
+        {!tiny && (
+          <button type="button" className="pa-ib" aria-label={p.fullscreen ? "Exit full screen" : "Fullscreen mode"} onClick={p.onFullscreen}>
+            {p.fullscreen ? <Minimize size={24} strokeWidth={1.5} /> : <Maximize size={24} strokeWidth={1.5} />}
+          </button>
+        )}
       </div>
 
       <nav className="pa-nav" aria-label="App navigation">
@@ -243,8 +265,7 @@ export default function ProMobileChrome(p: ProMobileChromeProps) {
         <ProAppSheet
           title={sheet.page === "style" ? "Chart type" : "More"}
           mode="bottom" onClose={close} onBack={sheet.page === "style" ? () => more("main") : undefined}
-          headExtra={sheet.page === "main" ? <a className="pa-tvhead" href="https://www.tradingview.com/" target="_blank" rel="noopener noreferrer">Charts by TradingView</a> : undefined}
-        >
+                  >
           {sheet.page === "style" ? (
             STYLES.map(({ value, label, Icon }) => (
               <Row key={value} icon={<Icon size={24} strokeWidth={1.5} />} label={label} on={value === p.style} onClick={() => { p.onStyle(value); close(); }} />
@@ -252,20 +273,19 @@ export default function ProMobileChrome(p: ProMobileChromeProps) {
           ) : (
             <>
               <Row icon={<styleMeta.Icon size={24} strokeWidth={1.5} />} label="Chart type" value={styleMeta.label} chevron onClick={() => more("style")} />
-              {panel("watch") && <Row icon={<List size={24} strokeWidth={1.5} />} label="Watchlist" chevron onClick={() => open({ kind: "panel", id: "watch" })} />}
-              {panel("journal") && <Row icon={<BookOpen size={24} strokeWidth={1.5} />} label="Journal and tools" chevron onClick={() => open({ kind: "panel", id: "journal" })} />}
-              {panel("alerts") && <Row icon={<AlarmClockPlus size={24} strokeWidth={1.5} />} label="Create alert" onClick={() => open({ kind: "panel", id: "alerts" })} />}
+              {navHidden && panel("watch") && <Row icon={<List size={24} strokeWidth={1.5} />} label="Watchlist" chevron onClick={() => open({ kind: "panel", id: "watch" })} />}
+              {navHidden && panel("journal") && <Row icon={<BookOpen size={24} strokeWidth={1.5} />} label="Journal and tools" chevron onClick={() => open({ kind: "panel", id: "journal" })} />}
+              {navHidden && panel("alerts") && <Row icon={<AlarmClockPlus size={24} strokeWidth={1.5} />} label="Create alert" onClick={() => open({ kind: "panel", id: "alerts" })} />}
               {p.onReplay && <Row icon={<Rewind size={24} strokeWidth={1.5} />} label="Bar replay" on={!!p.replayActive} onClick={run(p.onReplay)} />}
               {panel("bt-backtest") && <Row icon={<FlaskConical size={24} strokeWidth={1.5} />} label="Backtest" chevron onClick={() => open({ kind: "panel", id: "bt-backtest" })} />}
               {panel("bt-paper") && <Row icon={<NotebookPen size={24} strokeWidth={1.5} />} label="Paper trading" chevron onClick={() => open({ kind: "panel", id: "bt-paper" })} />}
               {panel("calendar") && <Row icon={<CalendarDays size={24} strokeWidth={1.5} />} label="Economic calendar" chevron onClick={() => open({ kind: "panel", id: "calendar" })} />}
               {panel("chat") && <Row icon={<MessageCircle size={24} strokeWidth={1.5} />} label="Symbol chat" chevron onClick={() => open({ kind: "panel", id: "chat" })} />}
               {panel("library") && <Row icon={<Library size={24} strokeWidth={1.5} />} label="Indicator library" chevron onClick={() => open({ kind: "panel", id: "library" })} />}
-              <Row icon={<Undo2 size={24} strokeWidth={1.5} />} label="Undo" disabled={!p.canUndo} onClick={() => p.onUndo()} />
               <Row icon={<Redo2 size={24} strokeWidth={1.5} />} label="Redo" disabled={!p.canRedo} onClick={() => p.onRedo()} />
               <Row icon={<Camera size={24} strokeWidth={1.5} />} label="Take a snapshot" onClick={run(p.onScreenshot)} />
               <Row icon={<Settings size={24} strokeWidth={1.5} />} label="Chart settings" onClick={run(p.onSettings)} />
-              <Row icon={p.fullscreen ? <Minimize size={24} strokeWidth={1.5} /> : <Maximize size={24} strokeWidth={1.5} />} label={p.fullscreen ? "Exit full screen" : "Fullscreen mode"} onClick={run(p.onFullscreen)} />
+              {tiny && <Row icon={p.fullscreen ? <Minimize size={24} strokeWidth={1.5} /> : <Maximize size={24} strokeWidth={1.5} />} label={p.fullscreen ? "Exit full screen" : "Fullscreen mode"} onClick={run(p.onFullscreen)} />}
             </>
           )}
         </ProAppSheet>
