@@ -15,6 +15,9 @@ export function conditionText(c: AlertCondition): string {
   }
 }
 
+/** هشدار روی خط روند؟ (سطح ثابت نداره؛ سرور بررسی می‌کنه) */
+const isLineAlert = (a: PriceAlertDto) => (a as { kind?: string }).kind === "LINE";
+
 /** شرط پیشنهادی برای یک سطح: بالاتر از قیمت فعلی = عبور رو به بالا */
 export function suggestCondition(level: number, last: number | null): AlertCondition {
   if (last === null || !Number.isFinite(last)) return "cross";
@@ -25,7 +28,7 @@ export function suggestCondition(level: number, last: number | null): AlertCondi
 export function detectCrossings(alerts: PriceAlertDto[], symbol: string, prev: number | null, last: number): PriceAlertDto[] {
   if (!Number.isFinite(last)) return [];
   return alerts.filter((a) => {
-    if (!a.active || a.symbol !== symbol) return false;
+    if (!a.active || a.symbol !== symbol || isLineAlert(a)) return false;
     if (a.condition === "above") return evaluateAlert(a, prev, last) && !(prev !== null && prev >= a.price);
     if (a.condition === "below") return evaluateAlert(a, prev, last) && !(prev !== null && prev <= a.price);
     return evaluateAlert(a, prev, last);
@@ -35,5 +38,5 @@ export function detectCrossings(alerts: PriceAlertDto[], symbol: string, prev: n
 /** هشدارهای فعال نماد جاری که باید خط خط‌چین بگیرن */
 export function alertsForLines(alerts: PriceAlertDto[], symbol: string | undefined): PriceAlertDto[] {
   if (!symbol) return [];
-  return alerts.filter((a) => a.active && a.symbol === symbol);
+  return alerts.filter((a) => a.active && a.symbol === symbol && !isLineAlert(a));
 }

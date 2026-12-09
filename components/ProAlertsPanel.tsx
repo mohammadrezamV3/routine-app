@@ -12,6 +12,7 @@ import { MARKET_SYMBOLS } from "@/lib/marketData/catalog";
 import type { AlertCondition } from "@/lib/marketData/types";
 import { ALERT_CONDITIONS, conditionText, suggestCondition } from "@/lib/proPanels/alertLogic";
 import { checkNumber } from "@/lib/numberLimits";
+import { formatLineAlert } from "@/lib/marketData/lineAlert";
 import type { ProChartApi } from "./ProChart";
 import type { useProAlerts } from "./useProAlerts";
 
@@ -89,7 +90,12 @@ export default function ProAlertsPanel({ api, ctrl }: { api: ProChartApi | null;
             <TickButton checked={a.active} size={22} label={a.active ? "Turn off" : "Turn on"} onToggle={() => run(() => ctrl.patch(a.id, { active: !a.active }))} />
             <div className="pp-item-main">
               <b className="pp-sym">{a.symbol}</b>
-              <span>{conditionText(a.condition)} <b dir="ltr">{fmt(a.price)}</b></span>
+              {(a as { kind?: string }).kind === "LINE"
+                ? (() => {
+                  const f = formatLineAlert(a as Parameters<typeof formatLineAlert>[0], Math.floor(Date.now() / 1000), MARKET_SYMBOLS.find((m) => m.code === a.symbol)?.digits ?? 5);
+                  return <span>{conditionText(a.condition)} {f.title} <b dir="ltr">{f.price ?? "n/a"}</b></span>;
+                })()
+                : <span>{conditionText(a.condition)} <b dir="ltr">{fmt(a.price)}</b></span>}
               <small>{a.once ? "Once" : "Repeat"}{a.triggeredAt ? ` · Triggered ${fmtTime(a.triggeredAt)}` : ""}{a.note ? ` · ${a.note}` : ""}</small>
             </div>
             <button type="button" className="btn btn-icon btn-bare btn-sm" aria-label="Delete" onClick={() => run(() => ctrl.remove(a.id))}><Trash2 size={15} /></button>
