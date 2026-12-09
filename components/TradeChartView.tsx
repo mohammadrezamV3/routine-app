@@ -192,6 +192,7 @@ export function TradeChartView() {
           onReady={(api) => { setChartApi(api); pro.onReady(api); }}
           customInd={customInd}
           bottomTabs={pro.bottomTabs}
+          bottomRequest={pro.bottomRequest}
           overlaySlot={pro.overlay}
           replayCandles={pro.replayCandles}
           replayActive={pro.replayActive}

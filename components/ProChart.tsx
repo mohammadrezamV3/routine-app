@@ -86,6 +86,8 @@ type Props = {
   replayCandles?: Candle[] | null;
   replayActive?: boolean;
   onReplayToggle?: () => void;
+  /** درخواست باز شدن یک تب پنل پایین (n برای تکرار درخواست یکسان عوض می‌شه) */
+  bottomRequest?: { id: string; n: number } | null;
 };
 
 type Colors = { text: string; win: string; loss: string; grid: string; cross: string; accent: string; light: boolean };
@@ -167,7 +169,7 @@ function fmtNum(v: number | undefined, digits: number): string {
 type IndSeries = { cfg: IndicatorConfig; lineIdx: number; key: string; label: string; color: string; histogram: boolean; series: ISeriesApi<SeriesType> };
 type Legend = { time: number | null; o?: number; h?: number; l?: number; c?: number; prevClose?: number; vals: Record<string, number | undefined> };
 
-export default function ProChart({ initialSymbol, symbol: symbolProp, onSymbolChange, leftSlot, bottomTabs, overlaySlot, onReady, rail, customInd, replayCandles, replayActive, onReplayToggle }: Props) {
+export default function ProChart({ initialSymbol, symbol: symbolProp, onSymbolChange, leftSlot, bottomTabs, overlaySlot, onReady, rail, customInd, replayCandles, replayActive, onReplayToggle, bottomRequest }: Props) {
   const { theme } = useTheme();
   const light = theme === "light";
 
@@ -218,6 +220,7 @@ export default function ProChart({ initialSymbol, symbol: symbolProp, onSymbolCh
   const layoutSymRef = useRef<string | null>(null);
   const lastSavedRef = useRef("");
   const bottomOpen = term.bottomOpen;
+  useEffect(() => { if (bottomRequest) { setBottomId(bottomRequest.id); setTerm((t) => ({ ...t, bottomOpen: true })); } }, [bottomRequest]);
   const setBottomOpen = (f: (o: boolean) => boolean) => setTerm((t) => ({ ...t, bottomOpen: f(t.bottomOpen) }));
   const fullscreen = realFull || pseudoFull;
 

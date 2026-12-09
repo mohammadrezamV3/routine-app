@@ -12,18 +12,22 @@ import "./pro-panels.css";
 import type { ProChartApi, ProChartBottomTab } from "./ProChart";
 import { useProAlerts, type ProToast } from "./useProAlerts";
 import { ProReplayBar, useProReplay } from "./ProReplay";
+import { useProPaper } from "./useProPaper";
 import { tr } from "@/lib/i18n";
 import type { Candle } from "@/lib/marketData/types";
 
 const ProAlertsPanel = dynamic(() => import("./ProAlertsPanel"), { ssr: false });
 const ProBacktestPanel = dynamic(() => import("./ProBacktestPanel"), { ssr: false });
+const ProPaperTrade = dynamic(() => import("./ProPaperTrade"), { ssr: false });
 
 type Menu = { x: number; y: number; price: number; time: number | null };
 
 export type ProPanels = {
   onReady: (api: ProChartApi) => void;
-  /** تب «بک‌تست» برای bottomTabs */
+  /** تب‌های «بک‌تست» و (وسط بازپخش) «معامله‌ی تمرینی» برای bottomTabs */
   bottomTabs: ProChartBottomTab[];
+  /** درخواست باز شدن یک تب پایین (مثلا تب معامله‌ی تمرینی با شروع بازپخش) */
+  bottomRequest: { id: string; n: number } | null;
   /** برای overlaySlot: منوی راست‌کلیک/نگه‌داشتن، نوار بازپخش و تویست‌ها */
   overlay: React.ReactNode;
   /** محتوای پنل کناری/ریل هشدارها */
@@ -50,6 +54,9 @@ export function useProPanels(): ProPanels {
 
   const alerts = useProAlerts(api, pushToast);
   const replay = useProReplay(api);
+  const paper = useProPaper(api, replay);
+  const [bottomRequest, setBottomRequest] = useState<{ id: string; n: number } | null>(null);
+  useEffect(() => { if (replay.active) setBottomRequest((r) => ({ id: "paper", n: (r?.n ?? 0) + 1 })); }, [replay.active]);
   const { createAlertAtPrice } = alerts;
 
   // راست‌کلیک / نگه‌داشتن طولانی روی چارت
@@ -93,9 +100,13 @@ export function useProPanels(): ProPanels {
     };
   }, [api]);
 
+  const symInfo = api?.getSymbol();
   const bottomTabs = useMemo<ProChartBottomTab[]>(
-    () => [{ id: "backtest", label: tr("بک‌تست", "Backtest"), content: <ProBacktestPanel api={api} /> }],
-    [api],
+    () => [
+      { id: "backtest", label: tr("بک‌تست", "Backtest"), content: <ProBacktestPanel api={api} /> },
+      ...(replay.active ? [{ id: "paper", label: tr("معامله‌ی تمرینی", "Paper trading"), content: <ProPaperTrade paper={paper} digits={symInfo?.digits ?? 5} symbol={symInfo?.code ?? ""} /> }] : []),
+    ],
+    [api, replay.active, paper, symInfo?.digits, symInfo?.code],
   );
   const alertsPanel = useMemo(() => <ProAlertsPanel api={api} ctrl={alerts} />, [api, alerts]);
 
@@ -140,7 +151,7 @@ export function useProPanels(): ProPanels {
   );
 
   return {
-    onReady: setApi, bottomTabs, overlay, alertsPanel,
+    onReady: setApi, bottomTabs, bottomRequest, overlay, alertsPanel,
     activeAlertCount: alerts.alerts.filter((a) => a.active).length,
     replayCandles: replay.replayCandles, replayActive: replay.active || replay.picking,
     toggleReplay: () => (replay.active || replay.picking ? replay.stop() : replay.beginPick()),
