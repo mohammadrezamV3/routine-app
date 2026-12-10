@@ -92,3 +92,37 @@ export function applySpotToLastCandle(candles: Candle[], tf: Timeframe, bid: num
   const v = Math.round(bid * f) / f;
   return [...candles.slice(0, -1), { ...last, close: v, high: Math.max(last.high, v), low: Math.min(last.low, v) }];
 }
+
+/** وضعیت کندل زنده‌ی در حال شکل‌گیری (از bid اسپات) برای یک نماد و تایم‌فریم */
+export interface LiveBarState { bucket: number; open: number; high: number; low: number; close: number }
+
+/**
+ * کندل در حال شکل‌گیری رو از bid اسپات می‌سازه/ادغام می‌کنه (برای منبعی که کندل جاری رو نداره یا 1-2 دقیقه عقبه).
+ * هیچ کندل قدیمی‌تر از آخری دست نمی‌خوره. وقتی بازار بسته است، قیمت هم‌مقیاس نیست یا ورودی نامعتبره بدون تغییر برمی‌گرده.
+ * ورودی دست نمی‌خوره.
+ */
+export function applyLiveBar(
+  candles: Candle[], tf: Timeframe, bid: number, nowSec: number, digits: number, state?: LiveBarState,
+): { candles: Candle[]; state: LiveBarState | undefined } {
+  const last = candles[candles.length - 1];
+  if (!last || !Number.isFinite(bid) || bid <= 0) return { candles, state };
+  const tfSec = TF_SECONDS[tf];
+  if (nowSec - last.time > 3 * tfSec + 3600) return { candles, state };
+  if (Math.abs(bid - last.close) / last.close > 0.02) return { candles, state };
+  const bucket = bucketStart(nowSec, tfSec);
+  if (last.time > bucket) return { candles, state };
+  const f = 10 ** Math.min(10, digits + 1);
+  const v = Math.round(bid * f) / f;
+  const st = state && state.bucket === bucket ? state : undefined;
+  if (last.time === bucket) {
+    const high = Math.max(last.high, st?.high ?? v, v);
+    const low = Math.min(last.low, st?.low ?? v, v);
+    const next: LiveBarState = { bucket, open: last.open, high, low, close: v };
+    return { candles: [...candles.slice(0, -1), { ...last, high, low, close: v }], state: next };
+  }
+  const open = st ? st.open : last.time === bucket - tfSec ? last.close : v;
+  const high = Math.max(open, st?.high ?? v, v);
+  const low = Math.min(open, st?.low ?? v, v);
+  const next: LiveBarState = { bucket, open, high, low, close: v };
+  return { candles: [...candles, { time: bucket, open, high, low, close: v, volume: 0 }], state: next };
+}

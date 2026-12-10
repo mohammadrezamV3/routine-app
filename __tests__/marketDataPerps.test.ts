@@ -6,6 +6,7 @@ import { HL_INTERVAL, hyperliquidProvider, hyperliquidRange, parseHyperliquidCan
 import { GATE_INTERVAL, gateProvider, gateUrl, parseGateCandles } from "@/lib/marketData/providers/gate";
 import { adjustedNote } from "@/lib/marketData/spotBasis";
 import { TIMEFRAMES } from "@/lib/marketData/types";
+import { providerHealth } from "@/lib/marketData/health";
 import { __resetMarketCaches, getCandles } from "@/lib/marketData/server";
 
 const sym = (c: string) => findSymbol(c)!;
@@ -146,6 +147,7 @@ describe("perps through the server chain", () => {
   beforeEach(() => {
     calls.length = 0;
     __resetMarketCaches();
+    providerHealth.markDown("dukascopy", 600_000); // اینجا زنجیره‌ی پرپچوال سنجیده می‌شه؛ Dukascopy تو تست خودش
     delete process.env.OANDA_API_TOKEN;
     delete process.env.TWELVEDATA_API_KEY;
     delete process.env.MARKET_DATA_PROVIDER;

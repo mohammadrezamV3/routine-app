@@ -3,7 +3,7 @@
 // همه‌ی کش‌ها سقف اندازه دارن و هر درخواست بیرونی از دروازه‌ی upstream.ts می‌گذره. فقط سمت سرور.
 import { LruTtlCache } from "../guard/lruCache";
 import { findSymbol } from "./catalog";
-import { applySpotToLastCandle, roundCandles } from "./aggregate";
+import { applyLiveBar, applySpotToLastCandle, roundCandles, type LiveBarState } from "./aggregate";
 import { providerHealth } from "./health";
 import { providerOrder, type RoutePurpose } from "./routing";
 import { UpstreamBusyError } from "./upstream";
@@ -14,6 +14,7 @@ import { makeBinanceProvider } from "./providers/binance";
 import { okxProvider } from "./providers/okx";
 import { hyperliquidProvider } from "./providers/hyperliquid";
 import { gateProvider } from "./providers/gate";
+import { dukascopyProvider } from "./providers/dukascopy";
 import { swissquoteProvider } from "./providers/swissquote";
 import { adjustedNote, cachedBasis, clearBasis, isBasisSymbol, roundBasis, shiftCandles, spotFresh, updateBasis } from "./spotBasis";
 import { ProviderError, type CandleResult, type MarketProvider, type ProviderId } from "./providers/types";
@@ -33,6 +34,7 @@ function providers(env: NodeJS.ProcessEnv = process.env): Map<ProviderId, Market
   map.set("okx", okxProvider); // پرپچوال‌های بدون کلید (فلز/انرژی/شاخص/سهام)؛ فقط نمادهای نگاشت‌شده (symbolMap.ts)
   map.set("hyperliquid", hyperliquidProvider);
   map.set("gate", gateProvider);
+  map.set("dukascopy", dukascopyProvider); // بدون کلید؛ اسپات/CFD واقعی BID، فقط نمادهای نگاشت‌شده و فقط کندل (providerOrder)
   map.set("swissquote", swissquoteProvider); // بدون کلید؛ فقط در زنجیره‌ی قیمت لحظه‌ای (providerOrder purpose=quotes)
   if (env.TWELVEDATA_API_KEY) map.set("twelvedata", makeTwelveDataProvider(env.TWELVEDATA_API_KEY));
   if (env.OANDA_API_TOKEN) map.set("oanda", makeOandaProvider({ token: env.OANDA_API_TOKEN, env: env.OANDA_ENV, accountId: env.OANDA_ACCOUNT_ID || undefined, price: oandaPriceMode(env.OANDA_PRICE) }));
@@ -160,6 +162,31 @@ function pruneTail(now: number) {
   }
 }
 
+const liveBars = new Map<string, LiveBarState>();
+const LIVE_BARS_MAX = 2000;
+
+async function applyDukascopyLive(res: CandlesResponse, symbol: MarketSymbol, tf: Timeframe): Promise<void> {
+  if (!swissquoteProvider.supports(symbol) || providerHealth.isDown("swissquote")) return;
+  const spot = await swissquoteProvider.spot(symbol).catch(() => null);
+  if (!spot) return;
+  const f = 10 ** Math.min(10, symbol.digits + 1);
+  res.bid = Math.round(spot.bid * f) / f;
+  res.ask = Math.round(spot.ask * f) / f;
+  if (!spotFresh(spot.ts)) return;
+  const key = `${symbol.code}|${tf}`;
+  const out = applyLiveBar(res.candles, tf, spot.bid, Date.now() / 1000, symbol.digits, liveBars.get(key));
+  res.candles = out.candles;
+  if (out.state) {
+    liveBars.delete(key);
+    liveBars.set(key, out.state);
+    while (liveBars.size > LIVE_BARS_MAX) {
+      const oldest = liveBars.keys().next().value;
+      if (oldest === undefined) break;
+      liveBars.delete(oldest);
+    }
+  }
+}
+
 /**
  * اسپات واقعی Swissquote روی دم زنده:
  *  - کندل‌های یاهوی فارکس (=X، بدون proxy): کندل در حال شکل‌گیری با bid به‌روز می‌شه (close و گسترش high/low)
@@ -167,6 +194,12 @@ function pruneTail(now: number) {
  * منبع OANDA/Twelve Data دست نمی‌خوره. خطا یا نبودن فید = بدون تغییر.
  */
 async function overlaySpot(res: CandlesResponse, symbol: MarketSymbol, tf: Timeframe, used: MarketProvider): Promise<void> {
+  // Dukascopy اسپات واقعی BID است: کندل‌های قدیمی هیچ‌وقت دست نمی‌خورن؛ چون فیدش یکی دو دقیقه عقبه و کندل در حال شکل‌گیری
+  // (مخصوصا 1m) رو نداره، کندل زنده از bid اسپات Swissquote ساخته/ادغام می‌شه و bid/ask برای جعبه‌های SELL/BUY میاد
+  if (used.id === "dukascopy") {
+    await applyDukascopyLive(res, symbol, tf);
+    return;
+  }
   if ((used.id !== "yahoo" && !res.isProxy) || !swissquoteProvider.supports(symbol) || providerHealth.isDown("swissquote")) return;
   const spot = await swissquoteProvider.spot(symbol).catch(() => null);
   if (!spot) return;
@@ -234,6 +267,14 @@ async function getTail(symbol: MarketSymbol, tf: Timeframe): Promise<CandlesResp
   return p;
 }
 
+/** صفحه‌ی اول تاریخچه (بدون to) هم همون کندل زنده‌ی دم رو می‌گیره؛ کش خام دست نمی‌خوره */
+async function withDukaLive(res: CandlesResponse, symbol: MarketSymbol, tf: Timeframe, to: number | undefined): Promise<CandlesResponse> {
+  if (to !== undefined || res.source !== "Dukascopy") return res;
+  const copy = { ...res };
+  await applyDukascopyLive(copy, symbol, tf);
+  return copy;
+}
+
 export async function getCandles(code: string, tf: Timeframe, to?: number, opts: { tail?: boolean } = {}): Promise<CandlesResponse> {
   const symbol = findSymbol(code);
   if (!symbol) throw new MarketDataError("unknown_symbol");
@@ -242,7 +283,7 @@ export async function getCandles(code: string, tf: Timeframe, to?: number, opts:
   const key = `${leadId(symbol)}|${symbol.code}|${tf}|${to ?? "now"}`;
   const cache = candleCaches[ttl];
   const hit = cache.get(key);
-  if (hit) return adjustHistory(hit, symbol, tf, to);
+  if (hit) return withDukaLive(await adjustHistory(hit, symbol, tf, to), symbol, tf, to);
   const pending = inflight.get(key);
   if (pending) return pending;
   const p = (async () => {
@@ -252,7 +293,7 @@ export async function getCandles(code: string, tf: Timeframe, to?: number, opts:
       const res = respond(symbol, tf, r, used, r.hasMore);
       // پاسخ خالی کش نشه تا خطای موقت چسبنده نشه
       if (res.candles.length) cache.set(key, res);
-      return await adjustHistory(res, symbol, tf, to);
+      return await withDukaLive(await adjustHistory(res, symbol, tf, to), symbol, tf, to);
     } catch (e) {
       throw new MarketDataError("provider", e instanceof Error ? e.message : "provider");
     } finally {

@@ -11,7 +11,7 @@ import { parseSwissquote, makeSwissquoteProvider, swissquoteUrl } from "@/lib/ma
 import { applySpotToLastCandle } from "@/lib/marketData/aggregate";
 import { cachedBasis, medianOf, rawBasis, roundBasis, shiftCandles, smoothBasis, spotFresh, updateBasis } from "@/lib/marketData/spotBasis";
 import { TokenBucket, UpstreamBusyError, UpstreamGate } from "@/lib/marketData/upstream";
-import { DownTracker } from "@/lib/marketData/health";
+import { DownTracker, providerHealth } from "@/lib/marketData/health";
 import { etagMatches, liveEtag } from "@/lib/marketData/liveEtag";
 import { parseChartParam, parseQuoteParam } from "@/lib/marketData/live";
 import { __resetMarketCaches, chainFor, getCandles, getQuotes, historyCacheControl, historyTtlSeconds } from "@/lib/marketData/server";
@@ -130,17 +130,17 @@ describe("symbol mapping", () => {
 
 describe("routing", () => {
   const env = { oanda: true, twelvedata: true };
-  it("forex: OANDA → Twelve Data → Yahoo (no perps)", () => {
-    expect(providerOrder("forex", env)).toEqual(["oanda", "twelvedata", "yahoo"]);
-    expect(providerOrder("forex", { oanda: false, twelvedata: false })).toEqual(["yahoo"]);
+  it("forex: OANDA → Dukascopy → Twelve Data → Yahoo (no perps)", () => {
+    expect(providerOrder("forex", env)).toEqual(["oanda", "dukascopy", "twelvedata", "yahoo"]);
+    expect(providerOrder("forex", { oanda: false, twelvedata: false })).toEqual(["dukascopy", "yahoo"]);
   });
-  it("metals/energy/commodities: OANDA → Twelve Data → OKX → Hyperliquid → Gate → Yahoo", () => {
-    for (const cat of ["metals", "energy", "commodities"] as const) expect(providerOrder(cat, env)).toEqual(["oanda", "twelvedata", "okx", "hyperliquid", "gate", "yahoo"]);
-    expect(providerOrder("metals", { oanda: true, twelvedata: false })).toEqual(["oanda", "okx", "hyperliquid", "gate", "yahoo"]);
-    expect(providerOrder("metals", { oanda: false, twelvedata: false })).toEqual(["okx", "hyperliquid", "gate", "yahoo"]);
+  it("metals/energy/commodities: OANDA → Dukascopy → Twelve Data → OKX → Hyperliquid → Gate → Yahoo", () => {
+    for (const cat of ["metals", "energy", "commodities"] as const) expect(providerOrder(cat, env)).toEqual(["oanda", "dukascopy", "twelvedata", "okx", "hyperliquid", "gate", "yahoo"]);
+    expect(providerOrder("metals", { oanda: true, twelvedata: false })).toEqual(["oanda", "dukascopy", "okx", "hyperliquid", "gate", "yahoo"]);
+    expect(providerOrder("metals", { oanda: false, twelvedata: false })).toEqual(["dukascopy", "okx", "hyperliquid", "gate", "yahoo"]);
   });
-  it("indices: OANDA → Twelve Data → Hyperliquid → OKX → Gate → Yahoo", () => {
-    expect(providerOrder("indices", env)).toEqual(["oanda", "twelvedata", "hyperliquid", "okx", "gate", "yahoo"]);
+  it("indices: OANDA → Dukascopy → Twelve Data → Hyperliquid → OKX → Gate → Yahoo", () => {
+    expect(providerOrder("indices", env)).toEqual(["oanda", "dukascopy", "twelvedata", "hyperliquid", "okx", "gate", "yahoo"]);
   });
   it("crypto: Binance → Yahoo; stocks: Twelve Data → Hyperliquid → OKX → Gate → Yahoo", () => {
     expect(providerOrder("crypto", env)).toEqual(["binance", "yahoo"]);
@@ -159,7 +159,10 @@ describe("routing", () => {
   it("quotes of forex/metals: OANDA → Swissquote → Twelve Data → Yahoo; candles never include Swissquote", () => {
     expect(providerOrder("forex", env, "quotes")).toEqual(["oanda", "swissquote", "twelvedata", "yahoo"]);
     expect(providerOrder("metals", { oanda: false, twelvedata: false }, "quotes")).toEqual(["swissquote", "yahoo"]);
-    expect(providerOrder("forex", env, "candles")).toEqual(["oanda", "twelvedata", "yahoo"]);
+    expect(providerOrder("forex", env, "candles")).toEqual(["oanda", "dukascopy", "twelvedata", "yahoo"]);
+    expect(providerOrder("forex", env, "quotes")).not.toContain("dukascopy");
+    expect(providerOrder("stocks", env, "candles")).not.toContain("dukascopy");
+    expect(providerOrder("crypto", env, "candles")).not.toContain("dukascopy");
     expect(providerOrder("indices", env, "quotes")).toEqual(["oanda", "twelvedata", "yahoo"]);
     expect(providerOrder("crypto", env, "quotes")).toEqual(["binance", "yahoo"]);
     expect(providerOrder("forex", { ...env, forced: "swissquote" }, "quotes")).toEqual(["swissquote", "yahoo"]);
@@ -169,25 +172,26 @@ describe("routing", () => {
   it("chainFor(quotes) only keeps Swissquote for symbols it has", () => {
     const e = {} as unknown as NodeJS.ProcessEnv;
     expect(chainFor(sym("XAUUSD"), e, "quotes").map((p) => p.id)).toEqual(["swissquote", "yahoo"]);
-    expect(chainFor(sym("XAUUSD"), e).map((p) => p.id)).toEqual(["okx", "hyperliquid", "gate", "yahoo"]);
+    expect(chainFor(sym("XAUUSD"), e).map((p) => p.id)).toEqual(["dukascopy", "okx", "hyperliquid", "gate", "yahoo"]);
     expect(chainFor(sym("EURUSD"), e, "quotes").map((p) => p.id)).toEqual(["swissquote", "yahoo"]);
     expect(chainFor(sym("USDINR"), e, "quotes").map((p) => p.id)).toEqual(["yahoo"]);
     expect(chainFor(sym("USOIL"), e, "quotes").map((p) => p.id)).toEqual(["yahoo"]);
   });
   it("chainFor only keeps providers that know the symbol", () => {
     const e = { OANDA_API_TOKEN: "t" } as unknown as NodeJS.ProcessEnv;
-    expect(chainFor(sym("XAUUSD"), e).map((p) => p.id)).toEqual(["oanda", "okx", "hyperliquid", "gate", "yahoo"]);
-    expect(chainFor(sym("USOIL"), e).map((p) => p.id)).toEqual(["oanda", "okx", "hyperliquid", "gate", "yahoo"]);
-    expect(chainFor(sym("US500"), e).map((p) => p.id)).toEqual(["oanda", "hyperliquid", "okx", "yahoo"]);
-    expect(chainFor(sym("NAS100"), e).map((p) => p.id)).toEqual(["oanda", "hyperliquid", "okx", "gate", "yahoo"]);
+    expect(chainFor(sym("XAUUSD"), e).map((p) => p.id)).toEqual(["oanda", "dukascopy", "okx", "hyperliquid", "gate", "yahoo"]);
+    expect(chainFor(sym("USOIL"), e).map((p) => p.id)).toEqual(["oanda", "dukascopy", "okx", "hyperliquid", "gate", "yahoo"]);
+    expect(chainFor(sym("US500"), e).map((p) => p.id)).toEqual(["oanda", "dukascopy", "hyperliquid", "okx", "yahoo"]);
+    expect(chainFor(sym("NAS100"), e).map((p) => p.id)).toEqual(["oanda", "dukascopy", "hyperliquid", "okx", "gate", "yahoo"]);
+    expect(chainFor(sym("XPTUSD"), e).map((p) => p.id)).toEqual(["oanda", "okx", "hyperliquid", "gate", "yahoo"]); // Dukascopy پلاتین نداره
     expect(chainFor(sym("HEATOIL"), e).map((p) => p.id)).toEqual(["hyperliquid", "yahoo"]);
-    expect(chainFor(sym("EURUSD"), e).map((p) => p.id)).toEqual(["oanda", "yahoo"]);
+    expect(chainFor(sym("EURUSD"), e).map((p) => p.id)).toEqual(["oanda", "dukascopy", "yahoo"]);
     expect(chainFor(sym("USDBRL"), e).map((p) => p.id)).toEqual(["yahoo"]);
     expect(chainFor(sym("BTCUSD"), e).map((p) => p.id)).toEqual(["binance", "yahoo"]);
     expect(chainFor(sym("TONUSD"), e).map((p) => p.id)).toEqual(["yahoo"]);
     expect(chainFor(sym("AAPL"), e).map((p) => p.id)).toEqual(["hyperliquid", "okx", "gate", "yahoo"]);
     expect(chainFor(sym("SNAP"), e).map((p) => p.id)).toEqual(["hyperliquid", "yahoo"]);
-    expect(chainFor(sym("AEX"), e).map((p) => p.id)).toEqual(["yahoo"]);
+    expect(chainFor(sym("KOSPI"), e).map((p) => p.id)).toEqual(["yahoo"]);
   });
 });
 
@@ -343,6 +347,7 @@ describe("server routing with a stubbed upstream", () => {
   beforeEach(() => {
     calls.length = 0;
     __resetMarketCaches();
+    providerHealth.markDown("dukascopy", 600_000); // این بلاک زنجیره‌های قبلی رو می‌سنجه؛ Dukascopy تو dukascopy test جدا پوشش داده می‌شه
     process.env.OANDA_API_TOKEN = "TEST_TOKEN";
     process.env.OANDA_ENV = "practice";
     delete process.env.OANDA_ACCOUNT_ID;
@@ -384,14 +389,14 @@ describe("server routing with a stubbed upstream", () => {
 
   it("without a token metals use the keyless OKX perpetual first (labelled proxy), Yahoo only if it fails", async () => {
     delete process.env.OANDA_API_TOKEN;
-    __resetMarketCaches();
+    __resetMarketCaches(); providerHealth.markDown("dukascopy", 600_000);
     const yahoo = { chart: { result: [{ meta: {}, timestamp: [1796652000], indicators: { quote: [{ open: [3780], high: [3782], low: [3779], close: [3781], volume: [1] }] } }] } };
     handler = (url) => (url.includes("okx.com") ? json({ code: "0", data: [["1796652000000", "3780", "3782", "3779", "3781", "10", "1", "1", "1"]] }) : json(yahoo));
     const r = await getCandles("XAUUSD", "1h", undefined, { tail: true });
     expect(calls.filter((c) => !c.url.includes("swissquote")).every((c) => c.url.includes("okx.com/api/v5/market/candles?instId=XAU-USDT-SWAP&bar=1H"))).toBe(true);
     expect(r).toMatchObject({ source: "OKX", sourceSymbol: "OKX XAU-USDT-SWAP", isProxy: true });
     // OKX خراب → Hyperliquid → ... → Yahoo
-    __resetMarketCaches(); calls.length = 0;
+    __resetMarketCaches(); providerHealth.markDown("dukascopy", 600_000); calls.length = 0;
     handler = (url) => (url.includes("okx.com") || url.includes("hyperliquid") || url.includes("gateio") ? json({}, 500) : json(yahoo));
     const r2 = await getCandles("XAUUSD", "1h", undefined, { tail: true });
     expect(r2.source).toBe("Yahoo Finance");
@@ -517,6 +522,7 @@ describe("swissquote provider and routing with a stubbed upstream", () => {
   beforeEach(() => {
     calls.length = 0;
     __resetMarketCaches();
+    providerHealth.markDown("dukascopy", 600_000); // این بلاک زنجیره‌های قبلی رو می‌سنجه؛ Dukascopy تو dukascopy test جدا پوشش داده می‌شه
     delete process.env.OANDA_API_TOKEN;
     delete process.env.TWELVEDATA_API_KEY;
     delete process.env.MARKET_DATA_PROVIDER;
