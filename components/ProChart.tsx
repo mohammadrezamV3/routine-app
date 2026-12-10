@@ -14,6 +14,7 @@ import {
   TF_SECONDS, type Candle, type CandlesResponse, type ChartStyle, type IndicatorConfig, type MarketSymbol, type Timeframe,
 } from "@/lib/marketData/types";
 import { subscribeLive } from "@/lib/marketData/liveClient";
+import { shiftCandles } from "@/lib/marketData/spotBasis";
 import { computeIndicator, heikinAshi } from "@/lib/indicators";
 import { INDICATOR_META } from "@/lib/indicators/meta";
 import {
@@ -202,6 +203,7 @@ export default function ProChart({ initialSymbol, symbol: symbolProp, onSymbolCh
   const [typed, setTyped] = useState("");
   const [indTab, setIndTab] = useState<"active" | "builtin">("builtin");
   const cdRef = useRef<HTMLDivElement>(null);
+  const nativeHiddenRef = useRef(false);
   const [bottomId, setBottomId] = useState<string | null>(null);
   const [bottomMax, setBottomMax] = useState(false);
   const [term, setTerm] = useState<TermState>(() => loadTermState());
@@ -233,6 +235,8 @@ export default function ProChart({ initialSymbol, symbol: symbolProp, onSymbolCh
   const volRef = useRef<ISeriesApi<SeriesType> | null>(null);
   const indRef = useRef<IndSeries[]>([]);
   const candlesRef = useRef<Candle[]>([]);
+  /** basis اسپات که روی کل candlesRef اعمال شده؛ با تغییرش کل سری جابه‌جا می‌شه تا هیچ پله‌ای بین کندل‌ها نیفته */
+  const basisRef = useRef(0);
   const hasMoreRef = useRef(false);
   const loadingMoreRef = useRef(false);
   const stRef = useRef(st); stRef.current = st;
@@ -479,6 +483,7 @@ export default function ProChart({ initialSymbol, symbol: symbolProp, onSymbolCh
     }
     main.setData(pts as never);
     mainRef.current = main;
+    nativeHiddenRef.current = false;
 
     const hasVol = volume && candles.some((c) => (c.volume ?? 0) > 0);
     main.priceScale().applyOptions({ scaleMargins: { top: 0.08, bottom: hasVol ? 0.22 : 0.08 } });
@@ -558,6 +563,7 @@ export default function ProChart({ initialSymbol, symbol: symbolProp, onSymbolCh
       const res = await fetchCandles(symbol, tf, { signal: ac.signal });
       if (reqRef.current !== my) return;
       candlesRef.current = mergeCandles([], res.candles || []);
+      basisRef.current = res.basis ?? 0;
       sessionEndRef.current = res.sessionEnd;
       hasMoreRef.current = !!res.hasMore;
       dataKeyRef.current = `${symbol}|${tf}`;
@@ -597,7 +603,10 @@ export default function ProChart({ initialSymbol, symbol: symbolProp, onSymbolCh
       const res = await fetchCandles(symbol, tf, { to: first.time - 1 });
       if (reqRef.current !== my || dataKeyRef.current !== `${symbol}|${tf}`) return;
       const before = candlesRef.current.length;
-      candlesRef.current = mergeCandles(candlesRef.current, res.candles || []);
+      let page = res.candles || [];
+      const pb = res.basis ?? 0;
+      if (pb !== basisRef.current) page = shiftByDelta(page, basisRef.current - pb);
+      candlesRef.current = mergeCandles(candlesRef.current, page);
       const added = candlesRef.current.length - before;
       hasMoreRef.current = !!res.hasMore && added > 0;
       if (added > 0) {
@@ -797,7 +806,13 @@ export default function ProChart({ initialSymbol, symbol: symbolProp, onSymbolCh
     const el = cdRef.current; const host = hostElRef.current;
     if (!ready || !el || !host || !cs.scale.closeTimer || !cs.scale.lastLabel) return;
     const category = findSymbol(st.symbol)?.category;
-    const hide = () => { if (el.style.display !== "none") el.style.display = "none"; };
+    const hide = () => {
+      if (el.style.display !== "none") el.style.display = "none";
+      if (nativeHiddenRef.current) {
+        nativeHiddenRef.current = false;
+        try { mainRef.current?.applyOptions({ lastValueVisible: csRef.current.scale.lastLabel }); } catch { /* */ }
+      }
+    };
     const paint = (text: boolean) => {
       const chart = chartRef.current; const main = mainRef.current;
       if (!chart || !main || replayRef.current || dataKeyRef.current !== `${stRef.current.symbol}|${stRef.current.tf}`) { hide(); return; }
@@ -815,8 +830,9 @@ export default function ProChart({ initialSymbol, symbol: symbolProp, onSymbolCh
       const y = main.priceToCoordinate(price);
       const paneH = chart.paneSize(0).height;
       const c = csRef.current;
-      const labelH = c.canvas.fontSize + 10;
-      if (y == null || y < 0 || y + labelH / 2 > paneH) { hide(); return; }
+      const fs = Math.max(9, c.canvas.fontSize);
+      const lh = fs + 6;
+      if (y == null || y < 0 || y + lh / 2 > paneH) { hide(); return; }
       const style = stRef.current.style;
       const up = pt.open != null ? price >= pt.open : true;
       const cc = c.candle;
@@ -827,31 +843,35 @@ export default function ProChart({ initialSymbol, symbol: symbolProp, onSymbolCh
           : (style === "bars" || cc.bodyOn ? cc.downBody : cc.borderOn ? cc.downBorder : cc.downWick);
       const side = c.scale.side;
       const scaleW = chart.priceScale(side).width();
-      const fs = Math.max(9, c.canvas.fontSize);
       const remain = fmtCloseIn(close - now);
-      // عرض برچسب آخرین قیمت = عرض متنش + حاشیه (lightweight-charts چپ‌چین توی مقیاس می‌ذاره)؛ همون رو برای شمارنده می‌گیریم
-      let w = scaleW - 7;
-      const mode = c.scale.mode;
-      if (mode !== "percent") {
-        const g = (measureRef.current ??= document.createElement("canvas").getContext("2d"));
-        if (g) {
-          g.font = `${fs}px ${TV_FONT}`;
-          const dd = c.precision ?? digitsRef.current;
-          const priceW = g.measureText(fmtPriceTv(price, dd)).width;
-          g.font = `${fs}px ${TV_FONT}`;
-          const ownW = g.measureText(remain).width + 10;
-          w = Math.max(priceW + fs + 3, ownW);
-        }
+      // در حالت درصدی متن برچسب بومی درصده؛ همون می‌مونه و فقط شمارنده زیرش میاد
+      const combined = c.scale.mode !== "percent";
+      const priceTxt = combined ? fmtPriceTv(price, c.precision ?? digitsRef.current) : "";
+      const g = (measureRef.current ??= document.createElement("canvas").getContext("2d"));
+      let w = scaleW;
+      if (g) {
+        g.font = `600 ${fs}px ${TV_FONT}`;
+        w = Math.max(g.measureText(remain).width, combined ? g.measureText(priceTxt).width : 0) + 10;
       }
       w = Math.min(scaleW, Math.max(36, Math.ceil(w)));
+      if (nativeHiddenRef.current !== combined) {
+        nativeHiddenRef.current = combined;
+        try { main.applyOptions({ lastValueVisible: !combined && csRef.current.scale.lastLabel }); } catch { /* */ }
+      }
+      const pEl = el.firstElementChild as HTMLElement | null;
+      const tEl = el.lastElementChild as HTMLElement | null;
+      if (!pEl || !tEl) return;
       el.style.display = "block";
       el.style.width = `${w}px`;
       el.style.left = `${Math.max(0, side === "left" ? scaleW - w : host.clientWidth - scaleW)}px`;
       el.style.right = "auto";
-      el.style.top = `${Math.round(y + labelH / 2 - 1)}px`;
+      el.style.top = `${Math.round(combined ? y - lh / 2 : y + lh / 2 - 1)}px`;
       el.style.background = col;
       el.style.fontSize = `${fs}px`;
-      if (text || !el.textContent) el.textContent = remain;
+      el.style.lineHeight = `${lh}px`;
+      pEl.style.display = combined ? "block" : "none";
+      if (pEl.textContent !== priceTxt) pEl.textContent = priceTxt;
+      if (text || !tEl.textContent) tEl.textContent = remain;
     };
     cdPaintRef.current = paint;
     let raf = 0;
@@ -871,6 +891,10 @@ export default function ProChart({ initialSymbol, symbol: symbolProp, onSymbolCh
       try { ts?.unsubscribeVisibleLogicalRangeChange(soon); } catch { /* */ }
       if (cdPaintRef.current === paint) cdPaintRef.current = null;
       el.style.display = "none";
+      if (nativeHiddenRef.current) {
+        nativeHiddenRef.current = false;
+        try { mainRef.current?.applyOptions({ lastValueVisible: csRef.current.scale.lastLabel }); } catch { /* */ }
+      }
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ready, cs.scale.closeTimer, cs.scale.lastLabel, cs.scale.side, cs.canvas.fontSize, cs.candle, cs.lineColor, st.tf, st.symbol, st.style]);
@@ -936,6 +960,16 @@ export default function ProChart({ initialSymbol, symbol: symbolProp, onSymbolCh
           return;
         }
         if (res.sessionEnd) sessionEndRef.current = res.sessionEnd;
+        const nb = res.basis ?? 0;
+        if (nb !== basisRef.current) {
+          // basis عوض شده: کل سری یکجا با همون اختلاف جابه‌جا می‌شه تا بین کندل‌های قدیمی و تازه پله نیفته
+          candlesRef.current = shiftByDelta(candlesRef.current, nb - basisRef.current);
+          basisRef.current = nb;
+          const chart = chartRef.current;
+          const range = chart?.timeScale().getVisibleLogicalRange();
+          applyAll();
+          if (chart && range) chart.timeScale().setVisibleLogicalRange(range);
+        }
         applyLive(res.candles || []);
         { const x = res as { bid?: number; ask?: number }; if (x.bid != null && x.ask != null) setMeta((m) => (m.bid === x.bid && m.ask === x.ask ? m : { ...m, bid: x.bid, ask: x.ask })); }
       },
@@ -944,6 +978,12 @@ export default function ProChart({ initialSymbol, symbol: symbolProp, onSymbolCh
   }, [ready, st.symbol, st.tf]);
 
   /** کندل‌های تازه رو با کندل‌های فعلی ادغام می‌کنه: کندل آخر درجا آپدیت، کندل جدید اضافه؛ اگه کندل قدیمی‌تری عوض شده باشه کل سری از نو */
+  function shiftByDelta(list: Candle[], delta: number): Candle[] {
+    if (!delta || !list.length) return list;
+    const digits = findSymbol(stRef.current.symbol)?.digits ?? 2;
+    return shiftCandles(list, delta, digits);
+  }
+
   function applyLive(incoming: Candle[]) {
     const cur = candlesRef.current;
     if (!cur.length || !incoming.length) return;
@@ -1306,7 +1346,7 @@ export default function ProChart({ initialSymbol, symbol: symbolProp, onSymbolCh
             {favs.length > 0 && cs.favBarShow && <ProDrawFavBar favs={favs} tool={tool} onTool={setTool} pos={cs.favBarPos} onPos={(p) => setCs((c) => ({ ...c, favBarPos: p }))} />}
             {narrow && <ProDrawMobileBar store={store} tool={tool} keep={keepTool} onKeep={drawProps.onKeep} magnet={cs.magnet} onMagnet={drawProps.onMagnet} />}
             {overlaySlot}
-            {cs.scale.closeTimer && cs.scale.lastLabel && <div ref={cdRef} className="pc-closein" dir="ltr" role="timer" aria-label="Time to bar close" />}
+            {cs.scale.closeTimer && cs.scale.lastLabel && <div ref={cdRef} className="pc-closein" dir="ltr" role="timer" aria-label="Time to bar close"><span /><span /></div>}
             {drawMenu && (() => {
               const d = store.get(drawMenu.id);
               if (!d) return null;

@@ -83,9 +83,9 @@ function GroupFlyout({ g, tool, favs, onFav, onPick }: { g: ToolGroup; tool: Dra
 type Menu = null | "cursor" | "magnet" | "hide" | "remove" | string;
 
 /** the group button: main button + corner arrow */
-function GroupBtn({ icon, label, hotkey, active, open, onMain, onArrow, arrowRef, mainRef, hover }: {
+function GroupBtn({ icon, label, hotkey, active, open, onMain, onArrow, arrowRef, mainRef }: {
   icon: React.ReactNode; label: string; hotkey?: string; active: boolean; open: boolean; onMain: () => void; onArrow?: () => void;
-  arrowRef?: (el: HTMLButtonElement | null) => void; mainRef?: (el: HTMLButtonElement | null) => void; hover?: () => void;
+  arrowRef?: (el: HTMLButtonElement | null) => void; mainRef?: (el: HTMLButtonElement | null) => void;
 }) {
   return (
     <div className={`tvd-cell-grp${open ? " is-open" : ""}`}>
@@ -93,7 +93,7 @@ function GroupBtn({ icon, label, hotkey, active, open, onMain, onArrow, arrowRef
         {icon}
       </button>
       {onArrow && (
-        <button ref={arrowRef} type="button" className="tvd-tb-arrow" aria-haspopup="menu" aria-expanded={open} aria-label={`${label} - more tools`} title={`${label}: more tools`} onClick={onArrow} onMouseEnter={hover}>
+        <button ref={arrowRef} type="button" className="tvd-tb-arrow" aria-haspopup="menu" aria-expanded={open} aria-label={`${label} - more tools`} title={`${label}: more tools`} onClick={onArrow}>
           <svg width="6" height="9" viewBox="0 0 6 9" aria-hidden><path d="M1 1.2l3.6 3.3L1 7.8" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" /></svg>
         </button>
       )}
@@ -130,7 +130,6 @@ export function ProDrawToolbar(props: DrawToolbarProps) {
   const [menu, setMenu] = useState<Menu>(null);
   const anchors = useRef<Record<string, HTMLElement | null>>({});
   const rootRef = useRef<HTMLDivElement>(null);
-  const hoverTimer = useRef(0);
   useHotkeys(props, rootRef);
   const closeMenu = useCallback(() => setMenu(null), []);
   const lastMagnet = useRef<MagnetMode>("weak");
@@ -140,8 +139,6 @@ export function ProDrawToolbar(props: DrawToolbarProps) {
     if (props.onMagnetSet) props.onMagnetSet(m);
     else { let n = 0; let cur = magnet; while (cur !== m && n++ < 3) { props.onMagnet(); cur = cur === "off" ? "weak" : cur === "weak" ? "strong" : "off"; } }
   };
-  const openLater = (id: string) => { window.clearTimeout(hoverTimer.current); hoverTimer.current = window.setTimeout(() => setMenu(id), 140); };
-  useEffect(() => () => window.clearTimeout(hoverTimer.current), []);
   const anchor = (id: string) => (el: HTMLElement | null) => { anchors.current[id] = el; };
 
   const cursor = store.cursor;
@@ -165,7 +162,7 @@ export function ProDrawToolbar(props: DrawToolbarProps) {
       <GroupBtn
         icon={<DrawIcon name={cursorIcon} />} label={tool === "eraser" ? "Eraser" : cursor === "dot" ? "Dot" : cursor === "arrow" ? "Arrow" : "Cross"} active={cursorActive} open={menu === "cursor"}
         mainRef={anchor("cursor-main")} arrowRef={anchor("cursor")}
-        onMain={() => { onTool(null); setMenu(null); }} onArrow={() => setMenu(menu === "cursor" ? null : "cursor")} hover={() => openLater("cursor")}
+        onMain={() => { onTool(null); setMenu(null); }} onArrow={() => setMenu(menu === "cursor" ? null : "cursor")}
       />
       {menu === "cursor" && (
         <FloatMenu anchor={anchors.current["cursor-main"]} host={host} placement="end" label="Cursors" minWidth={232} onClose={closeMenu}>
@@ -195,7 +192,7 @@ export function ProDrawToolbar(props: DrawToolbarProps) {
               icon={<DrawIcon name={shown.icon} />} label={shown.label} hotkey={shown.hotkey} active={active} open={menu === g.id}
               mainRef={anchor(`${g.id}-main`)} arrowRef={anchor(g.id)}
               onMain={() => { onTool(tool === shown.tool ? null : shown.tool); setMem(g.id, shown.tool); setMenu(null); }}
-              onArrow={() => setMenu(menu === g.id ? null : g.id)} hover={() => openLater(g.id)}
+              onArrow={() => setMenu(menu === g.id ? null : g.id)}
             />
             {menu === g.id && (
               <FloatMenu anchor={anchors.current[`${g.id}-main`]} host={host} placement="end" label={g.title} minWidth={276} className="tvd-flyout" onClose={closeMenu}>
@@ -217,7 +214,7 @@ export function ProDrawToolbar(props: DrawToolbarProps) {
       <GroupBtn
         icon={<Magnet size={24} strokeWidth={1.5} />} label={magnet === "off" ? "Magnet Mode" : magnet === "weak" ? "Weak Magnet" : "Strong Magnet"} active={magnet !== "off"} open={menu === "magnet"}
         mainRef={anchor("magnet-main")} arrowRef={anchor("magnet")}
-        onMain={() => setMagnet(magnet === "off" ? lastMagnet.current : "off")} onArrow={() => setMenu(menu === "magnet" ? null : "magnet")} hover={() => openLater("magnet")}
+        onMain={() => setMagnet(magnet === "off" ? lastMagnet.current : "off")} onArrow={() => setMenu(menu === "magnet" ? null : "magnet")}
       />
       {menu === "magnet" && (
         <FloatMenu anchor={anchors.current["magnet-main"]} host={host} placement="end" label="Magnet mode" minWidth={200} onClose={closeMenu}>
@@ -231,7 +228,7 @@ export function ProDrawToolbar(props: DrawToolbarProps) {
       <GroupBtn
         icon={hideBtnOn ? <EyeOff size={24} strokeWidth={1.5} /> : <Eye size={24} strokeWidth={1.5} />} label={hideBtnOn ? "Show all drawings" : "Hide All Drawing Tools"} active={hideBtnOn} open={menu === "hide"}
         mainRef={anchor("hide-main")} arrowRef={anchor("hide")}
-        onMain={toggleHide} onArrow={() => setMenu(menu === "hide" ? null : "hide")} hover={() => openLater("hide")}
+        onMain={toggleHide} onArrow={() => setMenu(menu === "hide" ? null : "hide")}
       />
       {menu === "hide" && (
         <FloatMenu anchor={anchors.current["hide-main"]} host={host} placement="end" label="Hide" minWidth={290} onClose={closeMenu}>
@@ -245,7 +242,7 @@ export function ProDrawToolbar(props: DrawToolbarProps) {
       <GroupBtn
         icon={<Trash2 size={24} strokeWidth={1.5} />} label="Remove Objects" active={false} open={menu === "remove"}
         mainRef={anchor("remove-main")} arrowRef={anchor("remove")}
-        onMain={() => store.clear()} onArrow={() => setMenu(menu === "remove" ? null : "remove")} hover={() => openLater("remove")}
+        onMain={() => store.clear()} onArrow={() => setMenu(menu === "remove" ? null : "remove")}
       />
       {menu === "remove" && (
         <FloatMenu anchor={anchors.current["remove-main"]} host={host} placement="end" label="Remove objects" minWidth={260} onClose={closeMenu}>
