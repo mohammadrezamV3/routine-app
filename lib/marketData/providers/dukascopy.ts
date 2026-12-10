@@ -11,19 +11,21 @@ import { upstreamFetch } from "../upstream";
 import { dukascopyInstrument } from "../symbolMap";
 import { TF_SECONDS, type Candle, type Timeframe } from "../types";
 import { normalizeCandles } from "./perpShared";
-import { ProviderError, type CandleRequest, type CandleResult, type MarketProvider } from "./types";
+import { nativeInterval, ProviderError, type CandleRequest, type CandleResult, type MarketProvider } from "./types";
 
 const HOST = "https://freeserv.dukascopy.com/2.0/";
 const HEADERS = { "User-Agent": "Mozilla/5.0 (compatible; ArionMarketData/1.0)", Referer: "https://freeserv.dukascopy.com/", Accept: "*/*" };
 const MAX_LIMIT = 5000;
 
-export const DUKASCOPY_INTERVAL: Record<Timeframe, string> = {
-  "1m": "1MIN", "5m": "5MIN", "15m": "15MIN", "30m": "30MIN", "1h": "1HOUR", "4h": "4HOUR", "1D": "1DAY", "1W": "1WEEK", "1M": "1MONTH",
+/** فقط بومی‌ها (2MIN/3MIN/45MIN/2HOUR/3HOUR و 5SEC/15SEC در فید خالی برمی‌گردن)؛ بقیه سمت سرور از ریزتر تجمیع می‌شن (timeframes.ts) */
+export const DUKASCOPY_INTERVAL: Partial<Record<Timeframe, string>> = {
+  "1s": "1SEC", "10s": "10SEC", "30s": "30SEC",
+  "1m": "1MIN", "5m": "5MIN", "10m": "10MIN", "15m": "15MIN", "30m": "30MIN", "1h": "1HOUR", "4h": "4HOUR", "1D": "1DAY", "1W": "1WEEK", "1M": "1MONTH",
 };
 
-/** تایم‌فریم ریزتری که کندل در حال شکل‌گیری از اون ساخته می‌شه (1m نداره: خودش کوچک‌ترینه) */
+/** تایم‌فریم ریزتری که کندل در حال شکل‌گیری از اون ساخته می‌شه (ثانیه‌ای و 1m ندارن: فید برای اون‌ها تقریبا زنده‌ست یا Swissquote پرشون می‌کنه) */
 export const DUKASCOPY_FORMING_SOURCE: Partial<Record<Timeframe, Timeframe>> = {
-  "5m": "1m", "15m": "1m", "30m": "1m", "1h": "1m", "4h": "5m", "1D": "5m", "1W": "1h", "1M": "1h",
+  "5m": "1m", "10m": "1m", "15m": "1m", "30m": "1m", "1h": "1m", "4h": "5m", "1D": "5m", "1W": "1h", "1M": "1h",
 };
 
 /** JSONP امن: فقط `name(...)` با نام ساده؛ هیچ‌وقت eval نمی‌شه. خراب = null */
@@ -52,23 +54,38 @@ export function parseDukascopyCandles(rows: unknown[]): Candle[] {
 
 export function dukascopyUrl(instrument: string, tf: Timeframe, o: { limit: number; timestampMs: number }): string {
   const qs = new URLSearchParams({
-    path: "chart/json3", instrument, offer_side: "B", interval: DUKASCOPY_INTERVAL[tf], splits: "true", stocks: "true",
+    path: "chart/json3", instrument, offer_side: "B", interval: nativeInterval(DUKASCOPY_INTERVAL, tf), splits: "true", stocks: "true",
     limit: String(Math.min(MAX_LIMIT, Math.max(1, Math.floor(o.limit)))), time_direction: "P", timestamp: String(Math.floor(o.timestampMs)), jsonp: "_cb",
   });
   return `${HOST}?${qs.toString()}`;
 }
 
-async function fetchRows(instrument: string, tf: Timeframe, o: { limit: number; timestampMs: number }): Promise<{ candles: Candle[]; raw: number }> {
+const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
+
+/** خطای گذرا (تایم‌اوت، شلوغی دروازه، شبکه، 5xx، پاسخ خراب) یک بار دوباره امتحان می‌شه؛ 4xx (مثلا 429 بلاک) نه */
+async function fetchRowsOnce(instrument: string, tf: Timeframe, o: { limit: number; timestampMs: number }): Promise<{ candles: Candle[]; raw: number }> {
   let res: Response;
   try {
     res = await upstreamFetch("dukascopy", dukascopyUrl(instrument, tf, o), { timeoutMs: 8000, headers: HEADERS, cache: "no-store" });
-  } catch {
-    throw new ProviderError("dukascopy request failed");
+  } catch (e) {
+    throw new ProviderError(`dukascopy request failed: ${e instanceof Error ? e.message : "error"}`);
   }
   if (!res.ok) throw new ProviderError(`dukascopy http ${res.status}`, res.status);
   const rows = parseDukascopyJsonp(await res.text());
   if (!rows) throw new ProviderError("dukascopy bad response");
   return { candles: parseDukascopyCandles(rows), raw: rows.length };
+}
+
+const isTransient = (e: unknown) => e instanceof ProviderError && (e.status === undefined || e.status >= 500);
+
+async function fetchRows(instrument: string, tf: Timeframe, o: { limit: number; timestampMs: number }): Promise<{ candles: Candle[]; raw: number }> {
+  try {
+    return await fetchRowsOnce(instrument, tf, o);
+  } catch (e) {
+    if (!isTransient(e)) throw e;
+    await sleep(350);
+    return fetchRowsOnce(instrument, tf, o);
+  }
 }
 
 /**

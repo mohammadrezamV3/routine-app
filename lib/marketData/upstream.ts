@@ -98,8 +98,8 @@ const DEFAULTS: Record<UpstreamId, GateOptions> = {
   okx: { ratePerSec: 8, burst: 16, concurrency: 4 },
   hyperliquid: { ratePerSec: 4, burst: 8, concurrency: 3 },
   gate: { ratePerSec: 5, burst: 10, concurrency: 3 },
-  // فید عمومی چارت Dukascopy (بدون کلید): محتاطانه؛ هر صفحه/دم یک یا دو درخواست
-  dukascopy: { ratePerSec: 5, burst: 10, concurrency: 3 },
+  // فید عمومی چارت Dukascopy (بدون کلید): هر صفحه/دم یک یا دو درخواست (+ یکی برای کندل در حال شکل‌گیری)؛ سقف صبر بیشتر تا در شلوغی به یاهو نیفته
+  dukascopy: { ratePerSec: 10, burst: 20, concurrency: 6, maxWaitMs: 6000 },
   // نسخه‌ی رایگان Twelve Data حدود 8 درخواست در دقیقه؛ با TWELVEDATA_RPS قابل تنظیمه
   twelvedata: { ratePerSec: 0.5, burst: 4, concurrency: 2 },
   yahoo: { ratePerSec: 8, burst: 16, concurrency: 6 },

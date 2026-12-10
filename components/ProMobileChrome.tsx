@@ -9,8 +9,8 @@ import {
   AlarmClock, AlarmClockPlus, BarChartHorizontal, BookOpen, Camera, Check, CandlestickChart, AreaChart, LineChart, ChevronRight, Ellipsis, Layers, List, Maximize, Menu,
   Minimize, Redo2, Rewind, Settings, Undo2, Waves, CalendarDays, MessageCircle, Library, FlaskConical, NotebookPen, type LucideIcon,
 } from "lucide-react";
-import type { ChartStyle, Timeframe } from "@/lib/marketData/types";
-import { INTERVAL_GROUPS, legendInterval } from "@/lib/proChart/tvFormat";
+import type { ChartStyle, MarketCategory, Timeframe } from "@/lib/marketData/types";
+import { intervalGroupsFor, legendInterval } from "@/lib/proChart/tvFormat";
 import type { ProRailTab } from "./ProChart";
 import { isSelfPop } from "@/lib/proChart/useDialogDismiss";
 import { ProAppSheet } from "./ProAppSheet";
@@ -33,6 +33,8 @@ const SWIPE_COMMIT = 16;
 
 export type ProMobileChromeProps = {
   symbol: string;
+  /** دسته‌ی نماد برای پنهان‌کردن تایم‌فریم‌های بی‌منبع */
+  category?: MarketCategory;
   tf: Timeframe;
   style: ChartStyle;
   watchlist: string[];
@@ -250,7 +252,7 @@ export default function ProMobileChrome(p: ProMobileChromeProps) {
 
       {sheet?.kind === "interval" && (
         <ProAppSheet title="Interval" mode="bottom" onClose={close}>
-          {INTERVAL_GROUPS.map((g) => (
+          {intervalGroupsFor(p.category, p.tf).map((g) => (
             <div key={g.title} role="group" aria-label={g.title}>
               <div className="pa-sec">{g.title}</div>
               {g.items.map((it) => (

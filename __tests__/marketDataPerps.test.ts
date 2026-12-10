@@ -5,7 +5,7 @@ import { OKX_BAR, okxCandlesUrl, okxProvider, parseOkxCandles } from "@/lib/mark
 import { HL_INTERVAL, hyperliquidProvider, hyperliquidRange, parseHyperliquidCandles } from "@/lib/marketData/providers/hyperliquid";
 import { GATE_INTERVAL, gateProvider, gateUrl, parseGateCandles } from "@/lib/marketData/providers/gate";
 import { adjustedNote } from "@/lib/marketData/spotBasis";
-import { TIMEFRAMES } from "@/lib/marketData/types";
+import { BASE_TIMEFRAMES as TIMEFRAMES } from "@/lib/marketData/types";
 import { providerHealth } from "@/lib/marketData/health";
 import { __resetMarketCaches, getCandles } from "@/lib/marketData/server";
 

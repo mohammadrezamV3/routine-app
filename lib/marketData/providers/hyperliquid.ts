@@ -4,10 +4,10 @@ import { upstreamFetch } from "../upstream";
 import { hyperliquidCoin } from "../symbolMap";
 import { TF_SECONDS, type Candle, type Timeframe } from "../types";
 import { describePerp, normalizeCandles } from "./perpShared";
-import { ProviderError, type CandleRequest, type CandleResult, type MarketProvider } from "./types";
+import { nativeInterval, ProviderError, type CandleRequest, type CandleResult, type MarketProvider } from "./types";
 
 const URL_INFO = "https://api.hyperliquid.xyz/info";
-export const HL_INTERVAL: Record<Timeframe, string> = {
+export const HL_INTERVAL: Partial<Record<Timeframe, string>> = {
   "1m": "1m", "5m": "5m", "15m": "15m", "30m": "30m", "1h": "1h", "4h": "4h", "1D": "1d", "1W": "1w", "1M": "1M",
 };
 
@@ -42,7 +42,7 @@ export const hyperliquidProvider: MarketProvider = {
       res = await upstreamFetch("hyperliquid", URL_INFO, {
         method: "POST", timeoutMs: 8000, cache: "no-store",
         headers: { "Content-Type": "application/json", Accept: "application/json" },
-        body: JSON.stringify({ type: "candleSnapshot", req: { coin, interval: HL_INTERVAL[tf], startTime, endTime } }),
+        body: JSON.stringify({ type: "candleSnapshot", req: { coin, interval: nativeInterval(HL_INTERVAL, tf), startTime, endTime } }),
       });
     } catch {
       throw new ProviderError("hyperliquid request failed");

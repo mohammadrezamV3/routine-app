@@ -33,6 +33,13 @@ export interface QuoteProvider {
   quotes(symbols: MarketSymbol[]): Promise<MarketQuote[]>;
 }
 
+/** مقدار نگاشت تایم‌فریم منبع؛ تایم‌فریم غیربومی (نباید به منبع برسه، سرور قبلش تجمیع می‌کنه) = خطای 422 که منبع رو خراب علامت نمی‌زنه */
+export function nativeInterval<T>(map: Partial<Record<Timeframe, T>>, tf: Timeframe): T {
+  const v = map[tf];
+  if (v === undefined) throw new ProviderError(`unsupported timeframe ${tf}`, 422);
+  return v;
+}
+
 export class ProviderError extends Error {
   constructor(message: string, readonly status?: number) { super(message); }
 }

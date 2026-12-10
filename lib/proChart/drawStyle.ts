@@ -104,10 +104,11 @@ export function levelsOf(tool: DrawingTool, st: DrawingStyle | undefined): DrawL
 export const levelColor = (l: DrawLevel, i: number) => l.c ?? FIB_COLORS[i % FIB_COLORS.length];
 
 // ── دیده‌شدن در تایم‌فریم‌ها (مثل گروه‌های تریدینگ‌ویو) ─────────────────────
-export type TfGroupId = "minutes" | "hours" | "days" | "weeks" | "months";
+export type TfGroupId = "seconds" | "minutes" | "hours" | "days" | "weeks" | "months";
 export const TF_GROUPS: { id: TfGroupId; tfs: Timeframe[] }[] = [
-  { id: "minutes", tfs: ["1m", "5m", "15m", "30m"] },
-  { id: "hours", tfs: ["1h", "4h"] },
+  { id: "seconds", tfs: ["1s", "5s", "10s", "15s", "30s", "45s"] },
+  { id: "minutes", tfs: ["1m", "2m", "3m", "5m", "10m", "15m", "30m", "45m"] },
+  { id: "hours", tfs: ["1h", "2h", "3h", "4h"] },
   { id: "days", tfs: ["1D"] },
   { id: "weeks", tfs: ["1W"] },
   { id: "months", tfs: ["1M"] },
@@ -132,8 +133,12 @@ export function toggleGroup(tfs: Timeframe[] | undefined, id: TfGroupId): Timefr
 }
 
 /** Visibility tab: value range of each interval group (TV shows min/max inputs + slider per group) */
-export const TF_GROUP_DOMAIN: Record<TfGroupId, [number, number]> = { minutes: [1, 59], hours: [1, 24], days: [1, 366], weeks: [1, 52], months: [1, 12] };
-const TF_VALUE: Record<Timeframe, number> = { "1m": 1, "5m": 5, "15m": 15, "30m": 30, "1h": 1, "4h": 4, "1D": 1, "1W": 1, "1M": 1 };
+export const TF_GROUP_DOMAIN: Record<TfGroupId, [number, number]> = { seconds: [1, 59], minutes: [1, 59], hours: [1, 24], days: [1, 366], weeks: [1, 52], months: [1, 12] };
+const TF_VALUE: Record<Timeframe, number> = {
+  "1s": 1, "5s": 5, "10s": 10, "15s": 15, "30s": 30, "45s": 45,
+  "1m": 1, "2m": 2, "3m": 3, "5m": 5, "10m": 10, "15m": 15, "30m": 30, "45m": 45,
+  "1h": 1, "2h": 2, "3h": 3, "4h": 4, "1D": 1, "1W": 1, "1M": 1,
+};
 /** current [min, max] shown for a group (full domain when every interval of the group is on) */
 export function tfGroupRange(tfs: Timeframe[] | undefined, id: TfGroupId): [number, number] {
   const g = TF_GROUPS.find((x) => x.id === id)!;

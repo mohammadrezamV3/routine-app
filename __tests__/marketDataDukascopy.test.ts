@@ -8,6 +8,7 @@ import {
 import { providerHealth } from "@/lib/marketData/health";
 import { __resetMarketCaches, chainFor, getCandles } from "@/lib/marketData/server";
 import { TF_SECONDS, TIMEFRAMES } from "@/lib/marketData/types";
+import { NATIVE_TFS } from "@/lib/marketData/timeframes";
 
 const sym = (c: string) => findSymbol(c)!;
 
@@ -36,9 +37,12 @@ describe("dukascopy jsonp and rows", () => {
 });
 
 describe("dukascopy intervals and url", () => {
-  it("maps every timeframe natively", () => {
-    expect(DUKASCOPY_INTERVAL).toEqual({ "1m": "1MIN", "5m": "5MIN", "15m": "15MIN", "30m": "30MIN", "1h": "1HOUR", "4h": "4HOUR", "1D": "1DAY", "1W": "1WEEK", "1M": "1MONTH" });
-    for (const tf of TIMEFRAMES) expect(DUKASCOPY_INTERVAL[tf], tf).toBeTruthy();
+  it("maps exactly the natively served timeframes (the rest are aggregated server side)", () => {
+    expect(DUKASCOPY_INTERVAL).toEqual({
+      "1s": "1SEC", "10s": "10SEC", "30s": "30SEC", "1m": "1MIN", "5m": "5MIN", "10m": "10MIN", "15m": "15MIN", "30m": "30MIN",
+      "1h": "1HOUR", "4h": "4HOUR", "1D": "1DAY", "1W": "1WEEK", "1M": "1MONTH",
+    });
+    expect(Object.keys(DUKASCOPY_INTERVAL).sort()).toEqual([...NATIVE_TFS.dukascopy].sort());
   });
   it("forming bars come from a strictly finer timeframe (1m has none)", () => {
     expect(DUKASCOPY_FORMING_SOURCE["1m"]).toBeUndefined();
@@ -193,6 +197,54 @@ describe("dukascopy provider and server with a stubbed upstream", () => {
     handler = (u) => (u.searchParams.get("interval") === "1HOUR" ? text(`_cb([${row(hour - 3600, 1.08)}]);`) : text("{}", 500));
     const r2 = await dukascopyProvider.candles({ symbol: sym("EURUSD"), tf: "1h", limit: 500 });
     expect(r2.candles.map((c) => c.time)).toEqual([hour - 3600]);
+  });
+
+  it("retries once on a transient failure (timeout style error or 5xx) before giving up", async () => {
+    let n = 0;
+    handler = () => (++n === 1 ? text("{}", 503) : text(`_cb([${row(1796896740, 1.08)}]);`));
+    const r = await dukascopyProvider.candles({ symbol: sym("EURUSD"), tf: "1h", to: 1796896800, limit: 5 });
+    expect(r.candles.length).toBe(1);
+    expect(n).toBe(2);
+    // 429 (bot block) is not retried
+    n = 0;
+    handler = () => { n++; return text("{}", 429); };
+    await expect(dukascopyProvider.candles({ symbol: sym("EURUSD"), tf: "1h", to: 1796896800, limit: 5 })).rejects.toMatchObject({ status: 429 });
+    expect(n).toBe(1);
+  });
+
+  it("server: a first-try Dukascopy failure is retried and sub-hour FX does not fall to Yahoo", async () => {
+    const m = Math.floor(Date.now() / 60_000) * 60;
+    let n = 0;
+    handler = (u) => {
+      if (u.hostname.includes("dukascopy")) return ++n === 1 ? text("{}", 502) : text(`_cb([${row(m - 60, 1.0871)},${row(m - 120, 1.0872)}]);`);
+      throw new Error("yahoo must not be called");
+    };
+    const r = await getCandles("EURUSD", "1m");
+    expect(r.source).toBe("Dukascopy");
+    expect(calls.some((c) => c.url.includes("yahoo"))).toBe(false);
+  });
+
+  it("server: an empty Dukascopy page does not blacklist the symbol for an hour", async () => {
+    const m = Math.floor(Date.now() / 60_000) * 60;
+    const yahoo = { chart: { result: [{ meta: {}, timestamp: [m - 60], indicators: { quote: [{ open: [1.08], high: [1.09], low: [1.07], close: [1.085], volume: [1] }] } }] } };
+    handler = (u) => (u.hostname.includes("dukascopy") ? text("_cb([null]);") : new Response(JSON.stringify(yahoo), { status: 200 }));
+    expect((await getCandles("EURUSD", "1m")).source).toBe("Yahoo Finance");
+    expect(providerHealth.isDown("dukascopy|EURUSD")).toBe(true); // کوتاه‌مدت
+    providerHealth.clear();
+    handler = () => text(`_cb([${row(m - 60, 1.0871)}]);`);
+    __resetMarketCaches();
+    expect((await getCandles("EURUSD", "1m")).source).toBe("Dukascopy");
+  });
+
+  it("server: a derived timeframe (3m) is aggregated from native 1m Dukascopy bars", async () => {
+    const m = Math.floor(Date.now() / 180_000) * 180;
+    handler = (u) => {
+      expect(u.searchParams.get("interval")).toBe("1MIN");
+      return text(`_cb([${[5, 4, 3, 2, 1].map((i) => row(m - 60 * i, 1.08 + i / 1000)).join(",")}]);`);
+    };
+    const r = await getCandles("EURUSD", "3m");
+    expect(r.source).toBe("Dukascopy");
+    expect(r.candles.every((c) => c.time % 180 === 0)).toBe(true);
   });
 
   it("bot block (429) and garbage bodies raise provider errors", async () => {

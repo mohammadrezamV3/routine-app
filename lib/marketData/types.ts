@@ -5,13 +5,28 @@
 /** دسته‌ی نماد در کاتالوگ */
 export type MarketCategory = "forex" | "metals" | "crypto" | "indices" | "energy" | "commodities" | "stocks";
 
-/** تایم‌فریم‌های پشتیبانی‌شده (4h از 1h و 1W/1M از 1D سمت سرور تجمیع می‌شن اگه منبع نداشت) */
-export const TIMEFRAMES = ["1m", "5m", "15m", "30m", "1h", "4h", "1D", "1W", "1M"] as const;
+/**
+ * تایم‌فریم‌های پشتیبانی‌شده (ترتیب زمانی؛ ترتیب برای ProDrawContextBar و فیلتر رسم‌ها مهمه).
+ * هر منبع بعضی‌ها رو بومی می‌ده و بقیه سمت سرور از تایم‌فریم ریزتر تجمیع می‌شن (lib/marketData/timeframes.ts).
+ * ثانیه‌ای‌ها فقط برای منبعی که داده‌ی ثانیه‌ای داره (Dukascopy، Binance).
+ */
+export const TIMEFRAMES = [
+  "1s", "5s", "10s", "15s", "30s", "45s",
+  "1m", "2m", "3m", "5m", "10m", "15m", "30m", "45m",
+  "1h", "2h", "3h", "4h",
+  "1D", "1W", "1M",
+] as const;
 export type Timeframe = (typeof TIMEFRAMES)[number];
+
+/** نه تایم‌فریم اولیه (کد آن‌ها هیچ‌وقت عوض نمی‌شه)؛ منبع‌هایی که فقط همین‌ها رو بومی دارن */
+export const BASE_TIMEFRAMES = ["1m", "5m", "15m", "30m", "1h", "4h", "1D", "1W", "1M"] as const;
+export type BaseTimeframe = (typeof BASE_TIMEFRAMES)[number];
 
 /** طول هر کندل به ثانیه (1M تقریبی، فقط برای محاسبه‌ی بازه) */
 export const TF_SECONDS: Record<Timeframe, number> = {
-  "1m": 60, "5m": 300, "15m": 900, "30m": 1800, "1h": 3600, "4h": 14400,
+  "1s": 1, "5s": 5, "10s": 10, "15s": 15, "30s": 30, "45s": 45,
+  "1m": 60, "2m": 120, "3m": 180, "5m": 300, "10m": 600, "15m": 900, "30m": 1800, "45m": 2700,
+  "1h": 3600, "2h": 7200, "3h": 10800, "4h": 14400,
   "1D": 86400, "1W": 604800, "1M": 2592000,
 };
 

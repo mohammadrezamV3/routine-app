@@ -414,8 +414,15 @@ export function ProDrawingLayer(props: DrawLayerProps) {
       const hit = hitTest(p);
       if (!hit) return;
       store.select(hit.id);
-      const d = store.get(hit.id)!;
+      let d = store.get(hit.id)!;
       if (store.isLocked(d)) return;
+      // Ctrl (Cmd) + drag on the body = clone: the copy (same place) is selected and dragged, the original stays
+      if (hit.handle == null && (e.ctrlKey || e.metaKey)) {
+        const nid = newDrawingId();
+        store.clone(d.id, nid, 0, 0);
+        const c = store.get(nid);
+        if (c) { d = c; hit.id = nid; }
+      }
       const g = geom();
       const lg = g?.chart.timeScale().coordinateToLogical(p.x);
       const pr = g?.series.coordinateToPrice(p.y);
@@ -596,6 +603,8 @@ export function ProDrawingLayer(props: DrawLayerProps) {
     const onKey = (e: KeyboardEvent) => {
       const t = e.target as HTMLElement | null;
       if (t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.tagName === "SELECT" || t.isContentEditable)) return;
+      // a dialog (drawing settings, chart settings, indicators, ...) owns the keyboard: Delete / Escape / undo must not touch the chart behind it
+      if (document.querySelector(".pc-root .tvd-dlg, .pc-root .pc-dialog, .tvd-dlg, .pc-dialog")) return;
       const active = hoverRef.current || !!store.selectedId || !!P.current.tool || !!creatingRef.current;
       if (!active) return;
       const mod = e.ctrlKey || e.metaKey;
