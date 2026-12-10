@@ -180,6 +180,17 @@ export const INTERVAL_GROUPS: { title: string; items: { tf: Timeframe; label: st
   { title: "DAYS", items: [{ tf: "1D", label: "1 day" }, { tf: "1W", label: "1 week" }, { tf: "1M", label: "1 month" }] },
 ];
 
+/** Short toolbar label like TradingView: 1m, 5m, 1h, 4h, D, W, M */
+export function shortTfLabel(tf: Timeframe): string {
+  if (tf === "1D") return "D";
+  if (tf === "1W") return "W";
+  if (tf === "1M") return "M";
+  return tf;
+}
+
+/** Chronological order of the supported timeframes (shortest first) */
+export const TF_CHRONO: Timeframe[] = INTERVAL_GROUPS.flatMap((g) => g.items.map((i) => i.tf));
+
 /** تایم‌فریم در لجند مثل TradingView: دقیقه فقط عدد (5)، ساعت به دقیقه (60، 240)، بقیه 1D / 1W / 1M */
 export function legendInterval(tf: Timeframe): string {
   if (tf === "1M" || tf === "1D" || tf === "1W") return tf;

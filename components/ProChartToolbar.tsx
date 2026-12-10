@@ -6,7 +6,8 @@ import {
   AlarmClockPlus, BarChartHorizontal, Camera, CandlestickChart, ChevronDown, LineChart, AreaChart, Maximize, Minimize, Redo2, Rewind, Search, Settings, Star, Undo2, Waves,
 } from "lucide-react";
 import type { ChartStyle, Timeframe } from "@/lib/marketData/types";
-import { INTERVAL_GROUPS } from "@/lib/proChart/tvFormat";
+import { INTERVAL_GROUPS, TF_CHRONO, shortTfLabel } from "@/lib/proChart/tvFormat";
+import "./pro-interval.css";
 
 export const STYLE_META: { value: ChartStyle; label: () => string; icon: React.ReactNode }[] = [
   { value: "bars", label: () => "Bars", icon: <BarChartHorizontal size={20} strokeWidth={1.5} /> },
@@ -18,11 +19,20 @@ export const STYLE_META: { value: ChartStyle; label: () => string; icon: React.R
 ];
 
 const FAV_KEY = "arion:proFavTf";
-const DEFAULT_FAVS: Timeframe[] = ["1h", "4h", "1D"];
+const COLLAPSE_KEY = "arion:proTfCollapsed";
+const DEFAULT_FAVS: Timeframe[] = ["1m", "5m", "15m", "1h", "4h", "1D", "1W"];
+const sortTfs = (a: Timeframe[]) => TF_CHRONO.filter((t) => a.includes(t));
+function loadCollapsed(): string[] {
+  try {
+    const v = JSON.parse(localStorage.getItem(COLLAPSE_KEY) || "null");
+    if (Array.isArray(v)) return v.filter((x) => typeof x === "string");
+  } catch { /* */ }
+  return [];
+}
 export function loadFavTfs(): Timeframe[] {
   try {
     const v = JSON.parse(localStorage.getItem(FAV_KEY) || "null");
-    if (Array.isArray(v)) return v.filter((x) => INTERVAL_GROUPS.some((g) => g.items.some((i) => i.tf === x)));
+    if (Array.isArray(v)) return sortTfs(v.filter((x) => INTERVAL_GROUPS.some((g) => g.items.some((i) => i.tf === x))));
   } catch { /* */ }
   return DEFAULT_FAVS;
 }
@@ -89,13 +99,21 @@ export function ProChartToolbar({
 }) {
   const [menu, setMenu] = useState<"style" | "tf" | null>(null);
   const [favs, setFavs] = useState<Timeframe[]>(DEFAULT_FAVS);
-  useEffect(() => { setFavs(loadFavTfs()); }, []);
+  const [collapsed, setCollapsed] = useState<string[]>([]);
+  useEffect(() => { setFavs(loadFavTfs()); setCollapsed(loadCollapsed()); }, []);
+  const toggleSection = (title: string) => {
+    setCollapsed((c) => {
+      const n = c.includes(title) ? c.filter((x) => x !== title) : [...c, title];
+      try { localStorage.setItem(COLLAPSE_KEY, JSON.stringify(n)); } catch { /* */ }
+      return n;
+    });
+  };
   const styleBtn = useRef<HTMLButtonElement>(null);
   const tfBtn = useRef<HTMLButtonElement>(null);
   const cur = STYLE_META.find((s) => s.value === style) ?? STYLE_META[1];
   const toggleFav = (t: Timeframe) => {
     setFavs((f) => {
-      const n = f.includes(t) ? f.filter((x) => x !== t) : [...f, t];
+      const n = sortTfs(f.includes(t) ? f.filter((x) => x !== t) : [...f, t]);
       try { localStorage.setItem(FAV_KEY, JSON.stringify(n)); } catch { /* */ }
       return n;
     });
@@ -108,38 +126,64 @@ export function ProChartToolbar({
         <Search size={IC} strokeWidth={1.5} /><span className="pc-symbtn-t" dir="ltr">{symbol}</span>
       </button>
       <span className="pc-sep" aria-hidden />
+      {(narrow ? [tf] : favs.includes(tf) ? favs : sortTfs([...favs, tf])).map((t) => (
+        <button
+          key={t}
+          type="button"
+          className={`pc-tb pc-tfbtn pi-tf${t === tf ? " is-active" : ""}`}
+          aria-pressed={t === tf}
+          aria-label={`${t} interval`}
+          title={`${t} interval`}
+          onClick={() => onTf(t)}
+        >
+          {shortTfLabel(t)}
+        </button>
+      ))}
       <button
         ref={tfBtn}
         type="button"
-        className="pc-tb pc-tfbtn"
+        className="pc-tb pi-chev"
         aria-haspopup="menu"
         aria-expanded={menu === "tf"}
-        aria-label="Interval"
-        title="Interval"
+        aria-label="Interval menu"
+        title="Interval menu"
         onClick={() => setMenu(menu === "tf" ? null : "tf")}
       >
-        <span>{tf}</span>{narrow && <ChevronDown size={14} />}
+        <ChevronDown size={14} strokeWidth={1.75} />
       </button>
-      {!narrow && favs.filter((t) => t !== tf).map((t) => (
-        <button key={t} type="button" className="pc-tb pc-tfbtn is-fav" onClick={() => onTf(t)} aria-label={`${t} interval`}>{t}</button>
-      ))}
       {menu === "tf" && (
-        <Popover anchor={tfBtn.current} host={host} onClose={() => setMenu(null)} width={200}>
-          {INTERVAL_GROUPS.map((g) => (
-            <div key={g.title} role="group" aria-label={g.title}>
-              <div className="pc-pop-title">{g.title}</div>
-              {g.items.map((i) => (
-                <div key={i.tf} className="pd-item-row">
-                  <button type="button" role="menuitemradio" aria-checked={i.tf === tf} className={`pc-pop-item${i.tf === tf ? " is-on" : ""}`} onClick={() => { onTf(i.tf); setMenu(null); }}>
-                    <span>{i.label}</span>
+        <Popover anchor={tfBtn.current} host={host} onClose={() => setMenu(null)} width={240}>
+          <div className="pi-menu">
+            {INTERVAL_GROUPS.map((g) => {
+              const closed = collapsed.includes(g.title);
+              return (
+                <div key={g.title} role="group" aria-label={g.title}>
+                  <button type="button" className={`pi-head${closed ? " is-collapsed" : ""}`} aria-expanded={!closed} onClick={() => toggleSection(g.title)}>
+                    <span>{g.title}</span><ChevronDown size={14} strokeWidth={1.75} />
                   </button>
-                  <button type="button" className={`pd-star${favs.includes(i.tf) ? " is-on" : ""}`} aria-label={favs.includes(i.tf) ? `Remove ${i.label} from favorites` : `Add ${i.label} to favorites`} aria-pressed={favs.includes(i.tf)} onClick={() => toggleFav(i.tf)}>
-                    <Star size={14} />
-                  </button>
+                  {!closed && g.items.map((i) => {
+                    const fav = favs.includes(i.tf);
+                    return (
+                      <div key={i.tf} className={`pi-row${i.tf === tf ? " is-active" : ""}`}>
+                        <button type="button" role="menuitemradio" aria-checked={i.tf === tf} className="pi-item" onClick={() => { onTf(i.tf); setMenu(null); }}>
+                          {i.label}
+                        </button>
+                        <button
+                          type="button"
+                          className={`pi-star${fav ? " is-on" : ""}`}
+                          aria-label={fav ? `Remove ${i.label} from favorites` : `Add ${i.label} to favorites`}
+                          aria-pressed={fav}
+                          onClick={(e) => { e.stopPropagation(); toggleFav(i.tf); }}
+                        >
+                          <Star size={14} strokeWidth={1.75} />
+                        </button>
+                      </div>
+                    );
+                  })}
                 </div>
-              ))}
-            </div>
-          ))}
+              );
+            })}
+          </div>
         </Popover>
       )}
       <span className="pc-sep" aria-hidden />
