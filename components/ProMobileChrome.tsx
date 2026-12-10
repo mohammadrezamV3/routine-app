@@ -10,10 +10,12 @@ import {
   Minimize, Redo2, Rewind, Settings, Undo2, Waves, CalendarDays, MessageCircle, Library, NotebookPen, type LucideIcon,
 } from "lucide-react";
 import type { ChartStyle, MarketCategory, Timeframe } from "@/lib/marketData/types";
-import { intervalGroupsFor, legendInterval } from "@/lib/proChart/tvFormat";
 import type { ProRailTab } from "./ProChart";
 import { isSelfPop } from "@/lib/proChart/useDialogDismiss";
 import { ProAppSheet } from "./ProAppSheet";
+import { ProTfWheel, useTfOptions } from "./ProTfWheel";
+import { loadFavTfs } from "./ProChartToolbar";
+import { crossFade, slideIn } from "./ProMobileFx";
 import "./pro-app.css";
 
 const STYLES: { value: ChartStyle; label: string; Icon: LucideIcon }[] = [
@@ -136,6 +138,64 @@ function SymbolSwipe({ symbol, list, onPick, onTap }: { symbol: string; list: st
   );
 }
 
+/** interval chip: tap opens the wheel, a quick horizontal swipe steps to the next / previous favorite interval and the label slides */
+function TfChip({ tf, steps, onStep, onOpen }: { tf: Timeframe; steps: Timeframe[]; onStep: (tf: Timeframe) => void; onOpen: () => void }) {
+  const lbl = useRef<HTMLSpanElement>(null);
+  const st = useRef<{ id: number; x: number; dx: number; moved: boolean } | null>(null);
+  const i = steps.indexOf(tf);
+  const prev = i > 0 ? steps[i - 1] : null;
+  const next = i >= 0 && i < steps.length - 1 ? steps[i + 1] : null;
+  const prevTf = useRef(tf);
+  useEffect(() => {
+    // the label of an interval changed from outside (wheel, shortcut): same slide, direction from the order
+    if (prevTf.current !== tf) {
+      const a = steps.indexOf(prevTf.current), b = steps.indexOf(tf);
+      slideIn(lbl.current, a >= 0 && b >= 0 && b < a ? -14 : 14);
+      prevTf.current = tf;
+    }
+  }, [tf, steps]);
+  const setX = (x: number, anim: boolean) => {
+    const el = lbl.current;
+    if (!el) return;
+    el.style.transition = anim ? "transform .16s ease-out, opacity .16s ease-out" : "none";
+    el.style.transform = x ? `translateX(${x}px)` : "";
+    el.style.opacity = x ? String(1 - Math.min(1, Math.abs(x) / 36) * 0.7) : "";
+  };
+  const down = (e: React.PointerEvent) => { st.current = { id: e.pointerId, x: e.clientX, dx: 0, moved: false }; e.currentTarget.setPointerCapture(e.pointerId); };
+  const move = (e: React.PointerEvent) => {
+    const s = st.current;
+    if (!s || s.id !== e.pointerId) return;
+    const dx = e.clientX - s.x;
+    if (Math.abs(dx) > 6) s.moved = true;
+    if (!s.moved) return;
+    // dragging left reveals the next interval; no neighbour = a small rubber band
+    const dir = dx < 0 ? next : prev;
+    s.dx = Math.max(-36, Math.min(36, dx));
+    setX(dir ? s.dx : s.dx * 0.2, false);
+  };
+  const end = (e: React.PointerEvent) => {
+    const s = st.current;
+    st.current = null;
+    if (!s) return;
+    if (!s.moved) { onOpen(); return; }
+    const target = e.type === "pointercancel" ? null : s.dx <= -18 ? next : s.dx >= 18 ? prev : null;
+    if (!target) { setX(0, true); return; }
+    // slide the old label out, swap, the effect above slides the new one in
+    setX(s.dx < 0 ? -20 : 20, true);
+    window.setTimeout(() => { prevTf.current = target; onStep(target); setX(0, false); slideIn(lbl.current, s.dx < 0 ? 16 : -16, 170); }, 90);
+  };
+  return (
+    <button
+      type="button" className="pa-tf" aria-haspopup="dialog" aria-label={`Interval ${tf}. Tap to choose, swipe sideways for the next favorite`}
+      onPointerDown={down} onPointerMove={move} onPointerUp={end} onPointerCancel={end}
+      onKeyDown={(e) => { if (e.key === "ArrowRight" && next) onStep(next); else if (e.key === "ArrowLeft" && prev) onStep(prev); }}
+      onClick={(e) => { if (e.detail === 0) onOpen(); }}
+    >
+      <span className="pa-tf-lbl" ref={lbl}>{tf}</span>
+    </button>
+  );
+}
+
 function Row({ icon, label, value, onClick, chevron, on, disabled, danger }: { icon: React.ReactNode; label: string; value?: string; onClick: () => void; chevron?: boolean; on?: boolean; disabled?: boolean; danger?: boolean }) {
   return (
     <button type="button" className={`pa-row${on ? " is-on" : ""}${danger ? " is-danger" : ""}`} disabled={disabled} onClick={onClick}>
@@ -206,6 +266,28 @@ export default function ProMobileChrome(p: ProMobileChromeProps) {
   // 320px phones: the toolbar drops Fullscreen (tap targets stay 40px) and the More sheet carries it instead
   const tiny = useMq("(max-width:359px)");
 
+  // swipe steps: the user's favorite intervals that this symbol can serve (the active one is always part of the list)
+  const tfOpts = useTfOptions(p.category, p.tf);
+  const [favTfs, setFavTfs] = useState<Timeframe[]>([]);
+  useEffect(() => { setFavTfs(loadFavTfs()); }, [sheet]);
+  const tfSteps = useMemo(() => tfOpts.map((o) => o.tf).filter((t) => favTfs.includes(t) || t === p.tf), [tfOpts, favTfs, p.tf]);
+
+  // panel switches slide from the side of the tab; symbol switches cross-fade the legend
+  const NAV_ORDER = ["watch", "chart", "alerts", "journal"];
+  const navIdx = NAV_ORDER.indexOf(activeNav);
+  const lastIdx = useRef(navIdx);
+  const swapDir = useRef(1);
+  if (lastIdx.current !== navIdx) { swapDir.current = navIdx >= lastIdx.current ? 1 : -1; lastIdx.current = navIdx; }
+  const wasPanel = useRef(false);
+  const swapNow = wasPanel.current && sheet?.kind === "panel";
+  useEffect(() => { wasPanel.current = sheet?.kind === "panel"; }, [sheet]);
+  const rootRef = useRef<HTMLElement>(null);
+  const firstSym = useRef(true);
+  useEffect(() => {
+    if (firstSym.current) { firstSym.current = false; return; }
+    crossFade(rootRef.current?.closest(".pc-term")?.querySelector(".pa-legend") ?? null);
+  }, [p.symbol]);
+
   const more = (page: "main" | "style") => open({ kind: "more", page });
   const run = (fn: () => void) => () => { close(); window.setTimeout(fn, 60); };
 
@@ -213,7 +295,7 @@ export default function ProMobileChrome(p: ProMobileChromeProps) {
     <>
       <div className="pa-bar" role="toolbar" aria-label="Chart toolbar">
         <SymbolSwipe symbol={p.symbol} list={p.watchlist} onPick={p.onSymbol} onTap={p.onOpenSymbolSearch} />
-        <button type="button" className="pa-tf" aria-haspopup="dialog" aria-label={`Interval ${p.tf}`} onClick={() => open({ kind: "interval" })}>{p.tf}</button>
+        <TfChip tf={p.tf} steps={tfSteps} onStep={p.onTf} onOpen={() => open({ kind: "interval" })} />
         <span className="pa-grow" />
         <span className="tvd pa-drawwrap">{p.drawSlot}</span>
         <button type="button" className="pa-ib" aria-label="Indicators" onClick={p.onOpenIndicators}>
@@ -229,7 +311,8 @@ export default function ProMobileChrome(p: ProMobileChromeProps) {
         )}
       </div>
 
-      <nav className="pa-nav" aria-label="App navigation">
+      <nav className="pa-nav" aria-label="App navigation"  ref={rootRef}>
+        <span className="pa-nav-ind" style={{ "--i": navIdx } as React.CSSProperties} aria-hidden><i /></span>
         {navItems.map(({ id, label, Icon }) => {
           const isActive = id === "menu" ? false : id === activeNav;
           return (
@@ -250,18 +333,7 @@ export default function ProMobileChrome(p: ProMobileChromeProps) {
         })}
       </nav>
 
-      {sheet?.kind === "interval" && (
-        <ProAppSheet title="Interval" mode="bottom" onClose={close}>
-          {intervalGroupsFor(p.category, p.tf).map((g) => (
-            <div key={g.title} role="group" aria-label={g.title}>
-              <div className="pa-sec">{g.title}</div>
-              {g.items.map((it) => (
-                <Row key={it.tf} icon={<span className="pa-tfchip">{legendInterval(it.tf)}</span>} label={it.label} on={it.tf === p.tf} onClick={() => { p.onTf(it.tf); close(); }} />
-              ))}
-            </div>
-          ))}
-        </ProAppSheet>
-      )}
+      {sheet?.kind === "interval" && <ProTfWheel category={p.category} tf={p.tf} onPick={p.onTf} onClose={close} />}
 
       {sheet?.kind === "more" && (
         <ProAppSheet
@@ -294,7 +366,7 @@ export default function ProMobileChrome(p: ProMobileChromeProps) {
 
       {sheet?.kind === "panel" && cur && (
         <ProAppSheet title={cur.label} mode="full" onClose={close}>
-          <div className="pc-rail-pane pa-pane">{typeof cur.content === "function" ? cur.content(p.host) : cur.content}</div>
+          <div key={sheet.id} className={`pc-rail-pane pa-pane${swapNow ? " pa-swap" : ""}`} style={{ "--dir": swapDir.current } as React.CSSProperties}>{typeof cur.content === "function" ? cur.content(p.host) : cur.content}</div>
         </ProAppSheet>
       )}
     </>

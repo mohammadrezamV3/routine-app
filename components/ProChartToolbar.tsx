@@ -69,6 +69,10 @@ export function loadFavTfs(): Timeframe[] {
   return DEFAULT_FAVS;
 }
 
+export function saveFavTfs(a: Timeframe[]): void {
+  try { localStorage.setItem(FAV_KEY, JSON.stringify(sortTfs(a))); } catch { /* */ }
+}
+
 /** منوی کشویی که با createPortal بیرون از نوار رندر می‌شه (clip نشه) */
 function Popover({
   anchor, host, onClose, children, width = 200,

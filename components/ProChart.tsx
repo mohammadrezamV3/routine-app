@@ -52,6 +52,7 @@ import "./pro-tv.css";
 
 // opened only by a user action: split out of the first chart load
 const ProCommunityIndicators = dynamic(() => import("./ProCommunityIndicators").then((m) => m.ProCommunityIndicators), { ssr: false });
+import { mobileTickFx } from "./ProMobileFx";
 const ProMobileChrome = dynamic(() => import("./ProMobileChrome"), { ssr: false });
 const ProSymbolSearch = dynamic(() => import("./ProSymbolSearch").then((m) => m.ProSymbolSearch), { ssr: false });
 const ProIndicatorsSheet = dynamic(() => import("./ProIndicatorsSheet").then((m) => m.ProIndicatorsSheet), { ssr: false });
@@ -897,6 +898,7 @@ export default function ProChart({ initialSymbol, symbol: symbolProp, onSymbolCh
       pEl.style.display = combined ? "block" : "none";
       if (pEl.textContent !== priceTxt) pEl.textContent = priceTxt;
       if (text || !tEl.textContent) tEl.textContent = remain;
+      mobileTickFx(el, pEl, host, chart, `${stRef.current.symbol}|${stRef.current.tf}`, price, real.time, up);
     };
     cdPaintRef.current = paint;
     let raf = 0;
@@ -1297,6 +1299,7 @@ export default function ProChart({ initialSymbol, symbol: symbolProp, onSymbolCh
                 <div className="pa-lg1">
                   <ProSymIcon code={st.symbol} size={20} />
                   <span className="pa-lg-name">{legendTitle}</span>
+                  {source && <span className="pa-lg-src">{source}</span>}
                   {marketOpen != null && <span className={`pa-chip ${marketOpen ? "is-open" : "is-closed"}`}><i aria-hidden />{marketOpen ? "Open" : "Closed"}</span>}
                 </div>
                 {lgd.c != null && (

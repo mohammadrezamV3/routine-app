@@ -368,3 +368,6 @@ html body .pc-term .pc-watch-row{ transition:none; }
 html body .pc-term :is(.pc-favbar, .pp-toast){ border-radius:6px; }
 html body .pc-term :is(.pp-menu, .pp-replay){ border-radius:8px; }
 html body .pc-term .pc-nav{ border-radius:6px; }
+
+/* mobile legend: data source label next to the symbol name (small, TV-like) */
+.pa-lg-src{ font-size:11px; font-weight:400; color:var(--tv-text-dim, #787b86); white-space:nowrap; flex:none; }

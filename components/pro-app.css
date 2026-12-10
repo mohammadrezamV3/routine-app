@@ -76,8 +76,26 @@
   .pa-nav{ position:relative; z-index:2; flex:none; display:flex; height:var(--pa-nav-h); padding-bottom:env(safe-area-inset-bottom); background:var(--tv-bg); border-top:1px solid var(--tv-border); }
   html body .pc-term .pa-nav-btn{ all:unset; box-sizing:border-box; cursor:pointer; flex:1 1 0; min-width:0; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:3px; color:var(--tv-sub); -webkit-tap-highlight-color:transparent; }
   html body .pc-term .pa-nav-btn.is-on{ color:var(--tv-text); }
-  html body .pc-term .pa-nav-btn:active .pa-nav-ico{ transform:scale(.92); }
-  .pa-nav-ico{ position:relative; display:inline-flex; transition:transform .12s ease-out; }
+  html body .pc-term .pa-nav-btn:active .pa-nav-ico{ transform:scale(.86); }
+  .pa-nav-ico{ position:relative; display:inline-flex; transition:transform .14s ease-out; }
+  /* sliding active marker: one element, one transform (the index comes from --i) */
+  .pa-nav-ind{ position:absolute; top:-1px; left:0; width:20%; height:2px; display:flex; justify-content:center; pointer-events:none;
+    transform:translateX(calc(var(--i, 1) * 100%)); transition:transform .36s cubic-bezier(.3,1.25,.5,1), opacity .2s ease-out; will-change:transform; }
+  .pa-nav-ind i{ display:block; width:32px; height:2px; border-radius:2px; background:var(--tv-accent); }
+  .pa-nav-ind.is-none{ opacity:0; }
+  @keyframes pa-pop{ 0%{ transform:scale(.82) } 55%{ transform:scale(1.12) } 100%{ transform:none } }
+  html body .pc-term .pa-nav-btn.is-on .pa-nav-ico svg{ animation:pa-pop .32s cubic-bezier(.2,.9,.3,1); }
+  /* press feedback: every tappable chrome control gives a tiny scale */
+  html body .pc-term :is(.pa-ib, .pa-tf, .pa-hbtn, .pa-pr-btn, .pa-drawwrap .tvd-ib){ transition:transform .12s ease-out, background-color .12s ease-out; }
+  html body .pc-term :is(.pa-ib, .pa-tf, .pa-hbtn, .pa-pr-btn, .pa-drawwrap .tvd-ib):active{ transform:scale(.96); }
+  html body .pc-term .pa-row{ transition:background-color .12s ease-out; }
+  html body .pc-term .pa-row:active .pa-row-ico{ transform:scale(.94); }
+  .pa-row-ico{ transition:transform .12s ease-out; }
+  /* interval chip: the label slides when swiped, so it needs its own box */
+  .pa-tf-lbl{ display:inline-block; will-change:transform; }
+  /* panel switches (watchlist, alerts, journal): the new pane slides in from the side of its tab */
+  @keyframes pa-swap{ from{ transform:translateX(calc(var(--dir, 1) * 28px)); opacity:0 } to{ transform:none; opacity:1 } }
+  .pa-swap{ animation:pa-swap .26s cubic-bezier(.2,.8,.3,1); }
   .pa-nav-lbl{ font-size:11px; line-height:13px; font-weight:500; letter-spacing:0; }
   html body .pc-term.is-narrow.is-focus .pa-nav{ display:none; }
   html body .pc-term.is-narrow.is-focus{ --pa-nav-h:0px; }
@@ -92,15 +110,21 @@
   @keyframes pa-down{ from{ transform:none } to{ transform:translateY(100%) } }
   @keyframes pa-fade{ from{ opacity:0 } to{ opacity:1 } }
   @keyframes pa-fade-out{ from{ opacity:1 } to{ opacity:0 } }
-  .pa-ov{ position:absolute; inset:0; z-index:40; background:rgba(0,0,0,.5); animation:pa-fade .24s ease-out; }
+  .pa-ov{ position:absolute; inset:0; z-index:40; background:rgba(0,0,0,.5); animation:pa-fade .28s ease-out; will-change:opacity; }
+  .pa-ov.is-dragout{ animation:none; }
   .pa-ov.is-full{ bottom:var(--pa-nav-h, 0px); }
   .pa-ov.is-out{ animation:pa-fade-out .19s ease-out forwards; }
   .pa-sheet{
     position:absolute; z-index:41; inset-inline:0; bottom:0; display:flex; flex-direction:column; background:var(--tv-bg); color:var(--tv-text);
-    border-radius:12px 12px 0 0; box-shadow:0 -4px 24px rgba(0,0,0,.35); animation:pa-up .24s ease-out; will-change:transform; touch-action:pan-y;
+    border-radius:12px 12px 0 0; box-shadow:0 -4px 24px rgba(0,0,0,.35); animation:pa-up .38s cubic-bezier(.2,.9,.25,1.04); will-change:transform; touch-action:pan-y;
     -webkit-user-select:none; user-select:none;
   }
   .pa-sheet.is-out{ animation:pa-down .19s ease-in forwards; }
+  .pa-sheet.is-dragout{ animation:none; }
+  /* a real spring where linear() easing exists (Chrome 113+, Safari 17.2+); the cubic-bezier above is the fallback */
+  @supports (animation-timing-function:linear(0, 1)){
+    .pa-sheet:not(.is-out):not(.is-dragout){ animation-duration:.5s; animation-timing-function:linear(0, .2 6%, .62 15%, .93 24%, 1.04 33%, 1.05 40%, 1.02 52%, 1 66%, .995 80%, 1); }
+  }
   .pa-sheet.is-full{ top:calc(env(safe-area-inset-top) + 8px); bottom:var(--pa-nav-h, 0px); border-radius:12px 12px 0 0; }
   .pa-sheet.is-bottom{ max-height:calc(100% - env(safe-area-inset-top) - 24px); padding-bottom:env(safe-area-inset-bottom); z-index:50; }
   .pa-ov.is-bottom{ z-index:49; }
@@ -143,8 +167,15 @@
 
 @media (max-width:899px) and (prefers-reduced-motion:reduce){
   .pa-ov, .pa-sheet, .pa-sheet.is-out, .pa-ov.is-out{ animation-duration:.01ms !important; }
-  html body .pc-term .pa-lg-chev svg, .pa-nav-ico{ transition:none; }
+  html body .pc-term .pa-lg-chev svg, .pa-nav-ico, .pa-nav-ind, .pa-row-ico{ transition:none !important; }
+  html body .pc-term :is(.pa-ib, .pa-tf, .pa-hbtn, .pa-pr-btn, .pa-drawwrap .tvd-ib, .pa-row){ transition:none !important; }
+  html body .pc-term :is(.pa-ib, .pa-tf, .pa-hbtn, .pa-drawwrap .tvd-ib):active, html body .pc-term .pa-nav-btn:active .pa-nav-ico{ transform:none; }
+  html body .pc-term .pa-nav-btn.is-on .pa-nav-ico svg, .pa-swap{ animation:none !important; }
 }
+/* weak devices: same as reduced motion for the chrome (sheets still open, just without the spring) */
+html[data-perf-weak] .pa-ov, html[data-perf-weak] .pa-sheet, html[data-perf-weak] .pa-sheet.is-out, html[data-perf-weak] .pa-ov.is-out{ animation-duration:.01ms !important; }
+html[data-perf-weak] .pa-nav-ind, html[data-perf-weak] .pa-nav-ico{ transition:none !important; }
+html[data-perf-weak] .pa-swap, html[data-perf-weak] .pa-nav-btn.is-on .pa-nav-ico svg{ animation:none !important; }
 
 /* narrow phones (iPhone SE and smaller): keep every toolbar button on screen */
 @media (max-width:389px){

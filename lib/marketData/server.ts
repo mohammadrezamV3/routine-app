@@ -5,6 +5,8 @@ import { LruTtlCache } from "../guard/lruCache";
 import { findSymbol } from "./catalog";
 import { applyLiveBar, applySpotToLastCandle, roundCandles, type LiveBarState } from "./aggregate";
 import { providerHealth } from "./health";
+import { recordFailure } from "./failureLog";
+import { isStairStep, flatFraction } from "./quality";
 import { providerOrder, type RoutePurpose } from "./routing";
 import { UpstreamBusyError } from "./upstream";
 import { yahooProvider } from "./providers/yahoo";
@@ -45,6 +47,11 @@ function providers(env: NodeJS.ProcessEnv = process.env): Map<ProviderId, Market
   return map;
 }
 
+/** Registered providers (admin health probe only). */
+export function registeredProviders(env: NodeJS.ProcessEnv = process.env): Map<ProviderId, MarketProvider> {
+  return providers(env);
+}
+
 /** زنجیره‌ی کامل منابع این نماد به ترتیب اولویت (فقط منابعی که پیکربندی شدن و نماد رو می‌شناسن؛ یاهو همیشه ته) */
 export function chainFor(symbol: MarketSymbol, env: NodeJS.ProcessEnv = process.env, purpose: RoutePurpose = "candles"): MarketProvider[] {
   const map = providers(env);
@@ -57,15 +64,16 @@ export function chainFor(symbol: MarketSymbol, env: NodeJS.ProcessEnv = process.
 const usable = (p: MarketProvider, code: string) => !providerHealth.isDown(p.id) && !providerHealth.isDown(`${p.id}|${code}`);
 
 /** هر شکست منبع در لاگ سرور میاد (فقط نام منبع، نماد و دلیل؛ بدون داده‌ی کاربر) تا مثلا «چرا یاهو جواب داد» قابل ردیابی باشه */
-function warnFailure(p: MarketProvider, code: string, e: unknown) {
+function warnFailure(p: MarketProvider, code: string, e: unknown, tf?: Timeframe) {
   const reason = e instanceof Error ? e.message : String(e);
-  const status = e instanceof ProviderError && e.status !== undefined ? ` status=${e.status}` : "";
-  console.warn(`[marketData] provider ${p.id} failed for ${code}:${status} ${reason}`.slice(0, 300));
+  const st = e instanceof ProviderError && e.status !== undefined ? e.status : null;
+  console.warn(`[marketData] provider ${p.id} failed for ${code}:${st !== null ? ` status=${st}` : ""} ${reason}`.slice(0, 300));
+  recordFailure({ provider: p.id, symbol: code, tf: tf ?? null, status: st, reason });
 }
 
 /** نتیجه‌ی شکست یک منبع رو برای درخواست‌های بعدی کوتاه‌مدت یادداشت می‌کنه (بدون افشای متن خطا) */
-function noteFailure(p: MarketProvider, code: string, e: unknown, hasNext: boolean) {
-  warnFailure(p, code, e);
+function noteFailure(p: MarketProvider, code: string, e: unknown, hasNext: boolean, tf?: Timeframe) {
+  warnFailure(p, code, e, tf);
   if (e instanceof UpstreamBusyError) return;
   const status = e instanceof ProviderError ? e.status : undefined;
   if (status === 401 || status === 403) providerHealth.markDown(p.id, 5 * 60_000);
@@ -108,9 +116,17 @@ async function fromChain(symbol: MarketSymbol, tf: Timeframe, run: (p: MarketPro
         lastErr = new ProviderError("empty");
         continue;
       }
+      // stair-step guard: forex/metal sub-hour pages that are mostly flat bars are treated as a failure while another provider remains
+      if (i < list.length - 1 && isStairStep(r.candles, symbol.category, tf)) {
+        const pct = Math.round(flatFraction(r.candles) * 100);
+        noteFailure(p, symbol.code, new ProviderError(`flat bars ${pct}% (stair-step data)`, 422), true, tf);
+        providerHealth.markDown(`${p.id}|${symbol.code}`, 60_000); // keep the live tail on the same source as the history
+        lastErr = new ProviderError("flat bars");
+        continue;
+      }
       return { r, p };
     } catch (e) {
-      noteFailure(p, symbol.code, e, i < list.length - 1);
+      noteFailure(p, symbol.code, e, i < list.length - 1, tf);
       lastErr = e;
     }
   }
