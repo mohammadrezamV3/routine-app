@@ -29,7 +29,7 @@ body[data-theme="light"] .tvd, html[data-theme="light"] .tvd{
 html body .tvd button{ background:transparent; border:0; box-shadow:none; -webkit-backdrop-filter:none; backdrop-filter:none; border-radius:0; padding:0; margin:0; min-height:0; min-width:0; color:inherit; font-weight:400; letter-spacing:0; text-transform:none; }
 
 /* ---------- left toolbar ---------- */
-.pc-root.pc-term .pc-left{ width:62px; padding:4px 0 8px; gap:0; align-items:stretch; overflow-x:hidden; overflow-y:auto; scrollbar-width:none; background:var(--pc-chrome); }
+html body .pc-root.pc-term .pc-left{ width:62px; padding:4px 0 8px; gap:0; align-items:stretch; overflow-x:hidden; overflow-y:auto; scrollbar-width:none; background:var(--pc-chrome); }
 .pc-root.pc-term .pc-left::-webkit-scrollbar{ display:none; }
 .tvd-tb{ display:flex; flex-direction:column; align-items:center; width:62px; gap:0; background:transparent; }
 .tvd-grp{ display:flex; flex-direction:column; align-items:center; width:100%; }
