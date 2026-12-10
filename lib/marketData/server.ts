@@ -15,7 +15,7 @@ import { okxProvider } from "./providers/okx";
 import { hyperliquidProvider } from "./providers/hyperliquid";
 import { gateProvider } from "./providers/gate";
 import { swissquoteProvider } from "./providers/swissquote";
-import { adjustedNote, cachedBasis, clearBasis, isBasisSymbol, shiftCandles, spotFresh, updateBasis } from "./spotBasis";
+import { adjustedNote, cachedBasis, clearBasis, isBasisSymbol, roundBasis, shiftCandles, spotFresh, updateBasis } from "./spotBasis";
 import { ProviderError, type CandleResult, type MarketProvider, type ProviderId } from "./providers/types";
 import { TF_SECONDS, type CandlesResponse, type MarketQuote, type MarketSymbol, type Timeframe } from "./types";
 
@@ -163,7 +163,7 @@ function pruneTail(now: number) {
 /**
  * اسپات واقعی Swissquote روی دم زنده:
  *  - کندل‌های یاهوی فارکس (=X، بدون proxy): کندل در حال شکل‌گیری با bid به‌روز می‌شه (close و گسترش high/low)
- *  - کندل‌های جایگزین فیوچرزی (مثلا طلا GC=F): کندل‌ها دست نمی‌خورن (اسپات با فیوچرز نمی‌خونه)، فقط bid/ask کنارش میاد
+ *  - کندل‌های فیوچرزی/پرپچوال: فقط با basis کند جابه‌جا می‌شن (close به bid چسبونده نمی‌شه)، bid/ask کنارش میاد
  * منبع OANDA/Twelve Data دست نمی‌خوره. خطا یا نبودن فید = بدون تغییر.
  */
 async function overlaySpot(res: CandlesResponse, symbol: MarketSymbol, tf: Timeframe, used: MarketProvider): Promise<void> {
@@ -175,12 +175,14 @@ async function overlaySpot(res: CandlesResponse, symbol: MarketSymbol, tf: Timef
   res.bid = round(spot.bid);
   res.ask = round(spot.ask);
   if (!res.isProxy) { res.candles = applySpotToLastCandle(res.candles, tf, spot.bid, Date.now() / 1000, symbol.digits); return; }
-  // فلز با کندل فیوچرزی: کل سری با basis نرم‌شده به اسپات منتقل می‌شه و کندل در حال شکل‌گیری دقیقا روی bid می‌شینه
+  // فلز با کندل فیوچرزی: کل سری با basis کند و گردشده به اسپات منتقل می‌شه؛ close کندل در حال شکل‌گیری به bid چسبونده نمی‌شه
   if (!isBasisSymbol(symbol) || !spotFresh(spot.ts)) return;
   const futLast = res.candles[res.candles.length - 1]?.close;
-  const basis = futLast === undefined ? null : updateBasis(symbol.code, spot.bid, futLast);
-  if (basis === null) return;
-  res.candles = applySpotToLastCandle(shiftCandles(res.candles, basis, symbol.digits), tf, spot.bid, Date.now() / 1000, symbol.digits);
+  const raw = futLast === undefined ? null : updateBasis(symbol.code, spot.bid, futLast);
+  if (raw === null) return;
+  const basis = roundBasis(raw, symbol.digits);
+  res.candles = shiftCandles(res.candles, basis, symbol.digits);
+  res.basis = basis;
   res.adjusted = "spot-basis";
   res.note = adjustedNote(res.source);
 }
@@ -195,12 +197,9 @@ async function adjustHistory(res: CandlesResponse, symbol: MarketSymbol, tf: Tim
     basis = cachedBasis(symbol.code);
   }
   if (basis === null) return res;
-  let candles = shiftCandles(res.candles, basis, symbol.digits);
-  if (to === undefined) {
-    const spot = await swissquoteProvider.spot(symbol).catch(() => null);
-    if (spot && spotFresh(spot.ts)) candles = applySpotToLastCandle(candles, tf, spot.bid, Date.now() / 1000, symbol.digits);
-  }
-  return { ...res, candles, adjusted: "spot-basis", note: adjustedNote(res.source) };
+  basis = roundBasis(basis, symbol.digits);
+  const candles = shiftCandles(res.candles, basis, symbol.digits);
+  return { ...res, candles, basis, adjusted: "spot-basis", note: adjustedNote(res.source) };
 }
 
 /** فقط چند کندل آخر (برای آپدیت زنده‌ی هر 3 ثانیه) با کش کوتاه مشترک و ادغام درخواست هم‌زمان */

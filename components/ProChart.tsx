@@ -14,6 +14,7 @@ import {
   TF_SECONDS, type Candle, type CandlesResponse, type ChartStyle, type IndicatorConfig, type MarketSymbol, type Timeframe,
 } from "@/lib/marketData/types";
 import { subscribeLive } from "@/lib/marketData/liveClient";
+import { shiftCandles } from "@/lib/marketData/spotBasis";
 import { computeIndicator, heikinAshi } from "@/lib/indicators";
 import { INDICATOR_META } from "@/lib/indicators/meta";
 import {
@@ -234,6 +235,8 @@ export default function ProChart({ initialSymbol, symbol: symbolProp, onSymbolCh
   const volRef = useRef<ISeriesApi<SeriesType> | null>(null);
   const indRef = useRef<IndSeries[]>([]);
   const candlesRef = useRef<Candle[]>([]);
+  /** basis اسپات که روی کل candlesRef اعمال شده؛ با تغییرش کل سری جابه‌جا می‌شه تا هیچ پله‌ای بین کندل‌ها نیفته */
+  const basisRef = useRef(0);
   const hasMoreRef = useRef(false);
   const loadingMoreRef = useRef(false);
   const stRef = useRef(st); stRef.current = st;
@@ -560,6 +563,7 @@ export default function ProChart({ initialSymbol, symbol: symbolProp, onSymbolCh
       const res = await fetchCandles(symbol, tf, { signal: ac.signal });
       if (reqRef.current !== my) return;
       candlesRef.current = mergeCandles([], res.candles || []);
+      basisRef.current = res.basis ?? 0;
       sessionEndRef.current = res.sessionEnd;
       hasMoreRef.current = !!res.hasMore;
       dataKeyRef.current = `${symbol}|${tf}`;
@@ -599,7 +603,10 @@ export default function ProChart({ initialSymbol, symbol: symbolProp, onSymbolCh
       const res = await fetchCandles(symbol, tf, { to: first.time - 1 });
       if (reqRef.current !== my || dataKeyRef.current !== `${symbol}|${tf}`) return;
       const before = candlesRef.current.length;
-      candlesRef.current = mergeCandles(candlesRef.current, res.candles || []);
+      let page = res.candles || [];
+      const pb = res.basis ?? 0;
+      if (pb !== basisRef.current) page = shiftByDelta(page, basisRef.current - pb);
+      candlesRef.current = mergeCandles(candlesRef.current, page);
       const added = candlesRef.current.length - before;
       hasMoreRef.current = !!res.hasMore && added > 0;
       if (added > 0) {
@@ -953,6 +960,16 @@ export default function ProChart({ initialSymbol, symbol: symbolProp, onSymbolCh
           return;
         }
         if (res.sessionEnd) sessionEndRef.current = res.sessionEnd;
+        const nb = res.basis ?? 0;
+        if (nb !== basisRef.current) {
+          // basis عوض شده: کل سری یکجا با همون اختلاف جابه‌جا می‌شه تا بین کندل‌های قدیمی و تازه پله نیفته
+          candlesRef.current = shiftByDelta(candlesRef.current, nb - basisRef.current);
+          basisRef.current = nb;
+          const chart = chartRef.current;
+          const range = chart?.timeScale().getVisibleLogicalRange();
+          applyAll();
+          if (chart && range) chart.timeScale().setVisibleLogicalRange(range);
+        }
         applyLive(res.candles || []);
         { const x = res as { bid?: number; ask?: number }; if (x.bid != null && x.ask != null) setMeta((m) => (m.bid === x.bid && m.ask === x.ask ? m : { ...m, bid: x.bid, ask: x.ask })); }
       },
@@ -961,6 +978,12 @@ export default function ProChart({ initialSymbol, symbol: symbolProp, onSymbolCh
   }, [ready, st.symbol, st.tf]);
 
   /** کندل‌های تازه رو با کندل‌های فعلی ادغام می‌کنه: کندل آخر درجا آپدیت، کندل جدید اضافه؛ اگه کندل قدیمی‌تری عوض شده باشه کل سری از نو */
+  function shiftByDelta(list: Candle[], delta: number): Candle[] {
+    if (!delta || !list.length) return list;
+    const digits = findSymbol(stRef.current.symbol)?.digits ?? 2;
+    return shiftCandles(list, delta, digits);
+  }
+
   function applyLive(incoming: Candle[]) {
     const cur = candlesRef.current;
     if (!cur.length || !incoming.length) return;
