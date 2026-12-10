@@ -41,17 +41,23 @@ type Ctl = Pick<CustomIndicatorsApi, "preview" | "clearPreview" | "add" | "syncS
 
 /** پنل کتابخانه‌ی اندیکاتورها: سایت (همیشه اول)، جامعه، مال من. `only` فقط یکی از تب‌ها رو بدون نوار تب نشون می‌ده. */
 export function ProCommunityIndicators({
-  host, ctl, onAddBuiltin, only,
+  host, ctl, onAddBuiltin, only, query, version, onEdit,
 }: {
   host: HTMLElement | null;
   ctl: Ctl;
   onAddBuiltin: (kind: IndicatorKind) => void;
   only?: Tab;
+  /** search text owned by the parent dialog (hides the inner search box) */
+  query?: string;
+  /** when the parent owns the script editor: bump to reload My scripts, and open the editor through onEdit */
+  version?: number;
+  onEdit?: (dto: CustomIndicatorDto | null) => void;
 }) {
   const [tab, setTab] = useState<Tab>(only ?? "builtin");
   const [editing, setEditing] = useState<{ dto: CustomIndicatorDto | null } | null>(null);
   const [mineVer, setMineVer] = useState(0);
   const cur = only ?? tab;
+  const external = !!onEdit;
 
   return (
     <div className="ps-lib">
@@ -68,9 +74,9 @@ export function ProCommunityIndicators({
         />
       )}
       {cur === "builtin" && <BuiltinList onAdd={onAddBuiltin} />}
-      {cur === "community" && <CommunityList host={host} ctl={ctl} />}
-      {cur === "mine" && <MineList ctl={ctl} version={mineVer} onEdit={(dto) => setEditing({ dto })} />}
-      {editing && (
+      {cur === "community" && <CommunityList host={host} ctl={ctl} query={query} />}
+      {cur === "mine" && <MineList ctl={ctl} version={(version ?? 0) + mineVer} query={query} onEdit={(dto) => (onEdit ? onEdit(dto) : setEditing({ dto }))} />}
+      {!external && editing && (
         <ProScriptEditor
           host={host}
           initial={editing.dto}
@@ -129,8 +135,9 @@ function BuiltinList({ onAdd }: { onAdd: (k: IndicatorKind) => void }) {
 // ── جامعه ─────────────────────────────────────────────
 type Sort = "popular" | "new";
 
-function CommunityList({ host, ctl }: { host: HTMLElement | null; ctl: Ctl }) {
-  const [q, setQ] = useState("");
+function CommunityList({ host, ctl, query }: { host: HTMLElement | null; ctl: Ctl; query?: string }) {
+  const [qLocal, setQ] = useState("");
+  const q = query ?? qLocal;
   const [sort, setSort] = useState<Sort>("popular");
   // sort داخل کلید جست‌وجو می‌ره تا با عوض‌شدنش هم دوباره خونده بشه (useSearchQuery فقط به query نگاه می‌کنه)
   const first = useSearchQuery<PublicPage>({
@@ -203,10 +210,12 @@ function CommunityList({ host, ctl }: { host: HTMLElement | null; ctl: Ctl }) {
 
   return (
     <>
-      <div className="pc-search-field">
-        <Search size={15} aria-hidden />
-        <input className="wsearch-newform-name pc-search-input" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search community indicators" aria-label="Search" autoComplete="off" />
-      </div>
+      {query === undefined && (
+        <div className="pc-search-field">
+          <Search size={15} aria-hidden />
+          <input className="wsearch-newform-name pc-search-input" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search community indicators" aria-label="Search" autoComplete="off" />
+        </div>
+      )}
       <SegmentedTabs<Sort> options={[{ value: "popular", label: "Popular" }, { value: "new", label: "Newest" }]} active={sort} onChange={setSort} ariaLabel="Sort" />
       {first.notice && <p className="search-notice">{first.notice}</p>}
       {msg && <p className="ps-msg" role="status">{msg}</p>}
@@ -241,7 +250,7 @@ function CommunityList({ host, ctl }: { host: HTMLElement | null; ctl: Ctl }) {
             </li>
           );
         })}
-        {pages.items.length === 0 && loadedFirst && <li className="pc-empty">Nothing published yet</li>}
+        {pages.items.length === 0 && loadedFirst && <li className="pc-empty">{q.trim() ? "No results" : "Nothing published yet"}</li>}
         {pages.cursor && <li ref={sentinel} className="ps-more">{loadingMore && <Spinner size={16} />}</li>}
       </ul>
       {report && <ReportSheet host={host} dto={report} onClose={() => setReport(null)} onDone={() => setMsg("Report sent")} />}
@@ -291,7 +300,7 @@ function CodeSheet({ host, dto, source, onClose }: { host: HTMLElement | null; d
 }
 
 // ── مال من ───────────────────────────────────────────
-function MineList({ ctl, version, onEdit }: { ctl: Ctl; version: number; onEdit: (d: CustomIndicatorDto | null) => void }) {
+function MineList({ ctl, version, onEdit, query }: { ctl: Ctl; version: number; onEdit: (d: CustomIndicatorDto | null) => void; query?: string }) {
   const [list, setList] = useState<CustomIndicatorDto[] | null>(null);
   const [max, setMax] = useState(0);
   const [err, setErr] = useState<string | null>(null);
@@ -312,6 +321,8 @@ function MineList({ ctl, version, onEdit }: { ctl: Ctl; version: number; onEdit:
     try { await indApi.remove(d.id); ctl.active.filter((a) => a.indId === d.id).forEach((a) => ctl.remove(a.id)); setList((l) => l && l.filter((x) => x.id !== d.id)); setConfirm(null); }
     catch (e) { setErr(e instanceof IndApiError ? e.message : "Something went wrong"); }
   };
+  const needle = (query ?? "").trim().toLowerCase();
+  const shown = list && (needle ? list.filter((d) => `${d.name} ${d.description ?? ""}`.toLowerCase().includes(needle)) : list);
   const add = (d: CustomIndicatorDto) => { if (d.source) ctl.add({ indId: d.id, name: d.name, source: d.source, overlay: d.overlay, authorName: d.author.name }); };
 
   return (
@@ -323,7 +334,7 @@ function MineList({ ctl, version, onEdit }: { ctl: Ctl; version: number; onEdit:
       {err && <p className="ps-msg is-err">{err}</p>}
       <ul className="ps-list">
         {list === null && <li className="ps-more"><Spinner size={16} /></li>}
-        {list?.map((d) => (
+        {shown?.map((d) => (
           <li key={d.id} className="ps-row ps-row-col">
             <div className="ps-row-top">
               <div className="ps-row-main">
@@ -344,7 +355,13 @@ function MineList({ ctl, version, onEdit }: { ctl: Ctl; version: number; onEdit:
             </div>
           </li>
         ))}
-        {list && list.length === 0 && <li className="pc-empty">You haven't made any indicators yet</li>}
+        {list && list.length === 0 && (
+          <li className="pc-empty">
+            <p>You haven't made any indicators yet</p>
+            <button type="button" className="btn btn-primary btn-sm" onClick={() => onEdit(null)}><Plus size={14} />Create new indicator</button>
+          </li>
+        )}
+        {list && list.length > 0 && shown && shown.length === 0 && <li className="pc-empty">No results</li>}
       </ul>
     </>
   );

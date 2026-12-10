@@ -1,7 +1,8 @@
 // منطق خالص بازپخش کندل (Bar Replay): پیدا کردن اندیس شروع و برش کندل‌ها تا مکان‌نما.
 import type { Candle } from "@/lib/marketData/types";
 
-export const REPLAY_SPEEDS = ["1", "2", "5", "10"] as const;
+/** سرعت = تعداد به‌روزرسانی در ثانیه (1x = یک کندل در ثانیه)، همون فهرست TradingView */
+export const REPLAY_SPEEDS = ["0.1", "0.3", "0.5", "1", "3", "5", "7", "10"] as const;
 export type ReplaySpeed = (typeof REPLAY_SPEEDS)[number];
 export const REPLAY_MIN_CANDLES = 20;
 
@@ -67,3 +68,31 @@ export function parseJumpInput(value: string): number | null {
   return Number.isFinite(ms) ? ms / 1000 : null;
 }
 export const JUMP_STEPS = [10, 50, 100] as const;
+
+// ── نوار بازپخش به سبک TradingView ──────────────────────────────
+
+/** فاصله‌ی دو به‌روزرسانی (میلی‌ثانیه) برای یک سرعت */
+export function replayIntervalMs(speed: ReplaySpeed): number {
+  const n = Number(speed);
+  return Math.max(40, Math.round(1000 / (n > 0 ? n : 1)));
+}
+/** اندیس تصادفی بین کمترین نقطه‌ی شروع و یک کندل مونده به آخر؛ r در [0,1) */
+export function randomStartIndex(total: number, r: number): number {
+  const lo = minCursor(total);
+  const hi = Math.max(lo, total - 2);
+  const x = Math.max(0, Math.min(0.999999, r));
+  return lo + Math.floor(x * (hi - lo + 1));
+}
+const DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+/** برچسب محور زمان هنگام انتخاب کندل شروع، مثل «Re: Thu 10 Dec '26  08:44» (UTC) */
+export function fmtReplayLabel(t: number, intraday: boolean): string {
+  const d = new Date(t * 1000);
+  const p2 = (n: number) => String(n).padStart(2, "0");
+  const date = `${DAYS[d.getUTCDay()]} ${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]} '${p2(d.getUTCFullYear() % 100)}`;
+  return `Re: ${date}${intraday ? `  ${p2(d.getUTCHours())}:${p2(d.getUTCMinutes())}` : ""}`;
+}
+/** برچسب دکمه‌ی سرعت: «1x»، «0.5x» */
+export function speedLabel(s: ReplaySpeed): string {
+  return `${s}x`;
+}

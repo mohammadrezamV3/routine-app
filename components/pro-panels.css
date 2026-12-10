@@ -17,55 +17,20 @@
 .pp-item-main small{ opacity:.65; overflow-wrap:anywhere; }
 .pp-sym{ letter-spacing:.3px; }
 
-/* بک‌تست */
-.pp-bt{ padding-block-end:8px; }
-.pp-toolbar{ display:flex; align-items:center; gap:6px; flex-wrap:wrap; }
-.pp-toolbar select{ max-width:200px; }
-.pp-group{ display:flex; flex-direction:column; gap:6px; padding:8px; border-radius:12px; border:1px solid var(--surface-line); }
-.pp-group-head{ display:flex; align-items:center; justify-content:space-between; }
-.pp-cond{ display:flex; align-items:center; gap:6px; flex-wrap:wrap; }
-.pp-and{ font-size:11px; opacity:.6; }
-.pp-operand{ display:flex; align-items:center; gap:4px; flex-wrap:wrap; }
-.pp-operand select{ max-width:170px; }
-.pp-param{ display:flex; align-items:center; gap:3px; font-size:11px; opacity:.9; }
-.pp-num{ width:72px; min-width:0; }
-.pp-op{ max-width:130px; }
 .pp-grid{ display:grid; grid-template-columns:repeat(auto-fill,minmax(210px,1fr)); gap:8px; }
 .pp-field{ display:flex; flex-direction:column; gap:4px; font-size:12px; }
 .pp-field > span{ opacity:.7; }
-.pp-saved{ display:flex; gap:6px; flex-wrap:wrap; }
-.pp-chip{ display:inline-flex; align-items:center; gap:2px; padding-inline-start:10px; border-radius:999px; border:1px solid var(--surface-line); font-size:12px; }
-.pp-results{ display:flex; flex-direction:column; gap:10px; }
 .pp-tiles{ display:grid; grid-template-columns:repeat(auto-fill,minmax(120px,1fr)); gap:6px; }
 .pp-tile{ display:flex; flex-direction:column; gap:2px; padding:8px 10px; border-radius:12px; border:1px solid var(--surface-line); }
 .pp-tile small{ opacity:.65; font-size:11px; }
 .pp-tile b{ font-size:14px; font-variant-numeric:tabular-nums; }
 .pp-tile.is-pos b, .is-pos{ color:var(--pnl-win, #22c55e); }
 .pp-tile.is-neg b, .is-neg{ color:var(--pnl-loss, #ef4444); }
-.pp-equity{ width:min(100%,360px); height:90px; direction:ltr; }
-.pp-equity polyline.is-up{ stroke:var(--pnl-win, #22c55e); }
-.pp-equity polyline.is-down{ stroke:var(--pnl-loss, #ef4444); }
-.pp-table-wrap{ max-height:260px; overflow:auto; scrollbar-width:none; border-radius:12px; border:1px solid var(--surface-line); }
-.pp-table-wrap::-webkit-scrollbar{ display:none; }
-.pp-table{ width:100%; border-collapse:collapse; font-size:12px; }
-.pp-table th, .pp-table td{ padding:5px 8px; text-align:start; white-space:nowrap; }
-.pp-table thead th{ position:sticky; inset-block-start:0; opacity:.8; font-weight:600; }
-.pp-table tbody tr{ cursor:pointer; border-block-start:1px solid var(--surface-line); }
-.pp-table tbody tr:hover, .pp-table tbody tr:focus-visible{ background:rgba(var(--surface-rgb),.1); outline:none; }
-.pp-th{ all:unset; cursor:pointer; font-weight:600; }
 
 /* لایه‌ی روی چارت */
 .pp-overlay{ position:absolute; inset:0; pointer-events:none; z-index:7; direction:inherit; }
 .pp-overlay > *{ pointer-events:auto; }
 .pp-overlay > .pp-menu-backdrop{ position:absolute; inset:0; }
-.pp-replay{
-  position:absolute; inset-inline:0; inset-block-end:34px; margin-inline:auto; width:max-content; max-width:calc(100% - 16px);
-  display:flex; align-items:center; gap:6px; flex-wrap:wrap; justify-content:center; padding:6px 10px; border-radius:14px; font-size:12.5px;
-  background:var(--box-glass); backdrop-filter:var(--box-blur); -webkit-backdrop-filter:var(--box-blur); border:1px solid var(--surface-line);
-}
-.pp-replay-pos{ min-width:56px; text-align:center; opacity:.8; font-variant-numeric:tabular-nums; }
-.pp-date{ width:168px; min-width:0; max-width:100%; }
-.is-narrow .pp-replay{ inset-block-end:72px; }
 .pp-menu{
   position:absolute; display:flex; flex-direction:column; gap:2px; padding:6px; border-radius:14px; min-width:180px;
   background:var(--box-glass); backdrop-filter:var(--box-blur); -webkit-backdrop-filter:var(--box-blur); border:1px solid var(--surface-line);
@@ -74,57 +39,46 @@
 .pp-toasts{ position:absolute; inset-inline-end:10px; inset-block-start:46px; display:flex; flex-direction:column; gap:6px; max-width:min(320px,calc(100% - 20px)); }
 .pp-toast{ padding:8px 12px; border-radius:12px; font-size:12.5px; background:var(--box-glass); backdrop-filter:var(--box-blur); -webkit-backdrop-filter:var(--box-blur); border:1px solid var(--accent); }
 
-/* بک‌تست: دو ستون در پنل پهن (تنظیمات + نتیجه)، یک ستون در پنل باریک */
-.pp-bt{ container-type:inline-size; container-name:ppbt; display:flex; flex-direction:column; gap:10px; }
-.pp-bt-cols{ display:grid; grid-template-columns:minmax(0,1fr); grid-template-rows:minmax(0,auto); gap:12px; }
-.pp-bt-set, .pp-bt-res{ display:flex; flex-direction:column; gap:10px; min-width:0; }
-.pp-sec-head, .pp-sec-head:hover{ all:unset; box-sizing:border-box; display:flex; align-items:center; justify-content:space-between; gap:8px; cursor:pointer; padding:2px 2px; font-size:12.5px; color:var(--text); }
-.pp-sec-head svg{ transition:transform .2s; }
-.pp-sec-head svg.is-closed{ transform:rotate(-90deg); }
-.pp-bt-hint{ padding:24px 12px; text-align:center; }
 .pp-panel .pp-seg.auth-tabs{ flex:0 0 auto; margin:0; min-width:190px; padding:3px; }
 .pp-panel .pp-seg .auth-tab{ padding:6px 12px; font-size:12px; white-space:nowrap; }
-.pp-toolbar select{ min-width:150px; }
-@container ppbt (min-width:860px){
-  .pp-bt-cols{ grid-template-columns:minmax(340px,440px) minmax(0,1fr); gap:16px; align-items:stretch; }
-  .pp-bt-cols{ flex:1; min-height:0; }
-  .pp-bt-set, .pp-bt-res{ max-height:100%; overflow-y:auto; scrollbar-width:thin; min-height:0; padding-inline-end:4px; }
-  .pp-sec-head{ cursor:default; pointer-events:none; }
-  .pp-sec-head svg{ display:none; }
-  .pp-equity{ width:100%; height:120px; }
-  .pp-table-wrap{ max-height:none; }
-}
-@media (min-width:1024px){ .pp-bt-set .pp-grid{ grid-template-columns:repeat(2,minmax(0,1fr)); } }
-
-@container pcb (min-width:860px){ .pp-bt{ height:100%; } }
-.pp-replay .pp-seg.auth-tabs{ margin:0; min-width:150px; padding:3px; flex:0 0 auto; }
-.pp-replay .pp-seg .auth-tab{ padding:5px 8px; font-size:11.5px; }
 
 /* منوهای شناور روی چارت: سطح غلیظ تا متن زیرش نخونه */
-.pp-menu{ background:var(--surface-2); backdrop-filter:none; -webkit-backdrop-filter:none; box-shadow:0 12px 34px rgba(0,0,0,.35); z-index:9; }
+.pp-menu{ background:var(--surface-2); backdrop-filter:none; -webkit-backdrop-filter:none; box-shadow:none; border:1px solid var(--surface-line); z-index:9; }
 .pp-menu .btn{ white-space:nowrap; }
-.pp-replay, .pp-toast{ background:var(--surface-2); }
 
-/* سرتیتر بخش‌های بک‌تست: در تم روشن ریست سراسری button بک‌گراند سفید می‌ذاشت */
-html body .pp-sec-head, html body .pp-sec-head:hover{ background:transparent; border:0; box-shadow:none; backdrop-filter:none; -webkit-backdrop-filter:none; border-radius:0; }
 
-/* پرش بازپخش: پنجره‌ی توپر بالای نوار */
-.pp-replay{ background:var(--pc-chrome, var(--surface-2)); backdrop-filter:none; -webkit-backdrop-filter:none; }
-.pp-jump{
-  position:absolute; left:50%; inset-block-end:calc(100% + 8px); transform:translateX(-50%); width:min(300px, calc(100vw - 32px));
-  display:flex; flex-direction:column; gap:10px; padding:12px; border-radius:14px; z-index:9;
-  background:var(--pc-chrome, var(--surface-2)); border:1px solid var(--pc-chrome-border, var(--surface-line)); box-shadow:0 12px 34px rgba(0,0,0,.35);
-  text-align:start;
+
+/* ================= chart context menu (TradingView look: flat, thin border, no shadow) ================= */
+html body .pc-root .pcm{
+  position:absolute; z-index:30; min-width:300px; max-width:min(420px, calc(100% - 8px)); padding:6px 0; box-sizing:border-box;
+  background:var(--tv-bg2, var(--tv-bg)); color:var(--tv-text); border:1px solid var(--tv-border); border-radius:6px; box-shadow:none;
+  font:400 13px/1.2 var(--tv-font); direction:ltr; text-align:left; -webkit-user-select:none; user-select:none;
 }
-.pp-jump-sec{ display:flex; flex-direction:column; gap:6px; }
-.pp-jump-lbl{ font-size:11.5px; color:var(--muted); }
-.pp-jump-row{ display:flex; gap:6px; align-items:center; }
-.pp-jump-row .pp-date{ flex:1; width:auto; }
-.pp-jump-quick{ direction:ltr; display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:6px; }
-.pp-jump-note{ margin:0; font-size:12px; color:var(--muted); }
-.pp-jump-inline{ flex-basis:100%; text-align:center; }
-@media (max-width:899px){
-  /* موبایل: بوم چارت کوتاهه و دورش overflow:hidden داره، پس پنجره‌ی پرش برگه‌ی ثابت پایین صفحه می‌شه */
-  .pp-jump{ position:fixed; left:8px; right:8px; top:auto; transform:none; width:auto; z-index:80; }
-  .pp-jump{ bottom:calc(8px + env(safe-area-inset-bottom)); }
+html body .pc-root .pc-wl-ctx.pcm{ position:fixed; min-width:180px; z-index:90; }
+html body .pc-root .pcm .pcm-item{
+  all:unset; box-sizing:border-box; width:100%; min-height:32px; display:flex; align-items:center; gap:0; padding:0 12px 0 0; cursor:pointer; color:var(--tv-text);
+  font:400 13px/1.2 var(--tv-font); white-space:nowrap;
 }
+html body .pc-root .pcm .pcm-item:hover, html body .pc-root .pcm .pcm-item.is-open, html body .pc-root .pcm .pcm-item:focus-visible{ background:var(--tv-hover); outline:0; }
+html body .pc-root .pcm .pcm-item:disabled{ opacity:.4; cursor:default; background:transparent; }
+.pcm-ico{ width:40px; flex:none; display:inline-flex; align-items:center; justify-content:center; color:var(--tv-text); }
+.pcm-lbl{ flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; padding-inline-end:24px; }
+.pcm-key{ flex:none; color:var(--tv-sub); font-size:12px; }
+.pcm-chev{ flex:none; color:var(--tv-sub); }
+.pcm-sep{ height:1px; margin:6px 0; background:var(--tv-border); }
+.pcm-subwrap{ position:relative; }
+html body .pc-root .pcm .pcm-subm{ top:-7px; left:calc(100% + 2px); min-width:220px; padding-block:6px; }
+html body .pc-root .pcm .pcm-subm.is-flip{ left:auto; right:calc(100% + 2px); }
+html body .pc-root .pcm .pcm-subm .pcm-item{ padding-inline-start:12px; }
+.pcm-trow{ display:flex; align-items:center; }
+.pcm-trow .pcm-item{ flex:1; min-width:0; }
+html body .pc-root .pcm .pcm-del{ all:unset; box-sizing:border-box; width:28px; height:28px; margin-inline-end:4px; display:inline-flex; align-items:center; justify-content:center; color:var(--tv-sub); border-radius:4px; cursor:pointer; }
+html body .pc-root .pcm .pcm-del:hover{ background:var(--tv-hover); color:var(--tv-down); }
+.pcm-name{ display:flex; align-items:center; gap:4px; padding:2px 8px; }
+html body .pc-root .pcm .pcm-name input{ flex:1; min-width:0; height:30px; padding:0 8px; border:1px solid var(--tv-border); border-radius:4px; background:var(--tv-input); color:var(--tv-text); font:inherit; outline:0; box-shadow:none; }
+html body .pc-root .pcm .pcm-name input:focus{ border-color:var(--tv-accent); }
+html body .pc-root .pcm .pcm-name button{ all:unset; width:30px; height:30px; display:inline-flex; align-items:center; justify-content:center; color:var(--tv-accent); cursor:pointer; border-radius:4px; }
+html body .pc-root .pcm .pcm-name button:disabled{ opacity:.4; cursor:default; }
+html body .pc-root .pcm .pcm-name button:not(:disabled):hover{ background:var(--tv-hover); }
+.pcm-lock{ position:absolute; top:0; width:0; border-inline-start:1px dashed var(--tv-sub); pointer-events:none; z-index:5; }
+@media (max-width:899px){ html body .pc-root .pcm{ min-width:260px; } html body .pc-root .pcm .pcm-subm, html body .pc-root .pcm .pcm-subm.is-flip{ position:static; margin:0 0 0 24px; border:0; min-width:0; padding:0; } }

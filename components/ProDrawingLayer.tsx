@@ -56,6 +56,14 @@ type Drag = { kind: "handle" | "move"; id: string; i: number; orig: Drawing; sta
 const HIT_TOL = 7;
 /** internal clipboard (Ctrl+C / Ctrl+V) */
 let drawClip: Drawing | null = null;
+/** chart context menu: is there a copied drawing, and paste it with its first point at (time, price) */
+export const hasDrawingClip = () => !!drawClip;
+export function pasteDrawingClipAt(store: DrawingStore, time: number, price: number): boolean {
+  const src = drawClip;
+  if (!src || !src.points.length) return false;
+  store.clone(src.id, newDrawingId(), time - src.points[0].time, price - src.points[0].price, src);
+  return true;
+}
 const visibleOn = (d: { hidden?: boolean; tfs?: Timeframe[] }, tf: Timeframe) => !d.hidden && (!d.tfs || d.tfs.length === 0 || d.tfs.includes(tf));
 
 // both open only after a user action (selecting a drawing / "Object tree"): loaded on demand

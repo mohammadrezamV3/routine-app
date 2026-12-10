@@ -1,7 +1,7 @@
 /* اندیکاتور اسکریپتی چارت حرفه‌ای (پیشوند ps-) */
 .ps-editor.modal-panel{ max-width:920px; width:94%; max-height:92vh; overflow:auto; z-index:78; }
 /* وقتی ویرایشگر بازه، پنجره‌ی شاخص‌ها زیرش دیده نشه (شیشه‌ای بودن باعث نشت متن می‌شد) */
-body.ps-editing .pc-ind-dialog, body.ps-editing .pc-ov:not(.ps-ov):not(.ps-ov2){ visibility:hidden; }
+body.ps-editing .pc-ind-dialog, body.ps-editing .pi-dlg, body.ps-editing .pc-ov:not(.ps-ov):not(.ps-ov2){ visibility:hidden; }
 .ps-ov{ z-index:77; }
 .ps-ov2{ z-index:79; }
 .ps-small.modal-panel{ z-index:80; }

@@ -39,3 +39,13 @@ body[data-theme="dark"] .pc-pop .pi-row.is-active{ background:#434651; }
 @media (hover:none){
   html body .pc-pop .pi-row .pi-star{ opacity:1; }
 }
+
+/* Split buttons (icon/label + chevron) like TradingView's chart type and Indicators buttons */
+html body .pc-term .pc-bar .pc-split{ display:inline-flex; align-items:center; flex-shrink:0; }
+html body .pc-term .pc-bar .pc-split .pc-tb-28{ gap:4px; padding:0 4px 0 4px; }
+html body .pc-term .pc-bar .pc-split .pc-tb-28:not(.pc-tb-ic){ padding:0 4px; }
+html body .pc-term .pc-bar .pc-split .pc-tb-28:not(.pc-tb-ic) > span{ padding-inline-start:2px; }
+html body .pc-term .pc-bar .pc-split .pc-tb-28.pc-tb-ic{ width:34px; }
+html body .pc-term .pc-bar .pc-split .pi-chev{ width:18px; min-width:18px; margin-inline-start:0; color:var(--tv-sub); }
+html body .pc-term .pc-bar .pc-split .pi-chev:hover{ color:var(--tv-text); }
+html body .pc-pop .pc-pop-sep{ height:1px; margin:4px 0; background:var(--tv-border); }
