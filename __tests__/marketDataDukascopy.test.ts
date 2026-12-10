@@ -91,11 +91,11 @@ describe("dukascopy symbol mapping", () => {
 describe("dukascopy routing", () => {
   const env = { oanda: true, twelvedata: true };
   it("candles: Dukascopy right after OANDA and before Twelve Data / perps / Yahoo", () => {
-    expect(providerOrder("forex", env)).toEqual(["oanda", "dukascopy", "twelvedata", "yahoo"]);
+    expect(providerOrder("forex", env)).toEqual(["oanda", "dukascopy", "twelvedata", "kraken", "yahoo"]);
     expect(providerOrder("metals", env)).toEqual(["oanda", "dukascopy", "twelvedata", "okx", "hyperliquid", "gate", "yahoo"]);
     expect(providerOrder("energy", env)).toEqual(["oanda", "dukascopy", "twelvedata", "okx", "hyperliquid", "gate", "yahoo"]);
     expect(providerOrder("indices", env)).toEqual(["oanda", "dukascopy", "twelvedata", "hyperliquid", "okx", "gate", "yahoo"]);
-    expect(providerOrder("forex", { oanda: false, twelvedata: false })).toEqual(["dukascopy", "yahoo"]);
+    expect(providerOrder("forex", { oanda: false, twelvedata: false })).toEqual(["dukascopy", "kraken", "yahoo"]);
   });
   it("never used for quotes, crypto or stocks", () => {
     expect(providerOrder("forex", env, "quotes")).toEqual(["oanda", "swissquote", "twelvedata", "yahoo"]);
@@ -104,7 +104,7 @@ describe("dukascopy routing", () => {
   });
   it("chainFor keeps it only for mapped symbols", () => {
     const e = {} as unknown as NodeJS.ProcessEnv;
-    expect(chainFor(sym("EURUSD"), e).map((p) => p.id)).toEqual(["dukascopy", "yahoo"]);
+    expect(chainFor(sym("EURUSD"), e).map((p) => p.id)).toEqual(["dukascopy", "kraken", "yahoo"]); // کراکن فقط EURUSD و GBPUSD
     expect(chainFor(sym("XAUUSD"), e).map((p) => p.id)).toEqual(["dukascopy", "okx", "hyperliquid", "gate", "yahoo"]);
     expect(chainFor(sym("XPTUSD"), e).map((p) => p.id)).toEqual(["okx", "hyperliquid", "gate", "yahoo"]);
     expect(chainFor(sym("USDINR"), e).map((p) => p.id)).toEqual(["yahoo"]);

@@ -1321,7 +1321,7 @@ export default function ProChart({ initialSymbol, symbol: symbolProp, onSymbolCh
                       </div>
                     )}
                     {volNow != null && volNow > 0 && <div className="pc-lg-line pc-legend-vol"><span>Volume</span> <b className={up ? "is-up" : "is-down"} dir="ltr">{fmtVol(volNow)}</b></div>}
-                    {meta.isProxy && <div className="pc-lg-line"><span className="pc-lg-proxy" title={meta.note}>{meta.adjusted ? "Spot-adjusted" : /perpetual/i.test(meta.note ?? "") ? "Perpetual swap" : "Futures proxy"}</span></div>}
+                    {meta.isProxy && <div className="pc-lg-line"><span className="pc-lg-proxy" title={meta.note}>{meta.adjusted ? "Spot-adjusted" : /perpetual/i.test(meta.note ?? "") ? "Perpetual swap" : /exchange/i.test(meta.note ?? "") ? "Exchange price" : "Futures proxy"}</span></div>}
                     {indLegend.map((s2) => (
                       <div key={s2.cfg.id + s2.lineIdx} className={`pc-lg-line pc-legend-ind${s2.cfg.hidden ? " is-off" : ""}`}>
                         <span className="pc-lg-iname">{s2.lineIdx === 0 ? INDICATOR_META[s2.cfg.kind].label : ""}</span> <span className="pc-lg-iparams">{s2.label}</span> <span className="pc-lg-ival" style={{ color: s2.color }}>{fmtNum(lgd.vals[`${s2.cfg.id}:${s2.key}`], 2)}</span>
@@ -1358,7 +1358,7 @@ export default function ProChart({ initialSymbol, symbol: symbolProp, onSymbolCh
                         <span className="pc-lg-dot">{"\u00B7"}</span><span className="pc-lg-int">{legendInterval(st.tf)}</span>
                         {source && <><span className="pc-lg-dot">{"\u00B7"}</span><span className="pc-lg-src">{source}</span></>}
                         {cs.status.marketStatus && marketOpen != null && <span className={`pc-lg-pill ${marketOpen ? "is-open" : "is-closed"}`}><i aria-hidden />{marketOpen ? "Open" : "Closed"}</span>}
-                        {meta.isProxy && <span className="pc-lg-proxy" title={meta.note}>{meta.adjusted ? "Spot-adjusted" : /perpetual/i.test(meta.note ?? "") ? "Perpetual swap" : "Futures proxy"}</span>}
+                        {meta.isProxy && <span className="pc-lg-proxy" title={meta.note}>{meta.adjusted ? "Spot-adjusted" : /perpetual/i.test(meta.note ?? "") ? "Perpetual swap" : /exchange/i.test(meta.note ?? "") ? "Exchange price" : "Futures proxy"}</span>}
                       </>
                     )}
                     {(cs.status.ohlc || cs.status.change) && lgd.o != null && (

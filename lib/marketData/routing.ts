@@ -7,8 +7,9 @@
 //     فلزات / انرژی / شاخص    : OANDA → Dukascopy → Twelve Data → OKX → Hyperliquid → Gate → Yahoo (شاخص: Hyperliquid → OKX → Gate)
 //     سهام                    : Twelve Data → Hyperliquid → OKX → Gate → Yahoo (Dukascopy نه)
 //   Dukascopy فقط برای کندل (quotes نه) و فقط نمادهای نگاشت‌شده در symbolMap.ts؛ بقیه بدون تغییر به زنجیره‌ی قبلی می‌افتن.
-//   فارکس و کریپتو بدون تغییر. قیمت لحظه‌ای (quotes) هم‌چنان بدون پرپچوال.
-// MARKET_DATA_PROVIDER=yahoo|twelvedata|oanda|binance|swissquote منبع اول رو اجبار می‌کنه (یاهو همیشه ته زنجیره‌ست).
+//   فارکس (کندل): OANDA → Dukascopy → Twelve Data → Kraken (فقط EURUSD و GBPUSD و تایم‌فریم بومی 1m تا 4h؛ بقیه تجمیع؛ کندل واقعی بدون کندل تخت، با basis به bid اسپات) → Yahoo (با basis)
+//   کریپتو بدون تغییر. قیمت لحظه‌ای (quotes) هم‌چنان بدون پرپچوال.
+// MARKET_DATA_PROVIDER=yahoo|twelvedata|oanda|binance|swissquote|okx|hyperliquid|gate|dukascopy|kraken منبع اول رو اجبار می‌کنه (یاهو همیشه ته زنجیره‌ست).
 import type { MarketCategory } from "./types";
 import type { ProviderId } from "./providers/types";
 
@@ -18,10 +19,10 @@ export type RoutingEnv = { oanda: boolean; twelvedata: boolean; forced?: string 
 export type RoutePurpose = "candles" | "quotes";
 
 export function providerOrder(category: MarketCategory, env: RoutingEnv, purpose: RoutePurpose = "candles"): ProviderId[] {
-  const avail = (id: ProviderId) => id === "yahoo" || id === "binance" || id === "okx" || id === "hyperliquid" || id === "gate" || (id === "dukascopy" && purpose === "candles") || (id === "swissquote" && purpose === "quotes") || (id === "oanda" && env.oanda) || (id === "twelvedata" && env.twelvedata);
+  const avail = (id: ProviderId) => id === "yahoo" || id === "binance" || id === "okx" || id === "hyperliquid" || id === "gate" || id === "kraken" || (id === "dukascopy" && purpose === "candles") || (id === "swissquote" && purpose === "quotes") || (id === "oanda" && env.oanda) || (id === "twelvedata" && env.twelvedata);
   const forced = (env.forced ?? "").toLowerCase();
   let order: ProviderId[];
-  if (forced === "yahoo" || forced === "twelvedata" || forced === "oanda" || forced === "binance" || forced === "swissquote" || forced === "okx" || forced === "hyperliquid" || forced === "gate" || forced === "dukascopy") {
+  if (forced === "yahoo" || forced === "twelvedata" || forced === "oanda" || forced === "binance" || forced === "swissquote" || forced === "okx" || forced === "hyperliquid" || forced === "gate" || forced === "dukascopy" || forced === "kraken") {
     order = [forced, "yahoo"];
   } else if (category === "crypto") {
     order = ["binance", "yahoo"];
@@ -34,7 +35,7 @@ export function providerOrder(category: MarketCategory, env: RoutingEnv, purpose
   } else if (purpose === "candles" && category === "stocks") {
     order = ["twelvedata", "hyperliquid", "okx", "gate", "yahoo"];
   } else if (purpose === "candles" && category === "forex") {
-    order = ["oanda", "dukascopy", "twelvedata", "yahoo"];
+    order = ["oanda", "dukascopy", "twelvedata", "kraken", "yahoo"];
   } else {
     order = ["oanda", "twelvedata", "yahoo"];
   }

@@ -86,7 +86,7 @@ function num(env: string | undefined, def: number): number {
   return Number.isFinite(n) && n > 0 ? n : def;
 }
 
-export type UpstreamId = "oanda" | "swissquote" | "binance" | "okx" | "hyperliquid" | "gate" | "dukascopy" | "twelvedata" | "yahoo";
+export type UpstreamId = "oanda" | "swissquote" | "binance" | "okx" | "hyperliquid" | "gate" | "dukascopy" | "kraken" | "twelvedata" | "yahoo";
 
 const gates = new Map<UpstreamId, UpstreamGate>();
 const DEFAULTS: Record<UpstreamId, GateOptions> = {
@@ -100,6 +100,8 @@ const DEFAULTS: Record<UpstreamId, GateOptions> = {
   gate: { ratePerSec: 5, burst: 10, concurrency: 3 },
   // فید عمومی چارت Dukascopy (بدون کلید): هر صفحه/دم یک یا دو درخواست (+ یکی برای کندل در حال شکل‌گیری)؛ سقف صبر بیشتر تا در شلوغی به یاهو نیفته
   dukascopy: { ratePerSec: 10, burst: 20, concurrency: 6, maxWaitMs: 6000 },
+  // کراکن (فقط EURUSD و GBPUSD): API عمومی با شمارنده‌ی سخت‌گیر؛ هر درخواست 720 کندل می‌ده و کش مشترک داره
+  kraken: { ratePerSec: 1, burst: 5, concurrency: 2 },
   // نسخه‌ی رایگان Twelve Data حدود 8 درخواست در دقیقه؛ با TWELVEDATA_RPS قابل تنظیمه
   twelvedata: { ratePerSec: 0.5, burst: 4, concurrency: 2 },
   yahoo: { ratePerSec: 8, burst: 16, concurrency: 6 },

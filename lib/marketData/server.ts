@@ -15,9 +15,10 @@ import { okxProvider } from "./providers/okx";
 import { hyperliquidProvider } from "./providers/hyperliquid";
 import { gateProvider } from "./providers/gate";
 import { dukascopyProvider } from "./providers/dukascopy";
+import { clearKrakenCache, krakenProvider } from "./providers/kraken";
 import { canServe, candlesVia } from "./tfFetch";
 import { swissquoteProvider } from "./providers/swissquote";
-import { adjustedNote, cachedBasis, clearBasis, isBasisSymbol, roundBasis, shiftCandles, spotFresh, updateBasis } from "./spotBasis";
+import { adjustedNote, basisEligible, basisKey, basisMaxFraction, cachedBasis, clearBasis, heldBasis, roundBasis, shiftCandles, spotFresh, updateBasis } from "./spotBasis";
 import { ProviderError, type CandleResult, type MarketProvider, type ProviderId } from "./providers/types";
 import { TF_SECONDS, type CandlesResponse, type MarketQuote, type MarketSymbol, type Timeframe } from "./types";
 
@@ -36,6 +37,7 @@ function providers(env: NodeJS.ProcessEnv = process.env): Map<ProviderId, Market
   map.set("hyperliquid", hyperliquidProvider);
   map.set("gate", gateProvider);
   map.set("dukascopy", dukascopyProvider); // بدون کلید؛ اسپات/CFD واقعی BID، فقط نمادهای نگاشت‌شده و فقط کندل (providerOrder)
+  map.set("kraken", krakenProvider); // فقط EURUSD و GBPUSD (بومی 1m تا 4h، بقیه تجمیع)؛ بقیه‌ی نمادها از زنجیره رد می‌شن
   map.set("swissquote", swissquoteProvider); // بدون کلید؛ فقط در زنجیره‌ی قیمت لحظه‌ای (providerOrder purpose=quotes)
   if (env.TWELVEDATA_API_KEY) map.set("twelvedata", makeTwelveDataProvider(env.TWELVEDATA_API_KEY));
   if (env.OANDA_API_TOKEN) map.set("oanda", makeOandaProvider({ token: env.OANDA_API_TOKEN, env: env.OANDA_ENV, accountId: env.OANDA_ACCOUNT_ID || undefined, price: oandaPriceMode(env.OANDA_PRICE) }));
@@ -89,13 +91,23 @@ async function fromChain(symbol: MarketSymbol, tf: Timeframe, run: (p: MarketPro
   if (!all.length) throw new MarketDataError("unsupported", `timeframe ${tf} is not available for ${symbol.code}`);
   let list = all.filter((p) => usable(p, symbol.code));
   if (!list.length) list = all; // همه خراب علامت خوردن: آخرین شانس
-  if (o.noFallback) list = list.slice(0, 1);
+  if (o.noFallback) {
+    // فقط منبع اصلی؛ مگر اینکه پنجره‌ی تاریخچه‌اش محدود باشه (کراکن): صفحه‌ی بیرون از پنجره یا خطای اون به منبع بعدی می‌ره
+    let end = 0;
+    while (end < list.length - 1 && list[end].windowed) end++;
+    list = list.slice(0, end + 1);
+  }
   let lastErr: unknown = new ProviderError("no provider");
   for (let i = 0; i < list.length; i++) {
     const p = list[i];
     try {
       const r = await run(p);
-      if (o.requireData && !r.candles.length && i < list.length - 1) throw emptyError();
+      if (!r.candles.length && i < list.length - 1 && (o.requireData || o.noFallback)) {
+        if (!p.windowed && o.requireData) throw emptyError();
+        // منبع پنجره‌دار (کراکن) خالی = بیرون از پنجره یا بازار بسته؛ نشانه‌ی خرابی منبع نیست، بدون علامت‌گذاری سلامت
+        lastErr = new ProviderError("empty");
+        continue;
+      }
       return { r, p };
     } catch (e) {
       noteFailure(p, symbol.code, e, i < list.length - 1);
@@ -208,9 +220,12 @@ async function applyDukascopyLive(res: CandlesResponse, symbol: MarketSymbol, tf
 
 /**
  * اسپات واقعی Swissquote روی دم زنده:
- *  - کندل‌های یاهوی فارکس (=X، بدون proxy): کندل در حال شکل‌گیری با bid به‌روز می‌شه (close و گسترش high/low)
- *  - کندل‌های فیوچرزی/پرپچوال: فقط با basis کند جابه‌جا می‌شن (close به bid چسبونده نمی‌شه)، bid/ask کنارش میاد
- * منبع OANDA/Twelve Data دست نمی‌خوره. خطا یا نبودن فید = بدون تغییر.
+ *  - کندل‌های Dukascopy (اسپات واقعی BID): بدون basis، فقط کندل زنده از bid ساخته می‌شه (applyDukascopyLive)
+ *  - فلزات با کندل فیوچرزی/پرپچوال و فارکس از یاهو یا کراکن: کل سری با basis کند (EMA ده‌دقیقه‌ای، گردشده) به اسپات منتقل می‌شه؛
+ *    close کندل در حال شکل‌گیری به bid چسبونده نمی‌شه. سقف basis فارکس نیم درصد.
+ *  - فید اسپات کهنه یا قطع (وقفه‌ی روزانه): آخرین basis معتبر (تا 6 ساعت) هم‌چنان اعمال می‌شه، ولی bid کهنه روی کندل نمی‌شینه
+ *  - فقط وقتی basis ساخته نشد، یاهوی فارکس (=X، بدون proxy) مثل قبل کندل آخرش به bid تازه می‌چسبه
+ * منبع OANDA/Twelve Data دست نمی‌خوره (خودشون bid ان). خطا یا نبودن فید و basis = بدون تغییر.
  */
 async function overlaySpot(res: CandlesResponse, symbol: MarketSymbol, tf: Timeframe, used: MarketProvider): Promise<void> {
   // Dukascopy اسپات واقعی BID است: کندل‌های قدیمی هیچ‌وقت دست نمی‌خورن؛ چون فیدش یکی دو دقیقه عقبه و کندل در حال شکل‌گیری
@@ -219,39 +234,70 @@ async function overlaySpot(res: CandlesResponse, symbol: MarketSymbol, tf: Timef
     await applyDukascopyLive(res, symbol, tf);
     return;
   }
-  if ((used.id !== "yahoo" && !res.isProxy) || !swissquoteProvider.supports(symbol) || providerHealth.isDown("swissquote")) return;
-  const spot = await swissquoteProvider.spot(symbol).catch(() => null);
-  if (!spot) return;
+  if (!basisEligible(symbol, res.source, res.isProxy) || !swissquoteProvider.supports(symbol)) return;
+  const key = basisKey(symbol.code, res.source);
+  const spot = providerHealth.isDown("swissquote") ? null : await swissquoteProvider.spot(symbol).catch(() => null);
+  const fresh = !!spot && spotFresh(spot.ts);
   const f = 10 ** Math.min(10, symbol.digits + 1);
   const round = (v: number) => Math.round(v * f) / f;
-  res.bid = round(spot.bid);
-  res.ask = round(spot.ask);
-  if (!res.isProxy) { res.candles = applySpotToLastCandle(res.candles, tf, spot.bid, Date.now() / 1000, symbol.digits); return; }
-  // فلز با کندل فیوچرزی: کل سری با basis کند و گردشده به اسپات منتقل می‌شه؛ close کندل در حال شکل‌گیری به bid چسبونده نمی‌شه
-  if (!isBasisSymbol(symbol) || !spotFresh(spot.ts)) return;
-  const futLast = res.candles[res.candles.length - 1]?.close;
-  const raw = futLast === undefined ? null : updateBasis(symbol.code, spot.bid, futLast);
-  if (raw === null) return;
+  if (spot) { res.bid = round(spot.bid); res.ask = round(spot.ask); }
+  let raw: number | null;
+  if (spot && fresh) {
+    const last = res.candles[res.candles.length - 1]?.close;
+    raw = last === undefined ? null : updateBasis(key, spot.bid, last, Date.now(), basisMaxFraction(symbol.category));
+  } else raw = heldBasis(key);
+  if (raw === null) {
+    // basis نیست: یاهوی فارکس (بدون proxy) مثل قبل فقط کندل آخرش به bid تازه می‌چسبه
+    if (spot && fresh && !res.isProxy) res.candles = applySpotToLastCandle(res.candles, tf, spot.bid, Date.now() / 1000, symbol.digits);
+    return;
+  }
   const basis = roundBasis(raw, symbol.digits);
   res.candles = shiftCandles(res.candles, basis, symbol.digits);
   res.basis = basis;
+  res.isProxy = true;
   res.adjusted = "spot-basis";
-  res.note = adjustedNote(res.source);
+  res.note = adjustedNote(res.source, symbol.category);
 }
 
-/** صفحه‌های تاریخچه (کش خام) با همون basis جاری تعدیل می‌شن تا به دم زنده بچسبن؛ basis نبود = بدون تغییر */
+const basisInflight = new Map<string, Promise<void>>();
+
+/** basis تازه‌ی یک منبع رو از دم 5 دقیقه‌ی همون منبع و اسپات می‌سازه (برای صفحه‌های تاریخچه‌ای که منبعشون با رهبر زنجیره فرق داره، مثلا یاهوی بعد از پنجره‌ی کراکن یا بعد از Dukascopy) */
+function refreshBasis(symbol: MarketSymbol, source: string, key: string): Promise<void> {
+  const pending = basisInflight.get(key);
+  if (pending) return pending;
+  const p = (async () => {
+    const prov = chainFor(symbol).find((x) => x.name === source && canServe(x, "5m"));
+    if (!prov) return;
+    const [tail, spot] = await Promise.all([
+      candlesVia(prov, { symbol, tf: "5m", limit: TAIL_BARS, tail: true }),
+      swissquoteProvider.spot(symbol),
+    ]);
+    const last = tail.candles[tail.candles.length - 1]?.close;
+    if (spot && spotFresh(spot.ts) && last !== undefined) updateBasis(key, spot.bid, last, Date.now(), basisMaxFraction(symbol.category));
+  })().catch(() => undefined).finally(() => { basisInflight.delete(key); });
+  basisInflight.set(key, p);
+  return p;
+}
+
+/** صفحه‌های تاریخچه (کش خام) با همون basis جاری تعدیل می‌شن تا به دم زنده بچسبن؛ فید اسپات قطع = آخرین basis معتبر؛ basis نبود = بدون تغییر */
 async function adjustHistory(res: CandlesResponse, symbol: MarketSymbol, tf: Timeframe, to: number | undefined): Promise<CandlesResponse> {
-  if (!res.isProxy || res.adjusted || !isBasisSymbol(symbol) || !swissquoteProvider.supports(symbol) || providerHealth.isDown("swissquote")) return res;
-  let basis = cachedBasis(symbol.code);
-  if (basis === null) {
-    // دم 5 دقیقه‌ای (کش 2 ثانیه‌ای مشترک) basis رو تازه می‌کنه
-    await getTail(symbol, "5m").catch(() => null);
-    basis = cachedBasis(symbol.code);
+  if (res.adjusted || !basisEligible(symbol, res.source, res.isProxy) || !swissquoteProvider.supports(symbol)) return res;
+  const key = basisKey(symbol.code, res.source);
+  let basis = cachedBasis(key);
+  if (basis === null && !providerHealth.isDown("swissquote")) {
+    const rawLast = res.candles[res.candles.length - 1]?.close;
+    if (to === undefined && rawLast !== undefined) {
+      // صفحه‌ی اول: آخرین قیمت خود همین پاسخ مرجع basis است (بدون درخواست اضافه به منبع)
+      const spot = await swissquoteProvider.spot(symbol).catch(() => null);
+      if (spot && spotFresh(spot.ts)) updateBasis(key, spot.bid, rawLast, Date.now(), basisMaxFraction(symbol.category));
+    } else await refreshBasis(symbol, res.source, key);
+    basis = cachedBasis(key);
   }
+  if (basis === null) basis = heldBasis(key);
   if (basis === null) return res;
   basis = roundBasis(basis, symbol.digits);
   const candles = shiftCandles(res.candles, basis, symbol.digits);
-  return { ...res, candles, basis, adjusted: "spot-basis", note: adjustedNote(res.source) };
+  return { ...res, candles, basis, isProxy: true, adjusted: "spot-basis", note: adjustedNote(res.source, symbol.category) };
 }
 
 /** فقط چند کندل آخر (برای آپدیت زنده‌ی هر 3 ثانیه) با کش کوتاه مشترک و ادغام درخواست هم‌زمان */
@@ -402,12 +448,14 @@ export async function getQuotes(codes: string[]): Promise<MarketQuote[]> {
 }
 
 // برای تست: خالی‌کردن کش‌ها و سوابق سلامت
-export function __resetMarketCaches() {
+export function __resetMarketCaches(resetBasis = true) {
   for (const c of Object.values(candleCaches)) c.clear();
   quoteCache.clear();
   tailCache.clear();
   providerHealth.clear();
   swissquoteProvider.clear();
-  clearBasis();
+  if (resetBasis) clearBasis(); // false: فقط کش‌ها (مثلا شبیه‌سازی گذشت زمان)، basis آموخته‌شده می‌مونه
+  clearKrakenCache();
+  basisInflight.clear();
   registry = null;
 }

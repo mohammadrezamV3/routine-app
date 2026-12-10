@@ -4,7 +4,7 @@
 import { BASE_TIMEFRAMES, TF_SECONDS, TIMEFRAMES, type MarketCategory, type Timeframe } from "./types";
 
 /** شناسه‌ی منبع‌ها (هم‌نام UpstreamId؛ اینجا تکرار شده تا کلاینت چیزی از سرور import نکنه) */
-export type TfProviderId = "oanda" | "swissquote" | "binance" | "okx" | "hyperliquid" | "gate" | "dukascopy" | "twelvedata" | "yahoo";
+export type TfProviderId = "oanda" | "swissquote" | "binance" | "okx" | "hyperliquid" | "gate" | "dukascopy" | "kraken" | "twelvedata" | "yahoo";
 
 const BASE: readonly Timeframe[] = BASE_TIMEFRAMES;
 
@@ -20,6 +20,8 @@ export const NATIVE_TFS: Record<TfProviderId, readonly Timeframe[]> = {
   gate: BASE,
   // Dukascopy chart json3: 1SEC 10SEC 30SEC 1MIN 5MIN 10MIN 15MIN 30MIN 1HOUR 4HOUR 1DAY 1WEEK 1MONTH (2MIN/3MIN/45MIN/2HOUR/3HOUR خالی‌ان)
   dukascopy: ["1s", "10s", "30s", "1m", "5m", "10m", "15m", "30m", "1h", "4h", "1D", "1W", "1M"],
+  // Kraken OHLC (فقط EURUSD/GBPUSD): 1 5 15 30 60 240 (دقیقه)؛ روزانه و بالاتر مرز روز متفاوت دارن و نیستن
+  kraken: ["1m", "5m", "15m", "30m", "1h", "4h"],
   // Twelve Data: 1min 5min 15min 30min 45min 1h 2h 4h 1day 1week 1month
   twelvedata: ["1m", "5m", "15m", "30m", "45m", "1h", "2h", "4h", "1D", "1W", "1M"],
   yahoo: BASE,
@@ -42,10 +44,14 @@ function aggregationCandidates(tf: Timeframe): Timeframe[] {
   return TIMEFRAMES.filter((c) => TF_SECONDS[c] < sec && sec % TF_SECONDS[c] === 0).sort((a, b) => TF_SECONDS[b] - TF_SECONDS[a]);
 }
 
+/** منبع‌هایی که مرز روز/هفته/ماهشون با قرارداد فارکس فرق داره و نباید روزانه و بالاتر رو از ریزتر بسازن (کراکن: روز UTC، نه بسته‌شدن نیویورک) */
+const NO_DAILY_AGGREGATION: ReadonlySet<TfProviderId> = new Set<TfProviderId>(["kraken"]);
+
 /** برنامه‌ی گرفتن یک تایم‌فریم از یک منبع؛ null = اون منبع نمی‌تونه (بدون داده‌ی کافی‌ریز) */
 export function planFetch(id: TfProviderId, tf: Timeframe): TfPlan | null {
   const native = NATIVE_TFS[id];
   if (native.includes(tf)) return { fetchTf: tf, factor: 1 };
+  if (NO_DAILY_AGGREGATION.has(id) && TF_SECONDS[tf] >= 86400) return null;
   for (const c of aggregationCandidates(tf)) {
     if (native.includes(c)) return { fetchTf: c, factor: tf === "1M" ? 30 : Math.round(TF_SECONDS[tf] / TF_SECONDS[c]) };
   }
@@ -54,7 +60,7 @@ export function planFetch(id: TfProviderId, tf: Timeframe): TfPlan | null {
 
 /** منبع‌هایی که کندل می‌دن به‌ازای دسته (برای تصمیم UI؛ هم‌نظر با routing.ts: فارکس/فلز/انرژی/شاخص/کالا → Dukascopy+Yahoo...) */
 const CATEGORY_SOURCES: Record<MarketCategory, readonly TfProviderId[]> = {
-  forex: ["oanda", "dukascopy", "twelvedata", "yahoo"],
+  forex: ["oanda", "dukascopy", "twelvedata", "kraken", "yahoo"],
   metals: ["oanda", "dukascopy", "twelvedata", "okx", "hyperliquid", "gate", "yahoo"],
   energy: ["oanda", "dukascopy", "twelvedata", "okx", "hyperliquid", "gate", "yahoo"],
   commodities: ["oanda", "dukascopy", "twelvedata", "okx", "hyperliquid", "gate", "yahoo"],

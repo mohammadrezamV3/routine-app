@@ -100,6 +100,15 @@ export function gateContract(s: CodeCat): string | null {
   return b ? `${b}_USDT` : null;
 }
 
+/**
+ * جفت‌ارزهایی که کراکن دفتر سفارش نقدشونه و کندل واقعی (بدون کندل تخت) می‌ده؛ بقیه‌ی جفت‌های فارکس کراکن بی‌نقدینگی‌ان و نگاشت نمی‌شن.
+ * مقدار = نام جفت در درخواست OHLC (کلید پاسخ ZEURZUSD/ZGBPZUSD رو خود پارسر پیدا می‌کنه).
+ */
+const KRAKEN_PAIR: Record<string, string> = { EURUSD: "EURUSD", GBPUSD: "GBPUSD" };
+export function krakenPair(s: CodeCat): string | null {
+  return s.category === "forex" ? KRAKEN_PAIR[s.code] ?? null : null;
+}
+
 // ── Dukascopy (فید عمومی چارت، بدون کلید): اسپات/CFD واقعی بین‌بانکی، سمت BID ─────────────────
 // فقط مواردی که با curl دیده شدن و قیمتشون با قیمت فعلی همون نماد ما (Swissquote/یاهو) زیر 1٪ فرق داره (به‌جز اختلاف ذاتی
 // CFD شاخص با شاخص نقدی که حداکثر 0.7٪ بود). نمادهای بدون داده‌ی تازه یا واحد متفاوت عمدا نیستن:
