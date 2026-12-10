@@ -10,6 +10,7 @@ import type {
   IChartApi, ISeriesApi, SeriesType, UTCTimestamp, LineWidth, MouseEventParams, Time,
 } from "lightweight-charts";
 import { findSymbol } from "@/lib/marketData/catalog";
+import { isTfSupported, nearestSupportedTf } from "@/lib/marketData/timeframes";
 import {
   TF_SECONDS, type Candle, type CandlesResponse, type ChartStyle, type IndicatorConfig, type MarketSymbol, type Timeframe,
 } from "@/lib/marketData/types";
@@ -30,7 +31,7 @@ import { ProDrawingLayer } from "./ProDrawingLayer";
 import { ProDrawCompact, ProDrawToolbar } from "./ProDrawToolbar";
 import { ProDrawFavBar } from "./ProDrawFavBar";
 import { ProDrawMobileBar } from "./ProDrawMobileBar";
-import { DrawingStore } from "@/lib/proChart/drawStore";
+import { DrawingStore, newDrawingId } from "@/lib/proChart/drawStore";
 import { sanitizeDrawings } from "@/lib/proChart/layoutInput";
 import { flushChartLayout, getChartLayout, getSetting, saveChartLayout, setSetting } from "@/lib/storage";
 import {
@@ -267,6 +268,11 @@ export default function ProChart({ initialSymbol, symbol: symbolProp, onSymbolCh
 
   const update = useCallback((p: Partial<ProChartState>) => setSt((s) => ({ ...s, ...p })), []);
 
+  // نماد دسته‌ی دیگه (مثلا ثانیه‌ای روی سهام) تایم‌فریم فعلی رو نداره: نزدیک‌ترین تایم‌فریم قابل ارائه
+  useEffect(() => {
+    if (symInfo && !isTfSupported(symInfo.category, st.tf)) update({ tf: nearestSupportedTf(symInfo.category, st.tf) });
+  }, [symInfo, st.tf, update]);
+
   // ذخیره‌ی چیدمان
   useEffect(() => { saveProChartState(st); }, [st]);
 
@@ -296,7 +302,7 @@ export default function ProChart({ initialSymbol, symbol: symbolProp, onSymbolCh
   useLockBodyScroll(pseudoFull);
   useEffect(() => {
     if (!pseudoFull) return;
-    const k = (e: KeyboardEvent) => { if (e.key === "Escape") setPseudoFull(false); };
+    const k = (e: KeyboardEvent) => { if (e.key === "Escape" && !document.querySelector(".tvd-dlg, .pc-dialog")) setPseudoFull(false); };
     document.addEventListener("keydown", k);
     return () => document.removeEventListener("keydown", k);
   }, [pseudoFull]);
@@ -915,6 +921,7 @@ export default function ProChart({ initialSymbol, symbol: symbolProp, onSymbolCh
       const t = e.target as HTMLElement | null;
       if (t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.tagName === "SELECT" || t.isContentEditable)) return;
       if (!rootHover.current && !rootRef.current?.contains(document.activeElement)) return;
+      if (document.querySelector(".tvd-dlg")) return; // drawing settings dialog owns the keyboard
       if (e.altKey && (e.key === "r" || e.key === "R")) { e.preventDefault(); resetView(); return; }
       if (e.altKey && !e.ctrlKey && !e.metaKey) {
         const k = e.code === "KeyT" ? "trend" : e.code === "KeyH" ? "hline" : e.code === "KeyF" ? "fib" : null;
@@ -1181,6 +1188,7 @@ export default function ProChart({ initialSymbol, symbol: symbolProp, onSymbolCh
       {!narrow && <ProChartToolbar
         host={host}
         symbol={st.symbol}
+        category={symInfo?.category}
         tf={st.tf}
         style={st.style}
         fullscreen={fullscreen}
@@ -1356,7 +1364,7 @@ export default function ProChart({ initialSymbol, symbol: symbolProp, onSymbolCh
                   <div className="pp-menu-backdrop pd-ui" style={{ position: "absolute", inset: 0, zIndex: 8 }} onPointerDown={close} />
                   <div className="tvd tvd-menu pd-ui pc-ctx" style={{ left: Math.max(4, drawMenu.x), top: Math.max(4, drawMenu.y), zIndex: 9, position: "absolute", minWidth: 200 }} role="menu" dir="ltr">
                     <button type="button" role="menuitem" className="tvd-mi" onClick={() => { setDrawSetId(d.id); close(); }}><span className="tvd-ml">Settings...</span></button>
-                    <button type="button" role="menuitem" className="tvd-mi" onClick={() => { store.commit([...store.items, { ...d, id: `d${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`, points: d.points.map((p) => ({ ...p })) }]); close(); }}><span className="tvd-ml">Clone</span><span className="tvd-mkey">Ctrl+Drag</span></button>
+                    <button type="button" role="menuitem" className="tvd-mi" onClick={() => { store.clone(d.id, newDrawingId(), TF_SECONDS[st.tf] * 2, 0); close(); }}><span className="tvd-ml">Clone</span><span className="tvd-mkey">Ctrl+Drag</span></button>
                     <button type="button" role="menuitem" className="tvd-mi" onClick={() => { store.update(d.id, { locked: !d.locked }); close(); }}><span className="tvd-ml">{d.locked ? "Unlock" : "Lock"}</span></button>
                     <button type="button" role="menuitem" className="tvd-mi" onClick={() => { store.update(d.id, { hidden: true }); close(); }}><span className="tvd-ml">Hide</span></button>
                     <div className="tvd-msep" />
@@ -1445,6 +1453,7 @@ export default function ProChart({ initialSymbol, symbol: symbolProp, onSymbolCh
       {narrow && (
         <ProMobileChrome
           symbol={st.symbol}
+          category={symInfo?.category}
           tf={st.tf}
           style={st.style}
           watchlist={st.watchlist}

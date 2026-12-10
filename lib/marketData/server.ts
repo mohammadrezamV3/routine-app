@@ -15,6 +15,7 @@ import { okxProvider } from "./providers/okx";
 import { hyperliquidProvider } from "./providers/hyperliquid";
 import { gateProvider } from "./providers/gate";
 import { dukascopyProvider } from "./providers/dukascopy";
+import { canServe, candlesVia } from "./tfFetch";
 import { swissquoteProvider } from "./providers/swissquote";
 import { adjustedNote, cachedBasis, clearBasis, isBasisSymbol, roundBasis, shiftCandles, spotFresh, updateBasis } from "./spotBasis";
 import { ProviderError, type CandleResult, type MarketProvider, type ProviderId } from "./providers/types";
@@ -53,12 +54,21 @@ export function chainFor(symbol: MarketSymbol, env: NodeJS.ProcessEnv = process.
 
 const usable = (p: MarketProvider, code: string) => !providerHealth.isDown(p.id) && !providerHealth.isDown(`${p.id}|${code}`);
 
+/** هر شکست منبع در لاگ سرور میاد (فقط نام منبع، نماد و دلیل؛ بدون داده‌ی کاربر) تا مثلا «چرا یاهو جواب داد» قابل ردیابی باشه */
+function warnFailure(p: MarketProvider, code: string, e: unknown) {
+  const reason = e instanceof Error ? e.message : String(e);
+  const status = e instanceof ProviderError && e.status !== undefined ? ` status=${e.status}` : "";
+  console.warn(`[marketData] provider ${p.id} failed for ${code}:${status} ${reason}`.slice(0, 300));
+}
+
 /** نتیجه‌ی شکست یک منبع رو برای درخواست‌های بعدی کوتاه‌مدت یادداشت می‌کنه (بدون افشای متن خطا) */
 function noteFailure(p: MarketProvider, code: string, e: unknown, hasNext: boolean) {
+  warnFailure(p, code, e);
   if (e instanceof UpstreamBusyError) return;
   const status = e instanceof ProviderError ? e.status : undefined;
   if (status === 401 || status === 403) providerHealth.markDown(p.id, 5 * 60_000);
   else if (status === 429) providerHealth.markDown(p.id, 15_000);
+  else if (status === 204 && hasNext) providerHealth.markDown(`${p.id}|${code}`, 60_000); // خالی: فقط یک دقیقه (نه یک ساعت)، تا خطای گذرای بازار بسته نماد رو از منبع مرجع نندازه
   else if ((status === 400 || status === 404) && hasNext) providerHealth.markDown(`${p.id}|${code}`, 60 * 60_000);
 }
 
@@ -66,9 +76,17 @@ export class MarketDataError extends Error {
   constructor(readonly kind: "unknown_symbol" | "unsupported" | "provider", message?: string) { super(message ?? kind); }
 }
 
-/** از زنجیره می‌خونه؛ شکست = منبع بعدی. noFallback برای صفحه‌های تاریخچه (شبکه‌ی زمانی منبع‌ها فرق داره) */
-async function fromChain(symbol: MarketSymbol, run: (p: MarketProvider) => Promise<CandleResult>, o: { noFallback?: boolean; requireData?: boolean }): Promise<{ r: CandleResult; p: MarketProvider }> {
-  const all = chainFor(symbol);
+/** پاسخ خالی (مثلا بازار بسته یا فید عقب): خطای گذراست و نماد رو فقط یک دقیقه کنار می‌ذاره (نه یک ساعت مثل 404 واقعی؛ noteFailure) */
+const emptyError = () => new ProviderError("empty", 204);
+
+/**
+ * از زنجیره می‌خونه؛ شکست = منبع بعدی. noFallback برای صفحه‌های تاریخچه (شبکه‌ی زمانی منبع‌ها فرق داره).
+ * فقط منبعی که این تایم‌فریم رو می‌تونه بده (بومی یا تجمیعی) تو لیست میاد. خطای گذرای Dukascopy (تایم‌اوت/شلوغی/5xx) داخل خودش یک بار
+ * دوباره امتحان می‌شه (providers/dukascopy.ts)؛ فقط 401/403/429 اون رو چند ثانیه تا دقیقه از زنجیره کنار می‌ذاره (noteFailure).
+ */
+async function fromChain(symbol: MarketSymbol, tf: Timeframe, run: (p: MarketProvider) => Promise<CandleResult>, o: { noFallback?: boolean; requireData?: boolean }): Promise<{ r: CandleResult; p: MarketProvider }> {
+  const all = chainFor(symbol).filter((p) => canServe(p, tf));
+  if (!all.length) throw new MarketDataError("unsupported", `timeframe ${tf} is not available for ${symbol.code}`);
   let list = all.filter((p) => usable(p, symbol.code));
   if (!list.length) list = all; // همه خراب علامت خوردن: آخرین شانس
   if (o.noFallback) list = list.slice(0, 1);
@@ -77,7 +95,7 @@ async function fromChain(symbol: MarketSymbol, run: (p: MarketProvider) => Promi
     const p = list[i];
     try {
       const r = await run(p);
-      if (o.requireData && !r.candles.length && i < list.length - 1) throw new ProviderError("empty", 404);
+      if (o.requireData && !r.candles.length && i < list.length - 1) throw emptyError();
       return { r, p };
     } catch (e) {
       noteFailure(p, symbol.code, e, i < list.length - 1);
@@ -88,8 +106,9 @@ async function fromChain(symbol: MarketSymbol, run: (p: MarketProvider) => Promi
 }
 
 /** اولین منبع قابل‌استفاده؛ بخشی از کلید کش تا پاسخ منبع‌های مختلف قاطی نشه */
-function leadId(symbol: MarketSymbol): ProviderId {
-  const all = chainFor(symbol);
+function leadId(symbol: MarketSymbol, tf: Timeframe): ProviderId {
+  const all = chainFor(symbol).filter((p) => canServe(p, tf));
+  if (!all.length) return chainFor(symbol)[0].id;
   return (all.find((p) => usable(p, symbol.code)) ?? all[0]).id;
 }
 
@@ -105,7 +124,7 @@ function respond(symbol: MarketSymbol, tf: Timeframe, r: CandleResult, p: Market
 // ── TTL و کش تاریخچه ─────────────────────────────────────
 /** TTL کش (ثانیه) به ازای تایم‌فریم: 1m=20، اینترادی=60، روزانه به بالا=300 (آخرین کندل‌ها با tail هر 3 ثانیه تازه می‌شن) */
 export function ttlSecondsFor(tf: Timeframe): number {
-  if (tf === "1m") return 20;
+  if (TF_SECONDS[tf] <= 60) return 20;
   if (tf === "1D" || tf === "1W" || tf === "1M") return 300;
   return 60;
 }
@@ -237,7 +256,7 @@ async function adjustHistory(res: CandlesResponse, symbol: MarketSymbol, tf: Tim
 
 /** فقط چند کندل آخر (برای آپدیت زنده‌ی هر 3 ثانیه) با کش کوتاه مشترک و ادغام درخواست هم‌زمان */
 async function getTail(symbol: MarketSymbol, tf: Timeframe): Promise<CandlesResponse> {
-  const key = `${leadId(symbol)}|${symbol.code}|${tf}`;
+  const key = `${leadId(symbol, tf)}|${symbol.code}|${tf}`;
   const now = Date.now();
   const hit = tailCache.get(key);
   if (hit && hit.exp > now) {
@@ -248,7 +267,7 @@ async function getTail(symbol: MarketSymbol, tf: Timeframe): Promise<CandlesResp
   if (pending) return pending;
   const p = (async () => {
     try {
-      const { r, p: used } = await fromChain(symbol, (pr) => pr.candles({ symbol, tf, limit: TAIL_BARS, tail: true }), { requireData: true });
+      const { r, p: used } = await fromChain(symbol, tf, (pr) => candlesVia(pr, { symbol, tf, limit: TAIL_BARS, tail: true }), { requireData: true });
       const res = respond(symbol, tf, r, used, false);
       await overlaySpot(res, symbol, tf, used);
       pruneTail(now);
@@ -275,12 +294,18 @@ async function withDukaLive(res: CandlesResponse, symbol: MarketSymbol, tf: Time
   return copy;
 }
 
+/** تایم‌فریمی که هیچ منبعی برای این نماد نداره (مثلا ثانیه‌ای روی سهام): خطای واضح، نه تلاش بی‌نتیجه روی همه‌ی منبع‌ها */
+function assertServable(symbol: MarketSymbol, tf: Timeframe) {
+  if (!chainFor(symbol).some((p) => canServe(p, tf))) throw new MarketDataError("unsupported", `timeframe ${tf} is not available for ${symbol.code}`);
+}
+
 export async function getCandles(code: string, tf: Timeframe, to?: number, opts: { tail?: boolean } = {}): Promise<CandlesResponse> {
   const symbol = findSymbol(code);
   if (!symbol) throw new MarketDataError("unknown_symbol");
+  assertServable(symbol, tf);
   if (opts.tail) return getTail(symbol, tf);
   const ttl = historyTtlSeconds(tf, to);
-  const key = `${leadId(symbol)}|${symbol.code}|${tf}|${to ?? "now"}`;
+  const key = `${leadId(symbol, tf)}|${symbol.code}|${tf}|${to ?? "now"}`;
   const cache = candleCaches[ttl];
   const hit = cache.get(key);
   if (hit) return withDukaLive(await adjustHistory(hit, symbol, tf, to), symbol, tf, to);
@@ -289,7 +314,7 @@ export async function getCandles(code: string, tf: Timeframe, to?: number, opts:
   const p = (async () => {
     try {
       // صفحه‌ی قدیمی‌تر فقط از همون منبع اصلی (شبکه‌ی زمانی/تراز کندل منبع‌ها فرق داره)
-      const { r, p: used } = await fromChain(symbol, (pr) => pr.candles({ symbol, tf, to, limit: CANDLE_LIMIT }), { noFallback: to !== undefined, requireData: to === undefined });
+      const { r, p: used } = await fromChain(symbol, tf, (pr) => candlesVia(pr, { symbol, tf, to, limit: CANDLE_LIMIT }), { noFallback: to !== undefined, requireData: to === undefined });
       const res = respond(symbol, tf, r, used, r.hasMore);
       // پاسخ خالی کش نشه تا خطای موقت چسبنده نشه
       if (res.candles.length) cache.set(key, res);

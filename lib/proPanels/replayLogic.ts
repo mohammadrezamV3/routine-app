@@ -54,7 +54,7 @@ export function jumpToTimeIndex(candles: Candle[], t: number): { index: number; 
 }
 /** تایم‌فریم‌های درون‌روزی ورودی تاریخ+ساعت می‌گیرن */
 export function isIntradayTf(tf: string): boolean {
-  return (tf.endsWith("m") && tf !== "1M") || tf === "1h" || tf === "4h";
+  return /^\d+[smh]$/.test(tf);
 }
 /** مقدار input تاریخ یا datetime-local (به UTC) → ثانیه؛ نامعتبر = null */
 export function parseJumpInput(value: string): number | null {

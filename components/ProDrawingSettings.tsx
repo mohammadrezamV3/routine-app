@@ -28,7 +28,7 @@ const p2 = (n: number) => String(n).padStart(2, "0");
 const toLocalInput = (sec: number) => { const d = new Date(sec * 1000); return `${d.getFullYear()}-${p2(d.getMonth() + 1)}-${p2(d.getDate())}T${p2(d.getHours())}:${p2(d.getMinutes())}`; };
 const fromLocalInput = (v: string): number | null => { const t = new Date(v).getTime(); return Number.isFinite(t) ? Math.floor(t / 1000) : null; };
 
-const GROUP_LABEL: Record<TfGroupId, string> = { minutes: "Minutes", hours: "Hours", days: "Days", weeks: "Weeks", months: "Months" };
+const GROUP_LABEL: Record<TfGroupId, string> = { seconds: "Seconds", minutes: "Minutes", hours: "Hours", days: "Days", weeks: "Weeks", months: "Months" };
 
 /** numeric input with local text: only valid in-range values go out (typing "1" on the way to "18" must not wreck the drawing) */
 function NumField({ value, onCommit, limit, decimal, digits, className, ariaLabel, min, max }: {
@@ -183,7 +183,7 @@ export function ProDrawingSettingsDialog({
       )}
       {isFib && (
         <>
-          {lineRow("Trend line", { withTick: { on: st.fibTrend !== false, set: (v) => patchStyle({ fibTrend: v }) }, color: { v: st.fibTrendColor ?? "#787B86", set: (c) => patchStyle({ fibTrendColor: c }) }, noWidth: true, style: "dashed", setStyle: () => { /* trend helper line is always dashed */ } })}
+          {lineRow("Trend line", { withTick: { on: st.fibTrend !== false, set: (v) => patchStyle({ fibTrend: v }) }, color: { v: st.fibTrendColor ?? "#787B86", set: (c) => patchStyle({ fibTrendColor: c }) }, noWidth: true })}
           {lineRow("Levels line", { width: st.lvlWidth ?? 1, setWidth: (n) => patchStyle({ lvlWidth: n }), style: st.lvlStyle ?? "solid", setStyle: (s) => patchStyle({ lvlStyle: s }) })}
           {d.tool === "fib" && (
             <>

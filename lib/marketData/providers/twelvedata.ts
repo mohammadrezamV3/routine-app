@@ -2,10 +2,10 @@
 // کلید هیچ‌وقت لاگ نمی‌شه و در پیام خطا نمیاد.
 import { upstreamFetch } from "../upstream";
 import type { Candle, MarketSymbol, Timeframe } from "../types";
-import { ProviderError, type CandleRequest, type CandleResult, type MarketProvider } from "./types";
+import { nativeInterval, ProviderError, type CandleRequest, type CandleResult, type MarketProvider } from "./types";
 
-const TD_INTERVAL: Record<Timeframe, string> = {
-  "1m": "1min", "5m": "5min", "15m": "15min", "30m": "30min", "1h": "1h", "4h": "4h", "1D": "1day", "1W": "1week", "1M": "1month",
+const TD_INTERVAL: Partial<Record<Timeframe, string>> = {
+  "45m": "45min", "2h": "2h", "1m": "1min", "5m": "5min", "15m": "15min", "30m": "30min", "1h": "1h", "4h": "4h", "1D": "1day", "1W": "1week", "1M": "1month",
 };
 
 /** نماد Twelve Data: فقط فارکس/فلز/کریپتو (جفت با اسلش)، سهام با خود نماد؛ بقیه پشتیبانی نمی‌شن */
@@ -48,7 +48,7 @@ export function makeTwelveDataProvider(apiKey: string): MarketProvider {
     async candles({ symbol, tf, to, limit }: CandleRequest): Promise<CandleResult> {
       const sym = twelveSymbol(symbol);
       if (!sym) throw new ProviderError("unsupported symbol");
-      const qs = new URLSearchParams({ symbol: sym, interval: TD_INTERVAL[tf], outputsize: String(limit + 1), timezone: "UTC", order: "ASC", apikey: apiKey });
+      const qs = new URLSearchParams({ symbol: sym, interval: nativeInterval(TD_INTERVAL, tf), outputsize: String(limit + 1), timezone: "UTC", order: "ASC", apikey: apiKey });
       if (to !== undefined) qs.set("end_date", new Date(to * 1000).toISOString().slice(0, 19).replace("T", " "));
       let res: Response;
       try {

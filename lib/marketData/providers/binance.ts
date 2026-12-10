@@ -4,10 +4,10 @@
 import { upstreamFetch } from "../upstream";
 import { binanceSymbol } from "../symbolMap";
 import type { Candle, MarketQuote, MarketSymbol, Timeframe } from "../types";
-import { ProviderError, type CandleRequest, type CandleResult, type MarketProvider } from "./types";
+import { nativeInterval, ProviderError, type CandleRequest, type CandleResult, type MarketProvider } from "./types";
 
-export const BINANCE_INTERVAL: Record<Timeframe, string> = {
-  "1m": "1m", "5m": "5m", "15m": "15m", "30m": "30m", "1h": "1h", "4h": "4h", "1D": "1d", "1W": "1w", "1M": "1M",
+export const BINANCE_INTERVAL: Partial<Record<Timeframe, string>> = {
+  "1s": "1s", "1m": "1m", "3m": "3m", "2h": "2h", "5m": "5m", "15m": "15m", "30m": "30m", "1h": "1h", "4h": "4h", "1D": "1d", "1W": "1w", "1M": "1M",
 };
 
 export function binanceBase(v: string | undefined): string {
@@ -30,7 +30,7 @@ export function parseBinanceKlines(json: unknown): Candle[] {
 }
 
 export function binanceKlinesUrl(base: string, pair: string, tf: Timeframe, o: { limit: number; to?: number }): string {
-  const qs = new URLSearchParams({ symbol: pair, interval: BINANCE_INTERVAL[tf], limit: String(Math.min(1000, Math.max(1, o.limit))) });
+  const qs = new URLSearchParams({ symbol: pair, interval: nativeInterval(BINANCE_INTERVAL, tf), limit: String(Math.min(1000, Math.max(1, o.limit))) });
   if (o.to !== undefined) qs.set("endTime", String(Math.floor(o.to) * 1000));
   return `${base}/api/v3/klines?${qs.toString()}`;
 }

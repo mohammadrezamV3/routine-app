@@ -5,10 +5,10 @@ import { upstreamFetch } from "../upstream";
 import { okxSwap } from "../symbolMap";
 import type { Candle, Timeframe } from "../types";
 import { describePerp, normalizeCandles } from "./perpShared";
-import { ProviderError, type CandleRequest, type CandleResult, type MarketProvider } from "./types";
+import { nativeInterval, ProviderError, type CandleRequest, type CandleResult, type MarketProvider } from "./types";
 
 const HOST = "https://www.okx.com";
-export const OKX_BAR: Record<Timeframe, string> = {
+export const OKX_BAR: Partial<Record<Timeframe, string>> = {
   "1m": "1m", "5m": "5m", "15m": "15m", "30m": "30m", "1h": "1H", "4h": "4H", "1D": "1Dutc", "1W": "1Wutc", "1M": "1Mutc",
 };
 
@@ -32,7 +32,7 @@ export function parseOkxCandles(json: unknown): Candle[] {
 
 export function okxCandlesUrl(kind: "recent" | "history", instId: string, tf: Timeframe, o: { limit: number; afterMs?: number }): string {
   const max = kind === "recent" ? 300 : 100;
-  const qs = new URLSearchParams({ instId, bar: OKX_BAR[tf], limit: String(Math.min(max, Math.max(1, o.limit))) });
+  const qs = new URLSearchParams({ instId, bar: nativeInterval(OKX_BAR, tf), limit: String(Math.min(max, Math.max(1, o.limit))) });
   if (o.afterMs !== undefined) qs.set("after", String(Math.floor(o.afterMs)));
   return `${HOST}/api/v5/market/${kind === "recent" ? "candles" : "history-candles"}?${qs.toString()}`;
 }

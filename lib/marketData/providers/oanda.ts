@@ -9,10 +9,10 @@ import { LruTtlCache } from "../../guard/lruCache";
 import { upstreamFetch } from "../upstream";
 import { oandaInstrument } from "../symbolMap";
 import type { Candle, MarketQuote, MarketSymbol, Timeframe } from "../types";
-import { ProviderError, type CandleRequest, type CandleResult, type MarketProvider } from "./types";
+import { nativeInterval, ProviderError, type CandleRequest, type CandleResult, type MarketProvider } from "./types";
 
-export const OANDA_GRANULARITY: Record<Timeframe, string> = {
-  "1m": "M1", "5m": "M5", "15m": "M15", "30m": "M30", "1h": "H1", "4h": "H4", "1D": "D", "1W": "W", "1M": "M",
+export const OANDA_GRANULARITY: Partial<Record<Timeframe, string>> = {
+  "5s": "S5", "10s": "S10", "15s": "S15", "30s": "S30", "1m": "M1", "2m": "M2", "10m": "M10", "5m": "M5", "15m": "M15", "30m": "M30", "1h": "H1", "2h": "H2", "3h": "H3", "4h": "H4", "1D": "D", "1W": "W", "1M": "M",
 };
 
 export type OandaPrice = "B" | "M" | "A";
@@ -71,7 +71,7 @@ export function parseOandaCandles(json: unknown, tf: Timeframe, price: OandaPric
 
 export function oandaCandlesUrl(host: string, instrument: string, tf: Timeframe, o: { count: number; to?: number; price: OandaPrice }): string {
   const qs = new URLSearchParams({
-    granularity: OANDA_GRANULARITY[tf], price: o.price, count: String(Math.min(5000, Math.max(1, o.count))),
+    granularity: nativeInterval(OANDA_GRANULARITY, tf), price: o.price, count: String(Math.min(5000, Math.max(1, o.count))),
     alignmentTimezone: "America/New_York", dailyAlignment: "17", weeklyAlignment: "Friday", smooth: "false",
   });
   if (o.to !== undefined) qs.set("to", new Date((o.to + 1) * 1000).toISOString());

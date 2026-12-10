@@ -109,6 +109,7 @@ function useHotkeys(props: DrawToolbarProps, rootRef: React.RefObject<HTMLElemen
       if (t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.tagName === "SELECT" || t.isContentEditable)) return;
       const root = rootRef.current?.closest(".pc-root") as HTMLElement | null;
       if (!root || !(root.matches(":hover") || root.contains(document.activeElement))) return;
+      if (document.querySelector(".tvd-dlg")) return; // drawing settings dialog open
       const tool = toolForHotkey(e);
       if (tool) {
         e.preventDefault();

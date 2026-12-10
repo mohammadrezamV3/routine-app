@@ -5,8 +5,8 @@ import { createPortal } from "react-dom";
 import {
   AlarmClockPlus, BarChartHorizontal, Camera, CandlestickChart, ChevronDown, LineChart, AreaChart, Maximize, Minimize, Redo2, Rewind, Search, Settings, Star, Undo2, Waves,
 } from "lucide-react";
-import type { ChartStyle, Timeframe } from "@/lib/marketData/types";
-import { INTERVAL_GROUPS, TF_CHRONO, shortTfLabel } from "@/lib/proChart/tvFormat";
+import type { ChartStyle, MarketCategory, Timeframe } from "@/lib/marketData/types";
+import { INTERVAL_GROUPS, TF_CHRONO, intervalGroupsFor, shortTfLabel } from "@/lib/proChart/tvFormat";
 import "./pro-interval.css";
 
 export const STYLE_META: { value: ChartStyle; label: () => string; icon: React.ReactNode }[] = [
@@ -68,12 +68,14 @@ function Popover({
 }
 
 export function ProChartToolbar({
-  host, symbol, tf, style, fullscreen, indicatorCount,
+  host, symbol, category, tf, style, fullscreen, indicatorCount,
   onOpenSymbol, onSettings, onTf, onStyle, onOpenIndicators, onScreenshot, onFullscreen,
   drawSlot, onReplay, replayActive, onAlert, alertCount, canUndo, canRedo, onUndo, onRedo, narrow,
 }: {
   host: HTMLElement | null;
   symbol: string;
+  /** دسته‌ی نماد: تایم‌فریم‌هایی که منبعش نداره (مثلا ثانیه برای سهام) در منو نمیان */
+  category?: MarketCategory;
   tf: Timeframe;
   style: ChartStyle;
   fullscreen: boolean;
@@ -110,6 +112,8 @@ export function ProChartToolbar({
   };
   const styleBtn = useRef<HTMLButtonElement>(null);
   const tfBtn = useRef<HTMLButtonElement>(null);
+  const groups = intervalGroupsFor(category, tf);
+  const shown = new Set<Timeframe>(groups.flatMap((g) => g.items.map((i) => i.tf)));
   const cur = STYLE_META.find((s) => s.value === style) ?? STYLE_META[1];
   const toggleFav = (t: Timeframe) => {
     setFavs((f) => {
@@ -126,7 +130,7 @@ export function ProChartToolbar({
         <Search size={IC} strokeWidth={1.5} /><span className="pc-symbtn-t" dir="ltr">{symbol}</span>
       </button>
       <span className="pc-sep" aria-hidden />
-      {(narrow ? [tf] : favs.includes(tf) ? favs : sortTfs([...favs, tf])).map((t) => (
+      {(narrow ? [tf] : (favs.includes(tf) ? favs : sortTfs([...favs, tf])).filter((t) => shown.has(t))).map((t) => (
         <button
           key={t}
           type="button"
@@ -154,7 +158,7 @@ export function ProChartToolbar({
       {menu === "tf" && (
         <Popover anchor={tfBtn.current} host={host} onClose={() => setMenu(null)} width={240}>
           <div className="pi-menu">
-            {INTERVAL_GROUPS.map((g) => {
+            {groups.map((g) => {
               const closed = collapsed.includes(g.title);
               return (
                 <div key={g.title} role="group" aria-label={g.title}>
