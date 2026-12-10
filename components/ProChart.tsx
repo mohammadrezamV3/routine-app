@@ -202,6 +202,7 @@ export default function ProChart({ initialSymbol, symbol: symbolProp, onSymbolCh
   const [typed, setTyped] = useState("");
   const [indTab, setIndTab] = useState<"active" | "builtin">("builtin");
   const cdRef = useRef<HTMLDivElement>(null);
+  const nativeHiddenRef = useRef(false);
   const [bottomId, setBottomId] = useState<string | null>(null);
   const [bottomMax, setBottomMax] = useState(false);
   const [term, setTerm] = useState<TermState>(() => loadTermState());
@@ -479,6 +480,7 @@ export default function ProChart({ initialSymbol, symbol: symbolProp, onSymbolCh
     }
     main.setData(pts as never);
     mainRef.current = main;
+    nativeHiddenRef.current = false;
 
     const hasVol = volume && candles.some((c) => (c.volume ?? 0) > 0);
     main.priceScale().applyOptions({ scaleMargins: { top: 0.08, bottom: hasVol ? 0.22 : 0.08 } });
@@ -797,7 +799,13 @@ export default function ProChart({ initialSymbol, symbol: symbolProp, onSymbolCh
     const el = cdRef.current; const host = hostElRef.current;
     if (!ready || !el || !host || !cs.scale.closeTimer || !cs.scale.lastLabel) return;
     const category = findSymbol(st.symbol)?.category;
-    const hide = () => { if (el.style.display !== "none") el.style.display = "none"; };
+    const hide = () => {
+      if (el.style.display !== "none") el.style.display = "none";
+      if (nativeHiddenRef.current) {
+        nativeHiddenRef.current = false;
+        try { mainRef.current?.applyOptions({ lastValueVisible: csRef.current.scale.lastLabel }); } catch { /* */ }
+      }
+    };
     const paint = (text: boolean) => {
       const chart = chartRef.current; const main = mainRef.current;
       if (!chart || !main || replayRef.current || dataKeyRef.current !== `${stRef.current.symbol}|${stRef.current.tf}`) { hide(); return; }
@@ -815,8 +823,9 @@ export default function ProChart({ initialSymbol, symbol: symbolProp, onSymbolCh
       const y = main.priceToCoordinate(price);
       const paneH = chart.paneSize(0).height;
       const c = csRef.current;
-      const labelH = c.canvas.fontSize + 10;
-      if (y == null || y < 0 || y + labelH / 2 > paneH) { hide(); return; }
+      const fs = Math.max(9, c.canvas.fontSize);
+      const lh = fs + 6;
+      if (y == null || y < 0 || y + lh / 2 > paneH) { hide(); return; }
       const style = stRef.current.style;
       const up = pt.open != null ? price >= pt.open : true;
       const cc = c.candle;
@@ -827,31 +836,35 @@ export default function ProChart({ initialSymbol, symbol: symbolProp, onSymbolCh
           : (style === "bars" || cc.bodyOn ? cc.downBody : cc.borderOn ? cc.downBorder : cc.downWick);
       const side = c.scale.side;
       const scaleW = chart.priceScale(side).width();
-      const fs = Math.max(9, c.canvas.fontSize);
       const remain = fmtCloseIn(close - now);
-      // عرض برچسب آخرین قیمت = عرض متنش + حاشیه (lightweight-charts چپ‌چین توی مقیاس می‌ذاره)؛ همون رو برای شمارنده می‌گیریم
-      let w = scaleW - 7;
-      const mode = c.scale.mode;
-      if (mode !== "percent") {
-        const g = (measureRef.current ??= document.createElement("canvas").getContext("2d"));
-        if (g) {
-          g.font = `${fs}px ${TV_FONT}`;
-          const dd = c.precision ?? digitsRef.current;
-          const priceW = g.measureText(fmtPriceTv(price, dd)).width;
-          g.font = `${fs}px ${TV_FONT}`;
-          const ownW = g.measureText(remain).width + 10;
-          w = Math.max(priceW + fs + 3, ownW);
-        }
+      // در حالت درصدی متن برچسب بومی درصده؛ همون می‌مونه و فقط شمارنده زیرش میاد
+      const combined = c.scale.mode !== "percent";
+      const priceTxt = combined ? fmtPriceTv(price, c.precision ?? digitsRef.current) : "";
+      const g = (measureRef.current ??= document.createElement("canvas").getContext("2d"));
+      let w = scaleW;
+      if (g) {
+        g.font = `600 ${fs}px ${TV_FONT}`;
+        w = Math.max(g.measureText(remain).width, combined ? g.measureText(priceTxt).width : 0) + 10;
       }
       w = Math.min(scaleW, Math.max(36, Math.ceil(w)));
+      if (nativeHiddenRef.current !== combined) {
+        nativeHiddenRef.current = combined;
+        try { main.applyOptions({ lastValueVisible: !combined && csRef.current.scale.lastLabel }); } catch { /* */ }
+      }
+      const pEl = el.firstElementChild as HTMLElement | null;
+      const tEl = el.lastElementChild as HTMLElement | null;
+      if (!pEl || !tEl) return;
       el.style.display = "block";
       el.style.width = `${w}px`;
       el.style.left = `${Math.max(0, side === "left" ? scaleW - w : host.clientWidth - scaleW)}px`;
       el.style.right = "auto";
-      el.style.top = `${Math.round(y + labelH / 2 - 1)}px`;
+      el.style.top = `${Math.round(combined ? y - lh / 2 : y + lh / 2 - 1)}px`;
       el.style.background = col;
       el.style.fontSize = `${fs}px`;
-      if (text || !el.textContent) el.textContent = remain;
+      el.style.lineHeight = `${lh}px`;
+      pEl.style.display = combined ? "block" : "none";
+      if (pEl.textContent !== priceTxt) pEl.textContent = priceTxt;
+      if (text || !tEl.textContent) tEl.textContent = remain;
     };
     cdPaintRef.current = paint;
     let raf = 0;
@@ -871,6 +884,10 @@ export default function ProChart({ initialSymbol, symbol: symbolProp, onSymbolCh
       try { ts?.unsubscribeVisibleLogicalRangeChange(soon); } catch { /* */ }
       if (cdPaintRef.current === paint) cdPaintRef.current = null;
       el.style.display = "none";
+      if (nativeHiddenRef.current) {
+        nativeHiddenRef.current = false;
+        try { mainRef.current?.applyOptions({ lastValueVisible: csRef.current.scale.lastLabel }); } catch { /* */ }
+      }
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ready, cs.scale.closeTimer, cs.scale.lastLabel, cs.scale.side, cs.canvas.fontSize, cs.candle, cs.lineColor, st.tf, st.symbol, st.style]);
@@ -1306,7 +1323,7 @@ export default function ProChart({ initialSymbol, symbol: symbolProp, onSymbolCh
             {favs.length > 0 && cs.favBarShow && <ProDrawFavBar favs={favs} tool={tool} onTool={setTool} pos={cs.favBarPos} onPos={(p) => setCs((c) => ({ ...c, favBarPos: p }))} />}
             {narrow && <ProDrawMobileBar store={store} tool={tool} keep={keepTool} onKeep={drawProps.onKeep} magnet={cs.magnet} onMagnet={drawProps.onMagnet} />}
             {overlaySlot}
-            {cs.scale.closeTimer && cs.scale.lastLabel && <div ref={cdRef} className="pc-closein" dir="ltr" role="timer" aria-label="Time to bar close" />}
+            {cs.scale.closeTimer && cs.scale.lastLabel && <div ref={cdRef} className="pc-closein" dir="ltr" role="timer" aria-label="Time to bar close"><span /><span /></div>}
             {drawMenu && (() => {
               const d = store.get(drawMenu.id);
               if (!d) return null;
