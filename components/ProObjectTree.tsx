@@ -3,6 +3,7 @@
 // Object tree (English-only chart terminal): every drawing of the current symbol with its tool icon and name, an eye (hide / show),
 // a lock and a delete button; tapping a row selects the drawing. Phones: dark bottom sheet (same shell as the "..." sheet).
 // Desktop: a panel over the chart opened from the left toolbar or the "More" menu.
+import { useSyncExternalStore } from "react";
 import { Eye, EyeOff, Lock, LockOpen, Shapes, Trash2, X } from "lucide-react";
 import type { Drawing, Timeframe } from "@/lib/marketData/types";
 import type { DrawingStore } from "@/lib/proChart/drawStore";
@@ -44,6 +45,17 @@ function TreeRows({ store, tf, onPick }: { store: DrawingStore; tf: Timeframe; o
         );
       })}
     </ul>
+  );
+}
+
+/** desktop: the object tree as a tab of the right side panel (re-renders with the drawing store) */
+export function ProObjectTreePane({ store, tf }: { store: DrawingStore; tf: Timeframe }) {
+  useSyncExternalStore(store.subscribe, store.getVersion, () => 0);
+  return (
+    <div className="otree-pane">
+      <div className="otree-head"><b>Drawings</b><span>{store.items.length}</span></div>
+      <TreeRows store={store} tf={tf} />
+    </div>
   );
 }
 

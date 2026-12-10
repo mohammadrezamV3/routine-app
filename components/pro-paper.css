@@ -14,3 +14,15 @@
   .pp-paper-fields{ grid-template-columns:repeat(3,minmax(0,1fr)); gap:6px; }
   .pp-paper-tiles{ grid-template-columns:repeat(3,minmax(0,1fr)); }
 }
+
+/* ظاهر پنل معامله‌ی TradingView: دکمه‌های Buy آبی و Sell قرمز تخت (بدون سایه)، آمار خط‌دار */
+html body .pc-root .pp-paper .pp-paper-btns .btn.pp-buy, html body .pc-root .pp-paper .pp-paper-btns .btn.pp-sell{
+  border-radius:4px; box-shadow:none; color:#fff; border:0; min-height:40px; flex-direction:column; gap:0; line-height:1.15;
+}
+html body .pc-root .pp-paper .pp-paper-btns .btn.pp-buy{ background:var(--tv-accent, #2962ff); }
+html body .pc-root .pp-paper .pp-paper-btns .btn.pp-sell{ background:var(--tv-down, #f23645); }
+html body .pc-root .pp-paper .pp-paper-btns .btn.pp-buy:hover:not(:disabled){ background:#1e53e5; }
+html body .pc-root .pp-paper .pp-paper-btns .btn.pp-sell:hover:not(:disabled){ background:#d92c3a; }
+html body .pc-root .pp-paper .pp-paper-btns .btn:disabled{ opacity:.45; }
+html body .pc-root .pp-paper .pp-tile{ border-radius:4px; border-color:var(--tv-border, #e0e3eb); background:transparent; }
+html body .pc-root .pp-paper .pp-tile small{ color:var(--tv-sub, #787b86); opacity:1; }

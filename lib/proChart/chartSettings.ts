@@ -10,17 +10,33 @@ export const CHART_SETTINGS_KEY = "proChartSettings";
 export type LineStyleName = "solid" | "dashed" | "dotted";
 export type ScaleMode = "auto" | "log" | "percent";
 export type MagnetMode = "off" | "weak" | "strong";
+export type TitleMode = "description" | "ticker";
 
 export type ChartSettings = {
   candle: {
     bodyOn: boolean; borderOn: boolean; wickOn: boolean;
     upBody: string; downBody: string; upBorder: string; downBorder: string; upWick: string; downWick: string;
+    /** color bars by the close versus the previous close (instead of open versus close) */
+    colorByPrev: boolean;
   };
   lineColor: string | null;
   /** null = خودکار از نماد */
   precision: number | null;
-  status: { symbol: boolean; ohlc: boolean; change: boolean; volume: boolean; indTitles: boolean; indValues: boolean };
-  scale: { side: "right" | "left"; lastLabel: boolean; closeTimer: boolean; mode: ScaleMode };
+  status: {
+    /** symbol logo in the status line */
+    logo: boolean;
+    /** title block (name, interval, source) */
+    symbol: boolean; titleMode: TitleMode; marketStatus: boolean;
+    ohlc: boolean; change: boolean; volume: boolean;
+    indTitles: boolean; indArgs: boolean; indValues: boolean;
+  };
+  scale: {
+    side: "right" | "left"; mode: ScaleMode;
+    /** the %, log and auto buttons in the bottom toolbar */
+    buttons: boolean;
+    /** symbol name next to the last price label */
+    nameLabel: boolean; lastLabel: boolean; closeTimer: boolean;
+  };
   canvas: {
     bgType: "solid" | "gradient";
     bg1: string | null; bg2: string | null;
@@ -28,7 +44,12 @@ export type ChartSettings = {
     hGrid: boolean; hGridColor: string | null;
     crossColor: string | null; crossStyle: LineStyleName;
     textColor: string | null; fontSize: number;
-    watermark: boolean;
+    watermark: boolean; wmColor: string | null;
+    crossOn: boolean;
+    /** axis and pane separator lines */
+    linesColor: string | null;
+    /** top and bottom margins in percent of the pane, right margin in bars */
+    marginTop: number; marginBottom: number; marginRight: number;
   };
   magnet: MagnetMode;
   /** ابزارهای ترسیم محبوب (نوار شناور روی چارت) */
@@ -47,12 +68,15 @@ const OLD_DOWN = "#ef5350";
 const migrateCol = (v: string): string => (v.toLowerCase() === OLD_UP ? UP : v.toLowerCase() === OLD_DOWN ? DOWN : v);
 
 export const DEFAULT_CHART_SETTINGS: ChartSettings = {
-  candle: { bodyOn: true, borderOn: true, wickOn: true, upBody: UP, downBody: DOWN, upBorder: UP, downBorder: DOWN, upWick: UP, downWick: DOWN },
+  candle: { bodyOn: true, borderOn: true, wickOn: true, upBody: UP, downBody: DOWN, upBorder: UP, downBorder: DOWN, upWick: UP, downWick: DOWN, colorByPrev: false },
   lineColor: null,
   precision: null,
-  status: { symbol: true, ohlc: true, change: true, volume: true, indTitles: true, indValues: true },
-  scale: { side: "right", lastLabel: true, closeTimer: true, mode: "auto" },
-  canvas: { bgType: "solid", bg1: null, bg2: null, vGrid: true, vGridColor: null, hGrid: true, hGridColor: null, crossColor: null, crossStyle: "dashed", textColor: null, fontSize: 12, watermark: false },
+  status: { logo: true, symbol: true, titleMode: "description", marketStatus: true, ohlc: true, change: true, volume: true, indTitles: true, indArgs: true, indValues: true },
+  scale: { side: "right", mode: "auto", buttons: true, nameLabel: false, lastLabel: true, closeTimer: true },
+  canvas: {
+    bgType: "solid", bg1: null, bg2: null, vGrid: true, vGridColor: null, hGrid: true, hGridColor: null, crossOn: true, crossColor: null, crossStyle: "dashed",
+    textColor: null, fontSize: 12, watermark: false, wmColor: null, linesColor: null, marginTop: 8, marginBottom: 8, marginRight: 6,
+  },
   magnet: "off",
   drawFavorites: [],
   favBarPos: null,
@@ -83,22 +107,26 @@ export function normalizeChartSettings(raw: unknown): ChartSettings {
       upBody: migrateCol(col(c.upBody, d.candle.upBody)), downBody: migrateCol(col(c.downBody, d.candle.downBody)),
       upBorder: migrateCol(col(c.upBorder, d.candle.upBorder)), downBorder: migrateCol(col(c.downBorder, d.candle.downBorder)),
       upWick: migrateCol(col(c.upWick, d.candle.upWick)), downWick: migrateCol(col(c.downWick, d.candle.downWick)),
+      colorByPrev: bool(c.colorByPrev, false),
     },
     lineColor: colN((r as { lineColor?: unknown }).lineColor, null),
     precision: typeof (r as { precision?: unknown }).precision === "number" ? Math.round(num((r as { precision?: unknown }).precision, 4, 0, 8)) : null,
     status: {
-      symbol: bool(s.symbol, true), ohlc: bool(s.ohlc, true), change: bool(s.change, true), volume: bool(s.volume, true),
-      indTitles: bool(s.indTitles, true), indValues: bool(s.indValues, true),
+      logo: bool(s.logo, true), symbol: bool(s.symbol, true), titleMode: pick(s.titleMode, ["description", "ticker"] as const, "description"), marketStatus: bool(s.marketStatus, true),
+      ohlc: bool(s.ohlc, true), change: bool(s.change, true), volume: bool(s.volume, true),
+      indTitles: bool(s.indTitles, true), indArgs: bool(s.indArgs, true), indValues: bool(s.indValues, true),
     },
     scale: {
-      side: pick(sc.side, ["right", "left"] as const, "right"), lastLabel: bool(sc.lastLabel, true), closeTimer: bool(sc.closeTimer, true),
-      mode: pick(sc.mode, ["auto", "log", "percent"] as const, "auto"),
+      side: pick(sc.side, ["right", "left"] as const, "right"), mode: pick(sc.mode, ["auto", "log", "percent"] as const, "auto"),
+      buttons: bool(sc.buttons, true), nameLabel: bool(sc.nameLabel, false), lastLabel: bool(sc.lastLabel, true), closeTimer: bool(sc.closeTimer, true),
     },
     canvas: {
       bgType: pick(cv.bgType, ["solid", "gradient"] as const, "solid"), bg1: colN(cv.bg1, null), bg2: colN(cv.bg2, null),
       vGrid: bool(cv.vGrid, true), vGridColor: colN(cv.vGridColor, null), hGrid: bool(cv.hGrid, true), hGridColor: colN(cv.hGridColor, null),
       crossColor: colN(cv.crossColor, null), crossStyle: pick(cv.crossStyle, ["solid", "dashed", "dotted"] as const, "dashed"),
       textColor: colN(cv.textColor, null), fontSize: cv.fontSize === 11 ? 12 : Math.round(num(cv.fontSize, 12, 9, 16)), watermark: bool(cv.watermark, false),
+      wmColor: colN(cv.wmColor, null), crossOn: bool(cv.crossOn, true), linesColor: colN(cv.linesColor, null),
+      marginTop: Math.round(num(cv.marginTop, 8, 0, 40)), marginBottom: Math.round(num(cv.marginBottom, 8, 0, 40)), marginRight: Math.round(num(cv.marginRight, 6, 0, 50)),
     },
     magnet: pick((r as { magnet?: unknown }).magnet, ["off", "weak", "strong"] as const, "off"),
     drawFavorites: sanitizeFavorites((r as { drawFavorites?: unknown }).drawFavorites),
@@ -147,4 +175,63 @@ export function backgroundCss(s: ChartSettings): string | null {
   if (!bg1 && !bg2) return null;
   if (bgType === "gradient") return `linear-gradient(180deg, ${bg1 ?? bg2}, ${bg2 ?? bg1})`;
   return bg1 ?? bg2;
+}
+
+/** per-bar colors when "color bars based on previous close" is on: up when close >= previous close (the first bar compares with its own open) */
+export function prevCloseColors(bars: { open: number; close: number }[], i: number, s: ChartSettings) {
+  const cc = candleColors(s);
+  const ref = i > 0 ? bars[i - 1].close : bars[i].open;
+  const up = bars[i].close >= ref;
+  return up
+    ? { color: cc.upColor, borderColor: cc.borderUpColor, wickColor: cc.wickUpColor, barColor: s.candle.upBody }
+    : { color: cc.downColor, borderColor: cc.borderDownColor, wickColor: cc.wickDownColor, barColor: s.candle.downBody };
+}
+
+// ── الگوهای تنظیمات (فقط همین دستگاه) ─────────────────────────────
+export type AppearanceTemplate = Pick<ChartSettings, "candle" | "lineColor" | "precision" | "status" | "scale" | "canvas">;
+export type NamedAppearance = { name: string; settings: AppearanceTemplate };
+export const APPEARANCE_TEMPLATES_KEY = "arion:proChartSettingsTpl";
+export const MAX_APPEARANCE_TEMPLATES = 30;
+export const MAX_APPEARANCE_NAME = 40;
+
+export function appearanceOf(s: ChartSettings): AppearanceTemplate {
+  return { candle: s.candle, lineColor: s.lineColor, precision: s.precision, status: s.status, scale: s.scale, canvas: s.canvas };
+}
+/** apply a template on top of the current settings; favorites, their bar and the magnet are not part of a template */
+export function applyAppearance(cur: ChartSettings, tpl: AppearanceTemplate): ChartSettings {
+  return normalizeChartSettings({ ...cur, ...tpl });
+}
+export function cleanAppearanceName(raw: unknown): string {
+  return typeof raw === "string" ? raw.replace(/\s+/g, " ").trim().slice(0, MAX_APPEARANCE_NAME) : "";
+}
+const sameName = (a: string, b: string) => a.toLocaleLowerCase() === b.toLocaleLowerCase();
+export function sanitizeAppearanceTemplates(raw: unknown): NamedAppearance[] {
+  if (!Array.isArray(raw)) return [];
+  const out: NamedAppearance[] = [];
+  for (const it of raw) {
+    if (!it || typeof it !== "object") continue;
+    const name = cleanAppearanceName((it as { name?: unknown }).name);
+    if (!name || out.some((x) => sameName(x.name, name))) continue;
+    out.push({ name, settings: appearanceOf(normalizeChartSettings((it as { settings?: unknown }).settings)) });
+    if (out.length >= MAX_APPEARANCE_TEMPLATES) break;
+  }
+  return out;
+}
+/** add or replace by name (case-insensitive); an empty name changes nothing */
+export function upsertAppearance(list: NamedAppearance[], name: string, s: ChartSettings): NamedAppearance[] {
+  const n = cleanAppearanceName(name);
+  if (!n) return list;
+  const entry = { name: n, settings: appearanceOf(s) };
+  const i = list.findIndex((x) => sameName(x.name, n));
+  if (i >= 0) return list.map((x, j) => (j === i ? entry : x));
+  return [...list, entry].slice(-MAX_APPEARANCE_TEMPLATES);
+}
+export function removeAppearance(list: NamedAppearance[], name: string): NamedAppearance[] {
+  return list.filter((x) => !sameName(x.name, name));
+}
+export function loadAppearanceTemplates(): NamedAppearance[] {
+  try { return sanitizeAppearanceTemplates(JSON.parse(localStorage.getItem(APPEARANCE_TEMPLATES_KEY) || "[]")); } catch { return []; }
+}
+export function saveAppearanceTemplates(list: NamedAppearance[]): void {
+  try { localStorage.setItem(APPEARANCE_TEMPLATES_KEY, JSON.stringify(list)); } catch { /* optional */ }
 }

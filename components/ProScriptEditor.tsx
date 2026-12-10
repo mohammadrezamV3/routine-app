@@ -110,6 +110,11 @@ export function ProScriptEditor({
       const dto = res.indicator;
       setSaved(dto); setName(dto.name);
       ctl.syncSaved(dto.id, dto.name, dto.source ?? source, dto.overlay);
+      if (!saved && !ctl.active.some((a) => a.indId === dto.id)) {
+        // first save of a new script: apply it to the chart
+        ctl.clearPreview();
+        ctl.add({ indId: dto.id, name: dto.name, source: dto.source ?? source, overlay: dto.overlay, inputs: cur, authorName: dto.author.name });
+      }
       onSaved?.(dto);
       setNote("Saved");
       return dto;

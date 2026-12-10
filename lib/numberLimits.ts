@@ -119,15 +119,6 @@ export const NUMBER_LIMITS = {
   propMinDays: L(0, 365, 0, "حداقل روز معاملاتی", "Minimum trading days"),
   /** چالش پراپ: مهلت فاز به روز (0 = بدون مهلت) */
   propTimeLimitDays: L(0, 3650, 0, "مهلت فاز", "Phase time limit"),
-  /** بک‌تست چارت حرفه‌ای: موجودی اولیه، کمیسیون هر لات، اسپرد (پیپ)، حد ضرر/سود و لات/ریسک */
-  btBalance: L(100, 1e9, 2, "موجودی اولیه بک‌تست", "Backtest balance"),
-  btCommission: L(0, 1000, 2, "کمیسیون هر لات", "Commission per lot"),
-  btSpread: L(0, 1000, 2, "اسپرد", "Spread"),
-  btStop: L(0.01, 100000, 2, "حد ضرر/سود", "Stop/target"),
-  btSize: L(0.01, 1000, 2, "اندازه‌ی پوزیشن", "Position size"),
-  /** مقدار ثابت یا پارامتر شاخص در شرط بک‌تست */
-  btValue: L(-1e9, 1e9, 8, "مقدار شرط", "Condition value"),
-  btParam: L(0.0001, 10000, 4, "پارامتر شاخص", "Indicator parameter"),
   /** سطح قیمت هشدار چارت حرفه‌ای */
   alertPrice: L(0.00000001, 1e9, 8, "قیمت هشدار", "Alert price"),
   /** قیمت یک نقطه‌ی ترسیم روی چارت */
@@ -136,6 +127,10 @@ export const NUMBER_LIMITS = {
   drawLevel: L(0, 10, 3, "مقدار سطح", "Level value"),
   /** اندازه‌ی متن ترسیم */
   drawFontSize: L(8, 48, 0, "اندازه‌ی متن", "Text size"),
+  /** حاشیه‌ی بالا/پایین چارت به درصد (تنظیمات چارت) */
+  chartMarginPct: L(0, 40, 0, "حاشیه‌ی چارت", "Chart margin"),
+  /** حاشیه‌ی راست چارت به کندل (تنظیمات چارت) */
+  chartMarginBars: L(0, 50, 0, "حاشیه‌ی راست چارت", "Right margin"),
   /** درصد ریسک در ماشین‌حساب ریسک */
   riskPercent: L(0.01, 100, 2, "درصد ریسک", "Risk percent"),
   /** تعداد پیپ/پوینت در ماشین‌حساب ریسک */

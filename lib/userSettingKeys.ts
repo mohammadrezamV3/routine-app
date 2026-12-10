@@ -58,6 +58,7 @@ export const SETTING_KEYS = {
   tradeChartInterval: "tradeChartInterval",
   // تنظیمات ظاهر چارت حرفه‌ای (lib/proChart/chartSettings.ts)
   proChartSettings: "proChartSettings",
+  proChartTemplates: "proChartTemplates",
   tradeChatRulesAccepted: "tradeChatRulesAccepted",
   // رفتار برنامه‌ی تمرینی با روز جامانده («رد شدن»/«ماندن») + نشانگر پیشرفت — lib/exerciseProgression.ts
   exerciseMissedDay: "exerciseMissedDay",

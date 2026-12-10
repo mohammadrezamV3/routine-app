@@ -7,7 +7,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   AlarmClock, AlarmClockPlus, BarChartHorizontal, BookOpen, Camera, Check, CandlestickChart, AreaChart, LineChart, ChevronRight, Ellipsis, Layers, List, Maximize, Menu,
-  Minimize, Redo2, Rewind, Settings, Undo2, Waves, CalendarDays, MessageCircle, Library, FlaskConical, NotebookPen, type LucideIcon,
+  Minimize, Redo2, Rewind, Settings, Undo2, Waves, CalendarDays, MessageCircle, Library, NotebookPen, type LucideIcon,
 } from "lucide-react";
 import type { ChartStyle, MarketCategory, Timeframe } from "@/lib/marketData/types";
 import { intervalGroupsFor, legendInterval } from "@/lib/proChart/tvFormat";
@@ -59,7 +59,7 @@ export type ProMobileChromeProps = {
   onSettings: () => void;
   onReplay?: () => void;
   replayActive?: boolean;
-  /** rail panels (watchlist, alerts, journal, calendar, chat, library) and bottom-strip panels (backtest, paper trading) */
+  /** rail panels (watchlist, alerts, journal, calendar, chat, library) and bottom-strip panels (paper trading) */
   panels: ProRailTab[];
   host: HTMLElement | null;
 };
@@ -279,7 +279,6 @@ export default function ProMobileChrome(p: ProMobileChromeProps) {
               {navHidden && panel("journal") && <Row icon={<BookOpen size={24} strokeWidth={1.5} />} label="Journal and tools" chevron onClick={() => open({ kind: "panel", id: "journal" })} />}
               {navHidden && panel("alerts") && <Row icon={<AlarmClockPlus size={24} strokeWidth={1.5} />} label="Create alert" onClick={() => open({ kind: "panel", id: "alerts" })} />}
               {p.onReplay && <Row icon={<Rewind size={24} strokeWidth={1.5} />} label="Bar replay" on={!!p.replayActive} onClick={run(p.onReplay)} />}
-              {panel("bt-backtest") && <Row icon={<FlaskConical size={24} strokeWidth={1.5} />} label="Backtest" chevron onClick={() => open({ kind: "panel", id: "bt-backtest" })} />}
               {panel("bt-paper") && <Row icon={<NotebookPen size={24} strokeWidth={1.5} />} label="Paper trading" chevron onClick={() => open({ kind: "panel", id: "bt-paper" })} />}
               {panel("calendar") && <Row icon={<CalendarDays size={24} strokeWidth={1.5} />} label="Economic calendar" chevron onClick={() => open({ kind: "panel", id: "calendar" })} />}
               {panel("chat") && <Row icon={<MessageCircle size={24} strokeWidth={1.5} />} label="Symbol chat" chevron onClick={() => open({ kind: "panel", id: "chat" })} />}

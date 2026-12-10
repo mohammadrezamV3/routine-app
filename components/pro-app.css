@@ -20,7 +20,7 @@
   .pa-tr{ position:absolute; z-index:6; top:6px; inset-inline-end:82px; display:flex; gap:6px; }
   html body .pc-term .pa-tr button{
     all:unset; box-sizing:border-box; width:40px; height:40px; display:inline-flex; align-items:center; justify-content:center; border-radius:6px; cursor:pointer;
-    background:var(--tv-bg); color:var(--tv-text); border:1px solid var(--tv-border); box-shadow:0 1px 2px rgba(0,0,0,.12);
+    background:var(--tv-bg); color:var(--tv-text); border:1px solid var(--tv-border); box-shadow:none;
   }
   html body .pc-term .pa-tr button:active{ background:var(--tv-hover); }
   html body .pc-term .pa-tr button.is-on{ background:var(--tv-text); color:var(--tv-bg); border-color:var(--tv-text); }
@@ -154,3 +154,41 @@
   html body .pc-term .pa-sym-row{ font-size:16px; }
   .pa-bar{ padding-inline:6px 0; }
 }
+
+/* ================= right rail (desktop): thin icon strip + side panel ================= */
+html body .pc-term .pc-rail-strip{ width:45px; padding:4px 0; gap:0; align-items:center; background:var(--tv-bg); border-left:1px solid var(--tv-border); }
+html body .pc-root .pc-rail-strip .pc-rail-btn{ width:41px; height:41px; border-radius:6px; color:var(--tv-text); position:relative; display:inline-flex; align-items:center; justify-content:center; flex:none; cursor:pointer; }
+html body .pc-root .pc-rail-strip .pc-rail-btn svg{ width:28px; height:28px; stroke-width:1.2; pointer-events:none; }
+html body .pc-root .pc-rail-strip .pc-rail-btn:hover{ background:var(--tv-hover); }
+html body .pc-root .pc-rail-strip .pc-rail-btn.is-on, html body .pc-root .pc-rail-strip .pc-rail-btn.is-on:hover{ background:var(--tv-sel); color:var(--tv-accent); }
+html body .pc-term .pc-rail-strip .pc-rail-badge{ top:3px; right:2px; }
+/* tooltip to the left of the icon (TradingView style: dark, 12px, small delay) */
+html body .pc-root .pc-rail-btn[data-tip]::after{
+  content:attr(data-tip); position:absolute; right:calc(100% + 6px); top:50%; transform:translateY(-50%); white-space:nowrap; z-index:80;
+  padding:6px 8px; border-radius:4px; background:#131722; color:#fff; font:400 12px/1.2 var(--tv-font); pointer-events:none; opacity:0; visibility:hidden; transition:opacity .12s ease .35s;
+}
+body[data-theme="dark"] .pc-root .pc-rail-btn[data-tip]::after{ background:#363a45; color:#d1d4dc; }
+html body .pc-root .pc-rail-btn[data-tip]:hover::after{ opacity:1; visibility:visible; }
+html body .pc-root .pc-rail-btn.is-on[data-tip]::after{ display:none; }
+@media (hover:none){ html body .pc-root .pc-rail-btn[data-tip]::after{ display:none; } }
+
+html body .pc-term .pc-rail-head{ gap:4px; padding-inline:12px 4px; }
+html body .pc-root .pc-rail-x{ all:unset; box-sizing:border-box; width:28px; height:28px; display:inline-flex; align-items:center; justify-content:center; border-radius:4px; color:var(--tv-sub); cursor:pointer; }
+html body .pc-root .pc-rail-x:hover{ background:var(--tv-hover); color:var(--tv-text); }
+html body .pc-root .pc-rail-x:focus-visible{ outline:2px solid var(--tv-accent); outline-offset:-2px; }
+html body .pc-term .pc-rail-pane .otree-pane{ margin:0 -12px; }
+html body .pc-term .pc-rail-pane:has(.otree-pane){ padding:0; }
+
+/* ================= watchlist: sortable header, small last digit ================= */
+html body .pc-root .pc-watch-cols{ padding:0 12px; }
+html body .pc-root .pc-watch-th{ all:unset; box-sizing:border-box; display:flex; align-items:center; justify-content:flex-end; gap:2px; height:28px; min-width:0; cursor:pointer; font:400 11px/1 var(--tv-font); color:var(--tv-sub); white-space:nowrap; }
+html body .pc-root .pc-watch-th:first-child{ justify-content:flex-start; }
+html body .pc-root .pc-watch-th:hover, html body .pc-root .pc-watch-th.is-sorted{ color:var(--tv-text); }
+html body .pc-root .pc-watch-th:focus-visible{ outline:2px solid var(--tv-accent); outline-offset:-2px; }
+html body .pc-root .pc-watch-th svg{ flex:none; }
+.pc-watch-lastdigit{ font-size:.78em; position:relative; top:-.38em; vertical-align:baseline; line-height:0; margin-inline-start:.5px; }
+html body .pc-root .pc-watch-row{ cursor:default; }
+
+/* symbol chat inside the side panel: fills the panel height instead of a 300px list */
+html body .pc-term .pc-rail-pane .trade-chat-panel{ height:100%; min-height:0; box-sizing:border-box; }
+html body .pc-term .pc-rail-pane .trade-chat-panel .trade-chat-list{ max-height:none; flex:1; min-height:0; }

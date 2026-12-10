@@ -1,9 +1,12 @@
 "use client";
 
 import { useDialogDismiss } from "@/lib/proChart/useDialogDismiss";
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import dynamic from "next/dynamic";
 import { createPortal } from "react-dom";
-import { Activity, Eye, EyeOff, Search, Star, Trash2, UserRound, Users, X, LineChart } from "lucide-react";
+import { Activity, Eye, EyeOff, Plus, Search, Star, Trash2, UserRound, Users, X, LineChart } from "lucide-react";
+import type { CustomIndicatorDto } from "@/lib/marketData/indicatorDto";
+import { RECENT_IND_KEY, readRecentIndicators } from "./ProChartToolbar";
 import { INDICATOR_META, INDICATOR_ORDER, type IndicatorCategory } from "@/lib/indicators/meta";
 import type { IndicatorConfig, IndicatorKind } from "@/lib/marketData/types";
 import { INDICATOR_COLORS, newIndicatorId } from "@/lib/proChart/state";
@@ -12,6 +15,8 @@ import type { CustomIndicatorsApi } from "./useCustomIndicators";
 import { ProCommunityIndicators } from "./ProCommunityIndicators";
 import { ProScriptActivePanel } from "./ProScriptActivePanel";
 import "./pro-indicators.css";
+
+const ProScriptEditor = dynamic(() => import("./ProScriptEditor").then((m) => m.ProScriptEditor), { ssr: false });
 
 type Source = "active" | "builtin" | "community" | "mine";
 type Nav = Source | "fav";
@@ -49,11 +54,16 @@ export function ProIndicatorsSheet({
   onChange: (next: IndicatorConfig[]) => void;
   onClose: () => void;
   customInd?: CustomIndicatorsApi;
-  initialTab?: Source;
+  initialTab?: Source | "create";
 }) {
   useLockBodyScroll(true);
-  useDialogDismiss(onClose);
-  const [source, setSource] = useState<Nav>(initialTab);
+  const [editing, setEditing] = useState<{ dto: CustomIndicatorDto | null } | null>(initialTab === "create" && customInd ? { dto: null } : null);
+  const [mineVer, setMineVer] = useState(0);
+  const editingRef = useRef(false);
+  editingRef.current = !!editing;
+  // Escape belongs to the script editor while it is open
+  useDialogDismiss(() => { if (!editingRef.current) onClose(); });
+  const [source, setSource] = useState<Nav>(initialTab === "create" ? "mine" : initialTab);
   const [favs, setFavs] = useState<IndicatorKind[]>([]);
   useEffect(() => { setFavs(readFavs()); }, []);
   const toggleFav = (k: IndicatorKind) => {
@@ -66,7 +76,13 @@ export function ProIndicatorsSheet({
   const [cat, setCat] = useState<CatFilter>("all");
   const [q, setQ] = useState("");
 
+  const [hi, setHi] = useState(0);
+  const searchRef = useRef<HTMLInputElement>(null);
+  const scrollRef = useRef<HTMLDivElement>(null);
+  useEffect(() => { searchRef.current?.focus(); }, []);
+
   const add = (kind: IndicatorKind) => {
+    try { localStorage.setItem(RECENT_IND_KEY, JSON.stringify([kind, ...readRecentIndicators().filter((x) => x !== kind)].slice(0, 5))); } catch { /* ignore */ }
     const meta = INDICATOR_META[kind];
     const color = INDICATOR_COLORS[indicators.length % INDICATOR_COLORS.length];
     onChange([...indicators, { id: newIndicatorId(), kind, params: { ...meta.defaults }, color }]);
@@ -83,7 +99,9 @@ export function ProIndicatorsSheet({
   const needle = q.trim().toLowerCase();
   const match = (k: IndicatorKind) => {
     const m = INDICATOR_META[k];
-    return !needle || `${m.label} ${m.author} ${m.description ?? ""} ${k}`.toLowerCase().includes(needle);
+    if (!needle) return true;
+    const hay = `${m.label} ${k} ${m.author ?? ""} ${m.category} ${catLabel(m.category as CatFilter)} ${m.description ?? ""}`.toLowerCase();
+    return needle.split(/\s+/).every((w) => hay.includes(w));
   };
   const searchAll = needle !== "" && (source === "fav" || source === "active");
   const showList = source === "builtin" || (source === "fav" && !searchAll) || searchAll;
@@ -93,7 +111,23 @@ export function ProIndicatorsSheet({
     return KINDS.filter((k) => (cat === "all" || INDICATOR_META[k].category === cat) && match(k));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [q, cat, source, favs, searchAll]);
-  const hasSearch = source !== "community" && source !== "mine";
+  useEffect(() => { setHi(0); }, [q, cat, source]);
+  useEffect(() => {
+    scrollRef.current?.querySelector<HTMLElement>(".pi-row.is-hi")?.scrollIntoView({ block: "nearest" });
+  }, [hi]);
+  const onKeyNav = (e: React.KeyboardEvent) => {
+    if (!showList) return;
+    const t = e.target as HTMLElement;
+    if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+      if (t.tagName === "BUTTON" && !t.classList.contains("pi-name")) return;
+      e.preventDefault();
+      setHi((h) => Math.max(0, Math.min(listKinds.length - 1, h + (e.key === "ArrowDown" ? 1 : -1))));
+    } else if (e.key === "Enter" && t === searchRef.current) {
+      const k = listKinds[hi];
+      if (k) { e.preventDefault(); add(k); }
+    }
+  };
+  const openCreate = () => { setSource("mine"); setEditing({ dto: null }); };
 
   const NAV: { group: string; items: { id: Nav; label: string; icon: ReactNode; badge?: number }[] }[] = [
     { group: "Personal", items: [
@@ -108,34 +142,44 @@ export function ProIndicatorsSheet({
   const node = (
     <>
       <div className="modal-overlay open pc-ov" onClick={onClose} />
-      <div className="modal-panel liquid-glass-panel open pc-dialog pi-dlg" role="dialog" aria-label="Indicators, metrics, and strategies">
+      <div className="modal-panel liquid-glass-panel open pc-dialog pi-dlg" role="dialog" aria-label="Indicators, metrics, and strategies" onKeyDown={onKeyNav}>
         <div className="pi-head">
           <h3>Indicators, metrics, and strategies</h3>
           <button type="button" className="pi-x" aria-label="Close" onClick={onClose}><X size={20} /></button>
         </div>
-        {hasSearch && (
-          <div className="pi-search">
-            <Search size={18} aria-hidden />
-            <input
-              value={q}
-              onChange={(e) => setQ(e.target.value)}
-              placeholder="Search"
-              aria-label="Search indicators"
-              autoComplete="off"
-              spellCheck={false}
-            />
-          </div>
-        )}
+        <div className="pi-search">
+          <Search size={18} aria-hidden />
+          <input
+            ref={searchRef}
+            className="pi-q"
+            value={q}
+            onChange={(e) => setQ(e.target.value)}
+            onKeyDown={(e) => { if (e.key === "Escape" && q) { e.stopPropagation(); setQ(""); } }}
+            placeholder="Search"
+            aria-label="Search indicators"
+            autoComplete="off"
+            spellCheck={false}
+            autoFocus
+          />
+          {q && <button type="button" className="pi-clear" aria-label="Clear search" onClick={() => { setQ(""); searchRef.current?.focus(); }}><X size={16} /></button>}
+        </div>
         <div className="pi-main">
           <nav className="pi-side" aria-label="Indicator sections">
             {NAV.map((g) => (
               <div key={g.group} className="pi-grp">
                 <div className="pi-grp-h">{g.group}</div>
                 {g.items.map((it) => (
-                  <button key={it.id} type="button" className={`pi-nav${source === it.id ? " is-on" : ""}`} onClick={() => setSource(it.id)}>
-                    {it.icon}<span>{it.label}</span>
-                    {it.badge ? <i className="pi-badge">{it.badge}</i> : null}
-                  </button>
+                  <div key={it.id} className="pi-navwrap">
+                    <button type="button" className={`pi-nav${source === it.id ? " is-on" : ""}`} onClick={() => setSource(it.id)}>
+                      {it.icon}<span>{it.label}</span>
+                      {it.badge ? <i className="pi-badge">{it.badge}</i> : null}
+                    </button>
+                    {it.id === "mine" && customInd && (
+                      <button type="button" className="pi-nav pi-create" onClick={openCreate}>
+                        <Plus size={18} /><span>Create new indicator</span>
+                      </button>
+                    )}
+                  </div>
                 ))}
               </div>
             ))}
@@ -148,17 +192,15 @@ export function ProIndicatorsSheet({
                 ))}
               </div>
             )}
-            {showList && (
-              <div className="pi-cols"><span /><span>Name</span><span>Author</span></div>
-            )}
-            <div className="pi-scroll">
+            <div className="pi-scroll" ref={scrollRef}>
+              {showList && <div className="pi-cols"><span /><span>Name</span><span>Author</span></div>}
               {showList ? (
                 <ul className="pi-list">
                   {listKinds.map((k) => {
                     const m = INDICATOR_META[k];
                     const fav = favs.includes(k);
                     return (
-                      <li key={k} className="pi-row" onClick={() => add(k)}>
+                      <li key={k} className={`pi-row${listKinds[hi] === k ? " is-hi" : ""}`} onClick={() => add(k)} onMouseMove={() => { const i = listKinds.indexOf(k); if (i !== hi) setHi(i); }}>
                         <button type="button" className={`pi-star${fav ? " is-on" : ""}`} aria-label={fav ? "Remove from favorites" : "Add to favorites"} aria-pressed={fav}
                           onClick={(e) => { e.stopPropagation(); toggleFav(k); }}>
                           <Star size={16} />
@@ -227,7 +269,7 @@ export function ProIndicatorsSheet({
                   {customInd && <ProScriptActivePanel ctl={customInd} />}
                 </div>
               ) : customInd ? (
-                <ProCommunityIndicators host={host} ctl={customInd} onAddBuiltin={add} only={source === "community" ? "community" : "mine"} />
+                <ProCommunityIndicators host={host} ctl={customInd} onAddBuiltin={add} only={source === "community" ? "community" : "mine"} query={q} version={mineVer} onEdit={(dto) => setEditing({ dto })} />
               ) : (
                 <p className="pi-empty">Coming soon</p>
               )}
@@ -235,6 +277,16 @@ export function ProIndicatorsSheet({
           </div>
         </div>
       </div>
+      {editing && customInd && (
+        <ProScriptEditor
+          host={host}
+          initial={editing.dto}
+          ctl={customInd}
+          onClose={() => setEditing(null)}
+          onSaved={() => setMineVer((v) => v + 1)}
+          onDeleted={(id) => { customInd.active.filter((a) => a.indId === id).forEach((a) => customInd.remove(a.id)); setMineVer((v) => v + 1); }}
+        />
+      )}
     </>
   );
   return createPortal(node, host ?? document.body);
