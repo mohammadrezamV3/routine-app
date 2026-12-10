@@ -5,7 +5,8 @@ import { OKX_BAR, okxCandlesUrl, okxProvider, parseOkxCandles } from "@/lib/mark
 import { HL_INTERVAL, hyperliquidProvider, hyperliquidRange, parseHyperliquidCandles } from "@/lib/marketData/providers/hyperliquid";
 import { GATE_INTERVAL, gateProvider, gateUrl, parseGateCandles } from "@/lib/marketData/providers/gate";
 import { adjustedNote } from "@/lib/marketData/spotBasis";
-import { TIMEFRAMES } from "@/lib/marketData/types";
+import { BASE_TIMEFRAMES as TIMEFRAMES } from "@/lib/marketData/types";
+import { providerHealth } from "@/lib/marketData/health";
 import { __resetMarketCaches, getCandles } from "@/lib/marketData/server";
 
 const sym = (c: string) => findSymbol(c)!;
@@ -146,6 +147,7 @@ describe("perps through the server chain", () => {
   beforeEach(() => {
     calls.length = 0;
     __resetMarketCaches();
+    providerHealth.markDown("dukascopy", 600_000); // اینجا زنجیره‌ی پرپچوال سنجیده می‌شه؛ Dukascopy تو تست خودش
     delete process.env.OANDA_API_TOKEN;
     delete process.env.TWELVEDATA_API_KEY;
     delete process.env.MARKET_DATA_PROVIDER;
@@ -158,13 +160,14 @@ describe("perps through the server chain", () => {
   });
   afterEach(() => { vi.unstubAllGlobals(); process.env = { ...saved }; __resetMarketCaches(); });
 
-  it("gold from OKX is shifted to Swissquote spot and the forming close equals the bid", async () => {
+  it("gold from OKX is shifted to Swissquote spot by a basis (forming close is not forced to the bid)", async () => {
     const t = Math.floor(Date.now() / 300_000) * 300;
     handler = (url) => url.includes("swissquote") ? json(SQ(3776.45))
       : json({ code: "0", data: [[String((t) * 1000), "3790", "3792", "3789", "3791", "5", "1", "1", "0"], [String((t - 300) * 1000), "3788", "3791", "3787", "3790", "7", "1", "1", "1"]] });
     const r = await getCandles("XAUUSD", "5m", undefined, { tail: true });
     expect(r).toMatchObject({ source: "OKX", isProxy: true, adjusted: "spot-basis", note: "Perpetual data adjusted to spot", bid: 3776.45 });
-    expect(r.candles[1].close).toBe(3776.45);
+    expect(r.basis).toBeCloseTo(-14.55, 2);
+    expect(r.candles[1].close).toBeCloseTo(3776.45, 2);
     expect(r.candles[0].close).toBeCloseTo(3790 + (3776.45 - 3791), 2);
     expect(calls.some((c) => c.url.includes("okx.com/api/v5/market/candles?instId=XAU-USDT-SWAP&bar=5m&limit=3"))).toBe(true);
   });

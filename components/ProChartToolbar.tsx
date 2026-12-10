@@ -3,10 +3,12 @@
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import {
-  AlarmClockPlus, BarChartHorizontal, Camera, CandlestickChart, ChevronDown, LineChart, AreaChart, Maximize, Minimize, Redo2, Rewind, Search, Settings, Star, Undo2, Waves,
+  AlarmClockPlus, BarChartHorizontal, Camera, CandlestickChart, ChevronDown, LineChart, AreaChart, Maximize, Minimize, Plus, Redo2, Rewind, Search, Settings, Star, Undo2, Waves,
 } from "lucide-react";
-import type { ChartStyle, Timeframe } from "@/lib/marketData/types";
-import { INTERVAL_GROUPS } from "@/lib/proChart/tvFormat";
+import type { ChartStyle, IndicatorKind, MarketCategory, Timeframe } from "@/lib/marketData/types";
+import { INDICATOR_META } from "@/lib/indicators/meta";
+import { INTERVAL_GROUPS, TF_CHRONO, intervalGroupsFor, shortTfLabel } from "@/lib/proChart/tvFormat";
+import "./pro-interval.css";
 
 export const STYLE_META: { value: ChartStyle; label: () => string; icon: React.ReactNode }[] = [
   { value: "bars", label: () => "Bars", icon: <BarChartHorizontal size={20} strokeWidth={1.5} /> },
@@ -17,12 +19,52 @@ export const STYLE_META: { value: ChartStyle; label: () => string; icon: React.R
   { value: "heikin", label: () => "Heikin Ashi", icon: <Waves size={20} strokeWidth={1.5} /> },
 ];
 
+export const RECENT_IND_KEY = "arion:proRecentInd";
+export function readRecentIndicators(): IndicatorKind[] {
+  try {
+    const v = JSON.parse(localStorage.getItem(RECENT_IND_KEY) || "[]");
+    return Array.isArray(v) ? v.filter((k): k is IndicatorKind => typeof k === "string" && !!INDICATOR_META[k as IndicatorKind]).slice(0, 5) : [];
+  } catch { return []; }
+}
+
+/** Candles glyph (28x28, thin strokes like the TradingView chart type button) */
+function CandlesGlyph() {
+  return (
+    <svg width="28" height="28" viewBox="0 0 28 28" fill="none" stroke="currentColor" strokeWidth="1" aria-hidden>
+      <path d="M9.5 5v3M9.5 19v3M18.5 8v3M18.5 21v3" />
+      <rect x="7.5" y="8.5" width="4" height="10.5" rx=".5" />
+      <rect x="16.5" y="11.5" width="4" height="9.5" rx=".5" />
+    </svg>
+  );
+}
+/** Line over bar columns glyph for the Indicators button */
+function IndicatorsGlyph() {
+  return (
+    <svg width="28" height="28" viewBox="0 0 28 28" fill="none" stroke="currentColor" strokeWidth="1" aria-hidden>
+      <path d="M5 11.5l4-3 3.5 2.5 4-4.5 3 2.5 3.5-2.5" strokeLinejoin="round" strokeLinecap="round" />
+      <rect x="5.5" y="19.5" width="4" height="3.5" />
+      <rect x="10.5" y="17.5" width="4" height="5.5" />
+      <rect x="15.5" y="17.5" width="4" height="5.5" />
+      <rect x="20.5" y="15.5" width="3" height="7.5" />
+    </svg>
+  );
+}
+
 const FAV_KEY = "arion:proFavTf";
-const DEFAULT_FAVS: Timeframe[] = ["1h", "4h", "1D"];
+const COLLAPSE_KEY = "arion:proTfCollapsed";
+const DEFAULT_FAVS: Timeframe[] = ["1m", "5m", "15m", "1h", "4h", "1D", "1W"];
+const sortTfs = (a: Timeframe[]) => TF_CHRONO.filter((t) => a.includes(t));
+function loadCollapsed(): string[] {
+  try {
+    const v = JSON.parse(localStorage.getItem(COLLAPSE_KEY) || "null");
+    if (Array.isArray(v)) return v.filter((x) => typeof x === "string");
+  } catch { /* */ }
+  return [];
+}
 export function loadFavTfs(): Timeframe[] {
   try {
     const v = JSON.parse(localStorage.getItem(FAV_KEY) || "null");
-    if (Array.isArray(v)) return v.filter((x) => INTERVAL_GROUPS.some((g) => g.items.some((i) => i.tf === x)));
+    if (Array.isArray(v)) return sortTfs(v.filter((x) => INTERVAL_GROUPS.some((g) => g.items.some((i) => i.tf === x))));
   } catch { /* */ }
   return DEFAULT_FAVS;
 }
@@ -58,12 +100,14 @@ function Popover({
 }
 
 export function ProChartToolbar({
-  host, symbol, tf, style, fullscreen, indicatorCount,
-  onOpenSymbol, onSettings, onTf, onStyle, onOpenIndicators, onScreenshot, onFullscreen,
+  host, symbol, category, tf, style, fullscreen, indicatorCount,
+  onOpenSymbol, onSettings, onTf, onStyle, onOpenIndicators, onOpenIndicatorsTab, onAddIndicator, onScreenshot, onFullscreen,
   drawSlot, onReplay, replayActive, onAlert, alertCount, canUndo, canRedo, onUndo, onRedo, narrow,
 }: {
   host: HTMLElement | null;
   symbol: string;
+  /** دسته‌ی نماد: تایم‌فریم‌هایی که منبعش نداره (مثلا ثانیه برای سهام) در منو نمیان */
+  category?: MarketCategory;
   tf: Timeframe;
   style: ChartStyle;
   fullscreen: boolean;
@@ -73,6 +117,9 @@ export function ProChartToolbar({
   onTf: (tf: Timeframe) => void;
   onStyle: (s: ChartStyle) => void;
   onOpenIndicators: () => void;
+  /** open the indicators dialog on My scripts (mine) or straight into the script editor (create) */
+  onOpenIndicatorsTab?: (tab: "mine" | "create") => void;
+  onAddIndicator?: (kind: IndicatorKind) => void;
   onScreenshot: () => void;
   onFullscreen: () => void;
   /** ابزار ترسیم جمع‌وجور (موبایل) */
@@ -87,15 +134,28 @@ export function ProChartToolbar({
   onRedo?: () => void;
   narrow?: boolean;
 }) {
-  const [menu, setMenu] = useState<"style" | "tf" | null>(null);
+  const [menu, setMenu] = useState<"style" | "tf" | "ind" | null>(null);
+  const [recent, setRecent] = useState<IndicatorKind[]>([]);
+  const indBtn = useRef<HTMLSpanElement>(null);
+  const styleWrap = useRef<HTMLSpanElement>(null);
   const [favs, setFavs] = useState<Timeframe[]>(DEFAULT_FAVS);
-  useEffect(() => { setFavs(loadFavTfs()); }, []);
+  const [collapsed, setCollapsed] = useState<string[]>([]);
+  useEffect(() => { setFavs(loadFavTfs()); setCollapsed(loadCollapsed()); }, []);
+  const toggleSection = (title: string) => {
+    setCollapsed((c) => {
+      const n = c.includes(title) ? c.filter((x) => x !== title) : [...c, title];
+      try { localStorage.setItem(COLLAPSE_KEY, JSON.stringify(n)); } catch { /* */ }
+      return n;
+    });
+  };
   const styleBtn = useRef<HTMLButtonElement>(null);
   const tfBtn = useRef<HTMLButtonElement>(null);
+  const groups = intervalGroupsFor(category, tf);
+  const shown = new Set<Timeframe>(groups.flatMap((g) => g.items.map((i) => i.tf)));
   const cur = STYLE_META.find((s) => s.value === style) ?? STYLE_META[1];
   const toggleFav = (t: Timeframe) => {
     setFavs((f) => {
-      const n = f.includes(t) ? f.filter((x) => x !== t) : [...f, t];
+      const n = sortTfs(f.includes(t) ? f.filter((x) => x !== t) : [...f, t]);
       try { localStorage.setItem(FAV_KEY, JSON.stringify(n)); } catch { /* */ }
       return n;
     });
@@ -108,54 +168,85 @@ export function ProChartToolbar({
         <Search size={IC} strokeWidth={1.5} /><span className="pc-symbtn-t" dir="ltr">{symbol}</span>
       </button>
       <span className="pc-sep" aria-hidden />
+      {(narrow ? [tf] : (favs.includes(tf) ? favs : sortTfs([...favs, tf])).filter((t) => shown.has(t))).map((t) => (
+        <button
+          key={t}
+          type="button"
+          className={`pc-tb pc-tfbtn pi-tf${t === tf ? " is-active" : ""}`}
+          aria-pressed={t === tf}
+          aria-label={`${t} interval`}
+          title={`${t} interval`}
+          onClick={() => onTf(t)}
+        >
+          {shortTfLabel(t)}
+        </button>
+      ))}
       <button
         ref={tfBtn}
         type="button"
-        className="pc-tb pc-tfbtn"
+        className="pc-tb pi-chev"
         aria-haspopup="menu"
         aria-expanded={menu === "tf"}
-        aria-label="Interval"
-        title="Interval"
+        aria-label="Interval menu"
+        title="Interval menu"
         onClick={() => setMenu(menu === "tf" ? null : "tf")}
       >
-        <span>{tf}</span>{narrow && <ChevronDown size={14} />}
+        <ChevronDown size={14} strokeWidth={1.75} />
       </button>
-      {!narrow && favs.filter((t) => t !== tf).map((t) => (
-        <button key={t} type="button" className="pc-tb pc-tfbtn is-fav" onClick={() => onTf(t)} aria-label={`${t} interval`}>{t}</button>
-      ))}
       {menu === "tf" && (
-        <Popover anchor={tfBtn.current} host={host} onClose={() => setMenu(null)} width={200}>
-          {INTERVAL_GROUPS.map((g) => (
-            <div key={g.title} role="group" aria-label={g.title}>
-              <div className="pc-pop-title">{g.title}</div>
-              {g.items.map((i) => (
-                <div key={i.tf} className="pd-item-row">
-                  <button type="button" role="menuitemradio" aria-checked={i.tf === tf} className={`pc-pop-item${i.tf === tf ? " is-on" : ""}`} onClick={() => { onTf(i.tf); setMenu(null); }}>
-                    <span>{i.label}</span>
+        <Popover anchor={tfBtn.current} host={host} onClose={() => setMenu(null)} width={240}>
+          <div className="pi-menu">
+            {groups.map((g) => {
+              const closed = collapsed.includes(g.title);
+              return (
+                <div key={g.title} role="group" aria-label={g.title}>
+                  <button type="button" className={`pi-head${closed ? " is-collapsed" : ""}`} aria-expanded={!closed} onClick={() => toggleSection(g.title)}>
+                    <span>{g.title}</span><ChevronDown size={14} strokeWidth={1.75} />
                   </button>
-                  <button type="button" className={`pd-star${favs.includes(i.tf) ? " is-on" : ""}`} aria-label={favs.includes(i.tf) ? `Remove ${i.label} from favorites` : `Add ${i.label} to favorites`} aria-pressed={favs.includes(i.tf)} onClick={() => toggleFav(i.tf)}>
-                    <Star size={14} />
-                  </button>
+                  {!closed && g.items.map((i) => {
+                    const fav = favs.includes(i.tf);
+                    return (
+                      <div key={i.tf} className={`pi-row${i.tf === tf ? " is-active" : ""}`}>
+                        <button type="button" role="menuitemradio" aria-checked={i.tf === tf} className="pi-item" onClick={() => { onTf(i.tf); setMenu(null); }}>
+                          {i.label}
+                        </button>
+                        <button
+                          type="button"
+                          className={`pi-star${fav ? " is-on" : ""}`}
+                          aria-label={fav ? `Remove ${i.label} from favorites` : `Add ${i.label} to favorites`}
+                          aria-pressed={fav}
+                          onClick={(e) => { e.stopPropagation(); toggleFav(i.tf); }}
+                        >
+                          <Star size={14} strokeWidth={1.75} />
+                        </button>
+                      </div>
+                    );
+                  })}
                 </div>
-              ))}
-            </div>
-          ))}
+              );
+            })}
+          </div>
         </Popover>
       )}
       <span className="pc-sep" aria-hidden />
-      <button
-        ref={styleBtn}
-        type="button"
-        className="pc-tb pc-tb-ic"
-        aria-haspopup="menu"
-        aria-expanded={menu === "style"}
-        aria-label="Chart type" title="Chart type"
-        onClick={() => setMenu(menu === "style" ? null : "style")}
-      >
-        {cur.icon}
-      </button>
+      <span ref={styleWrap} className="pc-split">
+        <button
+          ref={styleBtn}
+          type="button"
+          className="pc-tb pc-tb-ic pc-tb-28"
+          aria-haspopup="menu"
+          aria-expanded={menu === "style"}
+          aria-label="Chart type" title="Chart type"
+          onClick={() => setMenu(menu === "style" ? null : "style")}
+        >
+          {style === "candles" ? <CandlesGlyph /> : cur.icon}
+        </button>
+        <button type="button" className="pc-tb pi-chev" tabIndex={-1} aria-hidden onClick={() => setMenu(menu === "style" ? null : "style")}>
+          <ChevronDown size={14} strokeWidth={1.75} />
+        </button>
+      </span>
       {menu === "style" && (
-        <Popover anchor={styleBtn.current} host={host} onClose={() => setMenu(null)} width={200}>
+        <Popover anchor={styleWrap.current} host={host} onClose={() => setMenu(null)} width={200}>
           {STYLE_META.map((s) => (
             <button key={s.value} type="button" role="menuitemradio" aria-checked={s.value === style} className={`pc-pop-item${s.value === style ? " is-on" : ""}`} onClick={() => { onStyle(s.value); setMenu(null); }}>
               {s.icon}<span>{s.label()}</span>
@@ -164,10 +255,50 @@ export function ProChartToolbar({
         </Popover>
       )}
       <span className="pc-sep" aria-hidden />
-      <button type="button" className="pc-tb" onClick={onOpenIndicators} aria-label="Indicators" title="Indicators">
-        <span className="pc-fx" aria-hidden>fx</span><span className="pc-hide-sm">Indicators</span>
-        {indicatorCount > 0 && <i className="pc-count">{indicatorCount}</i>}
-      </button>
+      <span ref={indBtn} className="pc-split">
+        <button type="button" className="pc-tb pc-tb-28" onClick={onOpenIndicators} aria-label="Indicators" title="Indicators">
+          <IndicatorsGlyph /><span className="pc-hide-sm">Indicators</span>
+          {indicatorCount > 0 && <i className="pc-count">{indicatorCount}</i>}
+        </button>
+        <button
+          type="button"
+          className="pc-tb pi-chev pc-hide-sm"
+          aria-haspopup="menu"
+          aria-expanded={menu === "ind"}
+          aria-label="Indicators menu" title="Indicators menu"
+          onClick={() => { if (menu !== "ind") setRecent(readRecentIndicators()); setMenu(menu === "ind" ? null : "ind"); }}
+        >
+          <ChevronDown size={14} strokeWidth={1.75} />
+        </button>
+      </span>
+      {menu === "ind" && (
+        <Popover anchor={indBtn.current} host={host} onClose={() => setMenu(null)} width={260}>
+          <button type="button" role="menuitem" className="pc-pop-item" onClick={() => { setMenu(null); onOpenIndicators(); }}>
+            <span>Indicators, metrics, and strategies...</span>
+          </button>
+          {onOpenIndicatorsTab && (
+            <>
+              <button type="button" role="menuitem" className="pc-pop-item" onClick={() => { setMenu(null); onOpenIndicatorsTab("create"); }}>
+                <Plus size={16} strokeWidth={1.5} /><span>Create new indicator</span>
+              </button>
+              <button type="button" role="menuitem" className="pc-pop-item" onClick={() => { setMenu(null); onOpenIndicatorsTab("mine"); }}>
+                <span>My scripts</span>
+              </button>
+            </>
+          )}
+          {onAddIndicator && recent.length > 0 && (
+            <>
+              <div className="pc-pop-sep" role="separator" />
+              <div className="pc-pop-title">Recently used</div>
+              {recent.map((k) => (
+                <button key={k} type="button" role="menuitem" className="pc-pop-item" onClick={() => { setMenu(null); onAddIndicator(k); }}>
+                  <span>{INDICATOR_META[k].label}</span>
+                </button>
+              ))}
+            </>
+          )}
+        </Popover>
+      )}
       <span className="pc-sep pc-hide-sm" aria-hidden />
       {onAlert && (
         <button type="button" className="pc-tb" onClick={onAlert} aria-label="Create alert" title="Create alert">

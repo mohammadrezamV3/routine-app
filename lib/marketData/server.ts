@@ -3,7 +3,7 @@
 // همه‌ی کش‌ها سقف اندازه دارن و هر درخواست بیرونی از دروازه‌ی upstream.ts می‌گذره. فقط سمت سرور.
 import { LruTtlCache } from "../guard/lruCache";
 import { findSymbol } from "./catalog";
-import { applySpotToLastCandle, roundCandles } from "./aggregate";
+import { applyLiveBar, applySpotToLastCandle, roundCandles, type LiveBarState } from "./aggregate";
 import { providerHealth } from "./health";
 import { providerOrder, type RoutePurpose } from "./routing";
 import { UpstreamBusyError } from "./upstream";
@@ -14,9 +14,11 @@ import { makeBinanceProvider } from "./providers/binance";
 import { okxProvider } from "./providers/okx";
 import { hyperliquidProvider } from "./providers/hyperliquid";
 import { gateProvider } from "./providers/gate";
+import { dukascopyProvider } from "./providers/dukascopy";
 import { clearKrakenCache, krakenProvider } from "./providers/kraken";
+import { canServe, candlesVia } from "./tfFetch";
 import { swissquoteProvider } from "./providers/swissquote";
-import { adjustedNote, basisEligible, basisKey, basisMaxFraction, cachedBasis, clearBasis, heldBasis, shiftCandles, spotFresh, updateBasis } from "./spotBasis";
+import { adjustedNote, basisEligible, basisKey, basisMaxFraction, cachedBasis, clearBasis, heldBasis, roundBasis, shiftCandles, spotFresh, updateBasis } from "./spotBasis";
 import { ProviderError, type CandleResult, type MarketProvider, type ProviderId } from "./providers/types";
 import { TF_SECONDS, type CandlesResponse, type MarketQuote, type MarketSymbol, type Timeframe } from "./types";
 
@@ -34,7 +36,8 @@ function providers(env: NodeJS.ProcessEnv = process.env): Map<ProviderId, Market
   map.set("okx", okxProvider); // پرپچوال‌های بدون کلید (فلز/انرژی/شاخص/سهام)؛ فقط نمادهای نگاشت‌شده (symbolMap.ts)
   map.set("hyperliquid", hyperliquidProvider);
   map.set("gate", gateProvider);
-  map.set("kraken", krakenProvider); // فقط EURUSD و GBPUSD و تایم‌فریم‌های 1m تا 4h؛ بقیه از زنجیره رد می‌شن
+  map.set("dukascopy", dukascopyProvider); // بدون کلید؛ اسپات/CFD واقعی BID، فقط نمادهای نگاشت‌شده و فقط کندل (providerOrder)
+  map.set("kraken", krakenProvider); // فقط EURUSD و GBPUSD (بومی 1m تا 4h، بقیه تجمیع)؛ بقیه‌ی نمادها از زنجیره رد می‌شن
   map.set("swissquote", swissquoteProvider); // بدون کلید؛ فقط در زنجیره‌ی قیمت لحظه‌ای (providerOrder purpose=quotes)
   if (env.TWELVEDATA_API_KEY) map.set("twelvedata", makeTwelveDataProvider(env.TWELVEDATA_API_KEY));
   if (env.OANDA_API_TOKEN) map.set("oanda", makeOandaProvider({ token: env.OANDA_API_TOKEN, env: env.OANDA_ENV, accountId: env.OANDA_ACCOUNT_ID || undefined, price: oandaPriceMode(env.OANDA_PRICE) }));
@@ -43,22 +46,31 @@ function providers(env: NodeJS.ProcessEnv = process.env): Map<ProviderId, Market
 }
 
 /** زنجیره‌ی کامل منابع این نماد به ترتیب اولویت (فقط منابعی که پیکربندی شدن و نماد رو می‌شناسن؛ یاهو همیشه ته) */
-export function chainFor(symbol: MarketSymbol, env: NodeJS.ProcessEnv = process.env, purpose: RoutePurpose = "candles", tf?: Timeframe): MarketProvider[] {
+export function chainFor(symbol: MarketSymbol, env: NodeJS.ProcessEnv = process.env, purpose: RoutePurpose = "candles"): MarketProvider[] {
   const map = providers(env);
   const order = providerOrder(symbol.category, { oanda: map.has("oanda"), twelvedata: map.has("twelvedata"), forced: env.MARKET_DATA_PROVIDER }, purpose);
-  const chain = order.map((id) => map.get(id)!).filter((p) => p && p.supports(symbol) && (!tf || !p.supportsTf || p.supportsTf(tf)));
+  const chain = order.map((id) => map.get(id)!).filter((p) => p && p.supports(symbol));
   if (!chain.length) chain.push(yahooProvider);
   return chain;
 }
 
 const usable = (p: MarketProvider, code: string) => !providerHealth.isDown(p.id) && !providerHealth.isDown(`${p.id}|${code}`);
 
+/** هر شکست منبع در لاگ سرور میاد (فقط نام منبع، نماد و دلیل؛ بدون داده‌ی کاربر) تا مثلا «چرا یاهو جواب داد» قابل ردیابی باشه */
+function warnFailure(p: MarketProvider, code: string, e: unknown) {
+  const reason = e instanceof Error ? e.message : String(e);
+  const status = e instanceof ProviderError && e.status !== undefined ? ` status=${e.status}` : "";
+  console.warn(`[marketData] provider ${p.id} failed for ${code}:${status} ${reason}`.slice(0, 300));
+}
+
 /** نتیجه‌ی شکست یک منبع رو برای درخواست‌های بعدی کوتاه‌مدت یادداشت می‌کنه (بدون افشای متن خطا) */
 function noteFailure(p: MarketProvider, code: string, e: unknown, hasNext: boolean) {
+  warnFailure(p, code, e);
   if (e instanceof UpstreamBusyError) return;
   const status = e instanceof ProviderError ? e.status : undefined;
   if (status === 401 || status === 403) providerHealth.markDown(p.id, 5 * 60_000);
   else if (status === 429) providerHealth.markDown(p.id, 15_000);
+  else if (status === 204 && hasNext) providerHealth.markDown(`${p.id}|${code}`, 60_000); // خالی: فقط یک دقیقه (نه یک ساعت)، تا خطای گذرای بازار بسته نماد رو از منبع مرجع نندازه
   else if ((status === 400 || status === 404) && hasNext) providerHealth.markDown(`${p.id}|${code}`, 60 * 60_000);
 }
 
@@ -66,9 +78,17 @@ export class MarketDataError extends Error {
   constructor(readonly kind: "unknown_symbol" | "unsupported" | "provider", message?: string) { super(message ?? kind); }
 }
 
-/** از زنجیره می‌خونه؛ شکست = منبع بعدی. noFallback برای صفحه‌های تاریخچه (شبکه‌ی زمانی منبع‌ها فرق داره) */
+/** پاسخ خالی (مثلا بازار بسته یا فید عقب): خطای گذراست و نماد رو فقط یک دقیقه کنار می‌ذاره (نه یک ساعت مثل 404 واقعی؛ noteFailure) */
+const emptyError = () => new ProviderError("empty", 204);
+
+/**
+ * از زنجیره می‌خونه؛ شکست = منبع بعدی. noFallback برای صفحه‌های تاریخچه (شبکه‌ی زمانی منبع‌ها فرق داره).
+ * فقط منبعی که این تایم‌فریم رو می‌تونه بده (بومی یا تجمیعی) تو لیست میاد. خطای گذرای Dukascopy (تایم‌اوت/شلوغی/5xx) داخل خودش یک بار
+ * دوباره امتحان می‌شه (providers/dukascopy.ts)؛ فقط 401/403/429 اون رو چند ثانیه تا دقیقه از زنجیره کنار می‌ذاره (noteFailure).
+ */
 async function fromChain(symbol: MarketSymbol, tf: Timeframe, run: (p: MarketProvider) => Promise<CandleResult>, o: { noFallback?: boolean; requireData?: boolean }): Promise<{ r: CandleResult; p: MarketProvider }> {
-  const all = chainFor(symbol, process.env, "candles", tf);
+  const all = chainFor(symbol).filter((p) => canServe(p, tf));
+  if (!all.length) throw new MarketDataError("unsupported", `timeframe ${tf} is not available for ${symbol.code}`);
   let list = all.filter((p) => usable(p, symbol.code));
   if (!list.length) list = all; // همه خراب علامت خوردن: آخرین شانس
   if (o.noFallback) {
@@ -83,7 +103,7 @@ async function fromChain(symbol: MarketSymbol, tf: Timeframe, run: (p: MarketPro
     try {
       const r = await run(p);
       if (!r.candles.length && i < list.length - 1 && (o.requireData || o.noFallback)) {
-        if (!p.windowed && o.requireData) throw new ProviderError("empty", 404);
+        if (!p.windowed && o.requireData) throw emptyError();
         // منبع پنجره‌دار (کراکن) خالی = بیرون از پنجره یا بازار بسته؛ نشانه‌ی خرابی منبع نیست، بدون علامت‌گذاری سلامت
         lastErr = new ProviderError("empty");
         continue;
@@ -99,7 +119,8 @@ async function fromChain(symbol: MarketSymbol, tf: Timeframe, run: (p: MarketPro
 
 /** اولین منبع قابل‌استفاده؛ بخشی از کلید کش تا پاسخ منبع‌های مختلف قاطی نشه */
 function leadId(symbol: MarketSymbol, tf: Timeframe): ProviderId {
-  const all = chainFor(symbol, process.env, "candles", tf);
+  const all = chainFor(symbol).filter((p) => canServe(p, tf));
+  if (!all.length) return chainFor(symbol)[0].id;
   return (all.find((p) => usable(p, symbol.code)) ?? all[0]).id;
 }
 
@@ -115,7 +136,7 @@ function respond(symbol: MarketSymbol, tf: Timeframe, r: CandleResult, p: Market
 // ── TTL و کش تاریخچه ─────────────────────────────────────
 /** TTL کش (ثانیه) به ازای تایم‌فریم: 1m=20، اینترادی=60، روزانه به بالا=300 (آخرین کندل‌ها با tail هر 3 ثانیه تازه می‌شن) */
 export function ttlSecondsFor(tf: Timeframe): number {
-  if (tf === "1m") return 20;
+  if (TF_SECONDS[tf] <= 60) return 20;
   if (tf === "1D" || tf === "1W" || tf === "1M") return 300;
   return 60;
 }
@@ -172,14 +193,47 @@ function pruneTail(now: number) {
   }
 }
 
+const liveBars = new Map<string, LiveBarState>();
+const LIVE_BARS_MAX = 2000;
+
+async function applyDukascopyLive(res: CandlesResponse, symbol: MarketSymbol, tf: Timeframe): Promise<void> {
+  if (!swissquoteProvider.supports(symbol) || providerHealth.isDown("swissquote")) return;
+  const spot = await swissquoteProvider.spot(symbol).catch(() => null);
+  if (!spot) return;
+  const f = 10 ** Math.min(10, symbol.digits + 1);
+  res.bid = Math.round(spot.bid * f) / f;
+  res.ask = Math.round(spot.ask * f) / f;
+  if (!spotFresh(spot.ts)) return;
+  const key = `${symbol.code}|${tf}`;
+  const out = applyLiveBar(res.candles, tf, spot.bid, Date.now() / 1000, symbol.digits, liveBars.get(key));
+  res.candles = out.candles;
+  if (out.state) {
+    liveBars.delete(key);
+    liveBars.set(key, out.state);
+    while (liveBars.size > LIVE_BARS_MAX) {
+      const oldest = liveBars.keys().next().value;
+      if (oldest === undefined) break;
+      liveBars.delete(oldest);
+    }
+  }
+}
+
 /**
- * اسپات واقعی Swissquote روی دم زنده (فلزات با کندل فیوچرزی/پرپچوال و فارکس از یاهو یا کراکن):
- *  - کل سری با basis نرم‌شده (bid اسپات منهای آخرین قیمت منبع) به bid منتقل می‌شه و کندل در حال شکل‌گیری دقیقا روی bid می‌شینه؛
- *    پس با عوض‌شدن دقیقه کندل جدید چند پیپ از قبلی نمی‌پره (یاهو چند پیپ بالاتر و کراکن چند پیپ پایین‌تر از bid می‌شینه)
- *  - فید اسپات کهنه یا قطع (وقفه‌ی روزانه): آخرین basis معتبر (تا 6 ساعت) هم‌چنان اعمال می‌شه ولی کندل آخر به bid کهنه سنجاق نمی‌شه
+ * اسپات واقعی Swissquote روی دم زنده:
+ *  - کندل‌های Dukascopy (اسپات واقعی BID): بدون basis، فقط کندل زنده از bid ساخته می‌شه (applyDukascopyLive)
+ *  - فلزات با کندل فیوچرزی/پرپچوال و فارکس از یاهو یا کراکن: کل سری با basis کند (EMA ده‌دقیقه‌ای، گردشده) به اسپات منتقل می‌شه؛
+ *    close کندل در حال شکل‌گیری به bid چسبونده نمی‌شه. سقف basis فارکس نیم درصد.
+ *  - فید اسپات کهنه یا قطع (وقفه‌ی روزانه): آخرین basis معتبر (تا 6 ساعت) هم‌چنان اعمال می‌شه، ولی bid کهنه روی کندل نمی‌شینه
+ *  - فقط وقتی basis ساخته نشد، یاهوی فارکس (=X، بدون proxy) مثل قبل کندل آخرش به bid تازه می‌چسبه
  * منبع OANDA/Twelve Data دست نمی‌خوره (خودشون bid ان). خطا یا نبودن فید و basis = بدون تغییر.
  */
-async function overlaySpot(res: CandlesResponse, symbol: MarketSymbol, tf: Timeframe): Promise<void> {
+async function overlaySpot(res: CandlesResponse, symbol: MarketSymbol, tf: Timeframe, used: MarketProvider): Promise<void> {
+  // Dukascopy اسپات واقعی BID است: کندل‌های قدیمی هیچ‌وقت دست نمی‌خورن؛ چون فیدش یکی دو دقیقه عقبه و کندل در حال شکل‌گیری
+  // (مخصوصا 1m) رو نداره، کندل زنده از bid اسپات Swissquote ساخته/ادغام می‌شه و bid/ask برای جعبه‌های SELL/BUY میاد
+  if (used.id === "dukascopy") {
+    await applyDukascopyLive(res, symbol, tf);
+    return;
+  }
   if (!basisEligible(symbol, res.source, res.isProxy) || !swissquoteProvider.supports(symbol)) return;
   const key = basisKey(symbol.code, res.source);
   const spot = providerHealth.isDown("swissquote") ? null : await swissquoteProvider.spot(symbol).catch(() => null);
@@ -187,15 +241,19 @@ async function overlaySpot(res: CandlesResponse, symbol: MarketSymbol, tf: Timef
   const f = 10 ** Math.min(10, symbol.digits + 1);
   const round = (v: number) => Math.round(v * f) / f;
   if (spot) { res.bid = round(spot.bid); res.ask = round(spot.ask); }
-  let basis: number | null;
+  let raw: number | null;
   if (spot && fresh) {
     const last = res.candles[res.candles.length - 1]?.close;
-    basis = last === undefined ? null : updateBasis(key, spot.bid, last, Date.now(), basisMaxFraction(symbol.category));
-  } else basis = heldBasis(key);
-  if (basis === null) return;
-  let candles = shiftCandles(res.candles, basis, symbol.digits);
-  if (spot && fresh) candles = applySpotToLastCandle(candles, tf, spot.bid, Date.now() / 1000, symbol.digits);
-  res.candles = candles;
+    raw = last === undefined ? null : updateBasis(key, spot.bid, last, Date.now(), basisMaxFraction(symbol.category));
+  } else raw = heldBasis(key);
+  if (raw === null) {
+    // basis نیست: یاهوی فارکس (بدون proxy) مثل قبل فقط کندل آخرش به bid تازه می‌چسبه
+    if (spot && fresh && !res.isProxy) res.candles = applySpotToLastCandle(res.candles, tf, spot.bid, Date.now() / 1000, symbol.digits);
+    return;
+  }
+  const basis = roundBasis(raw, symbol.digits);
+  res.candles = shiftCandles(res.candles, basis, symbol.digits);
+  res.basis = basis;
   res.isProxy = true;
   res.adjusted = "spot-basis";
   res.note = adjustedNote(res.source, symbol.category);
@@ -203,16 +261,15 @@ async function overlaySpot(res: CandlesResponse, symbol: MarketSymbol, tf: Timef
 
 const basisInflight = new Map<string, Promise<void>>();
 
-/** basis تازه‌ی یک منبع رو از دم 5 دقیقه‌ی همون منبع و اسپات می‌سازه (برای صفحه‌های تاریخچه‌ای که منبعشون با رهبر زنجیره فرق داره، مثلا یاهوی بعد از پنجره‌ی کراکن) */
+/** basis تازه‌ی یک منبع رو از دم 5 دقیقه‌ی همون منبع و اسپات می‌سازه (برای صفحه‌های تاریخچه‌ای که منبعشون با رهبر زنجیره فرق داره، مثلا یاهوی بعد از پنجره‌ی کراکن یا بعد از Dukascopy) */
 function refreshBasis(symbol: MarketSymbol, source: string, key: string): Promise<void> {
   const pending = basisInflight.get(key);
   if (pending) return pending;
   const p = (async () => {
-    const prov = chainFor(symbol).find((x) => x.name === source);
+    const prov = chainFor(symbol).find((x) => x.name === source && canServe(x, "5m"));
     if (!prov) return;
-    const tf: Timeframe = !prov.supportsTf || prov.supportsTf("5m") ? "5m" : "1h";
     const [tail, spot] = await Promise.all([
-      prov.candles({ symbol, tf, limit: TAIL_BARS, tail: true }),
+      candlesVia(prov, { symbol, tf: "5m", limit: TAIL_BARS, tail: true }),
       swissquoteProvider.spot(symbol),
     ]);
     const last = tail.candles[tail.candles.length - 1]?.close;
@@ -236,15 +293,11 @@ async function adjustHistory(res: CandlesResponse, symbol: MarketSymbol, tf: Tim
     } else await refreshBasis(symbol, res.source, key);
     basis = cachedBasis(key);
   }
-  const live = basis !== null;
   if (basis === null) basis = heldBasis(key);
   if (basis === null) return res;
-  let candles = shiftCandles(res.candles, basis, symbol.digits);
-  if (to === undefined && live) {
-    const spot = await swissquoteProvider.spot(symbol).catch(() => null);
-    if (spot && spotFresh(spot.ts)) candles = applySpotToLastCandle(candles, tf, spot.bid, Date.now() / 1000, symbol.digits);
-  }
-  return { ...res, candles, isProxy: true, adjusted: "spot-basis", note: adjustedNote(res.source, symbol.category) };
+  basis = roundBasis(basis, symbol.digits);
+  const candles = shiftCandles(res.candles, basis, symbol.digits);
+  return { ...res, candles, basis, isProxy: true, adjusted: "spot-basis", note: adjustedNote(res.source, symbol.category) };
 }
 
 /** فقط چند کندل آخر (برای آپدیت زنده‌ی هر 3 ثانیه) با کش کوتاه مشترک و ادغام درخواست هم‌زمان */
@@ -260,9 +313,9 @@ async function getTail(symbol: MarketSymbol, tf: Timeframe): Promise<CandlesResp
   if (pending) return pending;
   const p = (async () => {
     try {
-      const { r, p: used } = await fromChain(symbol, tf, (pr) => pr.candles({ symbol, tf, limit: TAIL_BARS, tail: true }), { requireData: true });
+      const { r, p: used } = await fromChain(symbol, tf, (pr) => candlesVia(pr, { symbol, tf, limit: TAIL_BARS, tail: true }), { requireData: true });
       const res = respond(symbol, tf, r, used, false);
-      await overlaySpot(res, symbol, tf);
+      await overlaySpot(res, symbol, tf, used);
       pruneTail(now);
       tailCache.set(key, { res, exp: Date.now() + tailTtlMs(used.name, tf, res) });
       return res;
@@ -279,25 +332,39 @@ async function getTail(symbol: MarketSymbol, tf: Timeframe): Promise<CandlesResp
   return p;
 }
 
+/** صفحه‌ی اول تاریخچه (بدون to) هم همون کندل زنده‌ی دم رو می‌گیره؛ کش خام دست نمی‌خوره */
+async function withDukaLive(res: CandlesResponse, symbol: MarketSymbol, tf: Timeframe, to: number | undefined): Promise<CandlesResponse> {
+  if (to !== undefined || res.source !== "Dukascopy") return res;
+  const copy = { ...res };
+  await applyDukascopyLive(copy, symbol, tf);
+  return copy;
+}
+
+/** تایم‌فریمی که هیچ منبعی برای این نماد نداره (مثلا ثانیه‌ای روی سهام): خطای واضح، نه تلاش بی‌نتیجه روی همه‌ی منبع‌ها */
+function assertServable(symbol: MarketSymbol, tf: Timeframe) {
+  if (!chainFor(symbol).some((p) => canServe(p, tf))) throw new MarketDataError("unsupported", `timeframe ${tf} is not available for ${symbol.code}`);
+}
+
 export async function getCandles(code: string, tf: Timeframe, to?: number, opts: { tail?: boolean } = {}): Promise<CandlesResponse> {
   const symbol = findSymbol(code);
   if (!symbol) throw new MarketDataError("unknown_symbol");
+  assertServable(symbol, tf);
   if (opts.tail) return getTail(symbol, tf);
   const ttl = historyTtlSeconds(tf, to);
   const key = `${leadId(symbol, tf)}|${symbol.code}|${tf}|${to ?? "now"}`;
   const cache = candleCaches[ttl];
   const hit = cache.get(key);
-  if (hit) return adjustHistory(hit, symbol, tf, to);
+  if (hit) return withDukaLive(await adjustHistory(hit, symbol, tf, to), symbol, tf, to);
   const pending = inflight.get(key);
   if (pending) return pending;
   const p = (async () => {
     try {
       // صفحه‌ی قدیمی‌تر فقط از همون منبع اصلی (شبکه‌ی زمانی/تراز کندل منبع‌ها فرق داره)
-      const { r, p: used } = await fromChain(symbol, tf, (pr) => pr.candles({ symbol, tf, to, limit: CANDLE_LIMIT }), { noFallback: to !== undefined, requireData: to === undefined });
+      const { r, p: used } = await fromChain(symbol, tf, (pr) => candlesVia(pr, { symbol, tf, to, limit: CANDLE_LIMIT }), { noFallback: to !== undefined, requireData: to === undefined });
       const res = respond(symbol, tf, r, used, r.hasMore);
       // پاسخ خالی کش نشه تا خطای موقت چسبنده نشه
       if (res.candles.length) cache.set(key, res);
-      return await adjustHistory(res, symbol, tf, to);
+      return await withDukaLive(await adjustHistory(res, symbol, tf, to), symbol, tf, to);
     } catch (e) {
       throw new MarketDataError("provider", e instanceof Error ? e.message : "provider");
     } finally {

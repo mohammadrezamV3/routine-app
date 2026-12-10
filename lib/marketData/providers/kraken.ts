@@ -1,7 +1,7 @@
 // Kraken (API عمومی OHLC، بدون کلید): کندل واقعی EURUSD و GBPUSD با 5 رقم اعشار و بدون کندل تخت (برخلاف یاهو که ticks نمونه‌برداری‌شده می‌ده).
 // قیمت دفتر سفارش کراکن چند پیپ از اسپات فاصله داره، پس spotBasis: true و با basis به bid Swissquote منتقل می‌شه.
 // هر درخواست فقط 720 کندل آخر همون بازه رو می‌ده (windowed): صفحه‌ی قدیمی‌تر از پنجره به منبع بعدی (یاهو) می‌ره.
-// فقط تایم‌فریم‌هایی که شبکه‌شون با UTC یکیه (1m تا 4h)؛ روزانه و بالاتر مرز روز متفاوتی دارن و از زنجیره‌ی عادی می‌گیرن.
+// فقط تایم‌فریم‌های بومی 1m تا 4h (NATIVE_TFS در timeframes.ts)؛ ریزتر/بین‌راهی با تجمیع (tfFetch.ts) و روزانه و بالاتر از زنجیره‌ی عادی (مرز روز کراکن متفاوته).
 // ردیف: [time، open، high، low، close، vwap، volume، count]؛ ردیف آخر = کندل در حال شکل‌گیری.
 import { LruTtlCache } from "../../guard/lruCache";
 import { upstreamFetch } from "../upstream";
@@ -9,7 +9,7 @@ import { krakenPair } from "../symbolMap";
 import type { Candle, Timeframe } from "../types";
 import { TF_SECONDS } from "../types";
 import { normalizeCandles } from "./perpShared";
-import { ProviderError, type CandleRequest, type CandleResult, type MarketProvider } from "./types";
+import { ProviderError, nativeInterval, type CandleRequest, type CandleResult, type MarketProvider } from "./types";
 
 const HOST = "https://api.kraken.com";
 /** بازه‌ی کراکن (دقیقه) به‌ازای تایم‌فریم ما؛ نبودن = پشتیبانی نمی‌شه */
@@ -83,13 +83,12 @@ export const krakenProvider: MarketProvider = {
   spotBasis: true,
   windowed: true,
   supports: (s) => krakenPair(s) !== null,
-  supportsTf: (tf) => KRAKEN_INTERVAL[tf] !== undefined,
   describe: (s) => ({ source: "Kraken", sourceSymbol: `Kraken ${krakenPair(s) ?? s.code}`, isProxy: true, note: KRAKEN_NOTE }),
 
   async candles({ symbol, tf, to, limit, tail }: CandleRequest): Promise<CandleResult> {
     const pair = krakenPair(symbol);
-    const interval = KRAKEN_INTERVAL[tf];
-    if (!pair || interval === undefined) throw new ProviderError("unsupported symbol", 400);
+    if (!pair) throw new ProviderError("unsupported symbol", 400);
+    const interval = nativeInterval(KRAKEN_INTERVAL, tf);
     const step = TF_SECONDS[tf];
     // دم: فقط چند کندل آخر (since)؛ بقیه: کل پنجره‌ی 720تایی
     const since = tail ? Math.floor(Date.now() / 1000 / step) * step - (Math.max(1, limit) + 1) * step : undefined;

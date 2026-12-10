@@ -11,7 +11,7 @@ const HOST = "https://query1.finance.yahoo.com";
 const DAY = 86400;
 
 /** تایم‌فریم ما → بازه‌ی یاهو، و سقف تاریخچه‌ی هر بازه (ثانیه؛ 0 = نامحدود) */
-const YAHOO_TF: Record<Timeframe, { interval: string; sec: number; history: number; chunk: number; aggregateTo?: number }> = {
+const YAHOO_TF: Partial<Record<Timeframe, { interval: string; sec: number; history: number; chunk: number; aggregateTo?: number }>> = {
   "1m": { interval: "1m", sec: 60, history: 29 * DAY, chunk: 7 * DAY },
   "5m": { interval: "5m", sec: 300, history: 59 * DAY, chunk: 59 * DAY },
   "15m": { interval: "15m", sec: 900, history: 59 * DAY, chunk: 59 * DAY },
@@ -69,6 +69,7 @@ export const yahooProvider: MarketProvider & QuoteProvider = {
 
   async candles({ symbol, tf, to, limit, tail }: CandleRequest): Promise<CandleResult> {
     const cfg = YAHOO_TF[tf];
+    if (!cfg) throw new ProviderError(`unsupported timeframe ${tf}`, 422);
     const nowSec = Math.floor(Date.now() / 1000);
     const end = to !== undefined ? Math.min(to, nowSec) : nowSec;
     const oldest = cfg.history ? nowSec - cfg.history : 0;

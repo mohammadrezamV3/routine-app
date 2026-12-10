@@ -108,3 +108,27 @@ const KRAKEN_PAIR: Record<string, string> = { EURUSD: "EURUSD", GBPUSD: "GBPUSD"
 export function krakenPair(s: CodeCat): string | null {
   return s.category === "forex" ? KRAKEN_PAIR[s.code] ?? null : null;
 }
+
+// ── Dukascopy (فید عمومی چارت، بدون کلید): اسپات/CFD واقعی بین‌بانکی، سمت BID ─────────────────
+// فقط مواردی که با curl دیده شدن و قیمتشون با قیمت فعلی همون نماد ما (Swissquote/یاهو) زیر 1٪ فرق داره (به‌جز اختلاف ذاتی
+// CFD شاخص با شاخص نقدی که حداکثر 0.7٪ بود). نمادهای بدون داده‌ی تازه یا واحد متفاوت عمدا نیستن:
+// USDINR/KRW/IDR/PHP/TWD/CLP/COP/EGP/MYR/VND/BRL (خالی یا کهنه)، پلاتین/پالادیوم (خالی)، راسل 2000، آلومینیوم،
+// گندم/ذرت/سویا/پنبه/قهوه (آخرین کندل سال‌ها پیش)، شکر و نفت گرمایش (واحد قیمت فرق داره).
+const DUKASCOPY_NO_FOREX = new Set(["USDINR", "USDBRL", "USDKRW", "USDIDR", "USDPHP", "USDTWD", "USDCLP", "USDCOP", "USDEGP", "USDMYR", "USDVND", "EURINR", "GBPINR"]);
+const DUKASCOPY_CFD: Record<string, string> = {
+  XAUUSD: "XAU/USD", XAGUSD: "XAG/USD", COPPER: "COPPER.CMD/USD",
+  US30: "USA30.IDX/USD", US500: "USA500.IDX/USD", NAS100: "USATECH.IDX/USD",
+  GER40: "DEU.IDX/EUR", UK100: "GBR.IDX/GBP", FRA40: "FRA.IDX/EUR", JPN225: "JPN.IDX/JPY", HK50: "HKG.IDX/HKD",
+  AUS200: "AUS.IDX/AUD", EU50: "EUS.IDX/EUR", SPAIN35: "ESP.IDX/EUR", SWI20: "CHE.IDX/CHF", AEX: "NLD.IDX/EUR", DXY: "DOLLAR.IDX/USD",
+  USOIL: "LIGHT.CMD/USD", UKOIL: "BRENT.CMD/USD", NGAS: "GAS.CMD/USD", COCOA: "COCOA.CMD/USD",
+};
+
+/** نام ابزار Dukascopy ("EUR/USD"، "XAU/USD"، "USA500.IDX/USD"، ...) یا null اگه نداره (بقیه‌ی زنجیره‌ی قبلی) */
+export function dukascopyInstrument(s: Pick<MarketSymbol, "code" | "category">): string | null {
+  if (s.category === "forex") {
+    if (s.code.length !== 6 || DUKASCOPY_NO_FOREX.has(s.code)) return null;
+    return `${s.code.slice(0, 3)}/${s.code.slice(3)}`;
+  }
+  if (s.category === "crypto" || s.category === "stocks") return null;
+  return DUKASCOPY_CFD[s.code] ?? null;
+}

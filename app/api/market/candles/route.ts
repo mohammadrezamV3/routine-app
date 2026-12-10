@@ -40,6 +40,7 @@ async function handleGET(req: NextRequest) {
     return NextResponse.json(data, { headers: { "Cache-Control": historyCacheControl(tf as Timeframe, to, tail) } });
   } catch (e) {
     if (e instanceof MarketDataError && e.kind === "unknown_symbol") return err(tr("نماد نامعتبر است", "Unknown symbol"), 400);
+    if (e instanceof MarketDataError && e.kind === "unsupported") return err(tr("این تایم‌فریم برای این نماد در دسترس نیست", "This timeframe is not available for this symbol"), 400);
     return err(tr("دریافت قیمت‌ها از منبع داده ممکن نشد، کمی بعد دوباره امتحان کن", "Could not load prices from the data source, try again shortly"), 502, { "Retry-After": "5" });
   }
 }

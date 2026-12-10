@@ -8,7 +8,7 @@ import { fmtClock, RANGE_KEYS, tzOptions, type RangeKey } from "@/lib/proChart/t
 
 /** نوار پایین چارت مثل TradingView: دکمه‌های بازه، رفتن به تاریخ، ساعت با منطقه‌ی زمانی و %، log، auto */
 export function ProBottomBar({
-  host, tz, onTz, onRange, activeRange, onGoto, percent, onPercent, log, onLog, auto, onAuto, narrow,
+  host, tz, onTz, onRange, activeRange, onGoto, percent, onPercent, log, onLog, auto, onAuto, narrow, showModes = true,
 }: {
   host: HTMLElement | null;
   tz: string;
@@ -20,6 +20,8 @@ export function ProBottomBar({
   log: boolean; onLog: () => void;
   auto: boolean; onAuto: () => void;
   narrow?: boolean;
+  /** the %, log and auto buttons (Chart settings > Scales and lines) */
+  showModes?: boolean;
 }) {
   const now = useTickDate(1000);
   const [menu, setMenu] = useState<"tz" | "goto" | null>(null);
@@ -47,10 +49,14 @@ export function ProBottomBar({
         <button ref={tzBtn} type="button" className="pc-rb pc-clock" aria-haspopup="menu" aria-expanded={menu === "tz"} title="Timezone" onClick={() => setMenu(menu === "tz" ? null : "tz")}>
           <span suppressHydrationWarning>{clock}</span>
         </button>
-        <span className="pc-sep" aria-hidden />
-        <button type="button" className={`pc-rb${percent ? " is-on" : ""}`} aria-pressed={percent} title="Toggle Percentage" onClick={onPercent}>%</button>
-        <button type="button" className={`pc-rb${log ? " is-on" : ""}`} aria-pressed={log} title="Toggle Log Scale" onClick={onLog}>log</button>
-        <button type="button" className={`pc-rb${auto ? " is-on" : ""}`} aria-pressed={auto} title="Toggle Auto Scale" onClick={onAuto}>auto</button>
+        {showModes && (
+          <>
+            <span className="pc-sep" aria-hidden />
+            <button type="button" className={`pc-rb${percent ? " is-on" : ""}`} aria-pressed={percent} title="Toggle Percentage" onClick={onPercent}>%</button>
+            <button type="button" className={`pc-rb${log ? " is-on" : ""}`} aria-pressed={log} title="Toggle Log Scale" onClick={onLog}>log</button>
+            <button type="button" className={`pc-rb${auto ? " is-on" : ""}`} aria-pressed={auto} title="Toggle Auto Scale" onClick={onAuto}>auto</button>
+          </>
+        )}
       </div>
       {menu === "tz" && <TzMenu anchor={tzBtn.current} host={host} tz={tz} onPick={(id) => { onTz(id); setMenu(null); }} onClose={() => setMenu(null)} />}
       {menu === "goto" && (

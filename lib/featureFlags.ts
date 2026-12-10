@@ -117,7 +117,7 @@ const FEATURE_EN: Record<FeatureKey, { label: string; hint: string }> = {
   tradeChat: { label: "Symbol chat", hint: "User conversation under each symbol chart" },
   tradeRisk: { label: "Risk and profit", hint: "/trade/risk and the in-chart risk tool" },
   tradeMoneyMgmt: { label: "Money management expert advisor", hint: "/trade/money and the expert advisor download" },
-  tradeProChart: { label: "Pro chart", hint: "Pro charting platform: market data, indicators, drawing and backtesting" },
+  tradeProChart: { label: "Pro chart", hint: "Pro charting platform: market data, indicators, drawing and bar replay" },
   tradeShare: { label: "Share trading report", hint: "Share button in /trade and the account page" },
   mentors: { label: "Mentors", hint: "Mentor and student connection, plans, chat and reviews (/mentors)" },
   friends: { label: "Friends", hint: "Friends card, search and friend requests" },

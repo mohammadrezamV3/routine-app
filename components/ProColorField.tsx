@@ -5,6 +5,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { composeColor, parseColor } from "@/lib/proChart/chartSettings";
+import { swallowBackdropClick } from "./ProDrawControls";
 import "./pro-draw.css";
 
 const GREYS = ["#FFFFFF", "#D1D4DC", "#B2B5BE", "#9598A1", "#787B86", "#5D606B", "#434651", "#2A2E39", "#131722", "#000000"];
@@ -65,8 +66,8 @@ export function ProColorField({
 
   useEffect(() => {
     if (!open) return;
-    const down = (e: PointerEvent) => { const t = e.target as Node; if (!wrap.current?.contains(t) && !pop.current?.contains(t)) setOpen(false); };
-    const key = (e: KeyboardEvent) => { if (e.key === "Escape") { e.stopPropagation(); setOpen(false); } };
+    const down = (e: PointerEvent) => { const t = e.target as Node; if (!wrap.current?.contains(t) && !pop.current?.contains(t)) { swallowBackdropClick(t); setOpen(false); } };
+    const key = (e: KeyboardEvent) => { if (e.key === "Escape") { e.stopImmediatePropagation(); e.stopPropagation(); setOpen(false); } };
     document.addEventListener("pointerdown", down, true);
     document.addEventListener("keydown", key, true);
     return () => { document.removeEventListener("pointerdown", down, true); document.removeEventListener("keydown", key, true); };

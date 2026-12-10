@@ -5,15 +5,17 @@ import "./pro-countdown.css";
 import "./pro-app.css";
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import dynamic from "next/dynamic";
-import { AlarmClock, ArrowDown, BookOpen, CalendarDays, ChevronDown, ChevronsRight, ChevronUp, Copy, Eye, EyeOff, Library, List, Lock, LockOpen, Maximize2, MessageCircle, Minimize2, RefreshCw, Settings, Trash2, X, ZoomIn, ZoomOut } from "lucide-react";
+import { AlarmClock, ArrowDown, BookOpen, CalendarDays, ChevronDown, ChevronsRight, ChevronUp, Copy, Eye, EyeOff, Layers, Library, List, Lock, LockOpen, Maximize2, MessageCircle, Minimize2, RefreshCw, Settings, Trash2, X, ZoomIn, ZoomOut } from "lucide-react";
 import type {
   IChartApi, ISeriesApi, SeriesType, UTCTimestamp, LineWidth, MouseEventParams, Time,
 } from "lightweight-charts";
 import { findSymbol } from "@/lib/marketData/catalog";
+import { isTfSupported, nearestSupportedTf } from "@/lib/marketData/timeframes";
 import {
   TF_SECONDS, type Candle, type CandlesResponse, type ChartStyle, type IndicatorConfig, type MarketSymbol, type Timeframe,
 } from "@/lib/marketData/types";
 import { subscribeLive } from "@/lib/marketData/liveClient";
+import { shiftCandles } from "@/lib/marketData/spotBasis";
 import { computeIndicator, heikinAshi } from "@/lib/indicators";
 import { INDICATOR_META } from "@/lib/indicators/meta";
 import {
@@ -29,16 +31,17 @@ import { ProDrawingLayer } from "./ProDrawingLayer";
 import { ProDrawCompact, ProDrawToolbar } from "./ProDrawToolbar";
 import { ProDrawFavBar } from "./ProDrawFavBar";
 import { ProDrawMobileBar } from "./ProDrawMobileBar";
-import { DrawingStore } from "@/lib/proChart/drawStore";
+import { DrawingStore, newDrawingId } from "@/lib/proChart/drawStore";
 import { sanitizeDrawings } from "@/lib/proChart/layoutInput";
 import { flushChartLayout, getChartLayout, getSetting, saveChartLayout, setSetting } from "@/lib/storage";
 import {
-  backgroundCss, candleColors, CHART_SETTINGS_KEY, DEFAULT_CHART_SETTINGS, normalizeChartSettings, resetAppearance, type ChartSettings,
+  backgroundCss, candleColors, CHART_SETTINGS_KEY, DEFAULT_CHART_SETTINGS, normalizeChartSettings, prevCloseColors, type ChartSettings,
 } from "@/lib/proChart/chartSettings";
 import { fmtCloseIn, nextBarClose } from "@/lib/proChart/barClose";
 import { loadTermState, saveTermState, TERM_LIMITS, type TermState } from "@/lib/proChart/termState";
 import type { DrawingTool } from "@/lib/marketData/types";
 import { ProWatchlist, type WatchDetail } from "./ProWatchlist";
+const ProObjectTreePane = dynamic(() => import("./ProObjectTree").then((m) => m.ProObjectTreePane), { ssr: false });
 import { Spinner } from "./Spinner";
 import { ProBottomBar } from "./ProBottomBar";
 import { ProSymIcon } from "./ProSymIcon";
@@ -69,6 +72,12 @@ export type ProChartApi = {
   openSettings?: () => void;
   getSettings?: () => ChartSettings;
   updateSettings?: (p: (s: ChartSettings) => ChartSettings) => void;
+  /** chart context menu */
+  resetView?: () => void;
+  getDrawStore?: () => DrawingStore;
+  getIndicators?: () => IndicatorConfig[];
+  setIndicators?: (list: IndicatorConfig[]) => void;
+  openObjectTree?: () => void;
 };
 
 /** تب ریل کناری ترمینال (هشدار، ژورنال، تقویم، گفت‌وگو، ...) — واچ‌لیست همیشه اولین تب داخلیه */
@@ -130,14 +139,15 @@ function chartLook(lw: LW, c: Colors, cs: ChartSettings) {
   const ls = k.crossStyle === "solid" ? lw.LineStyle.Solid : k.crossStyle === "dotted" ? lw.LineStyle.Dotted : lw.LineStyle.Dashed;
   const cross = k.crossColor ?? c.cross;
   const mode = cs.scale.mode === "log" ? lw.PriceScaleMode.Logarithmic : cs.scale.mode === "percent" ? lw.PriceScaleMode.Percentage : lw.PriceScaleMode.Normal;
-  const crossMode = cs.magnet === "strong" ? lw.CrosshairMode.MagnetOHLC : cs.magnet === "weak" ? lw.CrosshairMode.Magnet : lw.CrosshairMode.Normal;
+  const crossMode = !k.crossOn ? lw.CrosshairMode.Hidden : cs.magnet === "strong" ? lw.CrosshairMode.MagnetOHLC : cs.magnet === "weak" ? lw.CrosshairMode.Magnet : lw.CrosshairMode.Normal;
+  const line = k.linesColor ?? (c.light ? "#E0E3EB" : "#2A2E39");
   return {
-    layout: { textColor: k.textColor ?? c.text, fontSize: k.fontSize, panes: { separatorColor: c.light ? "#E0E3EB" : "#2A2E39", separatorHoverColor: withAlpha(c.accent, 0.3), enableResize: true } },
+    layout: { textColor: k.textColor ?? c.text, fontSize: k.fontSize, panes: { separatorColor: line, separatorHoverColor: withAlpha(c.accent, 0.3), enableResize: true } },
     grid: { vertLines: grid(k.vGrid, k.vGridColor), horzLines: grid(k.hGrid, k.hGridColor) },
     crosshair: { mode: crossMode, vertLine: { color: cross, style: ls, labelBackgroundColor: c.light ? "#131722" : "#363A45" }, horzLine: { color: cross, style: ls, labelBackgroundColor: c.light ? "#131722" : "#363A45" } },
-    rightPriceScale: { visible: cs.scale.side === "right", mode, borderVisible: true, borderColor: c.light ? "#E0E3EB" : "#2A2E39" },
-    leftPriceScale: { visible: cs.scale.side === "left", mode, borderVisible: true, borderColor: c.light ? "#E0E3EB" : "#2A2E39" },
-    timeScale: { borderVisible: true, borderColor: c.light ? "#E0E3EB" : "#2A2E39" },
+    rightPriceScale: { visible: cs.scale.side === "right", mode, borderVisible: true, borderColor: line },
+    leftPriceScale: { visible: cs.scale.side === "left", mode, borderVisible: true, borderColor: line },
+    timeScale: { borderVisible: true, borderColor: line, rightOffset: k.marginRight },
   };
 }
 
@@ -153,6 +163,14 @@ function toPoint(style: ChartStyle, c: Candle) {
   return style === "line" || style === "area"
     ? { time, value: c.close }
     : { time, open: c.open, high: c.high, low: c.low, close: c.close };
+}
+
+/** main-series point; with "color bars based on previous close" each bar carries its own colors (not for line, area and hollow candles) */
+function toPointCs(style: ChartStyle, data: Candle[], i: number, cs: ChartSettings) {
+  const p = toPoint(style, data[i]);
+  if (!cs.candle.colorByPrev || style === "line" || style === "area" || style === "hollow") return p;
+  const o = prevCloseColors(data, i, cs);
+  return style === "bars" ? { ...p, color: o.barColor } : { ...p, color: o.color, borderColor: o.borderColor, wickColor: o.wickColor };
 }
 
 const fmtVol = fmtVolShort;
@@ -200,8 +218,9 @@ export default function ProChart({ initialSymbol, symbol: symbolProp, onSymbolCh
   const favs = cs.drawFavorites;
   const toggleFav = (t: DrawingTool) => setCs((c) => ({ ...c, drawFavorites: c.drawFavorites.includes(t) ? c.drawFavorites.filter((x) => x !== t) : [...c.drawFavorites, t].slice(-12) }));
   const [typed, setTyped] = useState("");
-  const [indTab, setIndTab] = useState<"active" | "builtin">("builtin");
+  const [indTab, setIndTab] = useState<"active" | "builtin" | "mine" | "create">("builtin");
   const cdRef = useRef<HTMLDivElement>(null);
+  const nativeHiddenRef = useRef(false);
   const [bottomId, setBottomId] = useState<string | null>(null);
   const [bottomMax, setBottomMax] = useState(false);
   const [term, setTerm] = useState<TermState>(() => loadTermState());
@@ -233,6 +252,8 @@ export default function ProChart({ initialSymbol, symbol: symbolProp, onSymbolCh
   const volRef = useRef<ISeriesApi<SeriesType> | null>(null);
   const indRef = useRef<IndSeries[]>([]);
   const candlesRef = useRef<Candle[]>([]);
+  /** basis اسپات که روی کل candlesRef اعمال شده؛ با تغییرش کل سری جابه‌جا می‌شه تا هیچ پله‌ای بین کندل‌ها نیفته */
+  const basisRef = useRef(0);
   const hasMoreRef = useRef(false);
   const loadingMoreRef = useRef(false);
   const stRef = useRef(st); stRef.current = st;
@@ -263,6 +284,11 @@ export default function ProChart({ initialSymbol, symbol: symbolProp, onSymbolCh
 
   const update = useCallback((p: Partial<ProChartState>) => setSt((s) => ({ ...s, ...p })), []);
 
+  // نماد دسته‌ی دیگه (مثلا ثانیه‌ای روی سهام) تایم‌فریم فعلی رو نداره: نزدیک‌ترین تایم‌فریم قابل ارائه
+  useEffect(() => {
+    if (symInfo && !isTfSupported(symInfo.category, st.tf)) update({ tf: nearestSupportedTf(symInfo.category, st.tf) });
+  }, [symInfo, st.tf, update]);
+
   // ذخیره‌ی چیدمان
   useEffect(() => { saveProChartState(st); }, [st]);
 
@@ -292,7 +318,7 @@ export default function ProChart({ initialSymbol, symbol: symbolProp, onSymbolCh
   useLockBodyScroll(pseudoFull);
   useEffect(() => {
     if (!pseudoFull) return;
-    const k = (e: KeyboardEvent) => { if (e.key === "Escape") setPseudoFull(false); };
+    const k = (e: KeyboardEvent) => { if (e.key === "Escape" && !document.querySelector(".tvd-dlg, .pc-dialog")) setPseudoFull(false); };
     document.addEventListener("keydown", k);
     return () => document.removeEventListener("keydown", k);
   }, [pseudoFull]);
@@ -400,10 +426,11 @@ export default function ProChart({ initialSymbol, symbol: symbolProp, onSymbolCh
     return () => { cancel = true; };
   }, []);
   useEffect(() => {
-    if (!csLoaded.current) return;
+    // while the settings dialog is open the changes are only a live preview: Ok persists them, Cancel puts the old ones back
+    if (!csLoaded.current || csOpen) return;
     const t = setTimeout(() => { void setSetting(CHART_SETTINGS_KEY, cs); }, 600);
     return () => clearTimeout(t);
-  }, [cs]);
+  }, [cs, csOpen]);
 
   // ── خواندن legend ─────────────────────────────────
   function readLegend(p?: MouseEventParams<Time>): Legend | null {
@@ -461,11 +488,11 @@ export default function ProChart({ initialSymbol, symbol: symbolProp, onSymbolCh
     const upC = cset.candle.upBody, downC = cset.candle.downBody;
     const colors = { ...colors0, win: upC, loss: downC };
     const priceFormat = { type: "custom" as const, formatter: (p: number) => fmtPriceTv(p, d), minMove: Number((1 / 10 ** d).toFixed(d)) };
-    const base = { priceFormat, lastValueVisible: cset.scale.lastLabel, priceLineVisible: cset.scale.lastLabel, priceScaleId: side };
+    const base = { priceFormat, lastValueVisible: cset.scale.lastLabel, priceLineVisible: cset.scale.lastLabel, priceScaleId: side, title: cset.scale.nameLabel ? stRef.current.symbol : "" };
     const lineCol = cset.lineColor ?? colors.accent;
     let main: ISeriesApi<SeriesType>;
     const data = style === "heikin" ? heikinAshi(candles) : candles;
-    const pts = data.map((c) => toPoint(style, c));
+    const pts = data.map((_, i) => toPointCs(style, data, i, cset));
     if (style === "line") {
       main = chart.addSeries(lw.LineSeries, { ...base, color: lineCol, lineWidth: 2 });
     } else if (style === "area") {
@@ -479,9 +506,10 @@ export default function ProChart({ initialSymbol, symbol: symbolProp, onSymbolCh
     }
     main.setData(pts as never);
     mainRef.current = main;
+    nativeHiddenRef.current = false;
 
     const hasVol = volume && candles.some((c) => (c.volume ?? 0) > 0);
-    main.priceScale().applyOptions({ scaleMargins: { top: 0.08, bottom: hasVol ? 0.22 : 0.08 } });
+    main.priceScale().applyOptions({ scaleMargins: { top: cset.canvas.marginTop / 100, bottom: Math.max(cset.canvas.marginBottom, hasVol ? 22 : 0) / 100 } });
     if (hasVol) {
       const vol = chart.addSeries(lw.HistogramSeries, { priceFormat: { type: "volume" }, priceScaleId: "pc-vol", lastValueVisible: false, priceLineVisible: false });
       vol.priceScale().applyOptions({ scaleMargins: { top: 0.82, bottom: 0 } });
@@ -558,6 +586,7 @@ export default function ProChart({ initialSymbol, symbol: symbolProp, onSymbolCh
       const res = await fetchCandles(symbol, tf, { signal: ac.signal });
       if (reqRef.current !== my) return;
       candlesRef.current = mergeCandles([], res.candles || []);
+      basisRef.current = res.basis ?? 0;
       sessionEndRef.current = res.sessionEnd;
       hasMoreRef.current = !!res.hasMore;
       dataKeyRef.current = `${symbol}|${tf}`;
@@ -574,6 +603,8 @@ export default function ProChart({ initialSymbol, symbol: symbolProp, onSymbolCh
           getMainSeries: () => mainRef.current, getCandles: () => candlesRef.current,
           getSymbol: () => findSymbol(stRef.current.symbol), getTimeframe: () => stRef.current.tf,
           openSettings: () => setCsOpen(true), getSettings: () => csRef.current, updateSettings: (f) => setCs(f),
+          resetView: () => resetView(), getDrawStore: () => store, getIndicators: () => stRef.current.indicators,
+          setIndicators: (l) => update({ indicators: l }), openObjectTree: () => store.setObjectTree(true),
         };
         onReady?.(apiRef.current);
       }
@@ -597,7 +628,10 @@ export default function ProChart({ initialSymbol, symbol: symbolProp, onSymbolCh
       const res = await fetchCandles(symbol, tf, { to: first.time - 1 });
       if (reqRef.current !== my || dataKeyRef.current !== `${symbol}|${tf}`) return;
       const before = candlesRef.current.length;
-      candlesRef.current = mergeCandles(candlesRef.current, res.candles || []);
+      let page = res.candles || [];
+      const pb = res.basis ?? 0;
+      if (pb !== basisRef.current) page = shiftByDelta(page, basisRef.current - pb);
+      candlesRef.current = mergeCandles(candlesRef.current, page);
       const added = candlesRef.current.length - before;
       hasMoreRef.current = !!res.hasMore && added > 0;
       if (added > 0) {
@@ -785,11 +819,11 @@ export default function ProChart({ initialSymbol, symbol: symbolProp, onSymbolCh
     try {
       wm = lw.createTextWatermark(chart.panes()[0], {
         horzAlign: "center", vertAlign: "center",
-        lines: [{ text: `${st.symbol}, ${st.tf}`, color: light ? "rgba(0,0,0,0.07)" : "rgba(255,255,255,0.07)", fontSize: 46, fontStyle: "bold" }],
+        lines: [{ text: `${st.symbol}, ${st.tf}`, color: cs.canvas.wmColor ?? (light ? "rgba(0,0,0,0.07)" : "rgba(255,255,255,0.07)"), fontSize: 46, fontStyle: "bold" }],
       });
     } catch { /* */ }
     return () => { try { wm?.detach(); } catch { /* */ } };
-  }, [ready, cs.canvas.watermark, st.symbol, st.tf, light]);
+  }, [ready, cs.canvas.watermark, cs.canvas.wmColor, st.symbol, st.tf, light]);
 
   // شمارش معکوس تا بسته‌شدن کندل زیر برچسب آخرین قیمت: فقط DOM (بدون رندر ریاکت)، یک تایمر یک‌ثانیه‌ای.
   // جای برچسب با priceToCoordinate دنبال می‌شه (آپدیت داده، اسکرول، زوم، تغییر اندازه، کشیدن محور قیمت).
@@ -797,7 +831,13 @@ export default function ProChart({ initialSymbol, symbol: symbolProp, onSymbolCh
     const el = cdRef.current; const host = hostElRef.current;
     if (!ready || !el || !host || !cs.scale.closeTimer || !cs.scale.lastLabel) return;
     const category = findSymbol(st.symbol)?.category;
-    const hide = () => { if (el.style.display !== "none") el.style.display = "none"; };
+    const hide = () => {
+      if (el.style.display !== "none") el.style.display = "none";
+      if (nativeHiddenRef.current) {
+        nativeHiddenRef.current = false;
+        try { mainRef.current?.applyOptions({ lastValueVisible: csRef.current.scale.lastLabel }); } catch { /* */ }
+      }
+    };
     const paint = (text: boolean) => {
       const chart = chartRef.current; const main = mainRef.current;
       if (!chart || !main || replayRef.current || dataKeyRef.current !== `${stRef.current.symbol}|${stRef.current.tf}`) { hide(); return; }
@@ -815,8 +855,9 @@ export default function ProChart({ initialSymbol, symbol: symbolProp, onSymbolCh
       const y = main.priceToCoordinate(price);
       const paneH = chart.paneSize(0).height;
       const c = csRef.current;
-      const labelH = c.canvas.fontSize + 10;
-      if (y == null || y < 0 || y + labelH / 2 > paneH) { hide(); return; }
+      const fs = Math.max(9, c.canvas.fontSize);
+      const lh = fs + 6;
+      if (y == null || y < 0 || y + lh / 2 > paneH) { hide(); return; }
       const style = stRef.current.style;
       const up = pt.open != null ? price >= pt.open : true;
       const cc = c.candle;
@@ -827,31 +868,35 @@ export default function ProChart({ initialSymbol, symbol: symbolProp, onSymbolCh
           : (style === "bars" || cc.bodyOn ? cc.downBody : cc.borderOn ? cc.downBorder : cc.downWick);
       const side = c.scale.side;
       const scaleW = chart.priceScale(side).width();
-      const fs = Math.max(9, c.canvas.fontSize);
       const remain = fmtCloseIn(close - now);
-      // عرض برچسب آخرین قیمت = عرض متنش + حاشیه (lightweight-charts چپ‌چین توی مقیاس می‌ذاره)؛ همون رو برای شمارنده می‌گیریم
-      let w = scaleW - 7;
-      const mode = c.scale.mode;
-      if (mode !== "percent") {
-        const g = (measureRef.current ??= document.createElement("canvas").getContext("2d"));
-        if (g) {
-          g.font = `${fs}px ${TV_FONT}`;
-          const dd = c.precision ?? digitsRef.current;
-          const priceW = g.measureText(fmtPriceTv(price, dd)).width;
-          g.font = `${fs}px ${TV_FONT}`;
-          const ownW = g.measureText(remain).width + 10;
-          w = Math.max(priceW + fs + 3, ownW);
-        }
+      // در حالت درصدی متن برچسب بومی درصده؛ همون می‌مونه و فقط شمارنده زیرش میاد
+      const combined = c.scale.mode !== "percent";
+      const priceTxt = combined ? fmtPriceTv(price, c.precision ?? digitsRef.current) : "";
+      const g = (measureRef.current ??= document.createElement("canvas").getContext("2d"));
+      let w = scaleW;
+      if (g) {
+        g.font = `600 ${fs}px ${TV_FONT}`;
+        w = Math.max(g.measureText(remain).width, combined ? g.measureText(priceTxt).width : 0) + 10;
       }
       w = Math.min(scaleW, Math.max(36, Math.ceil(w)));
+      if (nativeHiddenRef.current !== combined) {
+        nativeHiddenRef.current = combined;
+        try { main.applyOptions({ lastValueVisible: !combined && csRef.current.scale.lastLabel }); } catch { /* */ }
+      }
+      const pEl = el.firstElementChild as HTMLElement | null;
+      const tEl = el.lastElementChild as HTMLElement | null;
+      if (!pEl || !tEl) return;
       el.style.display = "block";
       el.style.width = `${w}px`;
       el.style.left = `${Math.max(0, side === "left" ? scaleW - w : host.clientWidth - scaleW)}px`;
       el.style.right = "auto";
-      el.style.top = `${Math.round(y + labelH / 2 - 1)}px`;
+      el.style.top = `${Math.round(combined ? y - lh / 2 : y + lh / 2 - 1)}px`;
       el.style.background = col;
       el.style.fontSize = `${fs}px`;
-      if (text || !el.textContent) el.textContent = remain;
+      el.style.lineHeight = `${lh}px`;
+      pEl.style.display = combined ? "block" : "none";
+      if (pEl.textContent !== priceTxt) pEl.textContent = priceTxt;
+      if (text || !tEl.textContent) tEl.textContent = remain;
     };
     cdPaintRef.current = paint;
     let raf = 0;
@@ -871,6 +916,10 @@ export default function ProChart({ initialSymbol, symbol: symbolProp, onSymbolCh
       try { ts?.unsubscribeVisibleLogicalRangeChange(soon); } catch { /* */ }
       if (cdPaintRef.current === paint) cdPaintRef.current = null;
       el.style.display = "none";
+      if (nativeHiddenRef.current) {
+        nativeHiddenRef.current = false;
+        try { mainRef.current?.applyOptions({ lastValueVisible: csRef.current.scale.lastLabel }); } catch { /* */ }
+      }
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ready, cs.scale.closeTimer, cs.scale.lastLabel, cs.scale.side, cs.canvas.fontSize, cs.candle, cs.lineColor, st.tf, st.symbol, st.style]);
@@ -891,6 +940,7 @@ export default function ProChart({ initialSymbol, symbol: symbolProp, onSymbolCh
       const t = e.target as HTMLElement | null;
       if (t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.tagName === "SELECT" || t.isContentEditable)) return;
       if (!rootHover.current && !rootRef.current?.contains(document.activeElement)) return;
+      if (document.querySelector(".tvd-dlg")) return; // drawing settings dialog owns the keyboard
       if (e.altKey && (e.key === "r" || e.key === "R")) { e.preventDefault(); resetView(); return; }
       if (e.altKey && !e.ctrlKey && !e.metaKey) {
         const k = e.code === "KeyT" ? "trend" : e.code === "KeyH" ? "hline" : e.code === "KeyF" ? "fib" : null;
@@ -936,6 +986,16 @@ export default function ProChart({ initialSymbol, symbol: symbolProp, onSymbolCh
           return;
         }
         if (res.sessionEnd) sessionEndRef.current = res.sessionEnd;
+        const nb = res.basis ?? 0;
+        if (nb !== basisRef.current) {
+          // basis عوض شده: کل سری یکجا با همون اختلاف جابه‌جا می‌شه تا بین کندل‌های قدیمی و تازه پله نیفته
+          candlesRef.current = shiftByDelta(candlesRef.current, nb - basisRef.current);
+          basisRef.current = nb;
+          const chart = chartRef.current;
+          const range = chart?.timeScale().getVisibleLogicalRange();
+          applyAll();
+          if (chart && range) chart.timeScale().setVisibleLogicalRange(range);
+        }
         applyLive(res.candles || []);
         { const x = res as { bid?: number; ask?: number }; if (x.bid != null && x.ask != null) setMeta((m) => (m.bid === x.bid && m.ask === x.ask ? m : { ...m, bid: x.bid, ask: x.ask })); }
       },
@@ -944,6 +1004,12 @@ export default function ProChart({ initialSymbol, symbol: symbolProp, onSymbolCh
   }, [ready, st.symbol, st.tf]);
 
   /** کندل‌های تازه رو با کندل‌های فعلی ادغام می‌کنه: کندل آخر درجا آپدیت، کندل جدید اضافه؛ اگه کندل قدیمی‌تری عوض شده باشه کل سری از نو */
+  function shiftByDelta(list: Candle[], delta: number): Candle[] {
+    if (!delta || !list.length) return list;
+    const digits = findSymbol(stRef.current.symbol)?.digits ?? 2;
+    return shiftCandles(list, delta, digits);
+  }
+
   function applyLive(incoming: Candle[]) {
     const cur = candlesRef.current;
     if (!cur.length || !incoming.length) return;
@@ -975,7 +1041,7 @@ export default function ProChart({ initialSymbol, symbol: symbolProp, onSymbolCh
     const colors = { ...colors0, win: csRef.current.candle.upBody, loss: csRef.current.candle.downBody };
     const { style } = stRef.current;
     const data = style === "heikin" ? heikinAshi(candles) : candles;
-    for (let i = Math.max(0, startIdx); i < data.length; i++) main.update(toPoint(style, data[i]) as never);
+    for (let i = Math.max(0, startIdx); i < data.length; i++) main.update(toPointCs(style, data, i, csRef.current) as never);
     if (volRef.current) {
       for (let i = Math.max(0, startIdx); i < candles.length; i++) {
         const c = candles[i];
@@ -1040,6 +1106,11 @@ export default function ProChart({ initialSymbol, symbol: symbolProp, onSymbolCh
     note: meta.isProxy ? meta.note || "Futures proxy" : undefined,
   };
   const detailKey = `${detail.price}|${detail.volume}|${detail.open}|${detail.venue}|${detail.note}|${detail.digits}`;
+  const railPrevW = useRef(0);
+  const toggleRailWide = () => {
+    if (term.railW >= TERM_LIMITS.railMax - 8) setTerm((t) => ({ ...t, railW: railPrevW.current || 300 }));
+    else { railPrevW.current = term.railW; setTerm((t) => ({ ...t, railW: TERM_LIMITS.railMax })); }
+  };
   const watchPanel = (
     <ProWatchlist
       symbols={st.watchlist}
@@ -1050,6 +1121,8 @@ export default function ProChart({ initialSymbol, symbol: symbolProp, onSymbolCh
       onReset={() => update({ watchlist: DEFAULT_WATCHLIST })}
       onClear={() => update({ watchlist: [] })}
       detail={detail}
+      expanded={term.railW >= TERM_LIMITS.railMax - 8}
+      onExpand={toggleRailWide}
     />
   );
   const addBuiltin = (kind: IndicatorKind) => {
@@ -1058,22 +1131,35 @@ export default function ProChart({ initialSymbol, symbol: symbolProp, onSymbolCh
     update({ indicators: [...st.indicators, { id: newIndicatorId(), kind, params: { ...meta.defaults }, color }] });
   };
   const railTabs: ProRailTab[] = useMemo(
-    () => [
+    () => {
+      const extra = rail ?? [];
+      const ai = extra.findIndex((t) => t.id === "alerts");
+      const objects: ProRailTab[] = narrow ? [] : [{ id: "objects", label: "Object tree", icon: <Layers size={20} strokeWidth={1.5} />, content: <ProObjectTreePane store={store} tf={st.tf} />, badge: store.items.length || undefined }];
+      return [
       { id: "watch", label: "Watchlist", icon: <List size={20} strokeWidth={1.5} />, content: watchPanel },
-      ...(rail ?? []),
+      ...extra.slice(0, ai + 1), ...objects, ...extra.slice(ai + 1),
       ...(customInd ? [{ id: "library", label: "Indicator library", icon: <Library size={20} strokeWidth={1.5} />, content: (h: HTMLElement | null) => <ProCommunityIndicators host={h} ctl={customInd} onAddBuiltin={addBuiltin} /> }] : []),
-    ],
+      ];
+    },
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [rail, st.watchlist, st.symbol, narrow, customInd, st.indicators, detailKey],
+    [rail, st.watchlist, st.symbol, st.tf, narrow, customInd, st.indicators, detailKey, storeVer, term.railW],
   );
+  // desktop: "Object tree" (left toolbar / context menu) opens the side panel tab instead of a floating box
+  useEffect(() => {
+    if (narrow || !store.objectTree) return;
+    store.setObjectTree(false);
+    setVisited((v) => (v.has("objects") ? v : new Set(v).add("objects")));
+    setTerm((t) => (t.railOpen && t.railTab === "objects" ? { ...t, railOpen: false } : { ...t, railOpen: true, railTab: "objects" }));
+  }, [storeVer, narrow, store]);
   const curRail = railTabs.find((t) => t.id === term.railTab) ?? railTabs[0];
-  // phone sheets: every rail panel plus the (hidden) bottom strip panels (backtest, paper trading)
+  // phone sheets: every rail panel plus the (hidden) bottom strip panels (paper trading)
   const mobilePanels: ProRailTab[] = narrow
     ? [...railTabs, ...tabs.map((t) => ({ id: `bt-${t.id}`, label: t.label, icon: null, content: t.content }))]
     : [];
   const pickRail = (id: string) => {
     setVisited((v) => (v.has(id) ? v : new Set(v).add(id)));
-    setTerm((t) => (t.railOpen && t.railTab === id ? { ...t, railOpen: false } : { ...t, railOpen: true, railTab: id }));
+    // the chat opens roomier by default (about 1.5x the usual panel); a width the user already chose is kept
+    setTerm((t) => (t.railOpen && t.railTab === id ? { ...t, railOpen: false } : { ...t, railOpen: true, railTab: id, railW: id === "chat" && t.railW < 440 ? 440 : t.railW }));
   };
 
   // legend render
@@ -1089,6 +1175,7 @@ export default function ProChart({ initialSymbol, symbol: symbolProp, onSymbolCh
 
   const ltrDir = "ltr" as const;
   const bgCss = backgroundCss(cs);
+  const legendTitle = cs.status.titleMode === "ticker" ? st.symbol : symbolName(st.symbol);
   dialogRef.current = dialog || (csOpen ? "cs" : drawSetId ? "ds" : null);
   const volNow = (() => { const cs2 = viewCandles(); if (!lgd) return null; const t = lgd.time; const i = t == null ? cs2.length - 1 : cs2.findIndex((c) => c.time === t); return i >= 0 ? (cs2[i]?.volume ?? null) : null; })();
   const drawProps = {
@@ -1141,6 +1228,7 @@ export default function ProChart({ initialSymbol, symbol: symbolProp, onSymbolCh
       {!narrow && <ProChartToolbar
         host={host}
         symbol={st.symbol}
+        category={symInfo?.category}
         tf={st.tf}
         style={st.style}
         fullscreen={fullscreen}
@@ -1149,6 +1237,8 @@ export default function ProChart({ initialSymbol, symbol: symbolProp, onSymbolCh
         onTf={(tf) => update({ tf })}
         onStyle={(style) => update({ style })}
         onOpenIndicators={() => { setIndTab("builtin"); setDialog("indicators"); }}
+        onOpenIndicatorsTab={customInd ? (t) => { setIndTab(t); setDialog("indicators"); } : undefined}
+        onAddIndicator={addBuiltin}
         onSettings={() => setCsOpen(true)}
         onScreenshot={shot}
         onFullscreen={toggleFullscreen}
@@ -1206,7 +1296,7 @@ export default function ProChart({ initialSymbol, symbol: symbolProp, onSymbolCh
               <div className="pc-legend pa-legend" dir="ltr">
                 <div className="pa-lg1">
                   <ProSymIcon code={st.symbol} size={20} />
-                  <span className="pa-lg-name">{symbolName(st.symbol)}</span>
+                  <span className="pa-lg-name">{legendTitle}</span>
                   {marketOpen != null && <span className={`pa-chip ${marketOpen ? "is-open" : "is-closed"}`}><i aria-hidden />{marketOpen ? "Open" : "Closed"}</span>}
                 </div>
                 {lgd.c != null && (
@@ -1259,21 +1349,21 @@ export default function ProChart({ initialSymbol, symbol: symbolProp, onSymbolCh
             )}
             {!narrow && lgd && (
               <div className="pc-legend" dir="ltr">
-                {(cs.status.symbol || (cs.status.ohlc && lgd.o != null)) && (
+                {(cs.status.logo || cs.status.symbol || ((cs.status.ohlc || cs.status.change) && lgd.o != null)) && (
                   <div className="pc-lg-line pc-legend-main">
+                    {cs.status.logo && <ProSymIcon code={st.symbol} size={18} />}
                     {cs.status.symbol && (
                       <>
-                        <ProSymIcon code={st.symbol} size={18} />
-                        <span className="pc-lg-title">{symbolName(st.symbol)}</span>
+                        <span className="pc-lg-title">{legendTitle}</span>
                         <span className="pc-lg-dot">{"\u00B7"}</span><span className="pc-lg-int">{legendInterval(st.tf)}</span>
                         {source && <><span className="pc-lg-dot">{"\u00B7"}</span><span className="pc-lg-src">{source}</span></>}
-                        {marketOpen != null && <span className={`pc-lg-pill ${marketOpen ? "is-open" : "is-closed"}`}><i aria-hidden />{marketOpen ? "Open" : "Closed"}</span>}
+                        {cs.status.marketStatus && marketOpen != null && <span className={`pc-lg-pill ${marketOpen ? "is-open" : "is-closed"}`}><i aria-hidden />{marketOpen ? "Open" : "Closed"}</span>}
                         {meta.isProxy && <span className="pc-lg-proxy" title={meta.note}>{meta.adjusted ? "Spot-adjusted" : /perpetual/i.test(meta.note ?? "") ? "Perpetual swap" : /exchange/i.test(meta.note ?? "") ? "Exchange price" : "Futures proxy"}</span>}
                       </>
                     )}
-                    {cs.status.ohlc && lgd.o != null && (
+                    {(cs.status.ohlc || cs.status.change) && lgd.o != null && (
                       <span className={`pc-ohlc ${up ? "is-up" : "is-down"}`}>
-                        <span>O<b>{fmtNum(lgd.o, cs.precision ?? digits)}</b></span> <span>H<b>{fmtNum(lgd.h, cs.precision ?? digits)}</b></span> <span>L<b>{fmtNum(lgd.l, cs.precision ?? digits)}</b></span> <span>C<b>{fmtNum(lgd.c, cs.precision ?? digits)}</b></span>
+                        {cs.status.ohlc && <><span>O<b>{fmtNum(lgd.o, cs.precision ?? digits)}</b></span> <span>H<b>{fmtNum(lgd.h, cs.precision ?? digits)}</b></span> <span>L<b>{fmtNum(lgd.l, cs.precision ?? digits)}</b></span> <span>C<b>{fmtNum(lgd.c, cs.precision ?? digits)}</b></span></>}
                         {cs.status.change && chg != null && <> <b className="pc-lg-chg">{fmtSigned(chg, cs.precision ?? digits)} {fmtPct(chgPct ?? 0, true)}</b></>}
                       </span>
                     )}
@@ -1289,9 +1379,9 @@ export default function ProChart({ initialSymbol, symbol: symbolProp, onSymbolCh
                 {cs.status.volume && volNow != null && volNow > 0 && (
                   <div className="pc-lg-line pc-legend-vol"><span>Volume</span> <b className={up ? "is-up" : "is-down"} dir="ltr">{fmtVol(volNow)}</b></div>
                 )}
-                {(cs.status.indTitles || cs.status.indValues) && indLegend.map((s) => (
+                {(cs.status.indTitles || cs.status.indArgs || cs.status.indValues) && indLegend.map((s) => (
                   <div key={s.cfg.id + s.lineIdx} className={`pc-lg-line pc-legend-ind${s.cfg.hidden ? " is-off" : ""}`}>
-                    {cs.status.indTitles && <>{s.lineIdx === 0 && <span className="pc-lg-iname">{INDICATOR_META[s.cfg.kind].label}</span>} <span className="pc-lg-iparams">{s.label}</span></>} {cs.status.indValues && <span className="pc-lg-ival" style={{ color: s.color }}>{fmtNum(lgd.vals[`${s.cfg.id}:${s.key}`], 2)}</span>}
+                    {cs.status.indTitles && s.lineIdx === 0 && <span className="pc-lg-iname">{INDICATOR_META[s.cfg.kind].label}</span>} {cs.status.indArgs && <span className="pc-lg-iparams">{s.label}</span>} {cs.status.indValues && <span className="pc-lg-ival" style={{ color: s.color }}>{fmtNum(lgd.vals[`${s.cfg.id}:${s.key}`], 2)}</span>}
                     {s.lineIdx === 0 && (
                       <span className="pc-legend-acts" dir={ltrDir}>
                         <button type="button" aria-label={s.cfg.hidden ? "Show" : "Hide"} title={s.cfg.hidden ? "Show" : "Hide"} onClick={() => update({ indicators: st.indicators.map((i) => (i.id === s.cfg.id ? { ...i, hidden: !i.hidden } : i)) })}>{s.cfg.hidden ? <EyeOff size={15} strokeWidth={1.5} /> : <Eye size={15} strokeWidth={1.5} />}</button>
@@ -1306,7 +1396,7 @@ export default function ProChart({ initialSymbol, symbol: symbolProp, onSymbolCh
             {favs.length > 0 && cs.favBarShow && <ProDrawFavBar favs={favs} tool={tool} onTool={setTool} pos={cs.favBarPos} onPos={(p) => setCs((c) => ({ ...c, favBarPos: p }))} />}
             {narrow && <ProDrawMobileBar store={store} tool={tool} keep={keepTool} onKeep={drawProps.onKeep} magnet={cs.magnet} onMagnet={drawProps.onMagnet} />}
             {overlaySlot}
-            {cs.scale.closeTimer && cs.scale.lastLabel && <div ref={cdRef} className="pc-closein" dir="ltr" role="timer" aria-label="Time to bar close" />}
+            {cs.scale.closeTimer && cs.scale.lastLabel && <div ref={cdRef} className="pc-closein" dir="ltr" role="timer" aria-label="Time to bar close"><span /><span /></div>}
             {drawMenu && (() => {
               const d = store.get(drawMenu.id);
               if (!d) return null;
@@ -1316,7 +1406,7 @@ export default function ProChart({ initialSymbol, symbol: symbolProp, onSymbolCh
                   <div className="pp-menu-backdrop pd-ui" style={{ position: "absolute", inset: 0, zIndex: 8 }} onPointerDown={close} />
                   <div className="tvd tvd-menu pd-ui pc-ctx" style={{ left: Math.max(4, drawMenu.x), top: Math.max(4, drawMenu.y), zIndex: 9, position: "absolute", minWidth: 200 }} role="menu" dir="ltr">
                     <button type="button" role="menuitem" className="tvd-mi" onClick={() => { setDrawSetId(d.id); close(); }}><span className="tvd-ml">Settings...</span></button>
-                    <button type="button" role="menuitem" className="tvd-mi" onClick={() => { store.commit([...store.items, { ...d, id: `d${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`, points: d.points.map((p) => ({ ...p })) }]); close(); }}><span className="tvd-ml">Clone</span><span className="tvd-mkey">Ctrl+Drag</span></button>
+                    <button type="button" role="menuitem" className="tvd-mi" onClick={() => { store.clone(d.id, newDrawingId(), TF_SECONDS[st.tf] * 2, 0); close(); }}><span className="tvd-ml">Clone</span><span className="tvd-mkey">Ctrl+Drag</span></button>
                     <button type="button" role="menuitem" className="tvd-mi" onClick={() => { store.update(d.id, { locked: !d.locked }); close(); }}><span className="tvd-ml">{d.locked ? "Unlock" : "Lock"}</span></button>
                     <button type="button" role="menuitem" className="tvd-mi" onClick={() => { store.update(d.id, { hidden: true }); close(); }}><span className="tvd-ml">Hide</span></button>
                     <div className="tvd-msep" />
@@ -1353,6 +1443,7 @@ export default function ProChart({ initialSymbol, symbol: symbolProp, onSymbolCh
             auto={autoScale}
             onAuto={toggleAuto}
             narrow={narrow}
+            showModes={cs.scale.buttons}
           />}
 
           {tabs.length > 0 && (
@@ -1386,7 +1477,7 @@ export default function ProChart({ initialSymbol, symbol: symbolProp, onSymbolCh
           <>
             <div className="pc-split pc-split-v" role="separator" aria-orientation="vertical" tabIndex={0} aria-label="Resize side panel" onPointerDown={dragSplit("rail")} onKeyDown={splitKey("rail")} />
             <div className="pc-rail-panel" aria-label={curRail?.label}>
-              {curRail?.id !== "watch" && <div className="pc-rail-head"><b>{curRail?.label}</b></div>}
+              {curRail?.id !== "watch" && <div className="pc-rail-head"><b>{curRail?.label}</b><span className="pc-grow" /><button type="button" className="pc-rail-x" aria-label="Close panel" title="Close panel" onClick={() => setTerm((t) => ({ ...t, railOpen: false }))}><X size={18} strokeWidth={1.4} /></button></div>}
               <div className="pc-rail-body">{railBody}</div>
             </div>
           </>
@@ -1394,7 +1485,7 @@ export default function ProChart({ initialSymbol, symbol: symbolProp, onSymbolCh
         {!narrow && (
           <div className="pc-rail-strip" role="tablist" aria-orientation="vertical" aria-label="Side panels">
             {railTabs.map((t) => (
-              <button key={t.id} type="button" role="tab" aria-selected={term.railOpen && t.id === term.railTab} className={`pc-rail-btn${term.railOpen && t.id === term.railTab ? " is-on" : ""}`} aria-label={t.label} title={t.label} onClick={() => pickRail(t.id)}>
+              <button key={t.id} type="button" role="tab" aria-selected={term.railOpen && t.id === term.railTab} className={`pc-rail-btn${term.railOpen && t.id === term.railTab ? " is-on" : ""}`} aria-label={t.label} data-tip={t.label} onClick={() => pickRail(t.id)}>
                 {t.icon}{t.badge ? <i className="pc-count pc-rail-badge">{t.badge}</i> : null}
               </button>
             ))}
@@ -1405,6 +1496,7 @@ export default function ProChart({ initialSymbol, symbol: symbolProp, onSymbolCh
       {narrow && (
         <ProMobileChrome
           symbol={st.symbol}
+          category={symInfo?.category}
           tf={st.tf}
           style={st.style}
           watchlist={st.watchlist}
@@ -1439,10 +1531,11 @@ export default function ProChart({ initialSymbol, symbol: symbolProp, onSymbolCh
           host={host}
           settings={cs}
           onChange={setCs}
-          onReset={() => setCs((c) => resetAppearance(c))}
           onClose={() => setCsOpen(false)}
           precisionAuto={digits}
-          themeColors={{ bg: light ? "#ffffff" : "#0b1220", grid: colorsRef.current?.grid ?? "rgba(128,128,128,0.1)", cross: colorsRef.current?.cross ?? "#888888", text: colorsRef.current?.text ?? "#8a9099", accent: colorsRef.current?.accent ?? "#00a86b" }}
+          timezone={tz}
+          onTimezone={setTz}
+          themeColors={{ bg: light ? "#ffffff" : "#131722", grid: colorsRef.current?.grid ?? "rgba(128,128,128,0.1)", cross: colorsRef.current?.cross ?? "#888888", text: colorsRef.current?.text ?? "#8a9099", accent: colorsRef.current?.accent ?? "#00a86b" }}
         />
       )}
       {drawSetId && <ProDrawingSettingsDialog host={host} store={store} id={drawSetId} digits={digits} tf={st.tf} getCandles={viewCandles} onClose={() => setDrawSetId(null)} />}

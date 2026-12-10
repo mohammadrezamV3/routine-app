@@ -98,8 +98,8 @@ describe("timeframe visibility groups", () => {
     expect(toggleGroup(off, "hours")).toBeUndefined();
   });
   it("turning everything off leaves an empty list (hidden everywhere)", () => {
-    let t = toggleGroup(undefined, "minutes");
-    for (const g of ["hours", "days", "weeks", "months"] as const) t = toggleGroup(t, g);
+    let t = toggleGroup(undefined, "seconds");
+    for (const g of ["minutes", "hours", "days", "weeks", "months"] as const) t = toggleGroup(t, g);
     expect(t).toEqual([]);
   });
 });

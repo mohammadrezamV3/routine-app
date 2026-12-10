@@ -56,6 +56,14 @@ type Drag = { kind: "handle" | "move"; id: string; i: number; orig: Drawing; sta
 const HIT_TOL = 7;
 /** internal clipboard (Ctrl+C / Ctrl+V) */
 let drawClip: Drawing | null = null;
+/** chart context menu: is there a copied drawing, and paste it with its first point at (time, price) */
+export const hasDrawingClip = () => !!drawClip;
+export function pasteDrawingClipAt(store: DrawingStore, time: number, price: number): boolean {
+  const src = drawClip;
+  if (!src || !src.points.length) return false;
+  store.clone(src.id, newDrawingId(), time - src.points[0].time, price - src.points[0].price, src);
+  return true;
+}
 const visibleOn = (d: { hidden?: boolean; tfs?: Timeframe[] }, tf: Timeframe) => !d.hidden && (!d.tfs || d.tfs.length === 0 || d.tfs.includes(tf));
 
 // both open only after a user action (selecting a drawing / "Object tree"): loaded on demand
@@ -414,8 +422,15 @@ export function ProDrawingLayer(props: DrawLayerProps) {
       const hit = hitTest(p);
       if (!hit) return;
       store.select(hit.id);
-      const d = store.get(hit.id)!;
+      let d = store.get(hit.id)!;
       if (store.isLocked(d)) return;
+      // Ctrl (Cmd) + drag on the body = clone: the copy (same place) is selected and dragged, the original stays
+      if (hit.handle == null && (e.ctrlKey || e.metaKey)) {
+        const nid = newDrawingId();
+        store.clone(d.id, nid, 0, 0);
+        const c = store.get(nid);
+        if (c) { d = c; hit.id = nid; }
+      }
       const g = geom();
       const lg = g?.chart.timeScale().coordinateToLogical(p.x);
       const pr = g?.series.coordinateToPrice(p.y);
@@ -596,6 +611,8 @@ export function ProDrawingLayer(props: DrawLayerProps) {
     const onKey = (e: KeyboardEvent) => {
       const t = e.target as HTMLElement | null;
       if (t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.tagName === "SELECT" || t.isContentEditable)) return;
+      // a dialog (drawing settings, chart settings, indicators, ...) owns the keyboard: Delete / Escape / undo must not touch the chart behind it
+      if (document.querySelector(".pc-root .tvd-dlg, .pc-root .pc-dialog, .tvd-dlg, .pc-dialog")) return;
       const active = hoverRef.current || !!store.selectedId || !!P.current.tool || !!creatingRef.current;
       if (!active) return;
       const mod = e.ctrlKey || e.metaKey;

@@ -1430,6 +1430,7 @@ button.trade-pair-suggest-item:last-child{ border-bottom:none; }
 }
 
 .trade-chat-panel, .trade-cal-card{ display:flex; flex-direction:column; min-height:300px; }
+.trade-chat-panel{ min-height:450px; }
 
 /* انتخابگر چک‌لیست بالای فهرست تیک‌ها (صفحه‌ی چارت) */
 
@@ -1473,7 +1474,11 @@ button.trade-pair-suggest-item:last-child{ border-bottom:none; }
    دستی موقع باز شدن. `margin-top:auto` باعث می‌شود وقتی پیام‌ها کوتاه‌تر
    از ارتفاع باکس‌اند هم به پایین بچسبند، نه بالا. */
 
-.trade-chat-list{ flex:1; display:flex; flex-direction:column; overflow-y:auto; max-height:300px; padding:2px 0; padding-inline-start:4px; }
+.trade-chat-list{ flex:1; display:flex; flex-direction:column; overflow-y:auto; max-height:450px; padding:2px 0; padding-inline-start:4px; }
+
+@media (max-width:639px) {
+  .trade-chat-panel{ min-height:380px; }
+  .trade-chat-list{ max-height:380px; } }
 
 .trade-chat-list-inner{ display:flex; flex-direction:column-reverse; gap:11px; margin-top:auto; }
 

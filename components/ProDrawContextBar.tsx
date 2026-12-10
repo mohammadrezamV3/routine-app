@@ -193,6 +193,8 @@ export function ProDrawContextBar({
     : null;
   const patchStyle = (p: Partial<NonNullable<Drawing["style"]>>) => store.update(sel.id, (d) => ({ ...d, style: { ...d.style, ...p } }));
   const textOnly = caps.text && !caps.line;
+  // single-colour glyph / label tools (same list as the settings dialog): one colour picker, no width / style
+  const colorOnly = ["arrowup", "arrowdown", "note", "callout", "pricelabel", "flag"].includes(sel.tool);
   const showTextColor = caps.text && !!(st.text || textOnly || sel.tool === "note" || sel.tool === "callout" || sel.tool === "pricelabel");
 
   const setVis = (mode: "above" | "below" | "only" | "all") => {
@@ -226,8 +228,8 @@ export function ProDrawContextBar({
         </FloatMenu>
       )}
       <span className="tvd-sep" aria-hidden />
-      {caps.line && (
-        <ProColorField host={host} popClass={mcls} icon={<Pencil size={20} strokeWidth={1.5} />} label="Line color" value={color} fallback={color} onChange={(v) => v && tweak({ color: v }, "color")} />
+      {(caps.line || colorOnly) && (
+        <ProColorField host={host} popClass={mcls} icon={caps.line ? <Pencil size={20} strokeWidth={1.5} /> : <PaintBucket size={20} strokeWidth={1.5} />} label={caps.line ? "Line color" : "Color"} value={color} fallback={color} onChange={(v) => v && tweak({ color: v }, "color")} />
       )}
       {caps.fill && (
         <ProColorField host={host} popClass={mcls} icon={<PaintBucket size={20} strokeWidth={1.5} />} label="Fill color" value={fillCur} fallback={fillCur} onChange={(v) => v && tweak({ fill: v, fillOn: true }, "fill")} />
@@ -235,9 +237,9 @@ export function ProDrawContextBar({
       {showTextColor && (
         <ProColorField host={host} popClass={mcls} icon={<Type size={20} strokeWidth={1.5} />} label="Text color" value={st.textColor ?? (textOnly ? color : "#FFFFFF")} fallback={color} onChange={(v) => v && tweak({ textColor: v }, "textColor")} />
       )}
-      {caps.line && <span className="tvd-sep" aria-hidden />}
-      {caps.line && <WidthPicker compact host={host} menuClass={mcls} value={st.width ?? 1} onChange={(n) => patch({ width: n })} />}
-      {caps.line && <StylePicker host={host} menuClass={mcls} mobile={narrow} value={lineStyleOf(st)} onChange={(v) => store.update(sel.id, (d) => ({ ...d, style: withLineStyle(d.style, v) }))} />}
+      {caps.line && !colorOnly && <span className="tvd-sep" aria-hidden />}
+      {caps.line && !colorOnly && <WidthPicker compact host={host} menuClass={mcls} value={st.width ?? 1} onChange={(n) => patch({ width: n })} />}
+      {caps.line && !colorOnly && <StylePicker host={host} menuClass={mcls} mobile={narrow} value={lineStyleOf(st)} onChange={(v) => store.update(sel.id, (d) => ({ ...d, style: withLineStyle(d.style, v) }))} />}
       {isStatsTool(sel.tool) && <StatsPicker tool={sel.tool} style={st} onPatch={patchStyle} host={host} menuClass={mcls} />}
       <span className="tvd-sep tvd-desk-only" aria-hidden />
       <button type="button" className="tvd-ib tvd-desk-only" aria-label="Settings" title="Settings" onClick={() => onOpenSettings(sel.id)}><Settings size={20} strokeWidth={1.5} /></button>

@@ -1,7 +1,5 @@
 import { describe, expect, it } from "vitest";
 import { detectCrossings, suggestCondition, alertsForLines } from "@/lib/proPanels/alertLogic";
-import { draftToStrategy, emptyDraft, strategyToDraft, indicatorOperand, upsertStrategy, MAX_BT_STRATEGIES } from "@/lib/proPanels/btBuilder";
-import { BT_PRESETS } from "@/lib/backtest/presets";
 import type { PriceAlertDto } from "@/lib/marketData/types";
 
 const al = (o: Partial<PriceAlertDto>): PriceAlertDto => ({ id: "1", symbol: "EURUSD", condition: "crossUp", price: 1.1, once: true, active: true, createdAt: "", ...o });
@@ -26,51 +24,7 @@ describe("alert crossing", () => {
   });
 });
 
-describe("strategy draft", () => {
-  it("round-trips presets", () => {
-    for (const p of BT_PRESETS) {
-      const s = p.build();
-      const r = draftToStrategy(strategyToDraft(s));
-      expect(r.ok).toBe(true);
-      if (r.ok) {
-        expect(r.value.longEntry).toEqual(s.longEntry);
-        expect(r.value.shortEntry).toEqual(s.shortEntry);
-        expect(r.value.stopLoss).toEqual(s.stopLoss ?? null);
-        expect(r.value.sizing).toEqual(s.sizing);
-      }
-    }
-  });
-  it("validates", () => {
-    const d = emptyDraft();
-    d.longEntry = [];
-    expect(draftToStrategy(d).ok).toBe(false);
-    const d2 = emptyDraft();
-    d2.longEntry[0].right = { type: "value", value: "" };
-    expect(draftToStrategy(d2).ok).toBe(false);
-    const d3 = emptyDraft();
-    d3.sl = { mode: "none", value: "" };
-    expect(draftToStrategy(d3).ok).toBe(false);
-  });
-  it("drops the other side by direction and keeps single-output indicator without output", () => {
-    const d = emptyDraft();
-    d.direction = "long";
-    d.shortEntry = [{ ...d.longEntry[0] }];
-    d.longEntry[0].left = indicatorOperand("rsi");
-    d.longEntry[0].right = { type: "value", value: "30" };
-    const r = draftToStrategy(d);
-    expect(r.ok && r.value.shortEntry).toEqual([]);
-    expect(r.ok && (r.value.longEntry[0].left as { output?: string }).output).toBeUndefined();
-  });
-  it("caps saved strategies", () => {
-    const s = BT_PRESETS[0].build();
-    let list = [] as ReturnType<typeof BT_PRESETS[0]["build"]>[];
-    for (let i = 0; i < MAX_BT_STRATEGIES; i++) list = upsertStrategy(list, { ...s, name: "n" + i })!;
-    expect(upsertStrategy(list, { ...s, name: "extra" })).toBeNull();
-    expect(upsertStrategy(list, { ...s, name: "n3" })).toHaveLength(MAX_BT_STRATEGIES);
-  });
-});
-
-import { indexAtTime, sliceTo, clampStart, nextCursor, jumpIndex, jumpToTimeIndex, minCursor, lastIndex, parseJumpInput, isIntradayTf } from "@/lib/proPanels/replayLogic";
+import { indexAtTime, sliceTo, clampStart, nextCursor, jumpIndex, jumpToTimeIndex, minCursor, lastIndex, parseJumpInput, isIntradayTf, replayIntervalMs, randomStartIndex, fmtReplayLabel, speedLabel, REPLAY_SPEEDS } from "@/lib/proPanels/replayLogic";
 describe("replay logic", () => {
   const cs = Array.from({ length: 100 }, (_, i) => ({ time: 1000 + i * 60, open: 1, high: 1, low: 1, close: 1 }));
   it("finds index and slices", () => {
@@ -112,5 +66,25 @@ describe("replay jump", () => {
   it("detects intraday timeframes", () => {
     for (const t of ["1m", "5m", "15m", "30m", "1h", "4h"]) expect(isIntradayTf(t)).toBe(true);
     for (const t of ["1D", "1W", "1M"]) expect(isIntradayTf(t)).toBe(false);
+  });
+});
+
+describe("replay bar", () => {
+  it("maps speed to update interval", () => {
+    expect(replayIntervalMs("1")).toBe(1000);
+    expect(replayIntervalMs("0.1")).toBe(10000);
+    expect(replayIntervalMs("10")).toBe(100);
+    expect(REPLAY_SPEEDS.map(speedLabel)).toContain("0.5x");
+  });
+  it("picks a random start inside the playable range", () => {
+    expect(randomStartIndex(100, 0)).toBe(19);
+    expect(randomStartIndex(100, 0.999999)).toBe(98);
+    expect(randomStartIndex(100, 0.5)).toBeGreaterThanOrEqual(19);
+    expect(randomStartIndex(5, 0.7)).toBe(3);
+  });
+  it("formats the select-bar axis label", () => {
+    const t = Date.UTC(2026, 11, 10, 8, 44) / 1000;
+    expect(fmtReplayLabel(t, true)).toBe("Re: Thu 10 Dec '26  08:44");
+    expect(fmtReplayLabel(t, false)).toBe("Re: Thu 10 Dec '26");
   });
 });

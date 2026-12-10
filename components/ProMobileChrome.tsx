@@ -7,10 +7,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   AlarmClock, AlarmClockPlus, BarChartHorizontal, BookOpen, Camera, Check, CandlestickChart, AreaChart, LineChart, ChevronRight, Ellipsis, Layers, List, Maximize, Menu,
-  Minimize, Redo2, Rewind, Settings, Undo2, Waves, CalendarDays, MessageCircle, Library, FlaskConical, NotebookPen, type LucideIcon,
+  Minimize, Redo2, Rewind, Settings, Undo2, Waves, CalendarDays, MessageCircle, Library, NotebookPen, type LucideIcon,
 } from "lucide-react";
-import type { ChartStyle, Timeframe } from "@/lib/marketData/types";
-import { INTERVAL_GROUPS, legendInterval } from "@/lib/proChart/tvFormat";
+import type { ChartStyle, MarketCategory, Timeframe } from "@/lib/marketData/types";
+import { intervalGroupsFor, legendInterval } from "@/lib/proChart/tvFormat";
 import type { ProRailTab } from "./ProChart";
 import { isSelfPop } from "@/lib/proChart/useDialogDismiss";
 import { ProAppSheet } from "./ProAppSheet";
@@ -33,6 +33,8 @@ const SWIPE_COMMIT = 16;
 
 export type ProMobileChromeProps = {
   symbol: string;
+  /** دسته‌ی نماد برای پنهان‌کردن تایم‌فریم‌های بی‌منبع */
+  category?: MarketCategory;
   tf: Timeframe;
   style: ChartStyle;
   watchlist: string[];
@@ -57,7 +59,7 @@ export type ProMobileChromeProps = {
   onSettings: () => void;
   onReplay?: () => void;
   replayActive?: boolean;
-  /** rail panels (watchlist, alerts, journal, calendar, chat, library) and bottom-strip panels (backtest, paper trading) */
+  /** rail panels (watchlist, alerts, journal, calendar, chat, library) and bottom-strip panels (paper trading) */
   panels: ProRailTab[];
   host: HTMLElement | null;
 };
@@ -250,7 +252,7 @@ export default function ProMobileChrome(p: ProMobileChromeProps) {
 
       {sheet?.kind === "interval" && (
         <ProAppSheet title="Interval" mode="bottom" onClose={close}>
-          {INTERVAL_GROUPS.map((g) => (
+          {intervalGroupsFor(p.category, p.tf).map((g) => (
             <div key={g.title} role="group" aria-label={g.title}>
               <div className="pa-sec">{g.title}</div>
               {g.items.map((it) => (
@@ -277,7 +279,6 @@ export default function ProMobileChrome(p: ProMobileChromeProps) {
               {navHidden && panel("journal") && <Row icon={<BookOpen size={24} strokeWidth={1.5} />} label="Journal and tools" chevron onClick={() => open({ kind: "panel", id: "journal" })} />}
               {navHidden && panel("alerts") && <Row icon={<AlarmClockPlus size={24} strokeWidth={1.5} />} label="Create alert" onClick={() => open({ kind: "panel", id: "alerts" })} />}
               {p.onReplay && <Row icon={<Rewind size={24} strokeWidth={1.5} />} label="Bar replay" on={!!p.replayActive} onClick={run(p.onReplay)} />}
-              {panel("bt-backtest") && <Row icon={<FlaskConical size={24} strokeWidth={1.5} />} label="Backtest" chevron onClick={() => open({ kind: "panel", id: "bt-backtest" })} />}
               {panel("bt-paper") && <Row icon={<NotebookPen size={24} strokeWidth={1.5} />} label="Paper trading" chevron onClick={() => open({ kind: "panel", id: "bt-paper" })} />}
               {panel("calendar") && <Row icon={<CalendarDays size={24} strokeWidth={1.5} />} label="Economic calendar" chevron onClick={() => open({ kind: "panel", id: "calendar" })} />}
               {panel("chat") && <Row icon={<MessageCircle size={24} strokeWidth={1.5} />} label="Symbol chat" chevron onClick={() => open({ kind: "panel", id: "chat" })} />}

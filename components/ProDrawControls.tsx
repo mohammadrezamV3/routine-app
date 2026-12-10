@@ -9,6 +9,18 @@ import { STATS_OPTIONS, statsConfig, statsField, type StatsMode } from "@/lib/pr
 import type { LineStyleName } from "@/lib/proChart/drawStyle";
 import "./pro-draw.css";
 
+const OVERLAY_SEL = ".tvd-ov, .pc-ov, .modal-overlay, .tvd-sheet-ov, .tvd-sheet2-ov, .pa-ov";
+/**
+ * Call from an outside-pointerdown handler that just closed a popup: when the press landed on a dialog backdrop, the click that follows
+ * is swallowed so the popup closes first and the dialog stays open (the next outside click then closes the dialog).
+ */
+export function swallowBackdropClick(target: EventTarget | null) {
+  if (!(target as HTMLElement | null)?.closest?.(OVERLAY_SEL)) return;
+  const stop = (ev: Event) => { ev.stopPropagation(); ev.preventDefault(); };
+  window.addEventListener("click", stop, { capture: true, once: true });
+  window.setTimeout(() => window.removeEventListener("click", stop, true), 600);
+}
+
 /** Solid popup menu (portal, fixed). Below the anchor (toolbar dropdowns) or to its right ("end", toolbar flyouts). */
 export function FloatMenu({
   anchor, host, onClose, children, label, minWidth, placement = "below", className, onEnter, onLeave,
@@ -36,8 +48,8 @@ export function FloatMenu({
     setPos({ top: top - hr.top, left: left - hr.left });
   }, [anchor, host, placement]);
   useEffect(() => {
-    const down = (e: PointerEvent) => { const t = e.target as Node; if ((t as HTMLElement).closest?.(".tvd-menu, .tvd-cell-grp.is-open")) return; if (!ref.current?.contains(t) && !anchor?.contains(t)) onClose(); };
-    const key = (e: KeyboardEvent) => { if (e.key === "Escape") { e.stopPropagation(); onClose(); } };
+    const down = (e: PointerEvent) => { const t = e.target as Node; if ((t as HTMLElement).closest?.(".tvd-menu, .tvd-cell-grp.is-open")) return; if (!ref.current?.contains(t) && !anchor?.contains(t)) { swallowBackdropClick(t); onClose(); } };
+    const key = (e: KeyboardEvent) => { if (e.key === "Escape") { e.stopImmediatePropagation(); e.stopPropagation(); onClose(); } };
     document.addEventListener("pointerdown", down, true);
     document.addEventListener("keydown", key, true);
     return () => { document.removeEventListener("pointerdown", down, true); document.removeEventListener("keydown", key, true); };

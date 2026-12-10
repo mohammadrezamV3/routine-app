@@ -5,7 +5,7 @@
 :is(.pc-root, .pc-pop, .pc-dialog, .pc-sheet, .pc-ov, .pc-tvx){
   --tv-bg:#ffffff; --tv-bg2:#ffffff; --tv-canvas:#ffffff; --tv-gap:#e0e3eb;
   --tv-text:#131722; --tv-sub:#787b86; --tv-border:#e0e3eb; --tv-hover:#f0f3fa; --tv-sel:#e3effd;
-  --tv-accent:#2962ff; --tv-up:#089981; --tv-down:#f23645; --tv-shadow:0 2px 4px rgba(0,0,0,.2), 0 0 1px rgba(0,0,0,.1);
+  --tv-accent:#2962ff; --tv-up:#089981; --tv-down:#f23645; --tv-shadow:none;
   --tv-input:#ffffff; --tv-ctl:#f0f3fa;
   --tv-font:-apple-system, BlinkMacSystemFont, "Trebuchet MS", Roboto, Ubuntu, sans-serif;
   font-family:var(--tv-font); direction:ltr; text-align:left; letter-spacing:0;
@@ -13,7 +13,7 @@
 body[data-theme="dark"] :is(.pc-root, .pc-pop, .pc-dialog, .pc-sheet, .pc-ov, .pc-tvx){
   --tv-bg:#131722; --tv-bg2:#1e222d; --tv-canvas:#131722; --tv-gap:#000000;
   --tv-text:#d1d4dc; --tv-sub:#787b86; --tv-border:#2a2e39; --tv-hover:#2a2e39; --tv-sel:#1e3a6e;
-  --tv-accent:#2962ff; --tv-shadow:0 2px 4px rgba(0,0,0,.5), 0 0 1px rgba(0,0,0,.4);
+  --tv-accent:#2962ff; --tv-shadow:none;
   --tv-input:#131722; --tv-ctl:#2a2e39;
 }
 

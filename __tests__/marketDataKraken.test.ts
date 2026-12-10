@@ -5,7 +5,8 @@ import { providerOrder } from "@/lib/marketData/routing";
 import { KRAKEN_INTERVAL, KRAKEN_NOTE, krakenProvider, krakenUrl, parseKrakenOhlc } from "@/lib/marketData/providers/kraken";
 import { BASIS_HOLD_MS, adjustedNote, basisEligible, basisKey, basisMaxFraction, clearBasis, heldBasis, isBasisSymbol, rawBasis, updateBasis } from "@/lib/marketData/spotBasis";
 import { chainFor, __resetMarketCaches, getCandles } from "@/lib/marketData/server";
-import { TIMEFRAMES } from "@/lib/marketData/types";
+import { NATIVE_TFS, planFetch } from "@/lib/marketData/timeframes";
+import { nativeInterval, ProviderError } from "@/lib/marketData/providers/types";
 
 const sym = (c: string) => findSymbol(c)!;
 
@@ -43,8 +44,16 @@ describe("kraken parsing, mapping and urls", () => {
     expect(krakenProvider.supports(sym("EURUSD"))).toBe(true);
     expect(krakenProvider.supports(sym("AUDUSD"))).toBe(false);
   });
-  it("supports 1m..4h natively and not daily and above", () => {
-    expect(TIMEFRAMES.filter((t) => krakenProvider.supportsTf!(t))).toEqual(["1m", "5m", "15m", "30m", "1h", "4h"]);
+  it("is native on 1m..4h only; the rest aggregates from a native timeframe and daily+ is not served", () => {
+    expect(NATIVE_TFS.kraken).toEqual(["1m", "5m", "15m", "30m", "1h", "4h"]);
+    for (const t of NATIVE_TFS.kraken) expect(KRAKEN_INTERVAL[t], t).toBeDefined();
+    expect(planFetch("kraken", "2m")).toEqual({ fetchTf: "1m", factor: 2 });
+    expect(planFetch("kraken", "10m")).toEqual({ fetchTf: "5m", factor: 2 });
+    expect(planFetch("kraken", "45m")).toEqual({ fetchTf: "15m", factor: 3 });
+    expect(planFetch("kraken", "3h")).toEqual({ fetchTf: "1h", factor: 3 });
+    expect(planFetch("kraken", "30s")).toBeNull();
+    expect(planFetch("kraken", "1D")).toBeNull();
+    expect(() => nativeInterval(KRAKEN_INTERVAL, "2m")).toThrow(ProviderError);
     expect(KRAKEN_INTERVAL["4h"]).toBe(240);
     expect(krakenUrl("EURUSD", 1)).toBe("https://api.kraken.com/0/public/OHLC?pair=EURUSD&interval=1");
     expect(krakenUrl("GBPUSD", 5, 1796855000.7)).toBe("https://api.kraken.com/0/public/OHLC?pair=GBPUSD&interval=5&since=1796855000");
@@ -58,19 +67,19 @@ describe("kraken parsing, mapping and urls", () => {
 
 describe("kraken routing", () => {
   const env = { oanda: true, twelvedata: true };
-  it("forex candles: OANDA → Twelve Data → Kraken → Yahoo; quotes unchanged", () => {
-    expect(providerOrder("forex", env)).toEqual(["oanda", "twelvedata", "kraken", "yahoo"]);
+  it("forex candles: OANDA → Dukascopy → Twelve Data → Kraken → Yahoo; quotes unchanged", () => {
+    expect(providerOrder("forex", env)).toEqual(["oanda", "dukascopy", "twelvedata", "kraken", "yahoo"]);
     expect(providerOrder("forex", env, "quotes")).toEqual(["oanda", "swissquote", "twelvedata", "yahoo"]);
     expect(providerOrder("forex", { ...env, forced: "kraken" })).toEqual(["kraken", "yahoo"]);
     expect(providerOrder("metals", env)).not.toContain("kraken");
     expect(providerOrder("crypto", env)).not.toContain("kraken");
   });
-  it("chainFor skips Kraken for other pairs and for unsupported timeframes", () => {
+  it("chainFor skips Kraken for other pairs", () => {
     const e = {} as unknown as NodeJS.ProcessEnv;
-    expect(chainFor(sym("EURUSD"), e).map((p) => p.id)).toEqual(["kraken", "yahoo"]);
-    expect(chainFor(sym("EURUSD"), e, "candles", "1m").map((p) => p.id)).toEqual(["kraken", "yahoo"]);
-    expect(chainFor(sym("EURUSD"), e, "candles", "1D").map((p) => p.id)).toEqual(["yahoo"]);
-    expect(chainFor(sym("AUDUSD"), e, "candles", "1m").map((p) => p.id)).toEqual(["yahoo"]);
+    expect(chainFor(sym("EURUSD"), e).map((p) => p.id)).toEqual(["dukascopy", "kraken", "yahoo"]);
+    expect(chainFor(sym("GBPUSD"), e).map((p) => p.id)).toEqual(["dukascopy", "kraken", "yahoo"]);
+    expect(chainFor(sym("AUDUSD"), e).map((p) => p.id)).toEqual(["dukascopy", "yahoo"]);
+    expect(chainFor(sym("EURUSD"), e, "quotes").map((p) => p.id)).toEqual(["swissquote", "yahoo"]);
   });
 });
 
@@ -137,12 +146,13 @@ describe("forex and metals through the server chain", () => {
     __resetMarketCaches();
     delete process.env.OANDA_API_TOKEN;
     delete process.env.TWELVEDATA_API_KEY;
-    delete process.env.MARKET_DATA_PROVIDER;
+    delete process.env.MARKET_DATA_PROVIDER; // هر تست منبع اول خودش رو اجبار می‌کنه (Dukascopy اینجا موضوع نیست)
     vi.stubGlobal("fetch", vi.fn(async (input: unknown) => { const url = String(input); calls.push(url); return handler(url); }));
   });
   afterEach(() => { vi.unstubAllGlobals(); process.env = { ...saved }; __resetMarketCaches(); });
 
   it("EURUSD 1m tail comes from Kraken, shifted to the Swissquote bid; no jump between the last two candles", async () => {
+    process.env.MARKET_DATA_PROVIDER = "kraken";
     const m = minute();
     handler = (url) => url.includes("swissquote") ? json(SQ(1.0890)) : url.includes("kraken") ? kraken(krakenRows(4, m)) : json({}, 500);
     const r = await getCandles("EURUSD", "1m", undefined, { tail: true });
@@ -156,7 +166,8 @@ describe("forex and metals through the server chain", () => {
     expect(calls.some((c) => c.includes("api.kraken.com/0/public/OHLC?pair=EURUSD&interval=1&since="))).toBe(true);
   });
 
-  it("Yahoo forex (AUDUSD) is shifted as a whole series, forming candle pinned to the bid", async () => {
+  it("Yahoo forex (AUDUSD) is shifted as a whole series by the slow basis (no pinning to the bid)", async () => {
+    process.env.MARKET_DATA_PROVIDER = "yahoo";
     const m = minute();
     handler = (url) => url.includes("swissquote") ? json(SQ(0.6600)) : json(yahooFx(4, m, 0.6606));
     const r = await getCandles("AUDUSD", "1m", undefined, { tail: true });
@@ -164,7 +175,16 @@ describe("forex and metals through the server chain", () => {
     expect(r.candles.length).toBe(3);
     expect(r.candles[0].close).toBeCloseTo(0.6600, 5);
     expect(r.candles[1].close).toBeCloseTo(0.6600, 5);
-    expect(r.candles[2].close).toBe(0.66);
+    expect(r.candles[2].close).toBe(0.66); // basis اولین نمونه = دقیقا اختلاف همین لحظه
+    expect(r.basis).toBeCloseTo(-0.0006, 5);
+  });
+
+  it("Dukascopy forex is real spot: no basis even though Swissquote is live", async () => {
+    handler = (url) => url.includes("swissquote") ? json(SQ(1.0890)) : json({}, 500);
+    const r = await getCandles("EURUSD", "1m", undefined, { tail: true }).catch(() => null);
+    // فید ساختگی Dukascopy خرابه و زنجیره به کراکن/یاهو می‌ره؛ مهم اینه هیچ‌وقت منبع Dukascopy با basis برنمی‌گرده
+    expect(r?.source).not.toBe("Dukascopy");
+    expect(calls.some((c) => c.includes("dukascopy"))).toBe(true);
   });
 
   it("OANDA forex stays untouched (already bid)", async () => {
@@ -177,6 +197,7 @@ describe("forex and metals through the server chain", () => {
   });
 
   it("stale spot after a live one: basis is held, series stays shifted, last candle is not pinned to the stale bid", async () => {
+    process.env.MARKET_DATA_PROVIDER = "kraken";
     const m = minute();
     let spotNow: unknown = SQ(1.0890);
     let px = 1.0860;
@@ -197,6 +218,7 @@ describe("forex and metals through the server chain", () => {
   });
 
   it("gold with a stale spot keeps the last basis and the perpetual note does not flip back", async () => {
+    process.env.MARKET_DATA_PROVIDER = "okx";
     const m5 = Math.floor(Date.now() / 300_000) * 300;
     const okx = (ts: number) => json({ code: "0", data: [[String(ts * 1000), "3790", "3792", "3789", "3791", "5", "1", "1", "0"], [String((ts - 300) * 1000), "3788", "3791", "3787", "3790", "7", "1", "1", "1"]] });
     const sqGold = (bid: number, ts: number) => [{ spreadProfilePrices: [{ spreadProfile: "prime", bid, ask: bid + 0.4 }], ts }];
@@ -214,6 +236,7 @@ describe("forex and metals through the server chain", () => {
   });
 
   it("no basis ever learned and spot stale: series stays raw (no invented shift)", async () => {
+    process.env.MARKET_DATA_PROVIDER = "kraken";
     const m = minute();
     handler = (url) => url.includes("swissquote") ? json(SQ(1.0890, Date.now() - 60_000)) : url.includes("kraken") ? kraken(krakenRows(3, m)) : json({}, 500);
     const r = await getCandles("EURUSD", "1m", undefined, { tail: true });
@@ -222,6 +245,7 @@ describe("forex and metals through the server chain", () => {
   });
 
   it("history: first page from Kraken (shifted), pages beyond its window fall back to Yahoo with the same level", async () => {
+    process.env.MARKET_DATA_PROVIDER = "kraken";
     const m = minute();
     const oldest = m - 719 * 60;
     handler = (url) => {
@@ -254,6 +278,7 @@ describe("forex and metals through the server chain", () => {
   });
 
   it("history page falls back to Yahoo when Kraken errors, and Kraken is not marked down by an empty out-of-window page", async () => {
+    process.env.MARKET_DATA_PROVIDER = "kraken";
     const m = minute();
     handler = (url) => url.includes("swissquote") ? json(SQ(1.0890)) : url.includes("kraken") ? json({ error: ["EGeneral:Internal error"], result: {} }) : json(yahooFx(300, m - 3600, 1.0905));
     const p = await getCandles("EURUSD", "1h", m - 7200);
@@ -261,7 +286,19 @@ describe("forex and metals through the server chain", () => {
     expect(p.candles.length).toBeGreaterThan(0);
   });
 
+  it("2m is aggregated from Kraken 1m candles (non-native timeframe)", async () => {
+    process.env.MARKET_DATA_PROVIDER = "kraken";
+    const m = minute();
+    handler = (url) => url.includes("swissquote") ? json(SQ(1.0890)) : url.includes("kraken") ? kraken(krakenRows(40, m)) : json({}, 500);
+    const r = await getCandles("EURUSD", "2m");
+    expect(r.source).toBe("Kraken");
+    expect(r.candles.length).toBeGreaterThan(10);
+    for (const c of r.candles) expect(c.time % 120).toBe(0);
+    expect(calls.some((c) => /interval=1(&|$)/.test(c))).toBe(true);
+  });
+
   it("daily and higher never touch Kraken", async () => {
+    process.env.MARKET_DATA_PROVIDER = "kraken";
     handler = (url) => url.includes("swissquote") ? json(SQ(1.0890)) : url.includes("kraken") ? kraken([]) : json(yahooFx(5, minute() - 86400 * 2, 1.0905));
     const r = await getCandles("EURUSD", "1D");
     expect(r.source).toBe("Yahoo Finance");
