@@ -116,18 +116,20 @@ type Props = {
   bottomRequest?: { id: string; n: number } | null;
 };
 
-type Colors = { text: string; win: string; loss: string; grid: string; cross: string; accent: string; light: boolean };
+type Colors = { text: string; win: string; loss: string; grid: string; cross: string; accent: string; light: boolean; black: boolean };
 
 /** پالت TradingView (روشن و تیره): متن محور، شبکه، کراس‌هیر */
-function readColors(light: boolean): Colors {
+/** black: the phone terminal in the dark theme is true black (see pro-app.css), so grid and scale lines get quieter greys */
+function readColors(light: boolean, black = false): Colors {
   return {
     text: light ? "#131722" : "#D1D4DC",
     win: "#089981",
     loss: "#F23645",
     accent: "#2962FF",
-    grid: light ? "#F0F3FA" : "#242832",
+    grid: light ? "#F0F3FA" : black ? "#161616" : "#242832",
     cross: "#9598A1",
     light,
+    black: black && !light,
   };
 }
 
@@ -141,7 +143,7 @@ function chartLook(lw: LW, c: Colors, cs: ChartSettings) {
   const cross = k.crossColor ?? c.cross;
   const mode = cs.scale.mode === "log" ? lw.PriceScaleMode.Logarithmic : cs.scale.mode === "percent" ? lw.PriceScaleMode.Percentage : lw.PriceScaleMode.Normal;
   const crossMode = !k.crossOn ? lw.CrosshairMode.Hidden : cs.magnet === "strong" ? lw.CrosshairMode.MagnetOHLC : cs.magnet === "weak" ? lw.CrosshairMode.Magnet : lw.CrosshairMode.Normal;
-  const line = k.linesColor ?? (c.light ? "#E0E3EB" : "#2A2E39");
+  const line = k.linesColor ?? (c.light ? "#E0E3EB" : c.black ? "#1F1F1F" : "#2A2E39");
   return {
     layout: { textColor: k.textColor ?? c.text, fontSize: k.fontSize, panes: { separatorColor: line, separatorHoverColor: withAlpha(c.accent, 0.3), enableResize: true } },
     grid: { vertLines: grid(k.vGrid, k.vGridColor), horzLines: grid(k.hGrid, k.hGridColor) },
@@ -333,7 +335,7 @@ export default function ProChart({ initialSymbol, symbol: symbolProp, onSymbolCh
       const lw = await import("lightweight-charts");
       if (cancelled || !hostElRef.current) return;
       lwRef.current = lw;
-      const c = readColors(light);
+      const c = readColors(light, narrow);
       colorsRef.current = c;
       chart = lw.createChart(hostElRef.current, {
         autoSize: true,
@@ -387,7 +389,7 @@ export default function ProChart({ initialSymbol, symbol: symbolProp, onSymbolCh
   useEffect(() => {
     const chart = chartRef.current; const lw = lwRef.current;
     if (!chart || !lw || !ready) return;
-    const c = readColors(light);
+    const c = readColors(light, narrow);
     colorsRef.current = c;
     chart.applyOptions(chartLook(lw, c, cs));
     const t = setTimeout(() => {
@@ -397,7 +399,7 @@ export default function ProChart({ initialSymbol, symbol: symbolProp, onSymbolCh
     }, 90);
     return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [light, ready, cs]);
+  }, [light, ready, cs, narrow]);
 
   // منطقه‌ی زمانی چارت: ذخیره‌شده یا منطقه‌ی مرورگر
   useEffect(() => {

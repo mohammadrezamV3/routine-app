@@ -3,6 +3,16 @@
 
 /* ---- terminal root as a full-screen column ---- */
 @media (max-width:899px){
+  /* phone palette: TRUE BLACK in the dark theme (iOS style), exposed as variables for every phone sheet (drawings, indicators, ...) */
+  html body .pc-term.is-narrow{ --pa-black:#ffffff; --pa-sheet:#ffffff; --pa-tile:#f2f2f7; --pa-tile-press:#e5e5ea; --pa-sub:#6c6c70; --pa-star:#f5a623; }
+  body[data-theme="dark"] .pc-term.is-narrow{
+    --pa-black:#000000; --pa-sheet:#1c1c1e; --pa-tile:#2c2c2e; --pa-tile-press:#3a3a3c; --pa-sub:#8e8e93; --pa-star:#f5a623;
+    --tv-bg:#000000; --tv-bg2:#000000; --tv-canvas:#000000; --tv-gap:#000000; --tv-input:#000000;
+    --tv-border:#1f1f1f; --tv-ctl:#2c2c2e; --tv-hover:#2c2c2e;
+  }
+  /* sheets sit on the lifted iOS surface, their controls on the tile grey */
+  html body .pc-term.is-narrow .pa-sheet{ --tv-bg:var(--pa-sheet); --tv-bg2:var(--pa-sheet); --tv-sub:var(--pa-sub); --tv-input:var(--pa-tile); }
+  body[data-theme="dark"] .pc-term.is-narrow .pa-sheet{ --tv-ctl:var(--pa-tile); --tv-hover:var(--pa-tile-press); --tv-border:#38383a; }
   html body .pc-term.is-narrow:not(.is-pfull){
     position:relative; min-height:0; background:var(--tv-bg); overflow:hidden;
     padding-top:env(safe-area-inset-top); padding-inline:env(safe-area-inset-left) env(safe-area-inset-right);
@@ -57,12 +67,9 @@
   .pa-grow{ flex:1 1 auto; }
   .pa-bar{ position:relative; z-index:2; flex:none; display:flex; align-items:center; height:var(--pa-bar-h, 52px); padding:0 4px 0 8px; gap:2px; background:var(--tv-bg); border-top:1px solid var(--tv-border); overflow:hidden; }
   html body .pc-term .pa-bar :where(button){ all:unset; box-sizing:border-box; cursor:pointer; color:var(--tv-text); -webkit-tap-highlight-color:transparent; }
+  /* symbol / interval chips are tiny vertical wheels (ProWheelPicker + pro-wheelpick.css) */
   html body .pc-term .pa-sym{ position:relative; width:112px; height:var(--pa-bar-h, 52px); flex:none; overflow:hidden; touch-action:none; }
-  .pa-sym-track{ position:absolute; inset:0; will-change:transform; --k:0; }
-  .pa-sym-row{ position:absolute; inset-inline:0; height:28px; top:0; display:flex; align-items:center; font-size:17px; font-weight:600; letter-spacing:0; white-space:nowrap; }
-  .pa-sym-row.is-cur{ top:12px; height:28px; opacity:calc(1 - var(--k) * .55); }
-  .pa-sym-row.is-nb{ margin-top:12px; font-size:15px; font-weight:500; color:var(--tv-sub); opacity:calc(var(--k) * .9); }
-  html body .pc-term .pa-tf{ height:var(--pa-bar-h, 52px); min-width:40px; padding:0 4px; display:inline-flex; align-items:center; font-size:17px; font-weight:500; color:var(--tv-text); }
+  html body .pc-term .pa-tf{ height:var(--pa-bar-h, 52px); min-width:40px; padding:0 4px; display:block; font-size:17px; font-weight:500; color:var(--tv-text); }
   html body .pc-term .pa-ib{ position:relative; width:42px; height:44px; flex:none; display:inline-flex; align-items:center; justify-content:center; border-radius:8px; }
   html body .pc-term .pa-ib:active, html body .pc-term .pa-tf:active{ background:var(--tv-hover); }
   html body .pc-term .pa-ib[disabled]{ opacity:.35; }
@@ -91,8 +98,6 @@
   html body .pc-term .pa-row{ transition:background-color .12s ease-out; }
   html body .pc-term .pa-row:active .pa-row-ico{ transform:scale(.94); }
   .pa-row-ico{ transition:transform .12s ease-out; }
-  /* interval chip: the label slides when swiped, so it needs its own box */
-  .pa-tf-lbl{ display:inline-block; will-change:transform; }
   /* panel switches (watchlist, alerts, journal): the new pane slides in from the side of its tab */
   @keyframes pa-swap{ from{ transform:translateX(calc(var(--dir, 1) * 28px)); opacity:0 } to{ transform:none; opacity:1 } }
   .pa-swap{ animation:pa-swap .26s cubic-bezier(.2,.8,.3,1); }
@@ -115,7 +120,7 @@
   .pa-ov.is-full{ bottom:var(--pa-nav-h, 0px); }
   .pa-ov.is-out{ animation:pa-fade-out .19s ease-out forwards; }
   .pa-sheet{
-    position:absolute; z-index:41; inset-inline:0; bottom:0; display:flex; flex-direction:column; background:var(--tv-bg); color:var(--tv-text);
+    position:absolute; z-index:41; inset-inline:0; bottom:0; display:flex; flex-direction:column; background:var(--pa-sheet, var(--tv-bg)); color:var(--tv-text);
     border-radius:12px 12px 0 0; box-shadow:0 -4px 24px rgba(0,0,0,.35); animation:pa-up .38s cubic-bezier(.2,.9,.25,1.04); will-change:transform; touch-action:pan-y;
     -webkit-user-select:none; user-select:none;
   }
@@ -181,8 +186,8 @@ html[data-perf-weak] .pa-swap, html[data-perf-weak] .pa-nav-btn.is-on .pa-nav-ic
 @media (max-width:389px){
   html body .pc-term .pa-sym{ width:88px; }
   html body .pc-term .pa-ib, html body .pc-term .pa-drawwrap .tvd-ib{ width:40px; }
-  html body .pc-term .pa-tf{ min-width:40px; font-size:16px; }
-  html body .pc-term .pa-sym-row{ font-size:16px; }
+  html body .pc-term .pa-bar .pa-tf{ width:42px; }
+  html body .pc-term .pwp-mini-r{ font-size:16px; }
   .pa-bar{ padding-inline:6px 0; }
 }
 
