@@ -55,16 +55,16 @@ html body .pd-fav, html body .pc-favbar{ animation:tvScaleIn var(--tv-dur) var(-
   transition:opacity var(--tv-dur-fast) var(--tv-ease), transform var(--tv-dur-fast) var(--tv-ease-out);
 }
 .pc-tip.is-above{ transform:translateY(2px); }
-.pc-tip.is-on{ opacity:1; transform:none; }
-body[data-theme="dark"] .pc-tip{ background:#363a45; color:#d1d4dc; }
-.pc-rail-btn[data-tip]::after{ transition-duration:var(--tv-dur-fast); }
+.pc-tip.is-left{ transform:translateX(2px); border-radius:6px; }
+.pc-tip.is-on, .pc-tip.is-left.is-on{ opacity:1; transform:none; }
+body[data-theme="dark"] .pc-tip{ background:#2a2a2a; color:#dbdbdb; }
 
 /* ── press + highlight transitions of toolbar controls ── */
 html body .pc-root :is(.pc-tb, .pc-rb, .pc-btab, .pc-iconbtn, .pc-wl-name, .pc-rail-btn, .pc-btn-blue),
 html body .pc-root :is(.pc-tb, .pc-rb, .pc-btab, .pc-iconbtn, .pc-wl-name, .pc-rail-btn, .pc-btn-blue):is(:hover, :active, :focus){
   transition:background-color var(--tv-dur-fast) var(--tv-ease), color var(--tv-dur-fast) var(--tv-ease), scale var(--tv-dur-fast) var(--tv-ease);
 }
-html body .pc-root :is(.pc-tb-ic, .pc-rb-ic, .pc-iconbtn, .pc-rail-btn):not(:disabled):active{ scale:.92; }
+html body .pc-root :is(.pc-tb-ic, .pc-rb-ic, .pc-iconbtn):not(:disabled):active{ scale:.92; }
 html body .pc-root :is(.pc-tb, .pc-rb):not(.pc-tb-ic):not(.pc-rb-ic):not(:disabled):active{ scale:.97; }
 html body .pc-root :is(.pc-btn-blue):not(:disabled):active{ scale:.97; }
 html body .pc-term .pc-left .btn.btn-icon, html body .tvd .tvd-ib, html body .tvd .tvd-tb-btn, html body .tvd .tvd-tb-arrow{

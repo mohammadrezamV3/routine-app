@@ -51,6 +51,7 @@ import { fmtAxisTick, fmtClock, fmtCrossTime, fmtPct, fmtPriceTv, fmtSigned, fmt
 import { symbolKind, symbolName } from "@/lib/proChart/symbolMeta";
 import "./pro-tv.css";
 import "./pro-motion.css";
+import { ProRailStrip } from "./ProRailStrip";
 import { ProTip } from "./ProTip";
 import { animateToRealTime, cancelScrollAnim, isScrolledAway } from "@/lib/proChart/motion";
 
@@ -126,12 +127,12 @@ type Colors = { text: string; win: string; loss: string; grid: string; cross: st
 /** black: the phone terminal in the dark theme is true black (see pro-app.css), so grid and scale lines get quieter greys */
 function readColors(light: boolean, black = false): Colors {
   return {
-    text: light ? "#131722" : "#D1D4DC",
+    text: light ? "#131722" : "#DBDBDB",
     win: "#089981",
     loss: "#F23645",
     accent: "#2962FF",
-    grid: light ? "#F0F3FA" : black ? "#161616" : "#242832",
-    cross: "#9598A1",
+    grid: light ? "#F0F3FA" : "#1A1A1A",
+    cross: "#8C8C8C",
     light,
     black: black && !light,
   };
@@ -149,11 +150,11 @@ function chartLook(lw: LW, c: Colors, cs: ChartSettings) {
   const cross = k.crossColor ?? c.cross;
   const mode = cs.scale.mode === "log" ? lw.PriceScaleMode.Logarithmic : cs.scale.mode === "percent" ? lw.PriceScaleMode.Percentage : lw.PriceScaleMode.Normal;
   const crossMode = !k.crossOn ? lw.CrosshairMode.Hidden : cs.magnet === "strong" ? lw.CrosshairMode.MagnetOHLC : cs.magnet === "weak" ? lw.CrosshairMode.Magnet : lw.CrosshairMode.Normal;
-  const line = k.linesColor ?? (c.light ? "#E0E3EB" : c.black ? "#1F1F1F" : "#2A2E39");
+  const line = k.linesColor ?? (c.light ? "#E0E3EB" : c.black ? "#1F1F1F" : "#2A2A2A");
   return {
     layout: { textColor: k.textColor ?? c.text, fontSize: k.fontSize, panes: { separatorColor: line, separatorHoverColor: withAlpha(c.accent, 0.3), enableResize: true } },
     grid: { vertLines: grid(k.vGrid, k.vGridColor), horzLines: grid(k.hGrid, k.hGridColor) },
-    crosshair: { mode: crossMode, vertLine: { color: cross, style: ls, labelBackgroundColor: c.light ? "#131722" : "#363A45" }, horzLine: { color: cross, style: ls, labelBackgroundColor: c.light ? "#131722" : "#363A45" } },
+    crosshair: { mode: crossMode, vertLine: { color: cross, style: ls, labelBackgroundColor: c.light ? "#131722" : "#2E2E2E" }, horzLine: { color: cross, style: ls, labelBackgroundColor: c.light ? "#131722" : "#2E2E2E" } },
     rightPriceScale: { visible: cs.scale.side === "right", mode, borderVisible: true, borderColor: line },
     leftPriceScale: { visible: cs.scale.side === "left", mode, borderVisible: true, borderColor: line },
     timeScale: { borderVisible: true, borderColor: line, rightOffset: k.marginRight },
@@ -357,7 +358,7 @@ export default function ProChart({ initialSymbol, symbol: symbolProp, onSymbolCh
           panes: { separatorColor: c.grid, separatorHoverColor: withAlpha(c.accent, 0.3), enableResize: true },
         },
         grid: { vertLines: { color: c.grid }, horzLines: { color: c.grid } },
-        crosshair: { mode: lw.CrosshairMode.Normal, vertLine: { color: c.cross, labelBackgroundColor: light ? "#131722" : "#363A45" }, horzLine: { color: c.cross, labelBackgroundColor: light ? "#131722" : "#363A45" } },
+        crosshair: { mode: lw.CrosshairMode.Normal, vertLine: { color: c.cross, labelBackgroundColor: light ? "#131722" : "#2E2E2E" }, horzLine: { color: c.cross, labelBackgroundColor: light ? "#131722" : "#2E2E2E" } },
         handleScroll: { mouseWheel: true, pressedMouseMove: true, horzTouchDrag: true, vertTouchDrag: true },
         handleScale: { mouseWheel: true, pinch: true, axisPressedMouseMove: { time: true, price: true }, axisDoubleClickReset: { time: true, price: true } },
         kineticScroll: { touch: true, mouse: false },
@@ -1557,13 +1558,7 @@ export default function ProChart({ initialSymbol, symbol: symbolProp, onSymbolCh
           </>
         )}
         {!narrow && (
-          <div className="pc-rail-strip" role="tablist" aria-orientation="vertical" aria-label="Side panels">
-            {railTabs.map((t) => (
-              <button key={t.id} type="button" role="tab" aria-selected={term.railOpen && t.id === term.railTab} className={`pc-rail-btn${term.railOpen && t.id === term.railTab ? " is-on" : ""}`} aria-label={t.label} data-tip={t.label} onClick={() => pickRail(t.id)}>
-                {t.icon}{t.badge ? <i className="pc-count pc-rail-badge">{t.badge}</i> : null}
-              </button>
-            ))}
-          </div>
+          <ProRailStrip tabs={railTabs} openId={term.railOpen ? term.railTab : null} onPick={pickRail} />
         )}
       </div>
 
@@ -1609,7 +1604,7 @@ export default function ProChart({ initialSymbol, symbol: symbolProp, onSymbolCh
           precisionAuto={digits}
           timezone={tz}
           onTimezone={setTz}
-          themeColors={{ bg: light ? "#ffffff" : "#131722", grid: colorsRef.current?.grid ?? "rgba(128,128,128,0.1)", cross: colorsRef.current?.cross ?? "#888888", text: colorsRef.current?.text ?? "#8a9099", accent: colorsRef.current?.accent ?? "#00a86b" }}
+          themeColors={{ bg: light ? "#ffffff" : "#000000", grid: colorsRef.current?.grid ?? "rgba(128,128,128,0.1)", cross: colorsRef.current?.cross ?? "#888888", text: colorsRef.current?.text ?? "#8c8c8c", accent: colorsRef.current?.accent ?? "#00a86b" }}
         />
       )}
       {drawSetId && <ProDrawingSettingsDialog host={host} store={store} id={drawSetId} digits={digits} tf={st.tf} getCandles={viewCandles} onClose={() => setDrawSetId(null)} />}

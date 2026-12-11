@@ -1,7 +1,7 @@
 /* بازپخش کندل مثل TradingView: نوار تخت بدون سایه، خط آبی انتخاب کندل. فقط داخل ترمینال چارت (انگلیسی، ltr). */
 .pp-overlay > .pp-pick{ position:absolute; inset:0; pointer-events:none; z-index:6; overflow:hidden; }
 .pp-pick-fade{ position:absolute; top:0; background:rgba(255,255,255,.75); pointer-events:none; }
-body[data-theme="dark"] .pp-pick-fade{ background:rgba(19,23,34,.75); }
+body[data-theme="dark"] .pp-pick-fade{ background:rgba(0,0,0,.75); }
 .pp-pick-line{ position:absolute; top:0; width:0; border-inline-start:1px solid var(--tv-accent, #2962ff); transform:translateX(-0.5px); pointer-events:none; }
 .pp-pick-lbl{
   position:absolute; display:flex; align-items:center; justify-content:center; box-sizing:border-box; white-space:nowrap;

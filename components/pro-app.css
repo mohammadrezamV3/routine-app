@@ -191,22 +191,8 @@ html[data-perf-weak] .pa-swap, html[data-perf-weak] .pa-nav-btn.is-on .pa-nav-ic
   .pa-bar{ padding-inline:6px 0; }
 }
 
-/* ================= right rail (desktop): thin icon strip + side panel ================= */
-html body .pc-term .pc-rail-strip{ width:45px; padding:4px 0; gap:0; align-items:center; background:var(--tv-bg); border-left:1px solid var(--tv-border); }
-html body .pc-root .pc-rail-strip .pc-rail-btn{ width:41px; height:41px; border-radius:6px; color:var(--tv-text); position:relative; display:inline-flex; align-items:center; justify-content:center; flex:none; cursor:pointer; }
-html body .pc-root .pc-rail-strip .pc-rail-btn svg{ width:28px; height:28px; stroke-width:1.2; pointer-events:none; }
-html body .pc-root .pc-rail-strip .pc-rail-btn:hover{ background:var(--tv-hover); }
-html body .pc-root .pc-rail-strip .pc-rail-btn.is-on, html body .pc-root .pc-rail-strip .pc-rail-btn.is-on:hover{ background:var(--tv-sel); color:var(--tv-accent); }
+/* right rail strip + buttons + tooltip: see pro-tv.css (single source) */
 html body .pc-term .pc-rail-strip .pc-rail-badge{ top:3px; right:2px; }
-/* tooltip to the left of the icon (TradingView style: dark, 12px, small delay) */
-html body .pc-root .pc-rail-btn[data-tip]::after{
-  content:attr(data-tip); position:absolute; right:calc(100% + 6px); top:50%; transform:translateY(-50%); white-space:nowrap; z-index:80;
-  padding:6px 8px; border-radius:4px; background:#131722; color:#fff; font:400 12px/1.2 var(--tv-font); pointer-events:none; opacity:0; visibility:hidden; transition:opacity .12s ease .35s;
-}
-body[data-theme="dark"] .pc-root .pc-rail-btn[data-tip]::after{ background:#363a45; color:#d1d4dc; }
-html body .pc-root .pc-rail-btn[data-tip]:hover::after{ opacity:1; visibility:visible; }
-html body .pc-root .pc-rail-btn.is-on[data-tip]::after{ display:none; }
-@media (hover:none){ html body .pc-root .pc-rail-btn[data-tip]::after{ display:none; } }
 
 html body .pc-term .pc-rail-head{ gap:4px; padding-inline:12px 4px; }
 html body .pc-root .pc-rail-x{ all:unset; box-sizing:border-box; width:28px; height:28px; display:inline-flex; align-items:center; justify-content:center; border-radius:4px; color:var(--tv-sub); cursor:pointer; }

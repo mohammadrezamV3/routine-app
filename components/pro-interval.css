@@ -34,7 +34,7 @@ html body .pc-pop .pi-star:focus-visible{ outline:2px solid var(--tv-accent); }
 html body .pc-pop .pi-row.is-active{ background:#2a2e39; }
 html body .pc-pop .pi-row.is-active .pi-item, html body .pc-pop .pi-row.is-active .pi-item:hover{ color:#fff; }
 html body .pc-pop .pi-row.is-active .pi-star{ color:#fff; }
-body[data-theme="dark"] .pc-pop .pi-row.is-active{ background:#434651; }
+body[data-theme="dark"] .pc-pop .pi-row.is-active{ background:#2e2e2e; }
 
 @media (hover:none){
   html body .pc-pop .pi-row .pi-star{ opacity:1; }

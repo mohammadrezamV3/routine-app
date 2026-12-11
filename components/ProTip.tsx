@@ -52,11 +52,21 @@ export function ProTip() {
       const th = tip.offsetHeight;
       let x = r.left + r.width / 2 - tw / 2;
       let y = r.bottom + 8;
-      if (y + th > window.innerHeight - 4) y = r.top - th - 8;
-      x = Math.max(4, Math.min(window.innerWidth - tw - 4, x));
+      let side: "above" | "left" | "below" = "below";
+      if (el.getAttribute("data-ptip-side") === "left" && r.left - tw - 8 >= 4) {
+        // right rail: label sits to the left of the button, vertically centred, never overlapping it
+        side = "left";
+        x = r.left - tw - 8;
+        y = r.top + r.height / 2 - th / 2;
+        y = Math.max(4, Math.min(window.innerHeight - th - 4, y));
+      } else {
+        if (y + th > window.innerHeight - 4) { y = r.top - th - 8; side = "above"; }
+        x = Math.max(4, Math.min(window.innerWidth - tw - 4, x));
+      }
       tip.style.left = `${Math.round(x)}px`;
       tip.style.top = `${Math.round(y)}px`;
-      tip.classList.toggle("is-above", y < r.top);
+      tip.classList.toggle("is-above", side === "above");
+      tip.classList.toggle("is-left", side === "left");
       void tip.offsetWidth;
       tip.classList.add("is-on");
     };
