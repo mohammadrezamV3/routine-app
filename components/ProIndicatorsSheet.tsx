@@ -1,6 +1,7 @@
 "use client";
 
 import { useDialogDismiss } from "@/lib/proChart/useDialogDismiss";
+import { closeWithExit } from "@/lib/proChart/motion";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import dynamic from "next/dynamic";
 import { createPortal } from "react-dom";
@@ -62,7 +63,8 @@ export function ProIndicatorsSheet({
   const editingRef = useRef(false);
   editingRef.current = !!editing;
   // Escape belongs to the script editor while it is open
-  useDialogDismiss(() => { if (!editingRef.current) onClose(); });
+  const closeExit = () => closeWithExit(onClose);
+  useDialogDismiss(() => { if (!editingRef.current) closeExit(); });
   const [source, setSource] = useState<Nav>(initialTab === "create" ? "mine" : initialTab);
   const [favs, setFavs] = useState<IndicatorKind[]>([]);
   useEffect(() => { setFavs(readFavs()); }, []);
@@ -141,11 +143,11 @@ export function ProIndicatorsSheet({
 
   const node = (
     <>
-      <div className="modal-overlay open pc-ov" onClick={onClose} />
+      <div className="modal-overlay open pc-ov" onClick={closeExit} />
       <div className="modal-panel liquid-glass-panel open pc-dialog pi-dlg" role="dialog" aria-label="Indicators, metrics, and strategies" onKeyDown={onKeyNav}>
         <div className="pi-head">
           <h3>Indicators, metrics, and strategies</h3>
-          <button type="button" className="pi-x" aria-label="Close" onClick={onClose}><X size={20} /></button>
+          <button type="button" className="pi-x" aria-label="Close" onClick={closeExit}><X size={20} /></button>
         </div>
         <div className="pi-search">
           <Search size={18} aria-hidden />

@@ -4,9 +4,9 @@
 // a 52px column of 32px buttons; every group button shows the last used tool of the group and has a corner arrow that opens
 // a flyout with grey section headers, shortcut hints and a favorite star. Bottom actions: magnet, stay in drawing mode,
 // lock all, hide all (submenu), remove objects (submenu), favorites toolbar toggle.
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { Check, Eye, EyeOff, ListTree, Lock, LockOpen, Magnet, PenLine, Star, Trash2, X, Pencil } from "lucide-react";
+import { Check, Eye, EyeOff, ListTree, Lock, LockOpen, Magnet, PenLine, Search, Star, Trash2, X, Pencil } from "lucide-react";
 import type { DrawingTool } from "@/lib/marketData/types";
 import type { DrawingStore } from "@/lib/proChart/drawStore";
 import type { MagnetMode } from "@/lib/proChart/chartSettings";
@@ -264,52 +264,201 @@ export function ProDrawToolbar(props: DrawToolbarProps) {
   );
 }
 
-/** mobile: one button in the top bar that opens a bottom tray with every tool (scrollable) and the quick actions */
-export function ProDrawCompact(props: DrawToolbarProps) {
-  const { tool, onTool, host, store, magnet } = props;
-  const open = store.toolsSheet;
-  const setOpen = (v: boolean | ((o: boolean) => boolean)) => store.setToolsSheet(typeof v === "function" ? v(store.toolsSheet) : v);
-  const cur = tool && tool !== "eraser" ? entryOf(tool) : undefined;
-  useEffect(() => {
-    if (!open) return;
-    const key = (e: KeyboardEvent) => { if (e.key === "Escape") setOpen(false); };
-    document.addEventListener("keydown", key);
-    return () => document.removeEventListener("keydown", key);
-  }, [open]);
-  const pick = (t: DrawingTool | null) => { onTool(t); setOpen(false); };
-  const sheet = open && createPortal(
-    <>
-      <div className="tvd-sheet-ov" onPointerDown={() => setOpen(false)} />
-      <div className="tvd tvd-sheet pd-ui" role="dialog" aria-label="Drawing tools" dir="ltr">
-        <div className="tvd-sheet-head">
-          <b>Drawing tools</b>
-          <button type="button" className="tvd-ib" aria-label="Close" onClick={() => setOpen(false)}><X size={20} strokeWidth={1.5} /></button>
-        </div>
-        <div className="tvd-sheet-acts">
-          <button type="button" className={`tvd-chip${magnet !== "off" ? " is-on" : ""}`} onClick={() => props.onMagnet()}><Magnet size={18} strokeWidth={1.5} />Magnet{magnet === "strong" ? " (strong)" : ""}</button>
-          <button type="button" className={`tvd-chip${props.keep ? " is-on" : ""}`} onClick={props.onKeep}><Pencil size={18} strokeWidth={1.5} />Stay in drawing mode</button>
-          <button type="button" className={`tvd-chip${store.lockAll ? " is-on" : ""}`} onClick={() => store.setLockAll(!store.lockAll)}>{store.lockAll ? <Lock size={18} strokeWidth={1.5} /> : <LockOpen size={18} strokeWidth={1.5} />}Lock all</button>
-          <button type="button" className={`tvd-chip${store.hideAll ? " is-on" : ""}`} onClick={() => store.setHideAll(!store.hideAll)}>{store.hideAll ? <EyeOff size={18} strokeWidth={1.5} /> : <Eye size={18} strokeWidth={1.5} />}Hide all</button>
-          <button type="button" className="tvd-chip" disabled={store.items.length === 0} onClick={() => store.clear()}><Trash2 size={18} strokeWidth={1.5} />Remove drawings</button>
-        </div>
-        <div className="tvd-sheet-body">
-          <div className="tvd-mh is-first">CURSORS</div>
-          {CURSORS.map((c) => (
-            <button key={c.id} type="button" className={`tvd-mi${(c.id === "eraser" ? tool === "eraser" : tool === null && store.cursor === c.id) ? " is-on" : ""}`} onClick={() => { if (c.id === "eraser") pick("eraser"); else { store.setCursor(c.id); pick(null); } }}>
-              <span className="tvd-mico"><DrawIcon name={c.icon} /></span><span className="tvd-ml">{c.label}</span>
-            </button>
-          ))}
-          {DRAW_GROUPS.map((g) => <GroupFlyout key={g.id} g={g} tool={tool} favs={props.favs} onFav={props.onFav} onPick={(t) => pick(t)} />)}
-          <div className="tvd-mh">MEASURE</div>
-          <ToolRow e={MEASURE_ENTRY} active={tool === "measure"} fav={!!props.favs?.includes("measure")} onPick={() => pick("measure")} onFav={props.onFav ? () => props.onFav!("measure") : undefined} />
-        </div>
-      </div>
-    </>,
-    host ?? document.body,
+/* ── phone "Drawings" sheet (iOS terminal look): grabber, big title, search, category pills, 3-column tile grid ───────── */
+type SheetItem = { key: string; label: string; icon: React.ReactNode; on?: boolean; disabled?: boolean; fav?: DrawingTool; pick: () => void; keepOpen?: boolean };
+type SheetTab = { id: string; title: string; items: SheetItem[] };
+
+const SNAP_MID = 0.6;   // initial share of the viewport height
+const SNAP_FULL = 0.94; // dragged-up share
+const LONG_MS = 450;
+
+function DrawTile({ it, isFav, pop, onFavToggle, onDone }: { it: SheetItem; isFav: boolean; pop: boolean; onFavToggle?: (t: DrawingTool) => void; onDone: () => void }) {
+  const timer = useRef<number | null>(null);
+  const start = useRef<{ x: number; y: number } | null>(null);
+  const long = useRef(false);
+  const clear = () => { if (timer.current != null) { window.clearTimeout(timer.current); timer.current = null; } };
+  useEffect(() => clear, []);
+  return (
+    <button
+      type="button" className={`ds-tile${it.on ? " is-on" : ""}`} aria-label={it.label} aria-pressed={it.on ? true : undefined} disabled={it.disabled}
+      onPointerDown={(e) => {
+        long.current = false; start.current = { x: e.clientX, y: e.clientY };
+        if (it.fav && onFavToggle) timer.current = window.setTimeout(() => { long.current = true; timer.current = null; onFavToggle(it.fav!); try { navigator.vibrate?.(8); } catch { /* optional */ } }, LONG_MS);
+      }}
+      onPointerMove={(e) => { const s = start.current; if (s && Math.hypot(e.clientX - s.x, e.clientY - s.y) > 8) clear(); }}
+      onPointerUp={clear} onPointerCancel={clear} onPointerLeave={clear}
+      onContextMenu={(e) => e.preventDefault()}
+      onClick={() => { if (long.current) { long.current = false; return; } it.pick(); if (!it.keepOpen) onDone(); }}
+    >
+      <span className="ds-ico">{it.icon}</span>
+      <span className="ds-lbl">{it.label}</span>
+      {isFav && <Star className={`ds-star${pop ? " is-pop" : ""}`} size={14} strokeWidth={1.5} fill="currentColor" aria-hidden />}
+    </button>
   );
+}
+
+function DrawSheet(props: DrawToolbarProps & { onClose: () => void }) {
+  const { tool, onTool, store, magnet, onClose, favs, onFav } = props;
+  const sheet = useRef<HTMLDivElement>(null);
+  const ov = useRef<HTMLDivElement>(null);
+  const tabsEl = useRef<HTMLDivElement>(null);
+  const snap = useRef<"mid" | "full">("mid");
+  const [full, setFull] = useState(false);
+  const closing = useRef(false);
+  const [q, setQ] = useState("");
+  const [pop, setPop] = useState<string | null>(null);
+
+  const favSet = favs ?? [];
+  const pickTool = (t: DrawingTool): SheetItem["pick"] => () => onTool(t);
+  const toolItem = (e: ToolEntry): SheetItem => ({ key: e.tool, label: e.label, icon: <DrawIcon name={e.icon} size={28} />, on: tool === e.tool, fav: e.tool, pick: pickTool(e.tool) });
+
+  const tabs = useMemo<SheetTab[]>(() => {
+    const out: SheetTab[] = [];
+    const fav = favSet.map((t) => entryOf(t)).filter((e): e is ToolEntry => !!e).map(toolItem);
+    if (fav.length) out.push({ id: "favs", title: "Favorites", items: fav });
+    for (const g of DRAW_GROUPS) out.push({ id: g.id, title: g.title, items: groupItems(g).map(toolItem) });
+    const misc: SheetItem[] = [
+      ...CURSORS.map((c): SheetItem => ({
+        key: `cur-${c.id}`, label: c.label, icon: <DrawIcon name={c.icon} size={28} />,
+        on: c.id === "eraser" ? tool === "eraser" : tool === null && store.cursor === c.id,
+        pick: () => { if (c.id === "eraser") onTool("eraser"); else { store.setCursor(c.id); onTool(null); } },
+      })),
+      toolItem(MEASURE_ENTRY),
+      { key: "act-magnet", label: magnet === "strong" ? "Magnet (strong)" : "Magnet", icon: <Magnet size={26} strokeWidth={1.5} />, on: magnet !== "off", pick: () => props.onMagnet(), keepOpen: true },
+      { key: "act-keep", label: "Stay in drawing mode", icon: <Pencil size={26} strokeWidth={1.5} />, on: props.keep, pick: () => props.onKeep(), keepOpen: true },
+      { key: "act-lock", label: "Lock all", icon: store.lockAll ? <Lock size={26} strokeWidth={1.5} /> : <LockOpen size={26} strokeWidth={1.5} />, on: store.lockAll, pick: () => store.setLockAll(!store.lockAll), keepOpen: true },
+      { key: "act-hide", label: "Hide all", icon: store.hideAll ? <EyeOff size={26} strokeWidth={1.5} /> : <Eye size={26} strokeWidth={1.5} />, on: store.hideAll, pick: () => store.setHideAll(!store.hideAll), keepOpen: true },
+      { key: "act-clear", label: "Remove drawings", icon: <Trash2 size={26} strokeWidth={1.5} />, disabled: store.items.length === 0, pick: () => store.clear(), keepOpen: true },
+    ];
+    out.push({ id: "misc", title: "Cursors and tools", items: misc });
+    return out;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [favSet.join(","), tool, store.cursor, magnet, props.keep, store.lockAll, store.hideAll, store.items.length, store.items, store]);
+
+  const [tabId, setTabId] = useState<string>(() => (favSet.length ? "favs" : DRAW_GROUPS[0].id));
+  const [dir, setDir] = useState<0 | 1 | -1>(0);
+  const idx = Math.max(0, tabs.findIndex((t) => t.id === tabId));
+  const active = tabs[idx];
+  const go = (i: number) => {
+    const n = tabs[i]; if (!n || n.id === active.id) return;
+    setDir(i > idx ? 1 : -1); setTabId(n.id);
+  };
+  const query = q.trim().toLowerCase();
+  const shown = useMemo(() => {
+    if (!query) return active.items;
+    const seen = new Set<string>(); const res: SheetItem[] = [];
+    for (const t of tabs) { if (t.id === "favs") continue; for (const it of t.items) if (!seen.has(it.key) && it.label.toLowerCase().includes(query)) { seen.add(it.key); res.push(it); } }
+    return res;
+  }, [query, active, tabs]);
+
+  // the active pill scrolls into the middle of the strip
+  useEffect(() => {
+    const row = tabsEl.current; const el = row?.querySelector<HTMLElement>(".ds-pill.is-on");
+    if (!row || !el) return;
+    row.scrollTo({ left: el.offsetLeft - (row.clientWidth - el.offsetWidth) / 2, behavior: "smooth" });
+  }, [tabId, query]);
+
+  // sheet position: translateY in px (mid 60% / full 94% of the viewport); the sheet is always 94dvh tall
+  const offsetFor = (s: "mid" | "full") => { const h = window.innerHeight * SNAP_FULL; return Math.max(0, h - window.innerHeight * (s === "mid" ? SNAP_MID : SNAP_FULL)); };
+  useLayoutEffect(() => { if (sheet.current) sheet.current.style.transform = `translateY(${offsetFor("mid")}px)`; }, []);
+
+  const close = useCallback(() => {
+    if (closing.current) return; closing.current = true;
+    const el = sheet.current;
+    if (el) { el.style.transition = "transform .22s cubic-bezier(.3,.6,.5,1)"; el.style.transform = "translateY(100%)"; }
+    if (ov.current) { ov.current.style.transition = "opacity .22s ease-out"; ov.current.style.opacity = "0"; }
+    window.setTimeout(onClose, 200);
+  }, [onClose]);
+  useEffect(() => {
+    const key = (e: KeyboardEvent) => { if (e.key === "Escape") { e.stopPropagation(); close(); } };
+    document.addEventListener("keydown", key, true);
+    return () => document.removeEventListener("keydown", key, true);
+  }, [close]);
+
+  // drag on grabber / header: velocity based snap (mid <-> full, down from mid closes)
+  const drag = useRef<{ y: number; base: number; s: { t: number; y: number }[] } | null>(null);
+  const down = (e: React.PointerEvent) => {
+    if ((e.target as HTMLElement).closest("button")) return;
+    drag.current = { y: e.clientY, base: offsetFor(snap.current), s: [{ t: performance.now(), y: e.clientY }] };
+    e.currentTarget.setPointerCapture(e.pointerId);
+  };
+  const move = (e: React.PointerEvent) => {
+    const d = drag.current, el = sheet.current; if (!d || !el) return;
+    const top = offsetFor("full");
+    const y = Math.max(top - 12, d.base + e.clientY - d.y);
+    d.s.push({ t: performance.now(), y: e.clientY }); if (d.s.length > 8) d.s.shift();
+    el.style.transition = "none"; el.style.transform = `translateY(${y}px)`;
+  };
+  const up = (e: React.PointerEvent) => {
+    const d = drag.current, el = sheet.current; drag.current = null; if (!d || !el) return;
+    const last = d.s[d.s.length - 1]; const ref = d.s.find((p) => last.t - p.t <= 100) ?? d.s[0];
+    const v = last.t > ref.t ? (last.y - ref.y) / (last.t - ref.t) : 0; // px/ms, positive = down
+    const cur = d.base + e.clientY - d.y; const mid = offsetFor("mid"), top = offsetFor("full"), h = window.innerHeight * SNAP_FULL;
+    let target: "mid" | "full" | "close";
+    if (v > 0.6) target = snap.current === "full" && cur < mid * 0.9 ? "mid" : "close";
+    else if (v < -0.6) target = "full";
+    else if (cur > mid + (h - mid) * 0.35) target = "close";
+    else target = cur < (top + mid) / 2 ? "full" : "mid";
+    if (target === "close") { close(); return; }
+    snap.current = target; setFull(target === "full");
+    el.style.transition = "transform .32s cubic-bezier(.2,.9,.25,1)"; el.style.transform = `translateY(${offsetFor(target)}px)`;
+  };
+
+  // horizontal swipe on the grid changes the group
+  const sw = useRef<{ x: number; y: number } | null>(null);
+  const toggleFav = (t: DrawingTool) => { onFav?.(t); setPop(t); window.setTimeout(() => setPop(null), 360); };
+
   return (
     <>
-      <button type="button" className={`tvd-ib tvd-compact-btn${tool ? " is-active" : ""}`} aria-haspopup="dialog" aria-expanded={open} aria-label="Drawing tools" title="Drawing tools" onClick={() => setOpen((o) => !o)}>
+      <div ref={ov} className="ds-ov" onPointerDown={close} />
+      <div ref={sheet} className={`tvd ds-sheet pd-ui${full ? " is-full" : ""}`} role="dialog" aria-modal="true" aria-label="Drawings" dir="ltr">
+        <div className="ds-top" onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}>
+          <div className="ds-grab"><i /></div>
+          <div className="ds-head">
+            <b className="ds-title">Drawings</b>
+            <button type="button" className="ds-close" aria-label="Close" onClick={close}><X size={20} strokeWidth={2} /></button>
+          </div>
+        </div>
+        <label className="ds-search">
+          <Search size={18} strokeWidth={1.75} aria-hidden />
+          <input type="text" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search" aria-label="Search drawing tools" autoComplete="off" autoCorrect="off" spellCheck={false} enterKeyHint="search" />
+        </label>
+        {!query && (
+          <div className="ds-tabs" ref={tabsEl} role="tablist">
+            {tabs.map((t, i) => (
+              <button key={t.id} type="button" role="tab" aria-selected={t.id === active.id} className={`ds-pill${t.id === active.id ? " is-on" : ""}`} onClick={() => go(i)}>{t.title}</button>
+            ))}
+          </div>
+        )}
+        <div className="ds-body" style={full ? undefined : { paddingBottom: `calc(${offsetFor("mid")}px + 16px)` }}>
+          <div
+            key={query ? "search" : active.id} className={`ds-grid${!query && dir ? (dir > 0 ? " is-in-next" : " is-in-prev") : ""}`}
+            onTouchStart={(e) => { const t = e.touches[0]; sw.current = { x: t.clientX, y: t.clientY }; }}
+            onTouchEnd={(e) => {
+              const s = sw.current; sw.current = null; if (!s || query) return;
+              const t = e.changedTouches[0]; const dx = t.clientX - s.x, dy = t.clientY - s.y;
+              if (Math.abs(dx) > 56 && Math.abs(dx) > Math.abs(dy) * 1.6) go(idx + (dx < 0 ? 1 : -1));
+            }}
+          >
+            {shown.map((it) => <DrawTile key={it.key} it={it} isFav={!!it.fav && favSet.includes(it.fav)} pop={pop === it.fav} onFavToggle={onFav ? toggleFav : undefined} onDone={close} />)}
+            {shown.length === 0 && <div className="ds-empty">{query ? "No tools found" : "Long press a tool to add it to Favorites"}</div>}
+          </div>
+        </div>
+      </div>
+    </>
+  );
+}
+
+/** mobile: one button in the top bar that opens the "Drawings" bottom sheet */
+export function ProDrawCompact(props: DrawToolbarProps) {
+  const { tool, host, store } = props;
+  const open = store.toolsSheet;
+  const setOpen = (v: boolean) => store.setToolsSheet(v);
+  const cur = tool && tool !== "eraser" ? entryOf(tool) : undefined;
+  const sheet = open && createPortal(<DrawSheet {...props} onClose={() => setOpen(false)} />, host ?? document.body);
+  return (
+    <>
+      <button type="button" className={`tvd-ib tvd-compact-btn${tool ? " is-active" : ""}`} aria-haspopup="dialog" aria-expanded={open} aria-label="Drawing tools" title="Drawing tools" onClick={() => setOpen(!open)}>
         <DrawIcon name={cur ? cur.icon : "trend"} size={26} />
       </button>
       {sheet}

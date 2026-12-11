@@ -3,6 +3,16 @@
 
 /* ---- terminal root as a full-screen column ---- */
 @media (max-width:899px){
+  /* phone palette: TRUE BLACK in the dark theme (iOS style), exposed as variables for every phone sheet (drawings, indicators, ...) */
+  html body .pc-term.is-narrow{ --pa-black:#ffffff; --pa-sheet:#ffffff; --pa-tile:#f2f2f7; --pa-tile-press:#e5e5ea; --pa-sub:#6c6c70; --pa-star:#f5a623; }
+  body[data-theme="dark"] .pc-term.is-narrow{
+    --pa-black:#000000; --pa-sheet:#1c1c1e; --pa-tile:#2c2c2e; --pa-tile-press:#3a3a3c; --pa-sub:#8e8e93; --pa-star:#f5a623;
+    --tv-bg:#000000; --tv-bg2:#000000; --tv-canvas:#000000; --tv-gap:#000000; --tv-input:#000000;
+    --tv-border:#1f1f1f; --tv-ctl:#2c2c2e; --tv-hover:#2c2c2e;
+  }
+  /* sheets sit on the lifted iOS surface, their controls on the tile grey */
+  html body .pc-term.is-narrow .pa-sheet{ --tv-bg:var(--pa-sheet); --tv-bg2:var(--pa-sheet); --tv-sub:var(--pa-sub); --tv-input:var(--pa-tile); }
+  body[data-theme="dark"] .pc-term.is-narrow .pa-sheet{ --tv-ctl:var(--pa-tile); --tv-hover:var(--pa-tile-press); --tv-border:#38383a; }
   html body .pc-term.is-narrow:not(.is-pfull){
     position:relative; min-height:0; background:var(--tv-bg); overflow:hidden;
     padding-top:env(safe-area-inset-top); padding-inline:env(safe-area-inset-left) env(safe-area-inset-right);
@@ -57,12 +67,9 @@
   .pa-grow{ flex:1 1 auto; }
   .pa-bar{ position:relative; z-index:2; flex:none; display:flex; align-items:center; height:var(--pa-bar-h, 52px); padding:0 4px 0 8px; gap:2px; background:var(--tv-bg); border-top:1px solid var(--tv-border); overflow:hidden; }
   html body .pc-term .pa-bar :where(button){ all:unset; box-sizing:border-box; cursor:pointer; color:var(--tv-text); -webkit-tap-highlight-color:transparent; }
+  /* symbol / interval chips are tiny vertical wheels (ProWheelPicker + pro-wheelpick.css) */
   html body .pc-term .pa-sym{ position:relative; width:112px; height:var(--pa-bar-h, 52px); flex:none; overflow:hidden; touch-action:none; }
-  .pa-sym-track{ position:absolute; inset:0; will-change:transform; --k:0; }
-  .pa-sym-row{ position:absolute; inset-inline:0; height:28px; top:0; display:flex; align-items:center; font-size:17px; font-weight:600; letter-spacing:0; white-space:nowrap; }
-  .pa-sym-row.is-cur{ top:12px; height:28px; opacity:calc(1 - var(--k) * .55); }
-  .pa-sym-row.is-nb{ margin-top:12px; font-size:15px; font-weight:500; color:var(--tv-sub); opacity:calc(var(--k) * .9); }
-  html body .pc-term .pa-tf{ height:var(--pa-bar-h, 52px); min-width:40px; padding:0 4px; display:inline-flex; align-items:center; font-size:17px; font-weight:500; color:var(--tv-text); }
+  html body .pc-term .pa-tf{ height:var(--pa-bar-h, 52px); min-width:40px; padding:0 4px; display:block; font-size:17px; font-weight:500; color:var(--tv-text); }
   html body .pc-term .pa-ib{ position:relative; width:42px; height:44px; flex:none; display:inline-flex; align-items:center; justify-content:center; border-radius:8px; }
   html body .pc-term .pa-ib:active, html body .pc-term .pa-tf:active{ background:var(--tv-hover); }
   html body .pc-term .pa-ib[disabled]{ opacity:.35; }
@@ -76,8 +83,24 @@
   .pa-nav{ position:relative; z-index:2; flex:none; display:flex; height:var(--pa-nav-h); padding-bottom:env(safe-area-inset-bottom); background:var(--tv-bg); border-top:1px solid var(--tv-border); }
   html body .pc-term .pa-nav-btn{ all:unset; box-sizing:border-box; cursor:pointer; flex:1 1 0; min-width:0; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:3px; color:var(--tv-sub); -webkit-tap-highlight-color:transparent; }
   html body .pc-term .pa-nav-btn.is-on{ color:var(--tv-text); }
-  html body .pc-term .pa-nav-btn:active .pa-nav-ico{ transform:scale(.92); }
-  .pa-nav-ico{ position:relative; display:inline-flex; transition:transform .12s ease-out; }
+  html body .pc-term .pa-nav-btn:active .pa-nav-ico{ transform:scale(.86); }
+  .pa-nav-ico{ position:relative; display:inline-flex; transition:transform .14s ease-out; }
+  /* sliding active marker: one element, one transform (the index comes from --i) */
+  .pa-nav-ind{ position:absolute; top:-1px; left:0; width:20%; height:2px; display:flex; justify-content:center; pointer-events:none;
+    transform:translateX(calc(var(--i, 1) * 100%)); transition:transform .36s cubic-bezier(.3,1.25,.5,1), opacity .2s ease-out; will-change:transform; }
+  .pa-nav-ind i{ display:block; width:32px; height:2px; border-radius:2px; background:var(--tv-accent); }
+  .pa-nav-ind.is-none{ opacity:0; }
+  @keyframes pa-pop{ 0%{ transform:scale(.82) } 55%{ transform:scale(1.12) } 100%{ transform:none } }
+  html body .pc-term .pa-nav-btn.is-on .pa-nav-ico svg{ animation:pa-pop .32s cubic-bezier(.2,.9,.3,1); }
+  /* press feedback: every tappable chrome control gives a tiny scale */
+  html body .pc-term :is(.pa-ib, .pa-tf, .pa-hbtn, .pa-pr-btn, .pa-drawwrap .tvd-ib){ transition:transform .12s ease-out, background-color .12s ease-out; }
+  html body .pc-term :is(.pa-ib, .pa-tf, .pa-hbtn, .pa-pr-btn, .pa-drawwrap .tvd-ib):active{ transform:scale(.96); }
+  html body .pc-term .pa-row{ transition:background-color .12s ease-out; }
+  html body .pc-term .pa-row:active .pa-row-ico{ transform:scale(.94); }
+  .pa-row-ico{ transition:transform .12s ease-out; }
+  /* panel switches (watchlist, alerts, journal): the new pane slides in from the side of its tab */
+  @keyframes pa-swap{ from{ transform:translateX(calc(var(--dir, 1) * 28px)); opacity:0 } to{ transform:none; opacity:1 } }
+  .pa-swap{ animation:pa-swap .26s cubic-bezier(.2,.8,.3,1); }
   .pa-nav-lbl{ font-size:11px; line-height:13px; font-weight:500; letter-spacing:0; }
   html body .pc-term.is-narrow.is-focus .pa-nav{ display:none; }
   html body .pc-term.is-narrow.is-focus{ --pa-nav-h:0px; }
@@ -92,15 +115,21 @@
   @keyframes pa-down{ from{ transform:none } to{ transform:translateY(100%) } }
   @keyframes pa-fade{ from{ opacity:0 } to{ opacity:1 } }
   @keyframes pa-fade-out{ from{ opacity:1 } to{ opacity:0 } }
-  .pa-ov{ position:absolute; inset:0; z-index:40; background:rgba(0,0,0,.5); animation:pa-fade .24s ease-out; }
+  .pa-ov{ position:absolute; inset:0; z-index:40; background:rgba(0,0,0,.5); animation:pa-fade .28s ease-out; will-change:opacity; }
+  .pa-ov.is-dragout{ animation:none; }
   .pa-ov.is-full{ bottom:var(--pa-nav-h, 0px); }
   .pa-ov.is-out{ animation:pa-fade-out .19s ease-out forwards; }
   .pa-sheet{
-    position:absolute; z-index:41; inset-inline:0; bottom:0; display:flex; flex-direction:column; background:var(--tv-bg); color:var(--tv-text);
-    border-radius:12px 12px 0 0; box-shadow:0 -4px 24px rgba(0,0,0,.35); animation:pa-up .24s ease-out; will-change:transform; touch-action:pan-y;
+    position:absolute; z-index:41; inset-inline:0; bottom:0; display:flex; flex-direction:column; background:var(--pa-sheet, var(--tv-bg)); color:var(--tv-text);
+    border-radius:12px 12px 0 0; box-shadow:0 -4px 24px rgba(0,0,0,.35); animation:pa-up .38s cubic-bezier(.2,.9,.25,1.04); will-change:transform; touch-action:pan-y;
     -webkit-user-select:none; user-select:none;
   }
   .pa-sheet.is-out{ animation:pa-down .19s ease-in forwards; }
+  .pa-sheet.is-dragout{ animation:none; }
+  /* a real spring where linear() easing exists (Chrome 113+, Safari 17.2+); the cubic-bezier above is the fallback */
+  @supports (animation-timing-function:linear(0, 1)){
+    .pa-sheet:not(.is-out):not(.is-dragout){ animation-duration:.5s; animation-timing-function:linear(0, .2 6%, .62 15%, .93 24%, 1.04 33%, 1.05 40%, 1.02 52%, 1 66%, .995 80%, 1); }
+  }
   .pa-sheet.is-full{ top:calc(env(safe-area-inset-top) + 8px); bottom:var(--pa-nav-h, 0px); border-radius:12px 12px 0 0; }
   .pa-sheet.is-bottom{ max-height:calc(100% - env(safe-area-inset-top) - 24px); padding-bottom:env(safe-area-inset-bottom); z-index:50; }
   .pa-ov.is-bottom{ z-index:49; }
@@ -143,34 +172,27 @@
 
 @media (max-width:899px) and (prefers-reduced-motion:reduce){
   .pa-ov, .pa-sheet, .pa-sheet.is-out, .pa-ov.is-out{ animation-duration:.01ms !important; }
-  html body .pc-term .pa-lg-chev svg, .pa-nav-ico{ transition:none; }
+  html body .pc-term .pa-lg-chev svg, .pa-nav-ico, .pa-nav-ind, .pa-row-ico{ transition:none !important; }
+  html body .pc-term :is(.pa-ib, .pa-tf, .pa-hbtn, .pa-pr-btn, .pa-drawwrap .tvd-ib, .pa-row){ transition:none !important; }
+  html body .pc-term :is(.pa-ib, .pa-tf, .pa-hbtn, .pa-drawwrap .tvd-ib):active, html body .pc-term .pa-nav-btn:active .pa-nav-ico{ transform:none; }
+  html body .pc-term .pa-nav-btn.is-on .pa-nav-ico svg, .pa-swap{ animation:none !important; }
 }
+/* weak devices: same as reduced motion for the chrome (sheets still open, just without the spring) */
+html[data-perf-weak] .pa-ov, html[data-perf-weak] .pa-sheet, html[data-perf-weak] .pa-sheet.is-out, html[data-perf-weak] .pa-ov.is-out{ animation-duration:.01ms !important; }
+html[data-perf-weak] .pa-nav-ind, html[data-perf-weak] .pa-nav-ico{ transition:none !important; }
+html[data-perf-weak] .pa-swap, html[data-perf-weak] .pa-nav-btn.is-on .pa-nav-ico svg{ animation:none !important; }
 
 /* narrow phones (iPhone SE and smaller): keep every toolbar button on screen */
 @media (max-width:389px){
   html body .pc-term .pa-sym{ width:88px; }
   html body .pc-term .pa-ib, html body .pc-term .pa-drawwrap .tvd-ib{ width:40px; }
-  html body .pc-term .pa-tf{ min-width:40px; font-size:16px; }
-  html body .pc-term .pa-sym-row{ font-size:16px; }
+  html body .pc-term .pa-bar .pa-tf{ width:42px; }
+  html body .pc-term .pwp-mini-r{ font-size:16px; }
   .pa-bar{ padding-inline:6px 0; }
 }
 
-/* ================= right rail (desktop): thin icon strip + side panel ================= */
-html body .pc-term .pc-rail-strip{ width:45px; padding:4px 0; gap:0; align-items:center; background:var(--tv-bg); border-left:1px solid var(--tv-border); }
-html body .pc-root .pc-rail-strip .pc-rail-btn{ width:41px; height:41px; border-radius:6px; color:var(--tv-text); position:relative; display:inline-flex; align-items:center; justify-content:center; flex:none; cursor:pointer; }
-html body .pc-root .pc-rail-strip .pc-rail-btn svg{ width:28px; height:28px; stroke-width:1.2; pointer-events:none; }
-html body .pc-root .pc-rail-strip .pc-rail-btn:hover{ background:var(--tv-hover); }
-html body .pc-root .pc-rail-strip .pc-rail-btn.is-on, html body .pc-root .pc-rail-strip .pc-rail-btn.is-on:hover{ background:var(--tv-sel); color:var(--tv-accent); }
+/* right rail strip + buttons + tooltip: see pro-tv.css (single source) */
 html body .pc-term .pc-rail-strip .pc-rail-badge{ top:3px; right:2px; }
-/* tooltip to the left of the icon (TradingView style: dark, 12px, small delay) */
-html body .pc-root .pc-rail-btn[data-tip]::after{
-  content:attr(data-tip); position:absolute; right:calc(100% + 6px); top:50%; transform:translateY(-50%); white-space:nowrap; z-index:80;
-  padding:6px 8px; border-radius:4px; background:#131722; color:#fff; font:400 12px/1.2 var(--tv-font); pointer-events:none; opacity:0; visibility:hidden; transition:opacity .12s ease .35s;
-}
-body[data-theme="dark"] .pc-root .pc-rail-btn[data-tip]::after{ background:#363a45; color:#d1d4dc; }
-html body .pc-root .pc-rail-btn[data-tip]:hover::after{ opacity:1; visibility:visible; }
-html body .pc-root .pc-rail-btn.is-on[data-tip]::after{ display:none; }
-@media (hover:none){ html body .pc-root .pc-rail-btn[data-tip]::after{ display:none; } }
 
 html body .pc-term .pc-rail-head{ gap:4px; padding-inline:12px 4px; }
 html body .pc-root .pc-rail-x{ all:unset; box-sizing:border-box; width:28px; height:28px; display:inline-flex; align-items:center; justify-content:center; border-radius:4px; color:var(--tv-sub); cursor:pointer; }

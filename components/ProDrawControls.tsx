@@ -23,10 +23,12 @@ export function swallowBackdropClick(target: EventTarget | null) {
 
 /** Solid popup menu (portal, fixed). Below the anchor (toolbar dropdowns) or to its right ("end", toolbar flyouts). */
 export function FloatMenu({
-  anchor, host, onClose, children, label, minWidth, placement = "below", className, onEnter, onLeave,
+  anchor, host, onClose, children, label, minWidth, placement = "below", className, onEnter, onLeave, rootProps, boxRef,
 }: {
   anchor: HTMLElement | null; host: HTMLElement | null; onClose: () => void; children: React.ReactNode; label: string; minWidth?: number;
   placement?: "below" | "end"; className?: string; onEnter?: () => void; onLeave?: () => void;
+  /** extra props for the menu element (hover-submenu controller) and a callback ref to it */
+  rootProps?: React.HTMLAttributes<HTMLDivElement>; boxRef?: (el: HTMLElement | null) => void;
 }) {
   const ref = useRef<HTMLDivElement>(null);
   const [pos, setPos] = useState<{ top: number; left: number } | null>(null);
@@ -56,9 +58,10 @@ export function FloatMenu({
   }, [anchor, onClose]);
   return createPortal(
     <div
-      ref={ref} dir="ltr" className={`tvd tvd-menu pd-ui${className ? ` ${className}` : ""}`} role="menu" aria-label={label}
+      {...rootProps}
+      ref={(el) => { ref.current = el; boxRef?.(el); }} dir="ltr" className={`tvd tvd-menu pd-ui${className ? ` ${className}` : ""}`} role="menu" aria-label={label}
       style={{ ...(pos ? { top: pos.top, left: pos.left } : { visibility: "hidden", top: 0, left: 0 }), minWidth }}
-      onMouseEnter={onEnter} onMouseLeave={onLeave}
+      onMouseEnter={onEnter ?? rootProps?.onMouseEnter} onMouseLeave={onLeave ?? rootProps?.onMouseLeave}
     >{children}</div>,
     host ?? document.body,
   );

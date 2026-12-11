@@ -5,7 +5,7 @@ import "./pro-countdown.css";
 import "./pro-app.css";
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import dynamic from "next/dynamic";
-import { AlarmClock, ArrowDown, BookOpen, CalendarDays, ChevronDown, ChevronsRight, ChevronUp, Copy, Eye, EyeOff, Layers, Library, List, Lock, LockOpen, Maximize2, MessageCircle, Minimize2, RefreshCw, Settings, Trash2, X, ZoomIn, ZoomOut } from "lucide-react";
+import { AlarmClock, BookOpen, CalendarDays, ChevronDown, ChevronsRight, ChevronUp, Copy, Eye, EyeOff, Layers, Library, List, Lock, LockOpen, Maximize2, MessageCircle, Minimize2, RefreshCw, Settings, Trash2, X, ZoomIn, ZoomOut } from "lucide-react";
 import type {
   IChartApi, ISeriesApi, SeriesType, UTCTimestamp, LineWidth, MouseEventParams, Time,
 } from "lightweight-charts";
@@ -19,8 +19,9 @@ import { shiftCandles } from "@/lib/marketData/spotBasis";
 import { computeIndicator, heikinAshi } from "@/lib/indicators";
 import { INDICATOR_META } from "@/lib/indicators/meta";
 import {
-  DEFAULT_WATCHLIST, INDICATOR_COLORS, loadProChartState, mergeCandles, newIndicatorId, saveProChartState, type ProChartState,
+  DEFAULT_WATCHLIST, INDICATOR_COLORS, loadProChartState, newIndicatorId, saveProChartState, type ProChartState,
 } from "@/lib/proChart/state";
+import { mergeLiveTail, mergeOlderPage, sanitizeCandles } from "@/lib/proChart/candleMerge";
 import { useTheme } from "./ThemeProvider";
 import { useLockBodyScroll } from "@/lib/useLockBodyScroll";
 import { useNarrow } from "./ProDrawSheet";
@@ -49,9 +50,14 @@ import { sectionWordmarkSm } from "@/lib/sectionAssets";
 import { fmtAxisTick, fmtClock, fmtCrossTime, fmtPct, fmtPriceTv, fmtSigned, fmtVolShort, isValidTz, legendInterval, rangeStart, tfForRange, TZ_KEY, type RangeKey } from "@/lib/proChart/tvFormat";
 import { symbolKind, symbolName } from "@/lib/proChart/symbolMeta";
 import "./pro-tv.css";
+import "./pro-motion.css";
+import { ProRailStrip } from "./ProRailStrip";
+import { ProTip } from "./ProTip";
+import { animateToRealTime, cancelScrollAnim, isScrolledAway } from "@/lib/proChart/motion";
 
 // opened only by a user action: split out of the first chart load
 const ProCommunityIndicators = dynamic(() => import("./ProCommunityIndicators").then((m) => m.ProCommunityIndicators), { ssr: false });
+import { mobileTickFx } from "./ProMobileFx";
 const ProMobileChrome = dynamic(() => import("./ProMobileChrome"), { ssr: false });
 const ProSymbolSearch = dynamic(() => import("./ProSymbolSearch").then((m) => m.ProSymbolSearch), { ssr: false });
 const ProIndicatorsSheet = dynamic(() => import("./ProIndicatorsSheet").then((m) => m.ProIndicatorsSheet), { ssr: false });
@@ -115,21 +121,25 @@ type Props = {
   bottomRequest?: { id: string; n: number } | null;
 };
 
-type Colors = { text: string; win: string; loss: string; grid: string; cross: string; accent: string; light: boolean };
+type Colors = { text: string; win: string; loss: string; grid: string; cross: string; accent: string; light: boolean; black: boolean };
 
 /** پالت TradingView (روشن و تیره): متن محور، شبکه، کراس‌هیر */
-function readColors(light: boolean): Colors {
+/** black: the phone terminal in the dark theme is true black (see pro-app.css), so grid and scale lines get quieter greys */
+function readColors(light: boolean, black = false): Colors {
   return {
-    text: light ? "#131722" : "#D1D4DC",
+    text: light ? "#131722" : "#DBDBDB",
     win: "#089981",
     loss: "#F23645",
     accent: "#2962FF",
-    grid: light ? "#F0F3FA" : "#242832",
-    cross: "#9598A1",
+    grid: light ? "#F0F3FA" : "#1A1A1A",
+    cross: "#8C8C8C",
     light,
+    black: black && !light,
   };
 }
 
+// static placeholder candles shown only while the very first load has no data yet (deterministic: no hydration or layout surprises)
+const SKEL_BARS = Array.from({ length: 30 }, (_, i) => ({ h: 8 + Math.round(Math.abs(Math.sin(i * 1.7)) * 14), y: 30 + Math.round(Math.sin(i * 0.45) * 16 + Math.cos(i * 0.9) * 6) }));
 const TV_FONT = '-apple-system, BlinkMacSystemFont, "Trebuchet MS", Roboto, Ubuntu, sans-serif';
 
 /** گزینه‌های ظاهری چارت از روی رنگ‌های تم و تنظیمات کاربر */
@@ -140,11 +150,11 @@ function chartLook(lw: LW, c: Colors, cs: ChartSettings) {
   const cross = k.crossColor ?? c.cross;
   const mode = cs.scale.mode === "log" ? lw.PriceScaleMode.Logarithmic : cs.scale.mode === "percent" ? lw.PriceScaleMode.Percentage : lw.PriceScaleMode.Normal;
   const crossMode = !k.crossOn ? lw.CrosshairMode.Hidden : cs.magnet === "strong" ? lw.CrosshairMode.MagnetOHLC : cs.magnet === "weak" ? lw.CrosshairMode.Magnet : lw.CrosshairMode.Normal;
-  const line = k.linesColor ?? (c.light ? "#E0E3EB" : "#2A2E39");
+  const line = k.linesColor ?? (c.light ? "#E0E3EB" : c.black ? "#1F1F1F" : "#2A2A2A");
   return {
     layout: { textColor: k.textColor ?? c.text, fontSize: k.fontSize, panes: { separatorColor: line, separatorHoverColor: withAlpha(c.accent, 0.3), enableResize: true } },
     grid: { vertLines: grid(k.vGrid, k.vGridColor), horzLines: grid(k.hGrid, k.hGridColor) },
-    crosshair: { mode: crossMode, vertLine: { color: cross, style: ls, labelBackgroundColor: c.light ? "#131722" : "#363A45" }, horzLine: { color: cross, style: ls, labelBackgroundColor: c.light ? "#131722" : "#363A45" } },
+    crosshair: { mode: crossMode, vertLine: { color: cross, style: ls, labelBackgroundColor: c.light ? "#131722" : "#2E2E2E" }, horzLine: { color: cross, style: ls, labelBackgroundColor: c.light ? "#131722" : "#2E2E2E" } },
     rightPriceScale: { visible: cs.scale.side === "right", mode, borderVisible: true, borderColor: line },
     leftPriceScale: { visible: cs.scale.side === "left", mode, borderVisible: true, borderColor: line },
     timeScale: { borderVisible: true, borderColor: line, rightOffset: k.marginRight },
@@ -211,6 +221,7 @@ export default function ProChart({ initialSymbol, symbol: symbolProp, onSymbolCh
   const narrow = useNarrow();
   const [focus, setFocus] = useState(false);
   const [lgOpen, setLgOpen] = useState(false);
+  const [indFold, setIndFold] = useState(false);
   const [realFull, setRealFull] = useState(false);
   const [pseudoFull, setPseudoFull] = useState(false);
   const [dialog, setDialog] = useState<null | "symbol" | "indicators" | "watchAdd">(null);
@@ -266,6 +277,8 @@ export default function ProChart({ initialSymbol, symbol: symbolProp, onSymbolCh
   const loadingRef = useRef(true);
   const sessionEndRef = useRef<number | undefined>(undefined);
   const loadedSourceRef = useRef("");
+  /** `at` (server clock) of the newest live response applied; an older/out-of-order response is ignored */
+  const liveAtRef = useRef(0);
   const cdPaintRef = useRef<((text: boolean) => void) | null>(null);
   const measureRef = useRef<CanvasRenderingContext2D | null>(null);
   const legendRaf = useRef(0);
@@ -332,7 +345,7 @@ export default function ProChart({ initialSymbol, symbol: symbolProp, onSymbolCh
       const lw = await import("lightweight-charts");
       if (cancelled || !hostElRef.current) return;
       lwRef.current = lw;
-      const c = readColors(light);
+      const c = readColors(light, narrow);
       colorsRef.current = c;
       chart = lw.createChart(hostElRef.current, {
         autoSize: true,
@@ -345,10 +358,12 @@ export default function ProChart({ initialSymbol, symbol: symbolProp, onSymbolCh
           panes: { separatorColor: c.grid, separatorHoverColor: withAlpha(c.accent, 0.3), enableResize: true },
         },
         grid: { vertLines: { color: c.grid }, horzLines: { color: c.grid } },
-        crosshair: { mode: lw.CrosshairMode.Normal, vertLine: { color: c.cross, labelBackgroundColor: light ? "#131722" : "#363A45" }, horzLine: { color: c.cross, labelBackgroundColor: light ? "#131722" : "#363A45" } },
+        crosshair: { mode: lw.CrosshairMode.Normal, vertLine: { color: c.cross, labelBackgroundColor: light ? "#131722" : "#2E2E2E" }, horzLine: { color: c.cross, labelBackgroundColor: light ? "#131722" : "#2E2E2E" } },
         handleScroll: { mouseWheel: true, pressedMouseMove: true, horzTouchDrag: true, vertTouchDrag: true },
         handleScale: { mouseWheel: true, pinch: true, axisPressedMouseMove: { time: true, price: true }, axisDoubleClickReset: { time: true, price: true } },
-        kineticScroll: { touch: true, mouse: true },
+        kineticScroll: { touch: true, mouse: false },
+        // TradingView mobile: long press shows the crosshair with its price/time labels while the finger is down, releasing hides it again
+        trackingMode: { exitMode: lw.TrackingModeExitMode.OnTouchEnd },
         rightPriceScale: { borderVisible: false },
         leftPriceScale: { visible: false, borderVisible: false },
         timeScale: {
@@ -386,7 +401,7 @@ export default function ProChart({ initialSymbol, symbol: symbolProp, onSymbolCh
   useEffect(() => {
     const chart = chartRef.current; const lw = lwRef.current;
     if (!chart || !lw || !ready) return;
-    const c = readColors(light);
+    const c = readColors(light, narrow);
     colorsRef.current = c;
     chart.applyOptions(chartLook(lw, c, cs));
     const t = setTimeout(() => {
@@ -396,7 +411,7 @@ export default function ProChart({ initialSymbol, symbol: symbolProp, onSymbolCh
     }, 90);
     return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [light, ready, cs]);
+  }, [light, ready, cs, narrow]);
 
   // منطقه‌ی زمانی چارت: ذخیره‌شده یا منطقه‌ی مرورگر
   useEffect(() => {
@@ -585,7 +600,8 @@ export default function ProChart({ initialSymbol, symbol: symbolProp, onSymbolCh
     try {
       const res = await fetchCandles(symbol, tf, { signal: ac.signal });
       if (reqRef.current !== my) return;
-      candlesRef.current = mergeCandles([], res.candles || []);
+      candlesRef.current = sanitizeCandles(res.candles || []);
+      liveAtRef.current = 0;
       basisRef.current = res.basis ?? 0;
       sessionEndRef.current = res.sessionEnd;
       hasMoreRef.current = !!res.hasMore;
@@ -631,7 +647,8 @@ export default function ProChart({ initialSymbol, symbol: symbolProp, onSymbolCh
       let page = res.candles || [];
       const pb = res.basis ?? 0;
       if (pb !== basisRef.current) page = shiftByDelta(page, basisRef.current - pb);
-      candlesRef.current = mergeCandles(candlesRef.current, page);
+      const mo = mergeOlderPage(candlesRef.current, sanitizeCandles(page), TF_SECONDS[tf]);
+      candlesRef.current = mo.candles;
       const added = candlesRef.current.length - before;
       hasMoreRef.current = !!res.hasMore && added > 0;
       if (added > 0) {
@@ -787,6 +804,48 @@ export default function ProChart({ initialSymbol, symbol: symbolProp, onSymbolCh
     el.addEventListener("pointerdown", f, { passive: true });
     return () => { el.removeEventListener("wheel", f); el.removeEventListener("pointerdown", f); };
   }, [ready]);
+  // «Go to latest» like TradingView: the round button fades/slides in only while the newest bar is scrolled away and an eased scroll takes it back;
+  // any wheel/touch/mouse gesture stops that animation. A short vibration confirms the long press that starts the touch crosshair (where supported).
+  const scrollBackBtn = useCallback(() => animateToRealTime(chartRef.current), []);
+  useEffect(() => {
+    const chart = chartRef.current;
+    const el = hostElRef.current;
+    const wrap = el?.closest<HTMLElement>(".pc-chartwrap");
+    if (!chart || !el || !wrap || !ready) return;
+    const sync = () => {
+      const away = isScrolledAway(chart);
+      wrap.querySelectorAll<HTMLElement>("[data-rt]").forEach((b) => {
+        b.classList.toggle("is-away", away);
+        if (away) b.removeAttribute("tabindex"); else b.setAttribute("tabindex", "-1");
+        b.setAttribute("aria-hidden", away ? "false" : "true");
+      });
+    };
+    sync();
+    chart.timeScale().subscribeVisibleLogicalRangeChange(sync);
+    const stop = () => cancelScrollAnim(chart);
+    let lp = 0;
+    let sx = 0, sy = 0;
+    const down = (e: PointerEvent) => {
+      stop();
+      if (e.pointerType !== "touch") return;
+      sx = e.clientX; sy = e.clientY;
+      window.clearTimeout(lp);
+      lp = window.setTimeout(() => { try { navigator.vibrate?.(8); } catch { /* */ } }, 260);
+    };
+    const mv = (e: PointerEvent) => { if (lp && Math.hypot(e.clientX - sx, e.clientY - sy) > 8) { window.clearTimeout(lp); lp = 0; } };
+    const up = () => { window.clearTimeout(lp); lp = 0; };
+    el.addEventListener("wheel", stop, { passive: true });
+    el.addEventListener("pointerdown", down, { passive: true });
+    el.addEventListener("pointermove", mv, { passive: true });
+    el.addEventListener("pointerup", up, { passive: true });
+    el.addEventListener("pointercancel", up, { passive: true });
+    return () => {
+      try { chart.timeScale().unsubscribeVisibleLogicalRangeChange(sync); } catch { /* */ }
+      stop(); window.clearTimeout(lp);
+      el.removeEventListener("wheel", stop); el.removeEventListener("pointerdown", down); el.removeEventListener("pointermove", mv);
+      el.removeEventListener("pointerup", up); el.removeEventListener("pointercancel", up);
+    };
+  }, [ready, narrow]);
   // بازار باز/بسته برای نشان لجند و پنل جزئیات (از همون منطق شمارش معکوس کندل)
   useEffect(() => {
     if (!ready) return;
@@ -897,6 +956,7 @@ export default function ProChart({ initialSymbol, symbol: symbolProp, onSymbolCh
       pEl.style.display = combined ? "block" : "none";
       if (pEl.textContent !== priceTxt) pEl.textContent = priceTxt;
       if (text || !tEl.textContent) tEl.textContent = remain;
+      mobileTickFx(el, pEl, host, chart, `${stRef.current.symbol}|${stRef.current.tf}`, price, real.time, up);
     };
     cdPaintRef.current = paint;
     let raf = 0;
@@ -967,6 +1027,7 @@ export default function ProChart({ initialSymbol, symbol: symbolProp, onSymbolCh
     if (!ready) return;
     const key = `${st.symbol}|${st.tf}`;
     let reloadAt = 0;
+    let srcMismatch = 0;
     let retryAt = 0;
     let gap = 3000;
     return subscribeLive({
@@ -981,10 +1042,15 @@ export default function ProChart({ initialSymbol, symbol: symbolProp, onSymbolCh
         const res = d.candles;
         if (!res || res.symbol !== st.symbol || res.tf !== st.tf || replayRef.current || loadingRef.current || dataKeyRef.current !== key) return;
         // منبع عوض شده (مثلا OANDA افتاد و یاهو جایگزین شد): شبکه‌ی زمانی کندل‌ها فرق داره، کل سری از نو
+        // (یک پاسخ از منبع دیگه معمولا خطای گذرای منبع اصلیه: هرگز ادغام نمی‌شه و فقط بعد از چند پاسخ پشت‌هم کل سری از نو گرفته می‌شه)
         if (loadedSourceRef.current && res.source !== loadedSourceRef.current) {
-          if (Date.now() - reloadAt > 20_000) { reloadAt = Date.now(); void load(); }
+          if (++srcMismatch >= 3 && Date.now() - reloadAt > 20_000) { reloadAt = Date.now(); srcMismatch = 0; void load(); }
           return;
         }
+        srcMismatch = 0;
+        // پاسخ کهنه‌ی خارج از ترتیب (قدیمی‌تر از چیزی که قبلا اعمال شده) هیچ‌وقت کندل رو به عقب برنمی‌گردونه
+        if (res.at && res.at < liveAtRef.current) return;
+        if (res.at) liveAtRef.current = res.at;
         if (res.sessionEnd) sessionEndRef.current = res.sessionEnd;
         const nb = res.basis ?? 0;
         if (nb !== basisRef.current) {
@@ -996,7 +1062,7 @@ export default function ProChart({ initialSymbol, symbol: symbolProp, onSymbolCh
           applyAll();
           if (chart && range) chart.timeScale().setVisibleLogicalRange(range);
         }
-        applyLive(res.candles || []);
+        applyLive(res.candles || [], res.at ? res.at / 1000 + 120 : undefined);
         { const x = res as { bid?: number; ask?: number }; if (x.bid != null && x.ask != null) setMeta((m) => (m.bid === x.bid && m.ask === x.ask ? m : { ...m, bid: x.bid, ask: x.ask })); }
       },
     });
@@ -1010,17 +1076,11 @@ export default function ProChart({ initialSymbol, symbol: symbolProp, onSymbolCh
     return shiftCandles(list, delta, digits);
   }
 
-  function applyLive(incoming: Candle[]) {
+  function applyLive(incoming: Candle[], maxTime?: number) {
     const cur = candlesRef.current;
     if (!cur.length || !incoming.length) return;
-    const fresh = incoming.filter((c) => c.time >= cur[0].time && [c.open, c.high, c.low, c.close].every(Number.isFinite));
-    if (!fresh.length) return;
-    const merged = mergeCandles(cur, fresh);
-    let diff = -1;
-    for (let i = 0; i < merged.length; i++) {
-      const a = merged[i], b = cur[i];
-      if (!b || a.time !== b.time || a.open !== b.open || a.high !== b.high || a.low !== b.low || a.close !== b.close || a.volume !== b.volume) { diff = i; break; }
-    }
+    // فقط چند کندل آخر قابل تغییرن، کندل نامعتبر/هم‌پوشان/خارج از شبکه رد می‌شه (lib/proChart/candleMerge.ts)
+    const { candles: merged, changedFrom: diff } = mergeLiveTail(cur, incoming, TF_SECONDS[stRef.current.tf], maxTime);
     if (diff < 0) return;
     candlesRef.current = merged;
     const chart = chartRef.current;
@@ -1041,7 +1101,13 @@ export default function ProChart({ initialSymbol, symbol: symbolProp, onSymbolCh
     const colors = { ...colors0, win: csRef.current.candle.upBody, loss: csRef.current.candle.downBody };
     const { style } = stRef.current;
     const data = style === "heikin" ? heikinAshi(candles) : candles;
-    for (let i = Math.max(0, startIdx); i < data.length; i++) main.update(toPointCs(style, data, i, csRef.current) as never);
+    try {
+      for (let i = Math.max(0, startIdx); i < data.length; i++) main.update(toPointCs(style, data, i, csRef.current) as never);
+    } catch {
+      // lightweight-charts refuses an update older than its last bar: rebuild instead of leaving the series half-updated
+      applyAll();
+      return;
+    }
     if (volRef.current) {
       for (let i = Math.max(0, startIdx); i < candles.length; i++) {
         const c = candles[i];
@@ -1225,6 +1291,7 @@ export default function ProChart({ initialSymbol, symbol: symbolProp, onSymbolCh
       onPointerLeave={() => { rootHover.current = false; }}
       style={{ ["--pc-rail-w" as string]: `${term.railW}px`, ["--pc-bottom-h" as string]: `${term.bottomH}px` }}
     >
+      <ProTip />
       {!narrow && <ProChartToolbar
         host={host}
         symbol={st.symbol}
@@ -1297,6 +1364,7 @@ export default function ProChart({ initialSymbol, symbol: symbolProp, onSymbolCh
                 <div className="pa-lg1">
                   <ProSymIcon code={st.symbol} size={20} />
                   <span className="pa-lg-name">{legendTitle}</span>
+                  {source && <span className="pa-lg-src">{source}</span>}
                   {marketOpen != null && <span className={`pa-chip ${marketOpen ? "is-open" : "is-closed"}`}><i aria-hidden />{marketOpen ? "Open" : "Closed"}</span>}
                 </div>
                 {lgd.c != null && (
@@ -1340,8 +1408,8 @@ export default function ProChart({ initialSymbol, symbol: symbolProp, onSymbolCh
             )}
             {narrow && (
               <>
+                <button type="button" className="pc-rt pa-rt pd-ui" data-rt tabIndex={-1} aria-hidden="true" aria-label="Scroll to latest bar" onClick={scrollBackBtn}><ChevronsRight size={20} strokeWidth={1.5} /></button>
                 <div className="pa-tr pd-ui">
-                  <button type="button" aria-label="Scroll to latest bar" onClick={() => { chartRef.current?.timeScale().scrollToRealTime(); }}><ArrowDown size={18} strokeWidth={1.5} /></button>
                   <button type="button" className={focus ? "is-on" : ""} aria-pressed={focus} aria-label={focus ? "Show app navigation" : "Maximize chart"} onClick={() => setFocus((f) => !f)}>{focus ? <Minimize2 size={18} strokeWidth={1.5} /> : <Maximize2 size={18} strokeWidth={1.5} />}</button>
                 </div>
                 <a className="pa-tvlink" href="https://www.tradingview.com/" target="_blank" rel="noopener noreferrer">Charts by TradingView</a>
@@ -1379,7 +1447,12 @@ export default function ProChart({ initialSymbol, symbol: symbolProp, onSymbolCh
                 {cs.status.volume && volNow != null && volNow > 0 && (
                   <div className="pc-lg-line pc-legend-vol"><span>Volume</span> <b className={up ? "is-up" : "is-down"} dir="ltr">{fmtVol(volNow)}</b></div>
                 )}
-                {(cs.status.indTitles || cs.status.indArgs || cs.status.indValues) && indLegend.map((s) => (
+                {indLegend.length > 0 && (
+                  <button type="button" className="pc-lg-fold" aria-expanded={!indFold} aria-label={indFold ? "Show indicator values" : "Hide indicator values"} onClick={() => setIndFold((f) => !f)}>
+                    <ChevronDown size={14} strokeWidth={1.75} />{indFold && <span>{new Set(indLegend.map((x) => x.cfg.id)).size}</span>}
+                  </button>
+                )}
+                {!indFold && (cs.status.indTitles || cs.status.indArgs || cs.status.indValues) && indLegend.map((s) => (
                   <div key={s.cfg.id + s.lineIdx} className={`pc-lg-line pc-legend-ind${s.cfg.hidden ? " is-off" : ""}`}>
                     {cs.status.indTitles && s.lineIdx === 0 && <span className="pc-lg-iname">{INDICATOR_META[s.cfg.kind].label}</span>} {cs.status.indArgs && <span className="pc-lg-iparams">{s.label}</span>} {cs.status.indValues && <span className="pc-lg-ival" style={{ color: s.color }}>{fmtNum(lgd.vals[`${s.cfg.id}:${s.key}`], 2)}</span>}
                     {s.lineIdx === 0 && (
@@ -1420,6 +1493,8 @@ export default function ProChart({ initialSymbol, symbol: symbolProp, onSymbolCh
               <button type="button" className="btn btn-icon btn-bare btn-sm" aria-label="Zoom out" title="Ctrl -" onClick={() => zoom(1.25)}><ZoomOut size={15} /></button>
               <button type="button" className="btn btn-icon btn-bare btn-sm" aria-label="Reset and go to latest" title="Alt+R" onClick={resetView}><ChevronsRight size={15} className="dir-flip-ltr" /></button>
             </div>
+            {!narrow && <button type="button" className="pc-rt pc-rt-d pd-ui" data-rt tabIndex={-1} aria-hidden="true" aria-label="Scroll to latest bar" title="Jump to the latest bar" onClick={scrollBackBtn}><ChevronsRight size={16} strokeWidth={1.5} /></button>}
+            {loading && !candlesRef.current.length && <div className="pc-skel" aria-hidden="true">{SKEL_BARS.map((b, i) => <i key={i} style={{ ["--h" as string]: b.h, ["--y" as string]: b.y, ["--d" as string]: `${i * 14}ms` }} />)}</div>}
             {loading && <div className="pc-state" role="status"><Spinner size={22} label={null} /></div>}
             {!loading && error && (
               <div className="pc-state pc-state-err" role="alert">
@@ -1483,13 +1558,7 @@ export default function ProChart({ initialSymbol, symbol: symbolProp, onSymbolCh
           </>
         )}
         {!narrow && (
-          <div className="pc-rail-strip" role="tablist" aria-orientation="vertical" aria-label="Side panels">
-            {railTabs.map((t) => (
-              <button key={t.id} type="button" role="tab" aria-selected={term.railOpen && t.id === term.railTab} className={`pc-rail-btn${term.railOpen && t.id === term.railTab ? " is-on" : ""}`} aria-label={t.label} data-tip={t.label} onClick={() => pickRail(t.id)}>
-                {t.icon}{t.badge ? <i className="pc-count pc-rail-badge">{t.badge}</i> : null}
-              </button>
-            ))}
-          </div>
+          <ProRailStrip tabs={railTabs} openId={term.railOpen ? term.railTab : null} onPick={pickRail} />
         )}
       </div>
 
@@ -1535,7 +1604,7 @@ export default function ProChart({ initialSymbol, symbol: symbolProp, onSymbolCh
           precisionAuto={digits}
           timezone={tz}
           onTimezone={setTz}
-          themeColors={{ bg: light ? "#ffffff" : "#131722", grid: colorsRef.current?.grid ?? "rgba(128,128,128,0.1)", cross: colorsRef.current?.cross ?? "#888888", text: colorsRef.current?.text ?? "#8a9099", accent: colorsRef.current?.accent ?? "#00a86b" }}
+          themeColors={{ bg: light ? "#ffffff" : "#000000", grid: colorsRef.current?.grid ?? "rgba(128,128,128,0.1)", cross: colorsRef.current?.cross ?? "#888888", text: colorsRef.current?.text ?? "#8c8c8c", accent: colorsRef.current?.accent ?? "#00a86b" }}
         />
       )}
       {drawSetId && <ProDrawingSettingsDialog host={host} store={store} id={drawSetId} digits={digits} tf={st.tf} getCandles={viewCandles} onClose={() => setDrawSetId(null)} />}

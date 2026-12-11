@@ -1,0 +1,36 @@
+/* Interval wheel of the phone chart (ProTfWheel). Only transform/opacity are driven per frame, through --d (rows from the centre) and --o. */
+@media (max-width:899px){
+  .pw{ --pw-item:44px; display:flex; flex-direction:column; padding:0 12px 10px; }
+  .pw-wheel{ position:relative; height:calc(var(--pw-item) * 5); overflow:hidden;
+    -webkit-mask-image:linear-gradient(to bottom, transparent, #000 30%, #000 70%, transparent); mask-image:linear-gradient(to bottom, transparent, #000 30%, #000 70%, transparent); }
+  .pw-band{ position:absolute; inset-inline:0; top:calc(var(--pw-item) * 2); height:var(--pw-item); border-radius:10px; background:var(--tv-hover); pointer-events:none; }
+  .pw-scroll{ position:absolute; inset:0; overflow-y:auto; overscroll-behavior:contain; scroll-snap-type:y mandatory; -webkit-overflow-scrolling:touch; touch-action:pan-y;
+    padding-block:calc(var(--pw-item) * 2); scrollbar-width:none; outline:none; }
+  .pw-scroll::-webkit-scrollbar{ display:none; }
+  .pw-row{ --d:0; --o:1; position:relative; height:var(--pw-item); display:flex; align-items:center; gap:14px; padding-inline:22px; scroll-snap-align:center; cursor:pointer;
+    color:var(--tv-text); font-size:18px; font-weight:500; opacity:var(--o); transform-origin:50% 50%;
+    transform:perspective(320px) rotateX(calc(var(--d) * -24deg)) translateZ(calc(var(--d) * var(--d) * -3px)); will-change:transform, opacity; backface-visibility:hidden; }
+  .pw-row.is-sel{ color:var(--tv-accent); }
+  .pw-code{ min-width:46px; text-align:end; font-weight:700; font-variant-numeric:tabular-nums; }
+  .pw-lbl{ flex:1 1 auto; min-width:0; }
+  .pw-star{ color:var(--tv-sub); flex:none; }
+  .pw-scroll:focus-visible .pw-row.is-sel{ outline:2px solid var(--tv-accent); outline-offset:-2px; border-radius:10px; }
+  .pw-foot{ display:flex; align-items:center; gap:10px; padding-top:8px; }
+  html body .pc-term .pw-tabs{ display:inline-flex; gap:2px; padding:2px; border-radius:9px; background:var(--tv-ctl); margin-inline-start:8px; }
+  html body .pc-term .pw-tabs button{ all:unset; box-sizing:border-box; cursor:pointer; padding:5px 11px; border-radius:7px; font-size:13px; font-weight:500; color:var(--tv-sub); transition:transform .12s ease-out; }
+  html body .pc-term .pw-tabs button.is-on{ color:var(--tv-text); background:var(--tv-bg); }
+  html body .pc-term .pw-tabs button:active{ transform:scale(.96); }
+  html body .pc-term .pw-fav{ all:unset; box-sizing:border-box; cursor:pointer; width:48px; height:48px; flex:none; display:inline-flex; align-items:center; justify-content:center; border-radius:10px;
+    border:1px solid var(--tv-border); color:var(--tv-sub); transition:transform .12s ease-out; }
+  html body .pc-term .pw-fav.is-on{ color:var(--tv-accent); border-color:var(--tv-accent); }
+  html body .pc-term .pw-fav.is-on svg{ fill:currentColor; }
+  html body .pc-term .pw-done{ all:unset; box-sizing:border-box; cursor:pointer; flex:1 1 auto; height:48px; display:inline-flex; align-items:center; justify-content:center; border-radius:10px;
+    background:var(--tv-accent); color:#fff; font-size:17px; font-weight:600; transition:transform .12s ease-out; }
+  html body .pc-term :is(.pw-fav, .pw-done):active{ transform:scale(.97); }
+}
+/* no tilt without motion: a flat, fading list */
+@media (max-width:899px) and (prefers-reduced-motion:reduce){
+  .pw-row{ transform:none; will-change:auto; }
+  html body .pc-term :is(.pw-fav, .pw-done, .pw-tabs button){ transition:none; }
+}
+html[data-perf-weak] .pw-row{ transform:none; will-change:auto; }

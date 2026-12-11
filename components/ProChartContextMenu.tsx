@@ -9,6 +9,7 @@ import type { ProChartApi } from "./ProChart";
 import { hasDrawingClip, pasteDrawingClipAt } from "./ProDrawingLayer";
 import { fmtPriceTv } from "@/lib/proChart/tvFormat";
 import { getSetting, setSetting } from "@/lib/storage";
+import { useSubmenu } from "@/lib/proChart/useSubmenu";
 import {
   applyTemplateSettings, CHART_TEMPLATES_KEY, cleanChartTemplateName, MAX_CHART_TEMPLATE_NAME, removeChartTemplate, sanitizeChartTemplates,
   templateIndicators, upsertChartTemplate, type ChartTemplate,
@@ -30,7 +31,9 @@ const isTyping = (t: EventTarget | null) => {
 
 export function ProChartContextMenu({ api, onAlertAt, onReplayFrom }: Props) {
   const [menu, setMenu] = useState<Pos | null>(null);
-  const [sub, setSub] = useState(false);
+  const sm = useSubmenu<"tpl">();
+  const sub = sm.open === "tpl";
+  const closeSub = sm.close;
   const [templates, setTemplates] = useState<ChartTemplate[]>([]);
   const [naming, setNaming] = useState(false);
   const [name, setName] = useState("");
@@ -63,7 +66,7 @@ export function ProChartContextMenu({ api, onAlertAt, onReplayFrom }: Props) {
     const open = (cx: number, cy: number) => {
       const r = read(cx, cy);
       if (!r) return;
-      setSub(false); setNaming(false); setPos(null);
+      closeSub(); setNaming(false); setPos(null);
       setMenu(r);
     };
     const onCtx = (e: MouseEvent) => { e.preventDefault(); open(e.clientX, e.clientY); };
@@ -117,6 +120,14 @@ export function ProChartContextMenu({ api, onAlertAt, onReplayFrom }: Props) {
     };
     document.addEventListener("keydown", key);
     return () => document.removeEventListener("keydown", key);
+  }, [menu]);
+
+  // a press anywhere outside the menu (toolbars, side panels too, not only the chart backdrop) closes everything
+  useEffect(() => {
+    if (!menu) return;
+    const down = (e: PointerEvent) => { if (!(e.target as HTMLElement | null)?.closest?.(".pcm")) setMenu(null); };
+    document.addEventListener("pointerdown", down, true);
+    return () => document.removeEventListener("pointerdown", down, true);
   }, [menu]);
 
   // load saved templates when the menu opens
@@ -190,7 +201,7 @@ export function ProChartContextMenu({ api, onAlertAt, onReplayFrom }: Props) {
       {menu && (
         <>
           <div className="pp-menu-backdrop" onPointerDown={close} onContextMenu={(e) => { e.preventDefault(); close(); }} />
-          <div ref={boxRef} className="pcm" style={{ left: pos?.left ?? menu.x, top: pos?.top ?? menu.y, visibility: pos ? "visible" : "hidden" }} role="menu" dir="ltr" onContextMenu={(e) => e.preventDefault()}>
+          <div ref={boxRef} className="pcm" style={{ left: pos?.left ?? menu.x, top: pos?.top ?? menu.y, visibility: pos ? "visible" : "hidden" }} role="menu" dir="ltr" onContextMenu={(e) => e.preventDefault()} {...sm.root}>
             <button type="button" role="menuitem" className="pcm-item" onClick={run(() => api?.resetView?.())}>
               <span className="pcm-ico"><RotateCcw size={18} strokeWidth={1.2} /></span><span className="pcm-lbl">Reset chart view</span><span className="pcm-key">Alt + R</span>
             </button>
@@ -219,12 +230,11 @@ export function ProChartContextMenu({ api, onAlertAt, onReplayFrom }: Props) {
               <span className="pcm-ico" /><span className="pcm-lbl">Object tree</span>
             </button>
             <div className="pcm-subwrap">
-              <button type="button" role="menuitem" aria-haspopup="menu" aria-expanded={sub} className={`pcm-item${sub ? " is-open" : ""}`} onClick={() => setSub((v) => !v)} onMouseEnter={() => setSub(true)}
-                onKeyDown={(e) => { if (e.key === "ArrowRight") { e.preventDefault(); setSub(true); } }}>
+              <button type="button" role="menuitem" aria-haspopup="menu" aria-expanded={sub} className={`pcm-item${sub ? " is-open" : ""}`} {...sm.trigger("tpl")}>
                 <span className="pcm-ico" /><span className="pcm-lbl">Chart template</span><ChevronRight size={16} strokeWidth={1.4} className="pcm-chev" />
               </button>
               {sub && (
-                <div className={`pcm pcm-subm${pos?.flip ? " is-flip" : ""}`} role="menu">
+                <div className={`pcm pcm-subm${pos?.flip ? " is-flip" : ""}`} role="menu" {...sm.sub}>
                   {naming ? (
                     <form className="pcm-name" onSubmit={(e) => { e.preventDefault(); saveTemplate(); }}>
                       <input autoFocus value={name} maxLength={MAX_CHART_TEMPLATE_NAME} placeholder="Template name" aria-label="Template name" onChange={(e) => setName(e.target.value)} onKeyDown={(e) => { if (e.key === "Escape") { e.stopPropagation(); setNaming(false); } }} />

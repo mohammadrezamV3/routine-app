@@ -1,0 +1,149 @@
+/* Chart terminal motion layer (English-only, ltr). Loaded after pro-tv.css; ONE token set drives every open/close/hover/press timing here.
+   Rules: transform/opacity (and the independent `scale` property) only, no infinite loops, no shadows, off with prefers-reduced-motion and on
+   weak devices (html[data-perf-weak]: tokens collapse to ~0 so every transition/animation below becomes an instant state change). */
+:root{
+  --tv-dur-fast:120ms;   /* hover, press, tooltip, menu close */
+  --tv-dur:180ms;        /* dialog / menu open, toggles, slide-ins */
+  --tv-dur-slow:260ms;   /* sheets, larger moves */
+  --tv-ease:cubic-bezier(.2,0,0,1);        /* standard */
+  --tv-ease-out:cubic-bezier(.2,.8,.3,1);  /* entering */
+  --tv-ease-in:cubic-bezier(.4,0,1,1);     /* leaving */
+  --tv-spring:cubic-bezier(.2,.9,.25,1.04);/* phone sheets */
+}
+@media (prefers-reduced-motion:reduce){ :root{ --tv-dur-fast:.01ms; --tv-dur:.01ms; --tv-dur-slow:.01ms; } }
+html[data-perf-weak]{ --tv-dur-fast:.01ms; --tv-dur:.01ms; --tv-dur-slow:.01ms; }
+
+@keyframes tvFadeIn{ from{ opacity:0; } to{ opacity:1; } }
+@keyframes tvFadeOut{ from{ opacity:1; } to{ opacity:0; } }
+@keyframes tvMenuIn{ from{ opacity:0; transform:translateY(-4px); } to{ opacity:1; transform:none; } }
+@keyframes tvMenuInUp{ from{ opacity:0; transform:translateY(4px); } to{ opacity:1; transform:none; } }
+@keyframes tvFlyIn{ from{ opacity:0; transform:translateX(-4px); } to{ opacity:1; transform:none; } }
+@keyframes tvScaleIn{ from{ opacity:0; scale:.97; } to{ opacity:1; scale:1; } }
+@keyframes tvScaleOut{ from{ opacity:1; scale:1; } to{ opacity:0; scale:.97; } }
+@keyframes tvDlgIn{ from{ opacity:0; transform:translate(-50%,-50%) scale(.97); } to{ opacity:1; transform:translate(-50%,-50%) scale(1); } }
+@keyframes tvDlgOut{ from{ opacity:1; transform:translate(-50%,-50%) scale(1); } to{ opacity:0; transform:translate(-50%,-50%) scale(.97); } }
+@keyframes tvSheetIn{ from{ transform:translateY(100%); } to{ transform:none; } }
+@keyframes tvSheetOut{ from{ transform:none; } to{ transform:translateY(100%); } }
+@keyframes tvRowIn{ from{ opacity:0; transform:translateY(-3px); } to{ opacity:1; transform:none; } }
+
+/* ── dialogs (indicators, symbol search, settings, alerts...): opacity + scale .97 -> 1, ease-out; the exit is played by closeWithExit() ── */
+html body .pc-ov.modal-overlay.open, html body .tvd-ov{ animation:tvFadeIn var(--tv-dur) ease-out both; }
+html body .pc-ov.modal-overlay.open.is-closing, html body .tvd-ov.is-closing{ animation:tvFadeOut var(--tv-dur-fast) ease-in both; pointer-events:none; }
+@media (min-width:900px){
+  html body .pc-dialog.modal-panel.open{ animation:tvDlgIn var(--tv-dur) var(--tv-ease-out) both; }
+  html body .pc-dialog.modal-panel.open.is-closing{ animation:tvDlgOut var(--tv-dur-fast) var(--tv-ease-in) both; pointer-events:none; }
+}
+html body .pcs-dlg.pc-dialog{ animation:tvScaleIn var(--tv-dur) var(--tv-ease-out) both; }
+html body .pcs-dlg.pc-dialog.is-closing{ animation:tvScaleOut var(--tv-dur-fast) var(--tv-ease-in) both; pointer-events:none; }
+/* phone: dialogs are bottom sheets that spring up and slide back down */
+@media (max-width:899px){
+  html body .pc-dialog.modal-panel.open.liquid-glass-panel.liquid-glass-panel{ animation:tvSheetIn var(--tv-dur-slow) var(--tv-spring) both; }
+  html body .pc-dialog.modal-panel.open.liquid-glass-panel.liquid-glass-panel.is-closing{ animation:tvSheetOut var(--tv-dur) var(--tv-ease-in) both; pointer-events:none; }
+}
+
+/* ── dropdowns, context menus, flyouts: fade + 4px slide (menus that open upward slide the other way) ── */
+html body .pc-pop, html body .tvd-menu, html body .pc-root .pcm, html body .pc-wl-menu{ animation:tvMenuIn var(--tv-dur-fast) var(--tv-ease-out) both; }
+html body .pc-pop.is-up{ animation-name:tvMenuInUp; transform-origin:bottom left; }
+html body .pc-root .pcm .pcm-subm, html body .tvd-flyout{ animation:tvFlyIn var(--tv-dur-fast) var(--tv-ease-out) both; }
+html body .tvd-cpop{ animation:tvFadeIn var(--tv-dur-fast) ease-out both; }
+html body .pd-fav, html body .pc-favbar{ animation:tvScaleIn var(--tv-dur) var(--tv-ease-out) both; }
+
+/* ── tooltip (ProTip): dark label, 500ms hover delay is in JS, fades in/out ── */
+.pc-tip{
+  position:fixed; z-index:300; display:none; max-width:280px; padding:6px 8px; border-radius:4px; background:#131722; color:#fff; white-space:nowrap;
+  font:400 12px/1.25 var(--tv-font, -apple-system, BlinkMacSystemFont, "Trebuchet MS", Roboto, sans-serif); pointer-events:none; opacity:0; transform:translateY(-2px);
+  transition:opacity var(--tv-dur-fast) var(--tv-ease), transform var(--tv-dur-fast) var(--tv-ease-out);
+}
+.pc-tip.is-above{ transform:translateY(2px); }
+.pc-tip.is-left{ transform:translateX(2px); border-radius:6px; }
+.pc-tip.is-on, .pc-tip.is-left.is-on{ opacity:1; transform:none; }
+body[data-theme="dark"] .pc-tip{ background:#2a2a2a; color:#dbdbdb; }
+
+/* ── press + highlight transitions of toolbar controls ── */
+html body .pc-root :is(.pc-tb, .pc-rb, .pc-btab, .pc-iconbtn, .pc-wl-name, .pc-rail-btn, .pc-btn-blue),
+html body .pc-root :is(.pc-tb, .pc-rb, .pc-btab, .pc-iconbtn, .pc-wl-name, .pc-rail-btn, .pc-btn-blue):is(:hover, :active, :focus){
+  transition:background-color var(--tv-dur-fast) var(--tv-ease), color var(--tv-dur-fast) var(--tv-ease), scale var(--tv-dur-fast) var(--tv-ease);
+}
+html body .pc-root :is(.pc-tb-ic, .pc-rb-ic, .pc-iconbtn):not(:disabled):active{ scale:.92; }
+html body .pc-root :is(.pc-tb, .pc-rb):not(.pc-tb-ic):not(.pc-rb-ic):not(:disabled):active{ scale:.97; }
+html body .pc-root :is(.pc-btn-blue):not(:disabled):active{ scale:.97; }
+html body .pc-term .pc-left .btn.btn-icon, html body .tvd .tvd-ib, html body .tvd .tvd-tb-btn, html body .tvd .tvd-tb-arrow{
+  transition:background-color var(--tv-dur-fast) var(--tv-ease), color var(--tv-dur-fast) var(--tv-ease), scale var(--tv-dur-fast) var(--tv-ease);
+}
+html body .pc-term .pc-left .btn.btn-icon:active, html body .tvd .tvd-ib:active, html body .tvd .tvd-tb-btn:active{ scale:.92; }
+html body .pc-pop .pc-pop-item, html body .pc-wl-menu .pc-pop-item, html body .pc-root .pcm .pcm-item{ transition:background-color var(--tv-dur-fast) var(--tv-ease); }
+html body .pc-dialog .pc-sym-row, html body .pc-dialog .auth-tabs .auth-tab{ transition:background-color var(--tv-dur-fast) var(--tv-ease), color var(--tv-dur-fast) var(--tv-ease); }
+html body .pc-root .pc-btab.is-on::after{ animation:tvTabLine var(--tv-dur) var(--tv-ease-out) both; transform-origin:50% 100%; }
+@keyframes tvTabLine{ from{ transform:scaleX(.2); opacity:0; } to{ transform:none; opacity:1; } }
+
+/* ── legend: indicator rows reveal their actions on hover, rows fade in, the fold arrow rotates ── */
+html body .pc-term .pc-legend-acts{ transition:opacity var(--tv-dur-fast) var(--tv-ease); }
+html body .pc-term .pc-legend-acts button{ transition:background-color var(--tv-dur-fast) var(--tv-ease), color var(--tv-dur-fast) var(--tv-ease); }
+html body .pc-term .pc-legend-ind{ animation:tvRowIn var(--tv-dur) var(--tv-ease-out) both; }
+html body .pc-term .pc-legend-ind.is-off{ opacity:.55; transition:opacity var(--tv-dur) var(--tv-ease); }
+html body .pc-term .pc-lg-fold{
+  all:unset; box-sizing:border-box; display:inline-flex; align-items:center; gap:3px; height:18px; min-width:20px; padding:0 3px; margin:2px 0; border-radius:4px; cursor:pointer;
+  color:var(--tv-sub); pointer-events:auto; font:500 11px/1 var(--tv-font); opacity:0;
+  transition:opacity var(--tv-dur-fast) var(--tv-ease), background-color var(--tv-dur-fast) var(--tv-ease), color var(--tv-dur-fast) var(--tv-ease);
+}
+html body .pc-term .pc-lg-fold:focus-visible{ outline:2px solid var(--tv-accent); outline-offset:-2px; opacity:1; }
+html body .pc-term .pc-chartwrap:hover .pc-lg-fold, html body .pc-term .pc-lg-fold[aria-expanded="false"]{ opacity:1; }
+html body .pc-term .pc-lg-fold:hover{ background:var(--tv-hover); color:var(--tv-text); }
+.pc-lg-fold svg{ display:block; transform:rotate(180deg); transition:transform var(--tv-dur) var(--tv-ease); }
+.pc-lg-fold[aria-expanded="false"] svg{ transform:none; }
+html body .pc-term .pa-lg-chev svg{ transition:transform var(--tv-dur) var(--tv-ease); }
+
+/* ── watchlist: delete button fades in, price tick flashes via the opacity of a pseudo-element (never a background animation) ── */
+html body .pc-term .pc-watch-row .pc-watch-x{ display:flex; opacity:0; pointer-events:none; transition:opacity var(--tv-dur-fast) var(--tv-ease), color var(--tv-dur-fast) var(--tv-ease); }
+html body .pc-term .pc-watch-row:hover .pc-watch-x, html body .pc-term .pc-watch-row .pc-watch-x:focus-visible{ opacity:1; pointer-events:auto; }
+html body .pc-term .pc-flash-up, html body .pc-term .pc-flash-down{ animation:none; position:relative; isolation:isolate; }
+html body .pc-term .pc-flash-up::before, html body .pc-term .pc-flash-down::before{
+  content:""; position:absolute; inset:0; z-index:-1; border-radius:2px; pointer-events:none; opacity:0;
+  animation:tvFlash .6s ease-out;
+}
+html body .pc-term .pc-flash-up::before{ background:var(--tv-up); }
+html body .pc-term .pc-flash-down::before{ background:var(--tv-down); }
+@keyframes tvFlash{ from{ opacity:.32; } to{ opacity:0; } }
+@media (prefers-reduced-motion:reduce){ html body .pc-term :is(.pc-flash-up, .pc-flash-down)::before{ animation:none; } }
+html[data-perf-weak] body .pc-term :is(.pc-flash-up, .pc-flash-down)::before{ animation:none; }
+
+/* ── symbol search: keyboard highlight (same surface as hover) ── */
+html body .pc-dialog .pc-sym-row.is-kb, html body .pc-dialog .pc-sym-row.is-kb:hover{ background:var(--tv-hover); }
+html body .pc-dialog .pc-sym-row.is-kb.is-current, html body .pc-dialog .pc-sym-row.is-kb.is-current:hover{ background:var(--tv-sel); outline:1px solid var(--tv-accent); outline-offset:-1px; }
+
+/* ── toasts: bottom-left slide-up on desktop, top slide-down on phone; one 6s keyframe = enter, hold, leave (matches the 6000ms timer) ── */
+@keyframes tvToastUp{ 0%{ opacity:0; transform:translateY(14px); } 3%{ opacity:1; transform:none; } 95%{ opacity:1; transform:none; } 100%{ opacity:0; transform:translateY(6px); } }
+@keyframes tvToastDown{ 0%{ opacity:0; transform:translateY(-14px); } 3%{ opacity:1; transform:none; } 95%{ opacity:1; transform:none; } 100%{ opacity:0; transform:translateY(-6px); } }
+html body .pc-term .pp-toasts{ inset-block-start:auto; inset-block-end:44px; inset-inline-start:12px; inset-inline-end:auto; }
+html body .pc-term .pp-toast{ animation:tvToastUp 6s var(--tv-ease-out) both; }
+@media (max-width:899px){
+  html body .pc-term .pp-toasts{ inset-block-start:56px; inset-block-end:auto; inset-inline:12px; align-items:center; max-width:none; }
+  html body .pc-term .pp-toast{ animation-name:tvToastDown; }
+}
+@media (prefers-reduced-motion:reduce){ html body .pc-term .pp-toast{ animation:none; } }
+html[data-perf-weak] body .pc-term .pp-toast{ animation:none; }
+
+/* ── "scroll to latest" button: only while the newest bar is scrolled away; fades + slides in from the right, press scales ── */
+html body .pc-chartwrap .pc-rt{
+  all:unset; box-sizing:border-box; position:absolute; z-index:6; display:inline-flex; align-items:center; justify-content:center; cursor:pointer;
+  color:var(--tv-text); background:var(--tv-bg2); border:1px solid var(--tv-border); box-shadow:none; -webkit-tap-highlight-color:transparent;
+  opacity:0; transform:translateX(10px); pointer-events:none;
+  transition:opacity var(--tv-dur) var(--tv-ease), transform var(--tv-dur) var(--tv-ease-out), background-color var(--tv-dur-fast) var(--tv-ease), scale var(--tv-dur-fast) var(--tv-ease);
+}
+html body .pc-chartwrap .pc-rt.is-away{ opacity:1; transform:none; pointer-events:auto; }
+html body .pc-chartwrap .pc-rt:hover{ background:var(--tv-hover); }
+html body .pc-chartwrap .pc-rt:active{ scale:.92; }
+html body .pc-chartwrap .pc-rt:focus-visible{ outline:2px solid var(--tv-accent); outline-offset:-2px; }
+html body .pc-chartwrap .pc-rt-d{ width:30px; height:30px; border-radius:6px; inset-inline-end:84px; bottom:38px; }
+html body .pc-chartwrap .pa-rt{ width:40px; height:40px; border-radius:50%; inset-inline-end:78px; bottom:40px; }
+html body .pc-chartwrap:has(.pd-mbar) .pa-rt{ bottom:110px; }
+
+/* ── first load: static placeholder candles fade in once (no loop) while the first candles are fetched ── */
+.pc-skel{ position:absolute; inset:12% 72px 12% 16px; z-index:3; display:flex; align-items:stretch; justify-content:space-between; gap:clamp(3px,.9%,9px); pointer-events:none; }
+.pc-skel i{
+  flex:1 1 0; max-width:12px; align-self:center; height:calc(var(--h) * 1%); min-height:8px; position:relative; top:calc((var(--y) - 40) * 1%);
+  border-radius:2px; background:var(--tv-hover); opacity:0; animation:tvSkelIn var(--tv-dur-slow) var(--tv-ease-out) var(--d, 0ms) both;
+}
+@keyframes tvSkelIn{ from{ opacity:0; transform:scaleY(.4); } to{ opacity:.9; transform:none; } }
+@media (prefers-reduced-motion:reduce){ .pc-skel i{ animation:none; opacity:.9; } }
+html[data-perf-weak] .pc-skel i{ animation:none; opacity:.9; }

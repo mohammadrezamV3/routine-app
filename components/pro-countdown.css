@@ -3,3 +3,10 @@
 .pc-closein{ position:absolute; z-index:4; display:none; box-sizing:border-box; padding:0 4px; text-align:center; font-weight:500; color:#fff; pointer-events:none; user-select:none; white-space:nowrap; border-radius:2px;
   font-family:-apple-system, BlinkMacSystemFont, "Trebuchet MS", Roboto, Ubuntu, sans-serif; font-variant-numeric:tabular-nums; }
 .pc-closein > span{ display:block; }
+/* one-shot flash on a price tick (animated by ProMobileFx through the ::after pseudo-element, opacity only) */
+.pc-closein::after{ content:""; position:absolute; inset:0; border-radius:inherit; background:#fff; opacity:0; pointer-events:none; }
+/* column that grows behind a freshly opened candle (transform/opacity, one shot, driven by WAAPI) */
+.pc-newbar{ position:absolute; z-index:2; top:0; pointer-events:none; opacity:0; transform-origin:50% 100%;
+  background:linear-gradient(to top, color-mix(in srgb, var(--nb, #089981) 26%, transparent), transparent 70%); will-change:transform, opacity; }
+html[data-ambient="paused"] .pc-newbar, html[data-perf-weak] .pc-newbar{ display:none; }
+@media (prefers-reduced-motion:reduce){ .pc-newbar{ display:none; } }

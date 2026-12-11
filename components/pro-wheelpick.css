@@ -1,0 +1,57 @@
+/* iOS style wheel picker of the phone chart toolbar (ProWheelPicker). English-only ltr terminal, phones only. Per frame only transform and
+   opacity are written (inline, from JS); the CSS here only does the one-shot fade/scale of the overlay. */
+@media (max-width:899px){
+  /* ---- the chip is a tiny vertical wheel: current value centred, neighbours faded and clipped by the bar edges ---- */
+  html body .pc-term .pa-bar :is(.pa-sym, .pa-tf){ position:relative; overflow:hidden; touch-action:none; }
+  html body .pc-term .pwp-mini{ position:absolute; inset:0; display:block; pointer-events:none; }
+  html body .pc-term .pwp-mini-r{
+    position:absolute; inset-inline-start:0; top:50%; height:24px; margin-top:-12px; display:block; line-height:24px; white-space:nowrap;
+    font-size:17px; font-weight:600; letter-spacing:0; color:var(--tv-text); transform-origin:0 50%; will-change:transform, opacity; backface-visibility:hidden;
+  }
+  html body .pc-term .pa-tf .pwp-mini-r{ inset-inline-start:4px; font-weight:500; }
+  html body .pc-term .pa-bar .pa-tf{ width:46px; padding:0; }
+
+  /* ---- the floating wheel over the chart ---- */
+  html body .pc-term .pwp-ov{
+    position:absolute; z-index:45; top:env(safe-area-inset-top); inset-inline:0; bottom:calc(var(--pa-bar-h, 52px) + var(--pa-nav-h, 0px));
+    display:flex; align-items:center; justify-content:center; pointer-events:none; --pwp-text:#fff;
+  }
+  html body .pc-term .pwp-card{
+    position:relative; box-sizing:border-box; width:min(340px, calc(100% - 40px)); height:min(380px, calc(100% - 16px)); border-radius:22px; overflow:hidden;
+    background:rgba(28,28,30,.9); color:var(--pwp-text); box-shadow:none; border:0; transform-origin:50% 50%; will-change:transform, opacity;
+    animation:pwp-in .18s cubic-bezier(.2,.9,.3,1) both;
+  }
+  @supports ((-webkit-backdrop-filter:blur(1px)) or (backdrop-filter:blur(1px))){
+    html body .pc-term .pwp-card{ background:rgba(28,28,30,.82); -webkit-backdrop-filter:blur(20px) saturate(160%); backdrop-filter:blur(20px) saturate(160%); }
+  }
+  html body .pc-term .pwp-ov.is-out .pwp-card{ animation:pwp-out .16s ease-in both; }
+  @keyframes pwp-in{ from{ opacity:0; transform:scale(.92) } to{ opacity:1; transform:none } }
+  @keyframes pwp-out{ from{ opacity:1; transform:none } to{ opacity:0; transform:scale(.96) } }
+  @supports (animation-timing-function:linear(0, 1)){
+    html body .pc-term .pwp-ov.is-in .pwp-card{ animation-timing-function:linear(0, .45 8%, .86 18%, 1.03 30%, 1.02 42%, 1 60%, 1); }
+  }
+  html body .pc-term .pwp-cyl{ position:absolute; inset:0; perspective:760px; perspective-origin:50% 50%; }
+  html body .pc-term .pwp-row{
+    position:absolute; inset-inline:0; top:50%; height:48px; margin-top:-24px; display:flex; align-items:center; justify-content:center; gap:12px; padding-inline:20px;
+    font-size:30px; font-weight:500; letter-spacing:0; line-height:48px; white-space:nowrap; color:var(--pwp-text); transform-origin:50% 50%;
+    will-change:transform, opacity; backface-visibility:hidden;
+  }
+  html body .pc-term .pwp-ov[data-kind="tf"] .pwp-row{ font-size:28px; }
+  html body .pc-term .pwp-ico{ display:inline-flex; align-items:center; justify-content:center; flex:none; width:32px; }
+  html body .pc-term .pwp-ico .pc-symicon{ display:inline-flex; }
+  html body .pc-term .pwp-txt{ min-width:0; overflow:hidden; text-overflow:ellipsis; }
+
+  /* light theme */
+  body[data-theme="light"] .pc-term .pwp-ov{ --pwp-text:#000; }
+  body[data-theme="light"] .pc-term .pwp-card{ background:rgba(242,242,247,.92); }
+  @supports ((-webkit-backdrop-filter:blur(1px)) or (backdrop-filter:blur(1px))){
+    body[data-theme="light"] .pc-term .pwp-card{ background:rgba(242,242,247,.85); }
+  }
+  /* weak devices: no blur, a denser surface */
+  html[data-perf-weak] body .pc-term .pwp-card{ -webkit-backdrop-filter:none; backdrop-filter:none; background:rgba(28,28,30,.97); }
+  html[data-perf-weak] body[data-theme="light"] .pc-term .pwp-card{ background:rgba(242,242,247,.98); }
+}
+@media (max-width:899px) and (prefers-reduced-motion:reduce){
+  html body .pc-term .pwp-card, html body .pc-term .pwp-ov.is-out .pwp-card{ animation-duration:.01ms !important; }
+}
+html[data-perf-weak] .pwp-card{ animation-duration:.01ms !important; }

@@ -185,7 +185,7 @@ export function labelBox(s: Extract<Shape, { k: "label" }>): { x: number; y: num
   return { x, y, w, h };
 }
 
-export const STATS_BG = "rgba(30,34,45,.94)";
+export const STATS_BG = "rgba(30,30,30,.94)";
 const fp = (v: number, d: number) => v.toFixed(d);
 
 function pxPt(c: Ctx, p: DrawPoint): Pt | null {

@@ -9,6 +9,7 @@ import { AlarmClockPlus, Check, ChevronRight, Copy, EyeOff, LayoutTemplate, Lock
 import { TIMEFRAMES, type Drawing, type Timeframe } from "@/lib/marketData/types";
 import type { DrawingStore } from "@/lib/proChart/drawStore";
 import { cleanTemplateName, defaultFillAlpha, deleteNamedTemplate, floatToPx, lineStyleOf, loadNamedTemplates, loadTemplates, MAX_TEMPLATE_NAME, pxToFloat, sanitizeFloatPos, saveNamedTemplate, saveTemplate, templateFrom, toolCaps, withLineStyle, type FloatPos, type NamedTemplate } from "@/lib/proChart/drawStyle";
+import { useSubmenu } from "@/lib/proChart/useSubmenu";
 import { toolLabel } from "@/lib/proChart/drawCatalog";
 import { composeColor } from "@/lib/proChart/chartSettings";
 import { TV_BLUE, TOOL_DEFAULT_COLOR } from "@/lib/proChart/drawGeom";
@@ -94,7 +95,9 @@ export function ProDrawContextBar({
   const barEl = useRef<HTMLDivElement>(null);
   const posRef = useRef<FloatPos>(DEFAULT_POS);
   const [menu, setMenu] = useState<null | "more" | "tpl">(null);
-  const [sub, setSub] = useState<Sub>(null);
+  const sm = useSubmenu<NonNullable<Sub>>();
+  const sub: Sub = sm.open;
+  const setSub = (v: Sub) => { if (v === null) sm.close(); };
   const [page, setPage] = useState<SheetPage>("root");
   const narrow = useNarrow();
   const mcls = narrow ? "tvd-mdark" : undefined;
@@ -105,7 +108,12 @@ export function ProDrawContextBar({
   const st = sel.style ?? {};
   const color = st.color ?? TOOL_DEFAULT_COLOR[sel.tool] ?? TV_BLUE;
   const locked = store.isLocked(sel);
-  const closeMenu = useCallback(() => { setMenu(null); setSub(null); setPage("root"); }, []);
+  const closeSub = sm.close;
+  const subTrigger = (k: NonNullable<Sub>) => {
+    const t = sm.trigger(k);
+    return { ...t, onPointerEnter: (e: React.PointerEvent<HTMLButtonElement>) => { subRow.current = e.currentTarget; t.onPointerEnter(e); }, onClick: (e: React.MouseEvent<HTMLButtonElement>) => { subRow.current = e.currentTarget; t.onClick(e); } };
+  };
+  const closeMenu = useCallback(() => { setMenu(null); closeSub(); setPage("root"); }, [closeSub]);
 
   const saved = useRef<FloatPos | null>(null);
   const narrowRef = useRef(narrow);
@@ -250,17 +258,17 @@ export function ProDrawContextBar({
         {locked ? <Lock size={20} strokeWidth={1.5} /> : <LockOpen size={20} strokeWidth={1.5} />}
       </button>
       <button type="button" className="tvd-ib" aria-label="Remove" title="Remove" onClick={() => store.remove(sel.id)}><Trash2 size={20} strokeWidth={1.5} /></button>
-      <button ref={moreBtn} type="button" className="tvd-ib" aria-haspopup="menu" aria-expanded={menu === "more"} aria-label="More" title="More" onClick={() => { setSub(null); setPage("root"); setMenu(menu === "more" ? null : "more"); }}><MoreHorizontal size={20} strokeWidth={1.5} /></button>
+      <button ref={moreBtn} type="button" className="tvd-ib" aria-haspopup="menu" aria-expanded={menu === "more"} aria-label="More" title="More" onClick={() => { sm.close(); setPage("root"); setMenu(menu === "more" ? null : "more"); }}><MoreHorizontal size={20} strokeWidth={1.5} /></button>
       {menu === "more" && !narrow && (
-        <FloatMenu anchor={moreBtn.current} host={host} onClose={closeMenu} label="More" minWidth={240}>
+        <FloatMenu anchor={moreBtn.current} host={host} onClose={closeMenu} label="More" minWidth={240} rootProps={sm.root}>
           {alertFn && row(`Add alert on ${toolLabel(sel.tool)}...`, alertFn, { icon: <AlarmClockPlus size={16} strokeWidth={1.5} /> })}
           {row("Clone", onClone, { icon: <Copy size={16} strokeWidth={1.5} />, hint: "Ctrl + Drag" })}
           {row("Copy", () => onCopy?.(), { hint: "Ctrl + C", disabled: !onCopy })}
           <div className="tvd-msep" />
-          <button type="button" role="menuitem" className="tvd-mi" aria-haspopup="menu" onClick={(e) => { subRow.current = e.currentTarget; setSub(sub === "order" ? null : "order"); }}>
+          <button type="button" role="menuitem" className={`tvd-mi${sub === "order" ? " is-open" : ""}`} aria-haspopup="menu" aria-expanded={sub === "order"} {...subTrigger("order")}>
             <span className="tvd-ml">Visual order</span><ChevronRight size={15} className="tvd-mcheck" aria-hidden />
           </button>
-          <button type="button" role="menuitem" className="tvd-mi" aria-haspopup="menu" onClick={(e) => { subRow.current = e.currentTarget; setSub(sub === "vis" ? null : "vis"); }}>
+          <button type="button" role="menuitem" className={`tvd-mi${sub === "vis" ? " is-open" : ""}`} aria-haspopup="menu" aria-expanded={sub === "vis"} {...subTrigger("vis")}>
             <span className="tvd-ml">Visibility on intervals</span><ChevronRight size={15} className="tvd-mcheck" aria-hidden />
           </button>
           <div className="tvd-msep" />
@@ -268,7 +276,7 @@ export function ProDrawContextBar({
           {row("Hide", () => store.update(sel.id, { hidden: true }), { icon: <EyeOff size={16} strokeWidth={1.5} /> })}
           {row("Remove", () => store.remove(sel.id), { icon: <Trash2 size={16} strokeWidth={1.5} />, hint: "Del", danger: true })}
           {sub && subRow.current && (
-            <FloatMenu anchor={subRow.current} host={host} placement="end" label={sub === "order" ? "Visual order" : "Visibility on intervals"} minWidth={230} onClose={() => setSub(null)}>
+            <FloatMenu anchor={subRow.current} host={host} placement="end" label={sub === "order" ? "Visual order" : "Visibility on intervals"} minWidth={230} onClose={sm.close} rootProps={{ onPointerEnter: sm.sub.onPointerEnter }} boxRef={sm.sub.ref}>
               {sub === "order" ? (
                 <>
                   {row("Bring to Front", () => store.reorder(sel.id, "front"))}

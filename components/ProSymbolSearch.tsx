@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Search, X } from "lucide-react";
 import { MARKET_SYMBOLS, searchSymbols } from "@/lib/marketData/catalog";
@@ -10,6 +10,7 @@ import { useDialogDismiss } from "@/lib/proChart/useDialogDismiss";
 import { SegmentedTabs } from "./SegmentedTabs";
 import { ProSymIcon } from "./ProSymIcon";
 import { symbolKind, symbolName } from "@/lib/proChart/symbolMeta";
+import { closeWithExit } from "@/lib/proChart/motion";
 
 type Cat = "all" | MarketCategory;
 
@@ -43,7 +44,10 @@ export function ProSymbolSearch({
   const inputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => { const el = inputRef.current; if (!el) return; el.focus(); const n = el.value.length; try { el.setSelectionRange(n, n); } catch { /* */ } }, []);
-  useDialogDismiss(onClose);
+  const [active, setActive] = useState(-1);
+  const listRef = useRef<HTMLUListElement>(null);
+  const close = useCallback(() => closeWithExit(onClose), [onClose]);
+  useDialogDismiss(close);
 
   const cats = useMemo(() => {
     const present = new Set(MARKET_SYMBOLS.map((s) => s.category));
@@ -55,13 +59,26 @@ export function ProSymbolSearch({
     return cat === "all" ? base : base.filter((s) => s.category === cat);
   }, [q, cat]);
 
+  // keyboard highlight like TradingView: typing highlights the first result, arrows move it (and keep it in view), Enter picks it
+  useEffect(() => { setActive(q.trim() ? 0 : -1); listRef.current?.scrollTo({ top: 0 }); }, [q, cat]);
+  useEffect(() => {
+    if (active < 0) return;
+    listRef.current?.querySelector<HTMLElement>(`[data-i="${active}"]`)?.scrollIntoView({ block: "nearest" });
+  }, [active]);
+  const onKey = (e: React.KeyboardEvent) => {
+    if (!list.length) return;
+    if (e.key === "ArrowDown") { e.preventDefault(); setActive((a) => Math.min(list.length - 1, a + 1)); }
+    else if (e.key === "ArrowUp") { e.preventDefault(); setActive((a) => Math.max(0, a - 1)); }
+    else if (e.key === "Enter" && active >= 0 && list[active]) { e.preventDefault(); onPick(list[active].code); close(); }
+  };
+
   const node = (
     <>
-      <div className="modal-overlay open pc-ov" onClick={onClose} />
-      <div className="modal-panel liquid-glass-panel open pc-dialog" role="dialog" aria-label={title ?? "Symbol Search"}>
+      <div className="modal-overlay open pc-ov" onClick={close} />
+      <div className="modal-panel liquid-glass-panel open pc-dialog" role="dialog" aria-label={title ?? "Symbol Search"} onKeyDown={onKey}>
         <div className="pc-dialog-head">
           <h3>{title ?? "Symbol Search"}</h3>
-          <button type="button" className="btn btn-icon btn-bare btn-sm" aria-label="Close" onClick={onClose}><X size={16} /></button>
+          <button type="button" className="btn btn-icon btn-bare btn-sm" aria-label="Close" onClick={close}><X size={16} /></button>
         </div>
         <div className="pc-search-field">
           <Search size={15} aria-hidden />
@@ -78,10 +95,10 @@ export function ProSymbolSearch({
         <div className="pc-scroll-x">
           <SegmentedTabs<Cat> options={cats.map((c) => ({ value: c, label: catLabel(c) }))} active={cat} onChange={setCat} ariaLabel="Category" />
         </div>
-        <ul className="pc-sym-list">
-          {list.map((s) => (
+        <ul className="pc-sym-list" ref={listRef}>
+          {list.map((s, i) => (
             <li key={s.code}>
-              <button type="button" className={`pc-sym-row${s.code === current ? " is-current" : ""}`} onClick={() => { onPick(s.code); onClose(); }}>
+              <button type="button" data-i={i} className={`pc-sym-row${s.code === current ? " is-current" : ""}${i === active ? " is-kb" : ""}`} onMouseMove={() => { if (active !== i) setActive(-1); }} onClick={() => { onPick(s.code); close(); }}>
                 <ProSymIcon code={s.code} size={22} />
                 <b dir="ltr">{s.code}</b>
                 <span>{symbolName(s.code)}</span>

@@ -11,10 +11,11 @@
   font-family:var(--tv-font); direction:ltr; text-align:left; letter-spacing:0;
 }
 body[data-theme="dark"] :is(.pc-root, .pc-pop, .pc-dialog, .pc-sheet, .pc-ov, .pc-tvx){
-  --tv-bg:#131722; --tv-bg2:#1e222d; --tv-canvas:#131722; --tv-gap:#000000;
-  --tv-text:#d1d4dc; --tv-sub:#787b86; --tv-border:#2a2e39; --tv-hover:#2a2e39; --tv-sel:#1e3a6e;
+  /* true black (TradingView current dark): chart #000, panels #0f0f0f, menus and dialogs #1e1e1e, no blue tint */
+  --tv-bg:#0f0f0f; --tv-bg2:#1e1e1e; --tv-canvas:#000000; --tv-gap:#000000;
+  --tv-text:#dbdbdb; --tv-sub:#8c8c8c; --tv-border:#2a2a2a; --tv-border-soft:#1f1f1f; --tv-hover:#2a2a2a; --tv-sel:#1e3a6e;
   --tv-accent:#2962ff; --tv-shadow:none;
-  --tv-input:#131722; --tv-ctl:#2a2e39;
+  --tv-input:#0f0f0f; --tv-ctl:#2e2e2e;
 }
 
 /* ── ریشه و چیدمان ───────────────────────────────────── */
@@ -30,11 +31,16 @@ html body .pc-term .pc-center{ background:var(--tv-bg); gap:0; }
 html body .pc-term .pc-chartwrap{ background:var(--tv-canvas); }
 
 /* ── دکمه‌های ساده (ریست سراسری button{} خنثی می‌شه) ───── */
-html body .pc-root :is(.pc-tb, .pc-rb, .pc-btab, .pc-iconbtn, .pc-wl-name, .pc-rail-btn, .pc-btn-blue),
-html body .pc-root :is(.pc-tb, .pc-rb, .pc-btab, .pc-iconbtn, .pc-wl-name, .pc-rail-btn, .pc-btn-blue):is(:hover, :active, :focus){
+html body .pc-root :is(.pc-tb, .pc-rb, .pc-btab, .pc-iconbtn, .pc-wl-name, .pc-rail-btn, .pc-btn-blue){
   all:unset; box-sizing:border-box; cursor:pointer; display:inline-flex; align-items:center; justify-content:center; flex-shrink:0;
   color:var(--tv-text); background:transparent; border:0; box-shadow:none; backdrop-filter:none; -webkit-backdrop-filter:none; outline:0;
   font-family:var(--tv-font); transition:background-color .1s ease, color .1s ease;
+}
+/* hover / press / focus must NOT use all:unset: it wipes the width, height and padding set by the more specific per-control rules (the control
+   shrank on hover and the whole strip trembled). Only undo the global button:hover / button:active look (colour, border, shadow, transform). */
+html body .pc-root :is(.pc-tb, .pc-rb, .pc-btab, .pc-iconbtn, .pc-wl-name, .pc-rail-btn, .pc-btn-blue):is(:hover, :active, :focus){
+  color:var(--tv-text); background:transparent; border:0; border-color:transparent; box-shadow:none; backdrop-filter:none; -webkit-backdrop-filter:none; outline:0;
+  transform:none;
 }
 html body .pc-root :is(.pc-tb, .pc-rb, .pc-btab, .pc-iconbtn, .pc-wl-name, .pc-rail-btn):focus-visible{ outline:2px solid var(--tv-accent); outline-offset:-2px; }
 html body .pc-root :is(.pc-tb, .pc-rb, .pc-iconbtn, .pc-wl-name, .pc-rail-btn):hover{ background:var(--tv-hover); }
@@ -144,8 +150,15 @@ html body .pc-term .pc-rail-body{ padding:0; background:var(--tv-bg); overflow-y
 html body .pc-term .pc-rail-pane{ height:100%; }
 html body .pc-term .pc-rail-pane .pc-watch{ height:100%; }
 html body .pc-term .pc-rail-pane:not(:has(.pc-watch)){ padding:8px 12px; box-sizing:border-box; }
-html body .pc-term .pc-rail-strip{ width:45px; padding:4px 0; gap:2px; background:var(--tv-bg); border-inline-start:1px solid var(--tv-border); border-left:1px solid var(--tv-border); }
-html body .pc-root .pc-rail-btn{ width:36px; height:36px; border-radius:4px; color:var(--tv-text); position:relative; }
+/* right rail (TradingView): pure black strip, 1px divider, 44px square buttons with 8px radius, 28px outline icons. Hover/active change only
+   background and colour (no size, border, padding, scale or layout change, so the strip never trembles). The label is ProTip (left of the button). */
+html body .pc-term .pc-rail-strip{ box-sizing:border-box; width:52px; flex:none; padding:4px; gap:2px; display:flex; flex-direction:column; align-items:center; background:var(--tv-bg); border-left:1px solid var(--tv-border-soft, var(--tv-border)); border-inline-start:1px solid var(--tv-border-soft, var(--tv-border)); overflow:visible; contain:none; }
+html body .pc-root .pc-rail-strip .pc-rail-btn{ box-sizing:border-box; width:44px; height:44px; flex:none; border-radius:8px; color:var(--tv-text); position:relative; display:inline-flex; align-items:center; justify-content:center; cursor:pointer; transition:background-color .1s ease, color .1s ease; }
+html body .pc-root .pc-rail-strip .pc-rail-btn svg{ width:28px; height:28px; stroke-width:1.2; pointer-events:none; flex:none; }
+html body .pc-root .pc-rail-strip .pc-rail-btn:hover{ background:var(--tv-hover); }
+html body .pc-root .pc-rail-strip .pc-rail-btn.is-on, html body .pc-root .pc-rail-strip .pc-rail-btn.is-on:hover{ background:var(--tv-sel); color:var(--tv-accent); }
+body[data-theme="dark"] .pc-root .pc-rail-strip .pc-rail-btn.is-on, body[data-theme="dark"] .pc-root .pc-rail-strip .pc-rail-btn.is-on:hover{ background:var(--tv-hover); color:#ffffff; }
+html body .pc-root .pc-rail-btn{ position:relative; }
 html body .pc-root .pc-rail-btn.is-on, html body .pc-root .pc-rail-btn.is-on:hover{ background:var(--tv-sel); color:var(--tv-accent); }
 html body .pc-term .pc-rail-badge{ position:absolute; top:2px; right:2px; font:600 9px/14px var(--tv-font); min-width:14px; height:14px; padding:0 3px; border-radius:7px; background:var(--tv-accent); color:#fff; text-align:center; font-style:normal; }
 
@@ -230,7 +243,7 @@ html body .pc-pop .pd-star.is-on{ color:#f5b83d; }
 html body .pc-pop .pd-star.is-on svg{ fill:#f5b83d; }
 
 /* ── پنجره‌ها (جست‌وجوی نماد، شاخص‌ها، تنظیمات) ───────── */
-html body .pc-ov.modal-overlay{ background:rgba(19,23,34,.5); backdrop-filter:none; -webkit-backdrop-filter:none; z-index:75; }
+html body .pc-ov.modal-overlay{ background:rgba(0,0,0,.5); backdrop-filter:none; -webkit-backdrop-filter:none; z-index:75; }
 html body .pc-dialog.modal-panel{
   left:50%; right:auto; inset-inline-end:auto; border-radius:6px; padding:0; gap:0; max-width:600px; width:92%;
   background:var(--tv-bg2); border:1px solid var(--tv-border); box-shadow:0 4px 24px rgba(0,0,0,.25); color:var(--tv-text);
@@ -368,3 +381,6 @@ html body .pc-term .pc-watch-row{ transition:none; }
 html body .pc-term :is(.pc-favbar, .pp-toast){ border-radius:6px; }
 html body .pc-term :is(.pp-menu, .pp-replay){ border-radius:8px; }
 html body .pc-term .pc-nav{ border-radius:6px; }
+
+/* mobile legend: data source label next to the symbol name (small, TV-like) */
+.pa-lg-src{ font-size:11px; font-weight:400; color:var(--tv-text-dim, #787b86); white-space:nowrap; flex:none; }
