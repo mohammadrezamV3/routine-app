@@ -17,6 +17,7 @@ import { tzOptions, utcLabel } from "@/lib/proChart/tvFormat";
 import { parseTyped, limitOf, type LimitKey } from "@/lib/numberLimits";
 import { useLockBodyScroll } from "@/lib/useLockBodyScroll";
 import { useDialogDismiss } from "@/lib/proChart/useDialogDismiss";
+import { closeWithExit } from "@/lib/proChart/motion";
 import "./pro-draw.css";
 import "./pro-settings.css";
 
@@ -95,9 +96,9 @@ export function ProChartSettingsDialog({
     done.current = true;
     live.current.onChange(snap.current.settings);
     if (snap.current.timezone !== timezoneRef.current) live.current.onTimezone(snap.current.timezone);
-    live.current.onClose();
+    closeWithExit(() => live.current.onClose());
   };
-  const ok = () => { if (done.current) return; done.current = true; live.current.onClose(); };
+  const ok = () => { if (done.current) return; done.current = true; closeWithExit(() => live.current.onClose()); };
   const timezoneRef = useRef(timezone); timezoneRef.current = timezone;
   const cancelRef = useRef(cancel); cancelRef.current = cancel;
   const okRef = useRef(ok); okRef.current = ok;

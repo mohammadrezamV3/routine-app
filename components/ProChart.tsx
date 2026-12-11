@@ -5,7 +5,7 @@ import "./pro-countdown.css";
 import "./pro-app.css";
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import dynamic from "next/dynamic";
-import { AlarmClock, ArrowDown, BookOpen, CalendarDays, ChevronDown, ChevronsRight, ChevronUp, Copy, Eye, EyeOff, Layers, Library, List, Lock, LockOpen, Maximize2, MessageCircle, Minimize2, RefreshCw, Settings, Trash2, X, ZoomIn, ZoomOut } from "lucide-react";
+import { AlarmClock, BookOpen, CalendarDays, ChevronDown, ChevronsRight, ChevronUp, Copy, Eye, EyeOff, Layers, Library, List, Lock, LockOpen, Maximize2, MessageCircle, Minimize2, RefreshCw, Settings, Trash2, X, ZoomIn, ZoomOut } from "lucide-react";
 import type {
   IChartApi, ISeriesApi, SeriesType, UTCTimestamp, LineWidth, MouseEventParams, Time,
 } from "lightweight-charts";
@@ -50,6 +50,9 @@ import { sectionWordmarkSm } from "@/lib/sectionAssets";
 import { fmtAxisTick, fmtClock, fmtCrossTime, fmtPct, fmtPriceTv, fmtSigned, fmtVolShort, isValidTz, legendInterval, rangeStart, tfForRange, TZ_KEY, type RangeKey } from "@/lib/proChart/tvFormat";
 import { symbolKind, symbolName } from "@/lib/proChart/symbolMeta";
 import "./pro-tv.css";
+import "./pro-motion.css";
+import { ProTip } from "./ProTip";
+import { animateToRealTime, cancelScrollAnim, isScrolledAway } from "@/lib/proChart/motion";
 
 // opened only by a user action: split out of the first chart load
 const ProCommunityIndicators = dynamic(() => import("./ProCommunityIndicators").then((m) => m.ProCommunityIndicators), { ssr: false });
@@ -134,6 +137,8 @@ function readColors(light: boolean, black = false): Colors {
   };
 }
 
+// static placeholder candles shown only while the very first load has no data yet (deterministic: no hydration or layout surprises)
+const SKEL_BARS = Array.from({ length: 30 }, (_, i) => ({ h: 8 + Math.round(Math.abs(Math.sin(i * 1.7)) * 14), y: 30 + Math.round(Math.sin(i * 0.45) * 16 + Math.cos(i * 0.9) * 6) }));
 const TV_FONT = '-apple-system, BlinkMacSystemFont, "Trebuchet MS", Roboto, Ubuntu, sans-serif';
 
 /** گزینه‌های ظاهری چارت از روی رنگ‌های تم و تنظیمات کاربر */
@@ -215,6 +220,7 @@ export default function ProChart({ initialSymbol, symbol: symbolProp, onSymbolCh
   const narrow = useNarrow();
   const [focus, setFocus] = useState(false);
   const [lgOpen, setLgOpen] = useState(false);
+  const [indFold, setIndFold] = useState(false);
   const [realFull, setRealFull] = useState(false);
   const [pseudoFull, setPseudoFull] = useState(false);
   const [dialog, setDialog] = useState<null | "symbol" | "indicators" | "watchAdd">(null);
@@ -354,7 +360,9 @@ export default function ProChart({ initialSymbol, symbol: symbolProp, onSymbolCh
         crosshair: { mode: lw.CrosshairMode.Normal, vertLine: { color: c.cross, labelBackgroundColor: light ? "#131722" : "#363A45" }, horzLine: { color: c.cross, labelBackgroundColor: light ? "#131722" : "#363A45" } },
         handleScroll: { mouseWheel: true, pressedMouseMove: true, horzTouchDrag: true, vertTouchDrag: true },
         handleScale: { mouseWheel: true, pinch: true, axisPressedMouseMove: { time: true, price: true }, axisDoubleClickReset: { time: true, price: true } },
-        kineticScroll: { touch: true, mouse: true },
+        kineticScroll: { touch: true, mouse: false },
+        // TradingView mobile: long press shows the crosshair with its price/time labels while the finger is down, releasing hides it again
+        trackingMode: { exitMode: lw.TrackingModeExitMode.OnTouchEnd },
         rightPriceScale: { borderVisible: false },
         leftPriceScale: { visible: false, borderVisible: false },
         timeScale: {
@@ -795,6 +803,48 @@ export default function ProChart({ initialSymbol, symbol: symbolProp, onSymbolCh
     el.addEventListener("pointerdown", f, { passive: true });
     return () => { el.removeEventListener("wheel", f); el.removeEventListener("pointerdown", f); };
   }, [ready]);
+  // «Go to latest» like TradingView: the round button fades/slides in only while the newest bar is scrolled away and an eased scroll takes it back;
+  // any wheel/touch/mouse gesture stops that animation. A short vibration confirms the long press that starts the touch crosshair (where supported).
+  const scrollBackBtn = useCallback(() => animateToRealTime(chartRef.current), []);
+  useEffect(() => {
+    const chart = chartRef.current;
+    const el = hostElRef.current;
+    const wrap = el?.closest<HTMLElement>(".pc-chartwrap");
+    if (!chart || !el || !wrap || !ready) return;
+    const sync = () => {
+      const away = isScrolledAway(chart);
+      wrap.querySelectorAll<HTMLElement>("[data-rt]").forEach((b) => {
+        b.classList.toggle("is-away", away);
+        if (away) b.removeAttribute("tabindex"); else b.setAttribute("tabindex", "-1");
+        b.setAttribute("aria-hidden", away ? "false" : "true");
+      });
+    };
+    sync();
+    chart.timeScale().subscribeVisibleLogicalRangeChange(sync);
+    const stop = () => cancelScrollAnim(chart);
+    let lp = 0;
+    let sx = 0, sy = 0;
+    const down = (e: PointerEvent) => {
+      stop();
+      if (e.pointerType !== "touch") return;
+      sx = e.clientX; sy = e.clientY;
+      window.clearTimeout(lp);
+      lp = window.setTimeout(() => { try { navigator.vibrate?.(8); } catch { /* */ } }, 260);
+    };
+    const mv = (e: PointerEvent) => { if (lp && Math.hypot(e.clientX - sx, e.clientY - sy) > 8) { window.clearTimeout(lp); lp = 0; } };
+    const up = () => { window.clearTimeout(lp); lp = 0; };
+    el.addEventListener("wheel", stop, { passive: true });
+    el.addEventListener("pointerdown", down, { passive: true });
+    el.addEventListener("pointermove", mv, { passive: true });
+    el.addEventListener("pointerup", up, { passive: true });
+    el.addEventListener("pointercancel", up, { passive: true });
+    return () => {
+      try { chart.timeScale().unsubscribeVisibleLogicalRangeChange(sync); } catch { /* */ }
+      stop(); window.clearTimeout(lp);
+      el.removeEventListener("wheel", stop); el.removeEventListener("pointerdown", down); el.removeEventListener("pointermove", mv);
+      el.removeEventListener("pointerup", up); el.removeEventListener("pointercancel", up);
+    };
+  }, [ready, narrow]);
   // بازار باز/بسته برای نشان لجند و پنل جزئیات (از همون منطق شمارش معکوس کندل)
   useEffect(() => {
     if (!ready) return;
@@ -1240,6 +1290,7 @@ export default function ProChart({ initialSymbol, symbol: symbolProp, onSymbolCh
       onPointerLeave={() => { rootHover.current = false; }}
       style={{ ["--pc-rail-w" as string]: `${term.railW}px`, ["--pc-bottom-h" as string]: `${term.bottomH}px` }}
     >
+      <ProTip />
       {!narrow && <ProChartToolbar
         host={host}
         symbol={st.symbol}
@@ -1356,8 +1407,8 @@ export default function ProChart({ initialSymbol, symbol: symbolProp, onSymbolCh
             )}
             {narrow && (
               <>
+                <button type="button" className="pc-rt pa-rt pd-ui" data-rt tabIndex={-1} aria-hidden="true" aria-label="Scroll to latest bar" onClick={scrollBackBtn}><ChevronsRight size={20} strokeWidth={1.5} /></button>
                 <div className="pa-tr pd-ui">
-                  <button type="button" aria-label="Scroll to latest bar" onClick={() => { chartRef.current?.timeScale().scrollToRealTime(); }}><ArrowDown size={18} strokeWidth={1.5} /></button>
                   <button type="button" className={focus ? "is-on" : ""} aria-pressed={focus} aria-label={focus ? "Show app navigation" : "Maximize chart"} onClick={() => setFocus((f) => !f)}>{focus ? <Minimize2 size={18} strokeWidth={1.5} /> : <Maximize2 size={18} strokeWidth={1.5} />}</button>
                 </div>
                 <a className="pa-tvlink" href="https://www.tradingview.com/" target="_blank" rel="noopener noreferrer">Charts by TradingView</a>
@@ -1395,7 +1446,12 @@ export default function ProChart({ initialSymbol, symbol: symbolProp, onSymbolCh
                 {cs.status.volume && volNow != null && volNow > 0 && (
                   <div className="pc-lg-line pc-legend-vol"><span>Volume</span> <b className={up ? "is-up" : "is-down"} dir="ltr">{fmtVol(volNow)}</b></div>
                 )}
-                {(cs.status.indTitles || cs.status.indArgs || cs.status.indValues) && indLegend.map((s) => (
+                {indLegend.length > 0 && (
+                  <button type="button" className="pc-lg-fold" aria-expanded={!indFold} aria-label={indFold ? "Show indicator values" : "Hide indicator values"} onClick={() => setIndFold((f) => !f)}>
+                    <ChevronDown size={14} strokeWidth={1.75} />{indFold && <span>{new Set(indLegend.map((x) => x.cfg.id)).size}</span>}
+                  </button>
+                )}
+                {!indFold && (cs.status.indTitles || cs.status.indArgs || cs.status.indValues) && indLegend.map((s) => (
                   <div key={s.cfg.id + s.lineIdx} className={`pc-lg-line pc-legend-ind${s.cfg.hidden ? " is-off" : ""}`}>
                     {cs.status.indTitles && s.lineIdx === 0 && <span className="pc-lg-iname">{INDICATOR_META[s.cfg.kind].label}</span>} {cs.status.indArgs && <span className="pc-lg-iparams">{s.label}</span>} {cs.status.indValues && <span className="pc-lg-ival" style={{ color: s.color }}>{fmtNum(lgd.vals[`${s.cfg.id}:${s.key}`], 2)}</span>}
                     {s.lineIdx === 0 && (
@@ -1436,6 +1492,8 @@ export default function ProChart({ initialSymbol, symbol: symbolProp, onSymbolCh
               <button type="button" className="btn btn-icon btn-bare btn-sm" aria-label="Zoom out" title="Ctrl -" onClick={() => zoom(1.25)}><ZoomOut size={15} /></button>
               <button type="button" className="btn btn-icon btn-bare btn-sm" aria-label="Reset and go to latest" title="Alt+R" onClick={resetView}><ChevronsRight size={15} className="dir-flip-ltr" /></button>
             </div>
+            {!narrow && <button type="button" className="pc-rt pc-rt-d pd-ui" data-rt tabIndex={-1} aria-hidden="true" aria-label="Scroll to latest bar" title="Jump to the latest bar" onClick={scrollBackBtn}><ChevronsRight size={16} strokeWidth={1.5} /></button>}
+            {loading && !candlesRef.current.length && <div className="pc-skel" aria-hidden="true">{SKEL_BARS.map((b, i) => <i key={i} style={{ ["--h" as string]: b.h, ["--y" as string]: b.y, ["--d" as string]: `${i * 14}ms` }} />)}</div>}
             {loading && <div className="pc-state" role="status"><Spinner size={22} label={null} /></div>}
             {!loading && error && (
               <div className="pc-state pc-state-err" role="alert">

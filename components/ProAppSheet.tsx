@@ -33,16 +33,18 @@ export function ProAppSheet({
     return () => document.removeEventListener("keydown", key, true);
   }, [requestClose, onBack]);
 
+  const begin = (y: number) => { drag.current = { y, dy: 0, s: [{ t: performance.now(), y }] }; };
   const down = (e: React.PointerEvent) => {
-    drag.current = { y: e.clientY, dy: 0, s: [{ t: performance.now(), y: e.clientY }] };
+    begin(e.clientY);
     e.currentTarget.setPointerCapture(e.pointerId);
   };
-  const move = (e: React.PointerEvent) => {
+  const move = (e: React.PointerEvent) => dragTo(e.clientY);
+  const dragTo = (clientY: number) => {
     const d = drag.current;
     const el = sheet.current;
     if (!d || !el) return;
-    d.dy = Math.max(0, e.clientY - d.y);
-    d.s.push({ t: performance.now(), y: e.clientY });
+    d.dy = Math.max(0, clientY - d.y);
+    d.s.push({ t: performance.now(), y: clientY });
     if (d.s.length > 8) d.s.shift();
     el.style.transition = "none";
     el.style.transform = `translateY(${d.dy}px)`;
@@ -74,6 +76,40 @@ export function ProAppSheet({
     if (ov.current) { ov.current.style.transition = "opacity .25s ease-out"; ov.current.style.opacity = ""; }
   };
 
+  // pull-to-close from the content (iOS behaviour): a downward drag that starts while the body is scrolled to its top moves the whole sheet,
+  // same velocity logic as the grabber. Native non-passive touch listeners are needed to stop the body from scrolling/rubber-banding meanwhile.
+  const bodyRef = useRef<HTMLDivElement>(null);
+  const upRef = useRef(up); upRef.current = up;
+  const dragToRef = useRef(dragTo); dragToRef.current = dragTo;
+  useEffect(() => {
+    const body = bodyRef.current;
+    if (!body) return;
+    let y0 = 0, armed = false, engaged = false;
+    const ts = (e: TouchEvent) => {
+      armed = e.touches.length === 1 && body.scrollTop <= 0;
+      // a scrolled inner list, a slider or a picker owns the gesture
+      for (let n = e.target as HTMLElement | null; armed && n && n !== body; n = n.parentElement) {
+        if (n.scrollTop > 0 || n.matches?.('input[type="range"], [data-no-pull], .pwp-card')) armed = false;
+      }
+      engaged = false; y0 = e.touches[0]?.clientY ?? 0;
+    };
+    const tm = (e: TouchEvent) => {
+      if (!armed || e.touches.length !== 1) return;
+      const y = e.touches[0].clientY;
+      if (!engaged) {
+        if (y - y0 > 8 && body.scrollTop <= 0) { engaged = true; begin(y); } else { if (y - y0 < -2) armed = false; return; }
+      }
+      if (e.cancelable) e.preventDefault();
+      dragToRef.current(y);
+    };
+    const te = () => { if (engaged) upRef.current(); armed = false; engaged = false; };
+    body.addEventListener("touchstart", ts, { passive: true });
+    body.addEventListener("touchmove", tm, { passive: false });
+    body.addEventListener("touchend", te, { passive: true });
+    body.addEventListener("touchcancel", te, { passive: true });
+    return () => { body.removeEventListener("touchstart", ts); body.removeEventListener("touchmove", tm); body.removeEventListener("touchend", te); body.removeEventListener("touchcancel", te); };
+  }, []);
+
   return (
     <>
       <div ref={ov} className={`pa-ov is-${mode}${out ? " is-out" : ""}`} onPointerDown={(e) => { e.stopPropagation(); requestClose(); }} aria-hidden />
@@ -86,7 +122,7 @@ export function ProAppSheet({
           {headExtra}
           <button type="button" className="pa-hbtn" aria-label="Close" onPointerDown={(e) => e.stopPropagation()} onClick={requestClose}><X size={22} strokeWidth={1.5} /></button>
         </div>
-        <div className="pa-body">{children}</div>
+        <div ref={bodyRef} className="pa-body">{children}</div>
       </div>
     </>
   );
