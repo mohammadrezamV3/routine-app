@@ -1174,7 +1174,7 @@ export default function ProChart({ initialSymbol, symbol: symbolProp, onSymbolCh
   const detailKey = `${detail.price}|${detail.volume}|${detail.open}|${detail.venue}|${detail.note}|${detail.digits}`;
   const railPrevW = useRef(0);
   const toggleRailWide = () => {
-    if (term.railW >= TERM_LIMITS.railMax - 8) setTerm((t) => ({ ...t, railW: railPrevW.current || 300 }));
+    if (term.railW >= TERM_LIMITS.railMax - 8) setTerm((t) => ({ ...t, railW: railPrevW.current || 340 }));
     else { railPrevW.current = term.railW; setTerm((t) => ({ ...t, railW: TERM_LIMITS.railMax })); }
   };
   const watchPanel = (

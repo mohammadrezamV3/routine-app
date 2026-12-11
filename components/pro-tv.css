@@ -144,7 +144,7 @@ html body .pc-term .pc-bottom-body{ background:var(--tv-bg); font-size:13px; }
 /* ── ریل و پنل راست ─────────────────────────────────── */
 html body .pc-term .pc-split-v{ width:4px; margin:0; cursor:col-resize; background:var(--tv-gap); }
 html body .pc-term .pc-split-v::after{ inset:0; }
-html body .pc-term .pc-rail-panel{ background:var(--tv-bg); border:0; width:var(--pc-rail-w, 300px); direction:ltr; }
+html body .pc-term .pc-rail-panel{ background:var(--tv-bg); border:0; width:var(--pc-rail-w, 340px); direction:ltr; }
 html body .pc-term .pc-rail-head{ height:38px; display:flex; align-items:center; padding:0 12px; font-size:14px; font-weight:600; background:var(--tv-bg); border-bottom:1px solid var(--tv-border); }
 html body .pc-term .pc-rail-body{ padding:0; background:var(--tv-bg); overflow-y:auto; }
 html body .pc-term .pc-rail-pane{ height:100%; }
@@ -164,29 +164,30 @@ html body .pc-term .pc-rail-badge{ position:absolute; top:2px; right:2px; font:6
 
 /* واچ‌لیست */
 html body .pc-term .pc-watch{ width:auto; direction:ltr; border:0; padding:0; background:var(--tv-bg); height:100%; display:flex; flex-direction:column; min-height:0; position:relative; }
-html body .pc-term .pc-watch-head{ height:38px; min-height:38px; padding:0 4px 0 12px; display:flex; align-items:center; gap:2px; border-bottom:1px solid var(--tv-border); flex-shrink:0; }
+html body .pc-term .pc-watch-head{ height:48px; min-height:48px; padding:0 8px 0 12px; display:flex; align-items:center; gap:2px; border-bottom:1px solid var(--tv-border); flex-shrink:0; }
 html body .pc-term .pc-rail-pane .pc-watch-head > :first-child{ display:block; }
 html body .pc-term .pc-rail-pane .pc-watch-head{ justify-content:flex-start; }
-html body .pc-root .pc-wl-name{ height:32px; padding:0 4px; gap:4px; font-size:14px; border-radius:4px; }
+html body .pc-root .pc-wl-name{ height:36px; padding:0 4px; gap:4px; font-size:16px; border-radius:4px; }
+html body .pc-term .pc-watch-head .pc-iconbtn{ width:32px; height:32px; }
 html body .pc-root .pc-wl-name b{ font-weight:600; }
 .pc-wl-menuwrap{ position:relative; display:inline-flex; }
 .pc-wl-menu{ position:absolute; top:34px; left:0; z-index:20; min-width:200px; padding:4px 0; background:var(--tv-bg2); border:1px solid var(--tv-border); border-radius:6px; box-shadow:var(--tv-shadow); }
 .pc-wl-menu.is-end{ left:auto; right:0; }
 html body .pc-root .pc-iconbtn svg{ pointer-events:none; }
-.pc-watch-cols{ display:grid; grid-template-columns:minmax(0,1fr) 72px 62px 56px; align-items:center; height:28px; padding:0 12px; font-size:11px; color:var(--tv-sub); border-bottom:1px solid var(--tv-border); flex-shrink:0; }
+.pc-watch-cols{ display:grid; grid-template-columns:minmax(0,1fr) 84px 72px 64px; align-items:center; height:32px; padding:0 12px; font-size:13px; color:var(--tv-sub); border-bottom:1px solid var(--tv-border); flex-shrink:0; }
 .pc-watch-cols span:not(:first-child){ text-align:right; }
 html body .pc-term .pc-watch-list{ margin:0; padding:0; flex:1; min-height:60px; overflow-y:auto; }
 html body .pc-term .pc-watch-row{ border-radius:0; position:relative; }
 html body .pc-term .pc-watch-row.is-active{ box-shadow:none; }
 html body .pc-term .pc-watch-row.is-active::after{ content:""; position:absolute; inset:0 4px; border:1px solid var(--tv-text); border-radius:3px; pointer-events:none; }
 html body .pc-term .pc-watch-row:hover{ background:var(--tv-hover); }
-html body .pc-term .pc-watch-main, html body .pc-term .pc-watch-main:hover{ all:unset; box-sizing:border-box; width:100%; height:28px; display:grid; grid-template-columns:minmax(0,1fr) 72px 62px 56px; gap:0; align-items:center; padding:0 12px; cursor:pointer; font-size:12px; font-variant-numeric:tabular-nums; direction:ltr; color:var(--tv-text); font-family:var(--tv-font); }
-.pc-watch-sym{ display:flex; align-items:center; gap:6px; min-width:0; }
-html body .pc-term .pc-watch-code{ font-weight:400; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+html body .pc-term .pc-watch-main, html body .pc-term .pc-watch-main:hover{ all:unset; box-sizing:border-box; width:100%; height:36px; display:grid; grid-template-columns:minmax(0,1fr) 84px 72px 64px; gap:0; align-items:center; padding:0 12px; cursor:pointer; font-size:14px; font-variant-numeric:tabular-nums; direction:ltr; color:var(--tv-text); font-family:var(--tv-font); }
+.pc-watch-sym{ display:flex; align-items:center; gap:8px; min-width:0; }
+html body .pc-term .pc-watch-code{ font-weight:500; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 html body .pc-term .pc-watch-price, html body .pc-term .pc-watch-chg, html body .pc-term .pc-watch-pct{ text-align:right; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:var(--tv-text); }
 html body .pc-term .pc-watch-chg.is-up, html body .pc-term .pc-watch-pct.is-up{ color:var(--tv-up); }
 html body .pc-term .pc-watch-chg.is-down, html body .pc-term .pc-watch-pct.is-down{ color:var(--tv-down); }
-html body .pc-term .pc-watch-x, html body .pc-term .pc-watch-x:hover{ all:unset; position:absolute; inset-inline-start:auto; right:4px; top:50%; transform:translateY(-50%); width:20px; height:20px; display:none; align-items:center; justify-content:center; cursor:pointer; color:var(--tv-sub); background:var(--tv-hover); border-radius:3px; z-index:2; }
+html body .pc-term .pc-watch-x, html body .pc-term .pc-watch-x:hover{ all:unset; position:absolute; inset-inline-start:auto; right:4px; top:50%; transform:translateY(-50%); width:24px; height:24px; display:none; align-items:center; justify-content:center; cursor:pointer; color:var(--tv-sub); background:var(--tv-hover); border-radius:3px; z-index:2; }
 html body .pc-term .pc-watch-x:hover{ color:var(--tv-down); }
 html body .pc-term .pc-watch-row:hover .pc-watch-x{ display:flex; }
 .pc-watch-note{ margin:0; padding:4px 12px; font-size:11px; color:var(--tv-sub); }
