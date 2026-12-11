@@ -103,13 +103,17 @@ export interface LiveBarState { bucket: number; open: number; high: number; low:
  */
 export function applyLiveBar(
   candles: Candle[], tf: Timeframe, bid: number, nowSec: number, digits: number, state?: LiveBarState,
+  opts: { sessionGrid?: boolean } = {},
 ): { candles: Candle[]; state: LiveBarState | undefined } {
   const last = candles[candles.length - 1];
   if (!last || !Number.isFinite(bid) || bid <= 0) return { candles, state };
   const tfSec = TF_SECONDS[tf];
   if (nowSec - last.time > 3 * tfSec + 3600) return { candles, state };
   if (Math.abs(bid - last.close) / last.close > 0.02) return { candles, state };
-  const bucket = bucketStart(nowSec, tfSec);
+  // کندل‌های جلسه‌ای (شاخص/سهام تجمیعی) روی شبکه‌ی UTC نیستن: سطل از روی آخرین کندل همون جلسه می‌آد، و بعد از وقفه‌ی جلسه
+  // (مبدا شبکه‌ی جدید نامعلومه) هیچ کندلی ساخته نمی‌شه تا کندل هم‌پوشان/جابه‌جا ساخته نشه
+  if (opts.sessionGrid && (nowSec < last.time || nowSec - last.time >= SESSION_GAP)) return { candles, state };
+  const bucket = opts.sessionGrid ? last.time + Math.floor((nowSec - last.time) / tfSec) * tfSec : bucketStart(nowSec, tfSec);
   if (last.time > bucket) return { candles, state };
   const f = 10 ** Math.min(10, digits + 1);
   const v = Math.round(bid * f) / f;

@@ -18,7 +18,8 @@ import { hyperliquidProvider } from "./providers/hyperliquid";
 import { gateProvider } from "./providers/gate";
 import { dukascopyProvider } from "./providers/dukascopy";
 import { clearKrakenCache, krakenProvider } from "./providers/kraken";
-import { canServe, candlesVia } from "./tfFetch";
+import { canServe, candlesVia, isSessionTf } from "./tfFetch";
+import { planFetch } from "./timeframes";
 import { swissquoteProvider } from "./providers/swissquote";
 import { adjustedNote, basisEligible, basisKey, basisMaxFraction, cachedBasis, clearBasis, heldBasis, roundBasis, shiftCandles, spotFresh, updateBasis } from "./spotBasis";
 import { ProviderError, type CandleResult, type MarketProvider, type ProviderId } from "./providers/types";
@@ -221,7 +222,9 @@ async function applyDukascopyLive(res: CandlesResponse, symbol: MarketSymbol, tf
   res.ask = Math.round(spot.ask * f) / f;
   if (!spotFresh(spot.ts)) return;
   const key = `${symbol.code}|${tf}`;
-  const out = applyLiveBar(res.candles, tf, spot.bid, Date.now() / 1000, symbol.digits, liveBars.get(key));
+  // تجمیعی و جلسه‌ای (مثلا US30 2h): شبکه‌ی کندل از مبدا جلسه‌ست نه UTC
+  const sessionGrid = isSessionTf(symbol.category, tf) && (planFetch("dukascopy", tf)?.factor ?? 1) > 1;
+  const out = applyLiveBar(res.candles, tf, spot.bid, Date.now() / 1000, symbol.digits, liveBars.get(key), { sessionGrid });
   res.candles = out.candles;
   if (out.state) {
     liveBars.delete(key);

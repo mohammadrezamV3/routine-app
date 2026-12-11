@@ -19,8 +19,9 @@ import { shiftCandles } from "@/lib/marketData/spotBasis";
 import { computeIndicator, heikinAshi } from "@/lib/indicators";
 import { INDICATOR_META } from "@/lib/indicators/meta";
 import {
-  DEFAULT_WATCHLIST, INDICATOR_COLORS, loadProChartState, mergeCandles, newIndicatorId, saveProChartState, type ProChartState,
+  DEFAULT_WATCHLIST, INDICATOR_COLORS, loadProChartState, newIndicatorId, saveProChartState, type ProChartState,
 } from "@/lib/proChart/state";
+import { mergeLiveTail, mergeOlderPage, sanitizeCandles } from "@/lib/proChart/candleMerge";
 import { useTheme } from "./ThemeProvider";
 import { useLockBodyScroll } from "@/lib/useLockBodyScroll";
 import { useNarrow } from "./ProDrawSheet";
@@ -269,6 +270,8 @@ export default function ProChart({ initialSymbol, symbol: symbolProp, onSymbolCh
   const loadingRef = useRef(true);
   const sessionEndRef = useRef<number | undefined>(undefined);
   const loadedSourceRef = useRef("");
+  /** `at` (server clock) of the newest live response applied; an older/out-of-order response is ignored */
+  const liveAtRef = useRef(0);
   const cdPaintRef = useRef<((text: boolean) => void) | null>(null);
   const measureRef = useRef<CanvasRenderingContext2D | null>(null);
   const legendRaf = useRef(0);
@@ -588,7 +591,8 @@ export default function ProChart({ initialSymbol, symbol: symbolProp, onSymbolCh
     try {
       const res = await fetchCandles(symbol, tf, { signal: ac.signal });
       if (reqRef.current !== my) return;
-      candlesRef.current = mergeCandles([], res.candles || []);
+      candlesRef.current = sanitizeCandles(res.candles || []);
+      liveAtRef.current = 0;
       basisRef.current = res.basis ?? 0;
       sessionEndRef.current = res.sessionEnd;
       hasMoreRef.current = !!res.hasMore;
@@ -634,7 +638,8 @@ export default function ProChart({ initialSymbol, symbol: symbolProp, onSymbolCh
       let page = res.candles || [];
       const pb = res.basis ?? 0;
       if (pb !== basisRef.current) page = shiftByDelta(page, basisRef.current - pb);
-      candlesRef.current = mergeCandles(candlesRef.current, page);
+      const mo = mergeOlderPage(candlesRef.current, sanitizeCandles(page), TF_SECONDS[tf]);
+      candlesRef.current = mo.candles;
       const added = candlesRef.current.length - before;
       hasMoreRef.current = !!res.hasMore && added > 0;
       if (added > 0) {
@@ -971,6 +976,7 @@ export default function ProChart({ initialSymbol, symbol: symbolProp, onSymbolCh
     if (!ready) return;
     const key = `${st.symbol}|${st.tf}`;
     let reloadAt = 0;
+    let srcMismatch = 0;
     let retryAt = 0;
     let gap = 3000;
     return subscribeLive({
@@ -985,10 +991,15 @@ export default function ProChart({ initialSymbol, symbol: symbolProp, onSymbolCh
         const res = d.candles;
         if (!res || res.symbol !== st.symbol || res.tf !== st.tf || replayRef.current || loadingRef.current || dataKeyRef.current !== key) return;
         // منبع عوض شده (مثلا OANDA افتاد و یاهو جایگزین شد): شبکه‌ی زمانی کندل‌ها فرق داره، کل سری از نو
+        // (یک پاسخ از منبع دیگه معمولا خطای گذرای منبع اصلیه: هرگز ادغام نمی‌شه و فقط بعد از چند پاسخ پشت‌هم کل سری از نو گرفته می‌شه)
         if (loadedSourceRef.current && res.source !== loadedSourceRef.current) {
-          if (Date.now() - reloadAt > 20_000) { reloadAt = Date.now(); void load(); }
+          if (++srcMismatch >= 3 && Date.now() - reloadAt > 20_000) { reloadAt = Date.now(); srcMismatch = 0; void load(); }
           return;
         }
+        srcMismatch = 0;
+        // پاسخ کهنه‌ی خارج از ترتیب (قدیمی‌تر از چیزی که قبلا اعمال شده) هیچ‌وقت کندل رو به عقب برنمی‌گردونه
+        if (res.at && res.at < liveAtRef.current) return;
+        if (res.at) liveAtRef.current = res.at;
         if (res.sessionEnd) sessionEndRef.current = res.sessionEnd;
         const nb = res.basis ?? 0;
         if (nb !== basisRef.current) {
@@ -1000,7 +1011,7 @@ export default function ProChart({ initialSymbol, symbol: symbolProp, onSymbolCh
           applyAll();
           if (chart && range) chart.timeScale().setVisibleLogicalRange(range);
         }
-        applyLive(res.candles || []);
+        applyLive(res.candles || [], res.at ? res.at / 1000 + 120 : undefined);
         { const x = res as { bid?: number; ask?: number }; if (x.bid != null && x.ask != null) setMeta((m) => (m.bid === x.bid && m.ask === x.ask ? m : { ...m, bid: x.bid, ask: x.ask })); }
       },
     });
@@ -1014,17 +1025,11 @@ export default function ProChart({ initialSymbol, symbol: symbolProp, onSymbolCh
     return shiftCandles(list, delta, digits);
   }
 
-  function applyLive(incoming: Candle[]) {
+  function applyLive(incoming: Candle[], maxTime?: number) {
     const cur = candlesRef.current;
     if (!cur.length || !incoming.length) return;
-    const fresh = incoming.filter((c) => c.time >= cur[0].time && [c.open, c.high, c.low, c.close].every(Number.isFinite));
-    if (!fresh.length) return;
-    const merged = mergeCandles(cur, fresh);
-    let diff = -1;
-    for (let i = 0; i < merged.length; i++) {
-      const a = merged[i], b = cur[i];
-      if (!b || a.time !== b.time || a.open !== b.open || a.high !== b.high || a.low !== b.low || a.close !== b.close || a.volume !== b.volume) { diff = i; break; }
-    }
+    // فقط چند کندل آخر قابل تغییرن، کندل نامعتبر/هم‌پوشان/خارج از شبکه رد می‌شه (lib/proChart/candleMerge.ts)
+    const { candles: merged, changedFrom: diff } = mergeLiveTail(cur, incoming, TF_SECONDS[stRef.current.tf], maxTime);
     if (diff < 0) return;
     candlesRef.current = merged;
     const chart = chartRef.current;
@@ -1045,7 +1050,13 @@ export default function ProChart({ initialSymbol, symbol: symbolProp, onSymbolCh
     const colors = { ...colors0, win: csRef.current.candle.upBody, loss: csRef.current.candle.downBody };
     const { style } = stRef.current;
     const data = style === "heikin" ? heikinAshi(candles) : candles;
-    for (let i = Math.max(0, startIdx); i < data.length; i++) main.update(toPointCs(style, data, i, csRef.current) as never);
+    try {
+      for (let i = Math.max(0, startIdx); i < data.length; i++) main.update(toPointCs(style, data, i, csRef.current) as never);
+    } catch {
+      // lightweight-charts refuses an update older than its last bar: rebuild instead of leaving the series half-updated
+      applyAll();
+      return;
+    }
     if (volRef.current) {
       for (let i = Math.max(0, startIdx); i < candles.length; i++) {
         const c = candles[i];

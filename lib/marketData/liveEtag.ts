@@ -5,7 +5,7 @@ import type { CandlesResponse, MarketQuote } from "./types";
 export function liveEtag(candles?: CandlesResponse | null, quotes?: MarketQuote[] | null): string {
   const h = createHash("sha1");
   if (candles) {
-    h.update(`c|${candles.symbol}|${candles.tf}|${candles.source}|${candles.sourceSymbol ?? ""}|${candles.sessionEnd ?? ""}`);
+    h.update(`c|${candles.symbol}|${candles.tf}|${candles.source}|${candles.sourceSymbol ?? ""}|${candles.sessionEnd ?? ""}|${candles.basis ?? ""}|${candles.bid ?? ""}|${candles.ask ?? ""}`);
     for (const c of candles.candles) h.update(`|${c.time},${c.open},${c.high},${c.low},${c.close},${c.volume ?? ""}`);
   }
   if (quotes) {
