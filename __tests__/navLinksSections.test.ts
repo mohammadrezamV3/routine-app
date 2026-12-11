@@ -59,18 +59,18 @@ describe("getVisibleLinks per section", () => {
     ]);
   });
 
-  it("trade tools group holds risk, money management and MetaTrader, in that order", () => {
+  it("trade tools group holds risk, money management, MetaTrader, economic calendar and forex clock, in that order", () => {
     const tools = getVisibleLinks(null, "trade").find((i) => isGroup(i) && i.icon === "tools");
-    expect(tools && isGroup(tools) ? tools.children.map((c) => c.href) : []).toEqual(["/trade/risk", "/trade/money", "/trade/metatrader"]);
+    expect(tools && isGroup(tools) ? tools.children.map((c) => c.href) : []).toEqual(["/trade/risk", "/trade/money", "/trade/metatrader", "/trade/calendar", "/trade/clock"]);
   });
 
   it("trade tools group hides money management when its flag is off", () => {
     const noMoney = rawVisible({ ...ALL_ON, tradeMoneyMgmt: false }, "trade").find((i) => isGroup(i) && i.icon === "tools");
-    expect(noMoney && isGroup(noMoney) ? noMoney.children.map((c) => c.href) : []).toEqual(["/trade/risk", "/trade/metatrader"]);
+    expect(noMoney && isGroup(noMoney) ? noMoney.children.map((c) => c.href) : []).toEqual(["/trade/risk", "/trade/metatrader", "/trade/calendar", "/trade/clock"]);
   });
 
   it("a tools group with one visible tool collapses to a plain top-level link", () => {
-    const items = rawVisible({ ...ALL_ON, tradeMoneyMgmt: false, metatrader: false }, "trade");
+    const items = rawVisible({ ...ALL_ON, tradeMoneyMgmt: false, metatrader: false, economicCalendar: false, forexClock: false }, "trade");
     expect(items.some((i) => isGroup(i) && i.icon === "tools")).toBe(false);
     expect(topHrefs(items)).toContain("/trade/risk");
   });
@@ -122,8 +122,8 @@ describe("getVisibleLinks per section", () => {
     const all = hrefs(getVisibleLinks(null, "trade"));
     expect(all).toEqual([
       "/dashboard", "/trade/chart", "/trade/journal", "/trade/checklists", "/trade/notes",
-      "/trade/risk", "/trade/money", "/trade/metatrader",
-      "/analysis/weekly", "/mentors", "/trade/calendar", "/trade/clock", "/blog", "/about",
+      "/trade/risk", "/trade/money", "/trade/metatrader", "/trade/calendar", "/trade/clock",
+      "/analysis/weekly", "/mentors", "/blog", "/about",
     ]);
   });
 

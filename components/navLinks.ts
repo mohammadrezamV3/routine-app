@@ -47,6 +47,8 @@ export const getLinks = (): NavItem[] => [
       { href: "/trade/risk", label: tr("ریسک و سود", "Risk & reward"), icon: "risk", module: "TRADE", feature: "tradeRisk", sections: ["trade"] },
       { href: "/trade/money", label: tr("مدیریت سرمایه", "Money management"), icon: "money", module: "TRADE", feature: "tradeMoneyMgmt", sections: ["trade"] },
       { href: "/trade/metatrader", label: tr("اتصال متاتریدر", "MetaTrader connection"), icon: "metatrader", module: "TRADE", feature: "metatrader", sections: ["trade"] },
+      { href: "/trade/calendar", label: tr("تقویم اقتصادی", "Economic calendar"), icon: "weekly", module: "TRADE", feature: "economicCalendar", sections: ["trade"] },
+      { href: "/trade/clock", label: tr("ساعت فارکس", "Forex clock"), icon: "clock", module: "TRADE", feature: "forexClock", sections: ["trade"] },
     ],
   },
   { href: "/analysis/weekly", label: tr("آنالیز هفتگی", "Weekly review"), icon: "weeklyReport", module: "AI_INSIGHT|ROUTINE|EXERCISE|CALORIE|TRADE", feature: "weeklyAnalysis" },
@@ -55,9 +57,6 @@ export const getLinks = (): NavItem[] => [
   {
     label: tr("بیشتر", "More"), icon: "more",
     children: [
-      // ابزارهای ترید که در منوی اصلی جا نشدن — فقط در بخش ترید (زیر «بیشتر»)
-      { href: "/trade/calendar", label: tr("تقویم اقتصادی", "Economic calendar"), icon: "weekly", module: "TRADE", feature: "economicCalendar", sections: ["trade"] },
-      { href: "/trade/clock", label: tr("ساعت فارکس", "Forex clock"), icon: "clock", module: "TRADE", feature: "forexClock", sections: ["trade"] },
       { href: "/blog", label: tr("مقاله‌ها", "Articles"), icon: "blog", feature: "blog" },
       { href: "/about", label: tr("درباره ما", "About us"), icon: "about", feature: "about" },
     ],

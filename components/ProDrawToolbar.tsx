@@ -213,7 +213,7 @@ export function ProDrawToolbar(props: DrawToolbarProps) {
       <span className="tvd-sepline" aria-hidden />
       {/* magnet */}
       <GroupBtn
-        icon={<Magnet size={24} strokeWidth={1.5} />} label={magnet === "off" ? "Magnet Mode" : magnet === "weak" ? "Weak Magnet" : "Strong Magnet"} active={magnet !== "off"} open={menu === "magnet"}
+        icon={<Magnet size={28} strokeWidth={1.5} />} label={magnet === "off" ? "Magnet Mode" : magnet === "weak" ? "Weak Magnet" : "Strong Magnet"} active={magnet !== "off"} open={menu === "magnet"}
         mainRef={anchor("magnet-main")} arrowRef={anchor("magnet")}
         onMain={() => setMagnet(magnet === "off" ? lastMagnet.current : "off")} onArrow={() => setMenu(menu === "magnet" ? null : "magnet")}
       />
@@ -223,11 +223,11 @@ export function ProDrawToolbar(props: DrawToolbarProps) {
           <MenuRow label="Strong Magnet" checked={magnet === "strong"} onClick={() => setMagnet("strong")} />
         </FloatMenu>
       )}
-      <GroupBtn icon={<PenLine size={24} strokeWidth={1.5} />} label="Stay in Drawing Mode" active={props.keep} open={false} onMain={props.onKeep} />
-      <GroupBtn icon={store.lockAll ? <Lock size={24} strokeWidth={1.5} /> : <LockOpen size={24} strokeWidth={1.5} />} label="Lock All Drawing Tools" active={store.lockAll} open={false} onMain={() => store.setLockAll(!store.lockAll)} />
+      <GroupBtn icon={<PenLine size={28} strokeWidth={1.5} />} label="Stay in Drawing Mode" active={props.keep} open={false} onMain={props.onKeep} />
+      <GroupBtn icon={store.lockAll ? <Lock size={28} strokeWidth={1.5} /> : <LockOpen size={28} strokeWidth={1.5} />} label="Lock All Drawing Tools" active={store.lockAll} open={false} onMain={() => store.setLockAll(!store.lockAll)} />
       {/* hide */}
       <GroupBtn
-        icon={hideBtnOn ? <EyeOff size={24} strokeWidth={1.5} /> : <Eye size={24} strokeWidth={1.5} />} label={hideBtnOn ? "Show all drawings" : "Hide All Drawing Tools"} active={hideBtnOn} open={menu === "hide"}
+        icon={hideBtnOn ? <EyeOff size={28} strokeWidth={1.5} /> : <Eye size={28} strokeWidth={1.5} />} label={hideBtnOn ? "Show all drawings" : "Hide All Drawing Tools"} active={hideBtnOn} open={menu === "hide"}
         mainRef={anchor("hide-main")} arrowRef={anchor("hide")}
         onMain={toggleHide} onArrow={() => setMenu(menu === "hide" ? null : "hide")}
       />
@@ -241,7 +241,7 @@ export function ProDrawToolbar(props: DrawToolbarProps) {
       )}
       {/* remove */}
       <GroupBtn
-        icon={<Trash2 size={24} strokeWidth={1.5} />} label="Remove Objects" active={false} open={menu === "remove"}
+        icon={<Trash2 size={28} strokeWidth={1.5} />} label="Remove Objects" active={false} open={menu === "remove"}
         mainRef={anchor("remove-main")} arrowRef={anchor("remove")}
         onMain={() => store.clear()} onArrow={() => setMenu(menu === "remove" ? null : "remove")}
       />
@@ -253,11 +253,11 @@ export function ProDrawToolbar(props: DrawToolbarProps) {
         </FloatMenu>
       )}
 
-      <GroupBtn icon={<ListTree size={24} strokeWidth={1.5} />} label="Object tree" active={store.objectTree} open={false} onMain={() => store.setObjectTree(!store.objectTree)} />
+      <GroupBtn icon={<ListTree size={28} strokeWidth={1.5} />} label="Object tree" active={store.objectTree} open={false} onMain={() => store.setObjectTree(!store.objectTree)} />
 
       {props.onFavShow && (
         <button type="button" className={`tvd-tb-btn tvd-fav-toggle${props.favShow && props.favs?.length ? " is-active" : ""}`} aria-pressed={!!props.favShow} aria-label="Show Favorite Drawing Tools Toolbar" title="Show Favorite Drawing Tools Toolbar" onClick={props.onFavShow}>
-          <Star size={24} strokeWidth={1.5} fill={props.favShow && props.favs?.length ? "currentColor" : "none"} />
+          <Star size={28} strokeWidth={1.5} fill={props.favShow && props.favs?.length ? "currentColor" : "none"} />
         </button>
       )}
     </div>
