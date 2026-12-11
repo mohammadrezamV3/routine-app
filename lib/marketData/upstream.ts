@@ -86,7 +86,7 @@ function num(env: string | undefined, def: number): number {
   return Number.isFinite(n) && n > 0 ? n : def;
 }
 
-export type UpstreamId = "oanda" | "swissquote" | "binance" | "okx" | "hyperliquid" | "gate" | "dukascopy" | "kraken" | "twelvedata" | "yahoo";
+export type UpstreamId = "oanda" | "swissquote" | "binance" | "okx" | "hyperliquid" | "gate" | "dukascopy" | "kraken" | "yahoofx" | "twelvedata" | "yahoo";
 
 const gates = new Map<UpstreamId, UpstreamGate>();
 const DEFAULTS: Record<UpstreamId, GateOptions> = {
@@ -105,9 +105,12 @@ const DEFAULTS: Record<UpstreamId, GateOptions> = {
   // نسخه‌ی رایگان Twelve Data حدود 8 درخواست در دقیقه؛ با TWELVEDATA_RPS قابل تنظیمه
   twelvedata: { ratePerSec: 0.5, burst: 4, concurrency: 2 },
   yahoo: { ratePerSec: 8, burst: 16, concurrency: 6 },
+  // کندل فیوچرز CME فارکس از یاهو: درخواست‌ها از دروازه‌ی خود یاهو رد می‌شن (gateFor این رو به yahoo نگاشت می‌کنه)
+  yahoofx: { ratePerSec: 8, burst: 16, concurrency: 6 },
 };
 
 export function gateFor(id: UpstreamId): UpstreamGate {
+  if (id === "yahoofx") id = "yahoo"; // یک دروازه برای همه‌ی درخواست‌های یاهو
   let g = gates.get(id);
   if (!g) {
     const d = DEFAULTS[id];

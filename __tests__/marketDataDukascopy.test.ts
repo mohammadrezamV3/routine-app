@@ -91,11 +91,11 @@ describe("dukascopy symbol mapping", () => {
 describe("dukascopy routing", () => {
   const env = { oanda: true, twelvedata: true };
   it("candles: Dukascopy right after OANDA and before Twelve Data / perps / Yahoo", () => {
-    expect(providerOrder("forex", env)).toEqual(["oanda", "dukascopy", "twelvedata", "kraken", "yahoo"]);
+    expect(providerOrder("forex", env)).toEqual(["oanda", "dukascopy", "twelvedata", "kraken", "yahoofx", "yahoo"]);
     expect(providerOrder("metals", env)).toEqual(["oanda", "dukascopy", "twelvedata", "okx", "hyperliquid", "gate", "yahoo"]);
     expect(providerOrder("energy", env)).toEqual(["oanda", "dukascopy", "twelvedata", "okx", "hyperliquid", "gate", "yahoo"]);
     expect(providerOrder("indices", env)).toEqual(["oanda", "dukascopy", "twelvedata", "hyperliquid", "okx", "gate", "yahoo"]);
-    expect(providerOrder("forex", { oanda: false, twelvedata: false })).toEqual(["dukascopy", "kraken", "yahoo"]);
+    expect(providerOrder("forex", { oanda: false, twelvedata: false })).toEqual(["dukascopy", "kraken", "yahoofx", "yahoo"]);
   });
   it("never used for quotes, crypto or stocks", () => {
     expect(providerOrder("forex", env, "quotes")).toEqual(["oanda", "swissquote", "twelvedata", "yahoo"]);
@@ -104,7 +104,7 @@ describe("dukascopy routing", () => {
   });
   it("chainFor keeps it only for mapped symbols", () => {
     const e = {} as unknown as NodeJS.ProcessEnv;
-    expect(chainFor(sym("EURUSD"), e).map((p) => p.id)).toEqual(["dukascopy", "kraken", "yahoo"]); // کراکن فقط EURUSD و GBPUSD
+    expect(chainFor(sym("EURUSD"), e).map((p) => p.id)).toEqual(["dukascopy", "kraken", "yahoofx", "yahoo"]); // کراکن فقط EURUSD و GBPUSD
     expect(chainFor(sym("XAUUSD"), e).map((p) => p.id)).toEqual(["dukascopy", "okx", "hyperliquid", "gate", "yahoo"]);
     expect(chainFor(sym("XPTUSD"), e).map((p) => p.id)).toEqual(["okx", "hyperliquid", "gate", "yahoo"]);
     expect(chainFor(sym("USDINR"), e).map((p) => p.id)).toEqual(["yahoo"]);
@@ -150,6 +150,7 @@ describe("dukascopy provider and server with a stubbed upstream", () => {
     delete process.env.OANDA_API_TOKEN;
     delete process.env.TWELVEDATA_API_KEY;
     delete process.env.MARKET_DATA_PROVIDER;
+    delete process.env.MARKET_DATA_DISABLE;
     vi.stubGlobal("fetch", vi.fn(async (input: unknown, init?: RequestInit) => {
       const url = String(input);
       calls.push({ url, headers: (init?.headers ?? {}) as Record<string, string> });
@@ -225,6 +226,7 @@ describe("dukascopy provider and server with a stubbed upstream", () => {
   });
 
   it("server: an empty Dukascopy page does not blacklist the symbol for an hour", async () => {
+    process.env.MARKET_DATA_DISABLE = "yahoofx"; // these tests are about the plain Yahoo spot fallback
     const m = Math.floor(Date.now() / 60_000) * 60;
     const yahoo = { chart: { result: [{ meta: {}, timestamp: [m - 60], indicators: { quote: [{ open: [1.08], high: [1.09], low: [1.07], close: [1.085], volume: [1] }] } }] } };
     handler = (u) => (u.hostname.includes("dukascopy") ? text("_cb([null]);") : new Response(JSON.stringify(yahoo), { status: 200 }));
@@ -255,6 +257,7 @@ describe("dukascopy provider and server with a stubbed upstream", () => {
   });
 
   it("server: forex candles come from Dukascopy unlabelled as proxy, never spot-shifted; falls back to Yahoo on failure", async () => {
+    process.env.MARKET_DATA_DISABLE = "yahoofx"; // these tests are about the plain Yahoo spot fallback
     const now = Math.floor(Date.now() / 1000);
     const m = Math.floor(now / 60) * 60;
     handler = () => text(`_cb([${row(m - 60, 1.0871)},${row(m - 120, 1.0872)}]);`);

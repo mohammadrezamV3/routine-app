@@ -68,7 +68,7 @@ describe("kraken parsing, mapping and urls", () => {
 describe("kraken routing", () => {
   const env = { oanda: true, twelvedata: true };
   it("forex candles: OANDA → Dukascopy → Twelve Data → Kraken → Yahoo; quotes unchanged", () => {
-    expect(providerOrder("forex", env)).toEqual(["oanda", "dukascopy", "twelvedata", "kraken", "yahoo"]);
+    expect(providerOrder("forex", env)).toEqual(["oanda", "dukascopy", "twelvedata", "kraken", "yahoofx", "yahoo"]);
     expect(providerOrder("forex", env, "quotes")).toEqual(["oanda", "swissquote", "twelvedata", "yahoo"]);
     expect(providerOrder("forex", { ...env, forced: "kraken" })).toEqual(["kraken", "yahoo"]);
     expect(providerOrder("metals", env)).not.toContain("kraken");
@@ -76,9 +76,9 @@ describe("kraken routing", () => {
   });
   it("chainFor skips Kraken for other pairs", () => {
     const e = {} as unknown as NodeJS.ProcessEnv;
-    expect(chainFor(sym("EURUSD"), e).map((p) => p.id)).toEqual(["dukascopy", "kraken", "yahoo"]);
-    expect(chainFor(sym("GBPUSD"), e).map((p) => p.id)).toEqual(["dukascopy", "kraken", "yahoo"]);
-    expect(chainFor(sym("AUDUSD"), e).map((p) => p.id)).toEqual(["dukascopy", "yahoo"]);
+    expect(chainFor(sym("EURUSD"), e).map((p) => p.id)).toEqual(["dukascopy", "kraken", "yahoofx", "yahoo"]);
+    expect(chainFor(sym("GBPUSD"), e).map((p) => p.id)).toEqual(["dukascopy", "kraken", "yahoofx", "yahoo"]);
+    expect(chainFor(sym("AUDUSD"), e).map((p) => p.id)).toEqual(["dukascopy", "yahoofx", "yahoo"]);
     expect(chainFor(sym("EURUSD"), e, "quotes").map((p) => p.id)).toEqual(["swissquote", "yahoo"]);
   });
 });

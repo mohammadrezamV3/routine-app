@@ -132,3 +132,21 @@ export function dukascopyInstrument(s: Pick<MarketSymbol, "code" | "category">):
   if (s.category === "crypto" || s.category === "stocks") return null;
   return DUKASCOPY_CFD[s.code] ?? null;
 }
+
+// ── فیوچرز CME فارکس در یاهو (کندل OHLC واقعی؛ یاهوی =X فقط تیک نمونه‌برداری‌شده می‌ده) ─────────────
+// invert: قرارداد برحسب «دلار به ازای واحد ارز مقابل» نقل می‌شه (6J = دلار به ازای ین ≈ 0.0062)، پس جفت USDxxx = 1 / قیمت قرارداد.
+// فقط جفت‌هایی که روی CME قرارداد دارن و یاهو برای 1m داده‌ی تازه می‌ده (با curl دیده شد). کراس‌ها (EURGBP = 6E/6B ...) عمدا نیستن: دو سری جدا و تراز نبودن کندل‌ها.
+export type YahooFxFuture = { future: string; invert: boolean };
+const YAHOO_FX_FUTURE: Record<string, YahooFxFuture> = {
+  EURUSD: { future: "6E=F", invert: false },
+  GBPUSD: { future: "6B=F", invert: false },
+  AUDUSD: { future: "6A=F", invert: false },
+  NZDUSD: { future: "6N=F", invert: false },
+  USDJPY: { future: "6J=F", invert: true },
+  USDCAD: { future: "6C=F", invert: true },
+  USDCHF: { future: "6S=F", invert: true },
+  USDMXN: { future: "6M=F", invert: true },
+};
+export function yahooFxFuture(s: CodeCat): YahooFxFuture | null {
+  return s.category === "forex" ? YAHOO_FX_FUTURE[s.code] ?? null : null;
+}
