@@ -1,0 +1,132 @@
+#!/usr/bin/env bash
+# MT5 + Arion Feeder زیر Wine (بدون GUI). هیچ رمز/توکنی لاگ نمی‌شه.
+set -euo pipefail
+
+log() { echo "[mt5] $*"; }
+die() { echo "[mt5] ERROR: $*" >&2; exit 1; }
+
+: "${MT5_LOGIN:?MT5_LOGIN is required}"
+: "${MT5_PASSWORD:?MT5_PASSWORD is required}"
+: "${MT5_SERVER:?MT5_SERVER is required}"
+: "${FEED_TOKEN:?FEED_TOKEN is required}"
+
+FEED_URL_BASE="${FEED_URL_BASE:-http://app:3000}"
+MT5_CHART_SYMBOL="${MT5_CHART_SYMBOL:-EURUSD}"
+MT5_SETUP_URL="${MT5_SETUP_URL:-https://download.mql5.com/cdn/web/metaquotes.software.corp/mt5/mt5setup.exe}"
+MT5_VNC="${MT5_VNC:-0}"
+# جلوگیری از تزریق خط در ini/set
+for v in MT5_LOGIN MT5_PASSWORD MT5_SERVER FEED_TOKEN FEED_URL_BASE MT5_CHART_SYMBOL FEED_SYMBOLS FEED_SYMBOL_SUFFIX; do
+  case "${!v-}" in *$'\n'*|*$'\r'*) die "$v must be a single line" ;; esac
+done
+
+export WINEPREFIX="${WINEPREFIX:-/home/mt5/.wine}"
+export WINEARCH=win64 WINEDEBUG=-all DISPLAY=:99
+
+Xvfb :99 -screen 0 1024x768x24 -nolisten tcp >/dev/null 2>&1 &
+for _ in $(seq 1 50); do
+  [ -e /tmp/.X11-unix/X99 ] && break
+  sleep 0.2
+done
+[ -e /tmp/.X11-unix/X99 ] || die "Xvfb did not start"
+
+if [ "$MT5_VNC" = "1" ]; then
+  : "${MT5_VNC_PASSWORD:?MT5_VNC_PASSWORD is required when MT5_VNC=1}"
+  mkdir -p /home/mt5/.vnc
+  x11vnc -storepasswd "$MT5_VNC_PASSWORD" /home/mt5/.vnc/passwd >/dev/null 2>&1
+  # داخل کانتینر روی همه‌ی اینترفیس‌ها گوش می‌ده تا publish داکر کار کنه؛ روی هاست فقط 127.0.0.1 (compose)
+  x11vnc -display :99 -rfbauth /home/mt5/.vnc/passwd -rfbport 5900 -forever -shared -bg -o /tmp/x11vnc.log >/dev/null 2>&1
+  log "VNC enabled on port 5900 (host side is bound to 127.0.0.1 only)"
+fi
+
+MT5_DIR="$WINEPREFIX/drive_c/Program Files/MetaTrader 5"
+TERMINAL="$MT5_DIR/terminal64.exe"
+EDITOR="$MT5_DIR/metaeditor64.exe"
+
+if [ ! -f "$TERMINAL" ]; then
+  log "first run: initializing wine prefix"
+  wineboot -u >/dev/null 2>&1 || true
+  wineserver -w || true
+  log "downloading MT5 installer"
+  wget -q -O /tmp/mt5setup.exe "$MT5_SETUP_URL" || die "could not download the MT5 installer (check MT5_SETUP_URL / network)"
+  log "installing MT5 (silent)"
+  wine /tmp/mt5setup.exe /auto >/dev/null 2>&1 &
+  ok=0
+  for _ in $(seq 1 180); do
+    if [ -f "$TERMINAL" ]; then ok=1; break; fi
+    sleep 5
+  done
+  [ "$ok" = "1" ] || die "terminal64.exe did not appear after 15 minutes"
+  sleep 20
+  # ترمینالی که خود نصب‌کننده بالا آورده رو ببند
+  pkill -f terminal64.exe || true
+  pkill -f mt5setup.exe || true
+  wineserver -k || true
+  sleep 3
+  rm -f /tmp/mt5setup.exe
+  log "MT5 installed"
+fi
+[ -f "$TERMINAL" ] || die "terminal64.exe is missing"
+
+# ── کامپایل اکسپرت ──
+EA_SRC="/opt/arion/Arion-Feeder-MT5.mq5"
+[ -f "$EA_SRC" ] || die "EA source not mounted at $EA_SRC"
+EA_DIR="$MT5_DIR/MQL5/Experts/Arion"
+mkdir -p "$EA_DIR" "$MT5_DIR/MQL5/Presets"
+cp -f "$EA_SRC" "$EA_DIR/Arion-Feeder-MT5.mq5"
+rm -f "$EA_DIR/Arion-Feeder-MT5.ex5" "$EA_DIR/Arion-Feeder-MT5.log"
+log "compiling the expert"
+(cd "$MT5_DIR" && wine "$EDITOR" /compile:"Z:\\home\\mt5\\.wine\\drive_c\\Program Files\\MetaTrader 5\\MQL5\\Experts\\Arion\\Arion-Feeder-MT5.mq5" /log >/dev/null 2>&1) || true
+wineserver -w || true
+if [ ! -f "$EA_DIR/Arion-Feeder-MT5.ex5" ]; then
+  echo "[mt5] compile log:" >&2
+  LOGF="$EA_DIR/Arion-Feeder-MT5.log"
+  if [ -f "$LOGF" ]; then iconv -f UTF-16LE -t UTF-8 "$LOGF" 2>/dev/null >&2 || cat "$LOGF" >&2; else echo "(no log produced)" >&2; fi
+  die "Arion-Feeder-MT5.ex5 was not produced"
+fi
+log "expert compiled"
+
+# ── پریست اکسپرت (نام ورودی‌ها از خود EA) ──
+SET_FILE="$MT5_DIR/MQL5/Presets/arion-feeder.set"
+umask 077
+{
+  echo "ServerUrl=$FEED_URL_BASE"
+  echo "FeedToken=$FEED_TOKEN"
+  [ -n "${FEED_SYMBOLS:-}" ] && echo "Symbols=$FEED_SYMBOLS"
+  [ -n "${FEED_SYMBOL_SUFFIX:-}" ] && echo "SymbolSuffix=$FEED_SYMBOL_SUFFIX"
+} > "$SET_FILE"
+
+# ── startup.ini ──
+INI="$MT5_DIR/startup.ini"
+{
+  echo "[Common]"
+  echo "Login=$MT5_LOGIN"
+  echo "Password=$MT5_PASSWORD"
+  echo "Server=$MT5_SERVER"
+  echo "ProxyEnable=0"
+  echo "KeepPrivate=1"
+  echo "NewsEnable=0"
+  echo "[Experts]"
+  echo "AllowLiveTrading=0"
+  echo "AllowDllImport=0"
+  echo "Enabled=1"
+  echo "Account=0"
+  echo "Profile=0"
+  echo "WebRequest=1"
+  echo "WebRequestUrl=$FEED_URL_BASE"
+  echo "[StartUp]"
+  echo 'Expert=Arion\Arion-Feeder-MT5'
+  echo "Symbol=$MT5_CHART_SYMBOL"
+  echo "Period=M1"
+  echo "ExpertParameters=arion-feeder.set"
+} > "$INI"
+umask 022
+
+log "starting terminal (portable) for server $MT5_SERVER"
+set +e
+(cd "$MT5_DIR" && wine terminal64.exe /portable "/config:C:\\Program Files\\MetaTrader 5\\startup.ini")
+rc=$?
+set -e
+log "terminal exited with code $rc"
+# همیشه غیرصفر تا داکر ری‌استارت کنه
+[ "$rc" -ne 0 ] && exit "$rc"
+exit 1

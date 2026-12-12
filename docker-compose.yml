@@ -164,6 +164,40 @@ services:
         max-size: "5m"
         max-file: "2"
 
+  # فیدر متاتریدر روی خود سرور: MT5 + اکسپرت Arion Feeder زیر Wine، بدون GUI.
+  # پیش‌فرض اجرا نمی‌شه؛ docs/mt-feeder.md (اجرا روی خود سرور با داکر):
+  #   docker compose --profile mtfeed up -d --build mt5
+  # حساب دمو یا رمز INVESTOR (فقط‌خواندنی) بذار تا معامله اصلا ممکن نباشه.
+  mt5:
+    build: ./deploy/mt5
+    profiles: ["mtfeed"]
+    restart: unless-stopped
+    depends_on:
+      - app
+    environment:
+      MT5_LOGIN: ${MT5_LOGIN:-}
+      MT5_PASSWORD: ${MT5_PASSWORD:-}
+      MT5_SERVER: ${MT5_SERVER:-}
+      FEED_TOKEN: ${FEED_TOKEN:-}
+      FEED_SYMBOLS: ${FEED_SYMBOLS:-}
+      FEED_SYMBOL_SUFFIX: ${FEED_SYMBOL_SUFFIX:-}
+      MT5_SETUP_URL: ${MT5_SETUP_URL:-}
+      MT5_VNC: ${MT5_VNC:-0}
+      MT5_VNC_PASSWORD: ${MT5_VNC_PASSWORD:-}
+    volumes:
+      - mt5_data:/home/mt5/.wine
+      - ./ea-src/Arion-Feeder-MT5.mq5:/opt/arion/Arion-Feeder-MT5.mq5:ro
+    mem_limit: 1536m
+    # فقط برای دیباگ یک‌باره با MT5_VNC=1 و تونل SSH؛ هیچ‌وقت روی اینترنت باز نمی‌شه.
+    ports:
+      - "127.0.0.1:5900:5900"
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
 volumes:
   db_data:
   next_cache:
+  mt5_data:
