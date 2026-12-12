@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { RefreshCw } from "lucide-react";
 import { tr } from "@/lib/i18n";
+import AdminMtFeederCard from "@/components/AdminMtFeederCard";
 import type { MarketHealthReport, ProbeResult, ProbeQuality } from "@/lib/marketData/healthProbe";
 import type { ProviderDiagnosis } from "@/lib/marketData/healthSummary";
 
@@ -97,6 +98,7 @@ export default function AdminMarketHealthPage() {
     return (
       <section>
         {head}
+        <AdminMtFeederCard />
         <div className={loading ? "admin-empty is-loading" : "admin-empty"}>
           {loading ? tr("در حال بررسی منابع…", "Probing providers…") : tr("خطا در دریافت گزارش", "Couldn't load the report")}
           {!loading && failed && <button type="button" className="admin-btn" onClick={run}>{tr("تلاش دوباره", "Try again")}</button>}
@@ -111,6 +113,7 @@ export default function AdminMarketHealthPage() {
   return (
     <section style={loading ? { opacity: 0.7 } : undefined}>
       {head}
+      <AdminMtFeederCard />
       {data.summary.map((c) => (
         <div key={c} className="admin-empty" style={{ textAlign: "start", marginBottom: 8 }}>
           <span className={`admin-badge ${c === "all_ok" ? "green" : "red"}`}>{c === "all_ok" ? tr("سالم", "OK") : tr("مشکل", "Problem")}</span> {explain(c)}

@@ -86,8 +86,8 @@ describe("yahoo fx futures: roll and carry alignment (carryShifts)", () => {
 describe("yahoo fx futures: routing, timeframes, basis rules", () => {
   const env = { oanda: true, twelvedata: true };
   it("forex candles: ... Kraken -> yahoofx -> Yahoo; quotes and other categories unchanged", () => {
-    expect(providerOrder("forex", env)).toEqual(["oanda", "dukascopy", "twelvedata", "kraken", "yahoofx", "yahoo"]);
-    expect(providerOrder("forex", { oanda: false, twelvedata: false })).toEqual(["dukascopy", "kraken", "yahoofx", "yahoo"]);
+    expect(providerOrder("forex", env)).toEqual(["mtfeed", "oanda", "dukascopy", "twelvedata", "kraken", "yahoofx", "yahoo"]);
+    expect(providerOrder("forex", { oanda: false, twelvedata: false })).toEqual(["mtfeed", "dukascopy", "kraken", "yahoofx", "yahoo"]);
     expect(providerOrder("forex", env, "quotes")).not.toContain("yahoofx");
     expect(providerOrder("metals", env)).not.toContain("yahoofx");
     expect(providerOrder("crypto", env)).not.toContain("yahoofx");

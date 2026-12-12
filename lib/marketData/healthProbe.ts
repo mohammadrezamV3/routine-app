@@ -8,6 +8,7 @@ import { fullyFlatFraction, flatFraction, isStairStep, rangeFraction } from "./q
 import { candlesVia, canServe } from "./tfFetch";
 import { chainFor, getCandles, registeredProviders } from "./server";
 import { swissquoteProvider } from "./providers/swissquote";
+import { liveFeedCodes, warmMtFeed } from "./providers/mtFeed";
 import { ProviderError, type MarketProvider } from "./providers/types";
 import type { Candle, MarketSymbol, Timeframe } from "./types";
 
@@ -78,7 +79,8 @@ export function qualityOf(candles: Candle[], symbol: MarketSymbol, tf: Timeframe
 
 /** A fixed catalog symbol this provider can serve. */
 function probeSymbol(p: MarketProvider): MarketSymbol | null {
-  for (const code of ["EURUSD", "XAUUSD", "BTCUSD"]) {
+  const extra = p.id === "mtfeed" ? liveFeedCodes() : [];
+  for (const code of ["EURUSD", "XAUUSD", "BTCUSD", ...extra]) {
     const s = findSymbol(code);
     if (s && p.supports(s)) return s;
   }
@@ -154,7 +156,10 @@ export function runMarketHealth(env: NodeJS.ProcessEnv = process.env): Promise<M
   if (running) return running;
   running = (async () => {
     const map = registeredProviders(env);
-    const candleProviders = Array.from(map.values()).filter((p) => p.id !== "swissquote");
+    await warmMtFeed();
+    // فید متاتریدر وقتی هیچ نماد زنده‌ای نداره (اکسپرت وصل نیست) در پروب نمیاد تا خرابی کاذب نشون نده
+    const feedIdle = liveFeedCodes().length === 0;
+    const candleProviders = Array.from(map.values()).filter((p) => p.id !== "swissquote" && !(p.id === "mtfeed" && feedIdle));
     const [providers, quote, chain] = await Promise.all([
       Promise.all(candleProviders.map(probeCandles)),
       probeSwissquote(),

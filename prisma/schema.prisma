@@ -3243,3 +3243,31 @@ model CustomIndicatorReport {
   @@unique([userId, indicatorId])
   @@index([indicatorId])
 }
+
+/// فید متاتریدر (اکسپرت Arion Feeder): کندل‌های بروکر؛ اولین منبع داده‌ی بازار برای نمادهای غیرکریپتو (lib/marketData/feedServer.ts)
+model MarketFeedBar {
+  symbol    String
+  tf        String
+  /// ثانیه‌ی یونیکس شروع کندل (UTC)
+  time      Int
+  o         Float
+  h         Float
+  l         Float
+  c         Float
+  v         Float    @default(0)
+  updatedAt DateTime @updatedAt
+
+  @@id([symbol, tf, time])
+  @@map("market_feed_bars")
+}
+
+/// آخرین bid/ask هر نماد از فید متاتریدر
+model MarketFeedQuote {
+  symbol    String   @id
+  bid       Float
+  ask       Float
+  time      Int
+  updatedAt DateTime @updatedAt
+
+  @@map("market_feed_quotes")
+}

@@ -68,8 +68,8 @@ describe("kraken parsing, mapping and urls", () => {
 describe("kraken routing", () => {
   const env = { oanda: true, twelvedata: true };
   it("forex candles: OANDA → Dukascopy → Twelve Data → Kraken → Yahoo; quotes unchanged", () => {
-    expect(providerOrder("forex", env)).toEqual(["oanda", "dukascopy", "twelvedata", "kraken", "yahoofx", "yahoo"]);
-    expect(providerOrder("forex", env, "quotes")).toEqual(["oanda", "swissquote", "twelvedata", "yahoo"]);
+    expect(providerOrder("forex", env)).toEqual(["mtfeed", "oanda", "dukascopy", "twelvedata", "kraken", "yahoofx", "yahoo"]);
+    expect(providerOrder("forex", env, "quotes")).toEqual(["mtfeed", "oanda", "swissquote", "twelvedata", "yahoo"]);
     expect(providerOrder("forex", { ...env, forced: "kraken" })).toEqual(["kraken", "yahoo"]);
     expect(providerOrder("metals", env)).not.toContain("kraken");
     expect(providerOrder("crypto", env)).not.toContain("kraken");
