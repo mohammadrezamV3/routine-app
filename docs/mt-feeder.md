@@ -60,6 +60,7 @@
 نصب‌کننده‌ی `mt5setup.exe` فقط یک نصب‌کننده‌ی وبیه و ترمینال اصلی رو از سرورهای MetaQuotes دانلود می‌کنه؛ روی سرورهای ایران ممکنه این دانلود بسته باشه و در لاگ ببینی `terminal64.exe did not appear after 15 minutes`. راه‌حل، دادن یک ترمینال از قبل نصب‌شده است:
 1. روی هر کامپیوتر ویندوزی MetaTrader 5 رو نصب کن (نصب‌کننده‌ی خود بروکر هم مشکلی نداره) و بعد کامل ببندش.
 2. کل پوشه‌ی نصب (معمولا `C:\Program Files\MetaTrader 5` یا `...\MetaTrader 5 <نام بروکر>`؛ همونی که `terminal64.exe` و `metaeditor64.exe` داخلشه) رو زیپ کن.
+   اگه بروکر MetaEditor رو همراه ترمینال نداده (مثلا LiteFinance و `metaeditor64.exe` توی پوشه نیست)، فایل `Arion-Feeder-MT5.mq5` رو روی همون ویندوز در MetaEditor باز و با F7 کامپایل کن و `Arion-Feeder-MT5.ex5` رو کنار بقیه توی `deploy/mt5/dist/` بذار؛ کانتینر اون رو مستقیم استفاده می‌کنه و کامپایل نمی‌کنه.
 3. با `scp` به سرور ببر و طوری باز کن که `deploy/mt5/dist/terminal64.exe` وجود داشته باشه (خود محتوای پوشه، نه یک پوشه‌ی تو در تو).
 4. اجرا: `docker compose --profile mtfeed up -d --force-recreate mt5`
 

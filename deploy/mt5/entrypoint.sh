@@ -122,30 +122,32 @@ fi
 [ -n "$MT5_DIR" ] && [ -f "$MT5_DIR/terminal64.exe" ] || { diagnose; die "terminal64.exe is missing"; }
 echo "$MT5_DIR" > "$DIR_FILE"
 TERMINAL="$MT5_DIR/terminal64.exe"
-if [ -f "$MT5_DIR/metaeditor64.exe" ]; then
-  EDITOR="$MT5_DIR/metaeditor64.exe"
-else
-  EDITOR="$(find "$MT5_DIR" -maxdepth 1 -iname metaeditor64.exe | head -n 1)"
-fi
-[ -n "$EDITOR" ] || die "metaeditor64.exe not found in $MT5_DIR"
+EDITOR="$(find "$MT5_DIR" -maxdepth 1 -iname metaeditor64.exe | head -n 1)"
 
-# ── کامپایل اکسپرت ──
+# ── اکسپرت: فایل کامپایل‌شده‌ی آماده (deploy/mt5/dist/Arion-Feeder-MT5.ex5) یا کامپایل با MetaEditor ──
 EA_SRC="/opt/arion/Arion-Feeder-MT5.mq5"
-[ -f "$EA_SRC" ] || die "EA source not mounted at $EA_SRC"
 EA_DIR="$MT5_DIR/MQL5/Experts/Arion"
 mkdir -p "$EA_DIR" "$MT5_DIR/MQL5/Presets"
-cp -f "$EA_SRC" "$EA_DIR/Arion-Feeder-MT5.mq5"
-rm -f "$EA_DIR/Arion-Feeder-MT5.ex5" "$EA_DIR/Arion-Feeder-MT5.log"
-log "compiling the expert"
-(cd "$MT5_DIR" && wine "$EDITOR" /compile:"$(winepath -w "$EA_DIR/Arion-Feeder-MT5.mq5")" /log >/dev/null 2>&1) || true
-wineserver -w || true
-if [ ! -f "$EA_DIR/Arion-Feeder-MT5.ex5" ]; then
-  echo "[mt5] compile log:" >&2
-  LOGF="$EA_DIR/Arion-Feeder-MT5.log"
-  if [ -f "$LOGF" ]; then iconv -f UTF-16LE -t UTF-8 "$LOGF" 2>/dev/null >&2 || cat "$LOGF" >&2; else echo "(no log produced)" >&2; fi
-  die "Arion-Feeder-MT5.ex5 was not produced"
+PREBUILT="/opt/mt5-dist/Arion-Feeder-MT5.ex5"
+if [ -f "$PREBUILT" ]; then
+  cp -f "$PREBUILT" "$EA_DIR/Arion-Feeder-MT5.ex5"
+  log "using pre-compiled expert from deploy/mt5/dist"
+else
+  [ -n "$EDITOR" ] || die "metaeditor64.exe not found in $MT5_DIR. Compile Arion-Feeder-MT5.mq5 on Windows (MetaEditor, F7) and copy Arion-Feeder-MT5.ex5 to deploy/mt5/dist (see docs/mt-feeder.md)"
+  [ -f "$EA_SRC" ] || die "EA source not mounted at $EA_SRC"
+  cp -f "$EA_SRC" "$EA_DIR/Arion-Feeder-MT5.mq5"
+  rm -f "$EA_DIR/Arion-Feeder-MT5.ex5" "$EA_DIR/Arion-Feeder-MT5.log"
+  log "compiling the expert"
+  (cd "$MT5_DIR" && wine "$EDITOR" /compile:"$(winepath -w "$EA_DIR/Arion-Feeder-MT5.mq5")" /log >/dev/null 2>&1) || true
+  wineserver -w || true
+  if [ ! -f "$EA_DIR/Arion-Feeder-MT5.ex5" ]; then
+    echo "[mt5] compile log:" >&2
+    LOGF="$EA_DIR/Arion-Feeder-MT5.log"
+    if [ -f "$LOGF" ]; then iconv -f UTF-16LE -t UTF-8 "$LOGF" 2>/dev/null >&2 || cat "$LOGF" >&2; else echo "(no log produced)" >&2; fi
+    die "Arion-Feeder-MT5.ex5 was not produced"
+  fi
+  log "expert compiled"
 fi
-log "expert compiled"
 
 # ── پریست اکسپرت (نام ورودی‌ها از خود EA) ──
 SET_FILE="$MT5_DIR/MQL5/Presets/arion-feeder.set"
