@@ -20,7 +20,7 @@ RUN dpkg --add-architecture i386 \
  && rm -rf /var/lib/apt/lists/*
 
 RUN useradd -m -u 1000 -s /bin/bash mt5 \
- && mkdir -p /home/mt5/.wine /opt/arion \
+ && mkdir -p /home/mt5/.wine /opt/arion /opt/mt5-dist \
  && chown -R mt5:mt5 /home/mt5
 
 COPY entrypoint.sh /usr/local/bin/entrypoint.sh

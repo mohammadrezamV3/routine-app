@@ -187,6 +187,7 @@ services:
     volumes:
       - mt5_data:/home/mt5/.wine
       - ./ea-src/Arion-Feeder-MT5.mq5:/opt/arion/Arion-Feeder-MT5.mq5:ro
+      - ./deploy/mt5/dist:/opt/mt5-dist:ro
     mem_limit: 1536m
     # فقط برای دیباگ یک‌باره با MT5_VNC=1 و تونل SSH؛ هیچ‌وقت روی اینترنت باز نمی‌شه.
     ports:

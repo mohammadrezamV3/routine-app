@@ -21,3 +21,8 @@ tsconfig.tsbuildinfo
 
 # Prisma 7: کلاینت تولیدشده (prisma generate)
 lib/generated/
+
+# پوشه‌ی نصب‌شده‌ی MetaTrader 5 برای کانتینر mt5 (docs/mt-feeder.md)؛ فقط README نگه داشته می‌شه
+!deploy/mt5/dist/
+deploy/mt5/dist/*
+!deploy/mt5/dist/README.md

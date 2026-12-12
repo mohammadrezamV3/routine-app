@@ -184,3 +184,4 @@ free -h
 
 ## فیدر متاتریدر روی همین سرور (اختیاری)
 سرویس `mt5` (MT5 + اکسپرت Arion Feeder زیر Wine) پشت پروفایل `mtfeed` است: `docker compose --profile mtfeed up -d --build mt5`. رم حدود 1 تا 1.5 گیگ؛ حساب دمو یا INVESTOR بذار. جزئیات: `docs/mt-feeder.md`.
+اگه نصب آنلاین MT5 روی سرور شکست خورد (لاگ: `terminal64.exe did not appear`)، پوشه‌ی یک MetaTrader 5 نصب‌شده رو از ویندوز زیپ و با scp ببر و در `deploy/mt5/dist` باز کن (باید `deploy/mt5/dist/terminal64.exe` وجود داشته باشه)، بعد `docker compose --profile mtfeed up -d --force-recreate mt5`. عیب‌یابی: `docker compose logs --tail 80 mt5`. جزئیات: `docs/mt-feeder.md`.
