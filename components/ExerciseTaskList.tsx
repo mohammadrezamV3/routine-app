@@ -308,7 +308,7 @@ export function ExerciseTaskList({
               بود و اسکرولر h-full داشت؛ درصد ارتفاع روی max-height حل نمی‌شه،
               پس اسکرولر هیچ‌وقت اسکرول نمی‌کرد و ردیف‌ها از کارت بیرون می‌زدن.
               حالا max-height مستقیم روی خود عنصر overflow نشسته. */}
-          <div className="mt-4 shrink-0" dir="ltr">
+          <div className="mt-4 flex-1 shrink-0" dir="ltr">
           <div ref={listRef} className="exercise-list-scroll thin-scroll overflow-y-auto overflow-x-hidden px-1" dir={isEn() ? "ltr" : "rtl"} style={{ maxHeight: 360 }}>
             <table className="exercise-plan-table">
               {active && (

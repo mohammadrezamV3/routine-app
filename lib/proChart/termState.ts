@@ -10,7 +10,7 @@ export function normalizeTerm(raw: unknown, wide: boolean): TermState {
   return {
     railOpen: typeof r.railOpen === "boolean" ? r.railOpen : wide,
     railTab: typeof r.railTab === "string" && r.railTab ? r.railTab : "watch",
-    railW: clamp(Number(r.railW) || 300, TERM_LIMITS.railMin, TERM_LIMITS.railMax),
+    railW: clamp(Number(r.railW) || 340, TERM_LIMITS.railMin, TERM_LIMITS.railMax),
     bottomOpen: typeof r.bottomOpen === "boolean" ? r.bottomOpen : false,
     bottomH: clamp(Number(r.bottomH) || 300, TERM_LIMITS.bottomMin, TERM_LIMITS.bottomMax),
   };

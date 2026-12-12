@@ -1,8 +1,9 @@
 // Admin-only market data health probe: one small real request per provider plus what the real chain picks now.
 // Server only. No user data; symbols are fixed catalog codes.
 import { findSymbol } from "./catalog";
-import { failureSummaryFor } from "./healthSummary";
+import { diagnoseProvider, failureSummaryFor, isBreakerNoise, lastRealFailure, type BreakerView, type LastRealFailure, type ProviderDiagnosis, type RealFailure } from "./healthSummary";
 import { recentFailures, type ProviderFailure } from "./failureLog";
+import { getBreaker } from "../guard/registry";
 import { fullyFlatFraction, flatFraction, isStairStep, rangeFraction } from "./quality";
 import { candlesVia, canServe } from "./tfFetch";
 import { chainFor, getCandles, registeredProviders } from "./server";
@@ -28,6 +29,8 @@ export type ProbeResult = {
   sample: Candle | null;
   quote: { bid: number; ask: number } | null;
   quality: ProbeQuality | null;
+  /** مدار و خطای واقعی زیر آن (بعد از اجرای کامل پروب‌ها پر می‌شه) */
+  diagnosis: ProviderDiagnosis | null;
 };
 export type ChainResult = {
   symbol: string;
@@ -75,7 +78,7 @@ export function qualityOf(candles: Candle[], symbol: MarketSymbol, tf: Timeframe
 
 /** A fixed catalog symbol this provider can serve. */
 function probeSymbol(p: MarketProvider): MarketSymbol | null {
-  for (const code of ["EURUSD", "XAUUSD", "BTCUSDT"]) {
+  for (const code of ["EURUSD", "XAUUSD", "BTCUSD"]) {
     const s = findSymbol(code);
     if (s && p.supports(s)) return s;
   }
@@ -84,7 +87,7 @@ function probeSymbol(p: MarketProvider): MarketSymbol | null {
 
 async function probeCandles(p: MarketProvider): Promise<ProbeResult> {
   const symbol = probeSymbol(p);
-  const base = { provider: p.id, name: p.name, kind: "candles" as const, tf: "1m" as Timeframe | null, ok: false, status: null as number | null, error: null as string | null, latencyMs: 0, bars: 0, sample: null as Candle | null, quote: null, quality: null as ProbeQuality | null };
+  const base = { provider: p.id, name: p.name, kind: "candles" as const, tf: "1m" as Timeframe | null, ok: false, status: null as number | null, error: null as string | null, latencyMs: 0, bars: 0, sample: null as Candle | null, quote: null, quality: null as ProbeQuality | null, diagnosis: null as ProbeResult["diagnosis"] };
   if (!symbol) return { ...base, symbol: "-", error: "no probe symbol", tf: null };
   const t0 = Date.now();
   try {
@@ -99,7 +102,7 @@ async function probeCandles(p: MarketProvider): Promise<ProbeResult> {
 
 async function probeSwissquote(): Promise<ProbeResult> {
   const symbol = findSymbol("XAUUSD")!;
-  const base = { provider: "swissquote", name: "Swissquote", kind: "quote" as const, symbol: symbol.code, tf: null, ok: false, status: null as number | null, error: null as string | null, latencyMs: 0, bars: 0, sample: null, quote: null as ProbeResult["quote"], quality: null };
+  const base = { provider: "swissquote", name: "Swissquote", kind: "quote" as const, symbol: symbol.code, tf: null, ok: false, status: null as number | null, error: null as string | null, latencyMs: 0, bars: 0, sample: null, quote: null as ProbeResult["quote"], quality: null, diagnosis: null as ProbeResult["diagnosis"] };
   const t0 = Date.now();
   try {
     swissquoteProvider.clear(); // a cached spot would hide a blocked feed
@@ -124,6 +127,26 @@ async function probeChain(code: string, tf: Timeframe): Promise<ChainResult> {
   }
 }
 
+/** آخرین خطای واقعی که خود پروب دیده (بین اجراها نگه داشته می‌شه تا وقتی مدار باز شد هم دلیل معلوم باشه) */
+const probeLast = new Map<string, RealFailure>();
+
+function breakerView(name: string): BreakerView {
+  const b = getBreaker(name);
+  const state = b.state;
+  return { state, reopensInSec: state === "open" ? b.retryAfterSec() : null };
+}
+
+/** خطای واقعی هر منبع: جدیدترین بین ثبت‌های سرور (failureLog) و پروب‌های قبلی؛ خطای مدار/صف حساب نمی‌شه */
+function finalizeDiagnoses(all: ProbeResult[]) {
+  const records: RealFailure[] = [...recentFailures(), ...probeLast.values()];
+  const now = Date.now();
+  for (const p of all) {
+    const lastReal: LastRealFailure | null = lastRealFailure(records, p.provider);
+    p.diagnosis = diagnoseProvider({ ok: p.ok, status: p.status, error: p.error, at: now, breaker: breakerView(p.provider), lastReal });
+    if (!p.ok && p.error && !isBreakerNoise(p.error)) probeLast.set(p.provider, { provider: p.provider, status: p.status, reason: p.error, at: now });
+  }
+}
+
 let running: Promise<MarketHealthReport> | null = null;
 
 /** One probe at a time per worker (concurrent admin clicks share the same run). */
@@ -138,6 +161,7 @@ export function runMarketHealth(env: NodeJS.ProcessEnv = process.env): Promise<M
       Promise.all([probeChain("EURUSD", "1m"), probeChain("EURUSD", "5m"), probeChain("XAUUSD", "1m")]),
     ]);
     const all = [...providers, quote];
+    finalizeDiagnoses(all);
     const failures = recentFailures();
     return {
       at: Date.now(),

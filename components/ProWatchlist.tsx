@@ -180,7 +180,7 @@ export function ProWatchlist({
         </div>
         <span className="pc-grow" />
         <button type="button" className="pc-iconbtn" aria-label="Add symbol" title="Add symbol" onClick={onAdd}><Plus size={20} strokeWidth={1.4} /></button>
-        {onExpand && <button type="button" className="pc-iconbtn" aria-label={expanded ? "Collapse panel" : "Expand panel"} title={expanded ? "Collapse panel" : "Expand panel"} aria-pressed={!!expanded} onClick={onExpand}>{expanded ? <Minimize2 size={18} strokeWidth={1.4} /> : <Maximize2 size={18} strokeWidth={1.4} />}</button>}
+        {onExpand && <button type="button" className="pc-iconbtn" aria-label={expanded ? "Collapse panel" : "Expand panel"} title={expanded ? "Collapse panel" : "Expand panel"} aria-pressed={!!expanded} onClick={onExpand}>{expanded ? <Minimize2 size={20} strokeWidth={1.4} /> : <Maximize2 size={20} strokeWidth={1.4} />}</button>}
         <div className="pc-wl-menuwrap">
           <button type="button" className="pc-iconbtn" aria-haspopup="menu" aria-expanded={menu === "more"} aria-label="More" title="More" onClick={() => setMenu(menu === "more" ? null : "more")}><MoreHorizontal size={20} strokeWidth={1.4} /></button>
           {menu === "more" && (
@@ -208,7 +208,7 @@ export function ProWatchlist({
             <li key={code} data-code={code} className={`pc-watch-row${code === active ? " is-active" : ""}`} onContextMenu={(e) => { e.preventDefault(); setRowMenu({ code, x: Math.min(e.clientX, window.innerWidth - 190), y: Math.min(e.clientY, window.innerHeight - 50) }); }}>
               <button type="button" className="pc-watch-main" onClick={() => onSelect(code)}
                 onKeyDown={(e) => { if (e.key === "Delete" || e.key === "Backspace") { e.preventDefault(); onRemove(code); } }}>
-                <span className="pc-watch-sym"><ProSymIcon code={code} size={18} /><span className="pc-watch-code" dir="ltr">{code}</span></span>
+                <span className="pc-watch-sym"><ProSymIcon code={code} size={20} /><span className="pc-watch-code" dir="ltr">{code}</span></span>
                 <FlashPrice value={q ? q.price : null} text={q ? fmtPrice(q.price, dg) : "—"} />
                 <span className={`pc-watch-chg ${q ? (up ? "is-up" : "is-down") : ""}`} dir="ltr">{q ? fmtSigned(q.change, dg).replace(/^\+/, "") : ""}</span>
                 <span className={`pc-watch-pct ${q ? (up ? "is-up" : "is-down") : ""}`} dir="ltr">{q ? fmtPct(q.changePct).replace(/^\+/, "") : ""}</span>

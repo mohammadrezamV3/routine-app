@@ -11,7 +11,7 @@ export type CandleRequest = {
   /** فقط چند کندل آخر برای به‌روزرسانی زنده (بدون تلاش‌های اضافه برای پر کردن تاریخچه) */
   tail?: boolean;
 };
-export type CandleResult = { candles: Candle[]; hasMore: boolean; /** پایان جلسه‌ی عادی امروز (ثانیه) اگه منبع بدونه */ sessionEnd?: number };
+export type CandleResult = { candles: Candle[]; hasMore: boolean; /** پایان جلسه‌ی عادی امروز (ثانیه) اگه منبع بدونه */ sessionEnd?: number; /** منبع خودش کندل‌ها رو به اسپات تعدیل کرده (فیوچرز CME فارکس یاهو)؛ پاسخ adjusted می‌گیره بدون basis سروری */ adjusted?: "spot-basis"; /** برچسب منبع این پاسخ وقتی با describe ثابت منبع فرق داره (فیوچرز یاهو که سری اسپات یاهو رو برگردونده) */ describe?: SourceInfo & { source: string } };
 
 export type ProviderId = UpstreamId;
 

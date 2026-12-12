@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { RefreshCw } from "lucide-react";
 import { tr } from "@/lib/i18n";
 import type { MarketHealthReport, ProbeResult, ProbeQuality } from "@/lib/marketData/healthProbe";
+import type { ProviderDiagnosis } from "@/lib/marketData/healthSummary";
 
 const pct = (v: number) => `${Math.round(v * 100)}%`;
 const px = (v: number) => String(Math.round(v * 1e6) / 1e6);
@@ -21,6 +22,34 @@ function QualityCell({ q }: { q: ProbeQuality | null }) {
       <div className="admin-section-hint">{tr(`دارای بازه ${pct(q.rangeFraction)} · تخت ${pct(q.flatFraction)} · کاملا تخت ${pct(q.fullyFlatFraction)}`, `range ${pct(q.rangeFraction)} · flat ${pct(q.flatFraction)} · fully flat ${pct(q.fullyFlatFraction)}`)}</div>
     </span>
   );
+}
+
+const utcMs = (t: number) => new Date(t).toISOString().replace("T", " ").slice(0, 19) + " UTC";
+
+/** ستون مدار: وضعیت قطع‌کننده و زمان تلاش بعدی */
+function breakerCell(d: ProviderDiagnosis | null) {
+  const b = d?.breaker;
+  if (!b) return <>-</>;
+  if (b.state === "open") return <span className="admin-badge red">{tr(`باز؛ ${b.reopensInSec ?? "?"} ثانیه تا تلاش دوباره`, `open; retry in ${b.reopensInSec ?? "?"} s`)}</span>;
+  if (b.state === "half-open") return <span className="admin-badge amber">{tr("نیمه‌باز (یک پروب)", "half-open (one probe)")}</span>;
+  return <span className="admin-badge green">{tr("بسته", "closed")}</span>;
+}
+
+/** دلیل: برای مدار باز، آخرین خطای واقعی منبع با زمانش؛ کدهای شناخته‌شده‌ی پروب ترجمه می‌شن */
+function reasonText(p: ProbeResult) {
+  const d = p.diagnosis;
+  if (d?.kind === "circuit_open") {
+    if (!d.reason) return <span>{tr("مدار باز است و خطای واقعی قبلی در این worker ثبت نشده", "Circuit is open and no earlier real error is recorded on this worker")}</span>;
+    return (
+      <span>
+        {tr("مدار باز؛ آخرین خطای واقعی: ", "Circuit open; last real error: ")}{d.reason}
+        {d.lastRealAt !== null && <div className="admin-section-hint">{tr("زمان خطای واقعی: ", "Real error at: ")}{utcMs(d.lastRealAt)}</div>}
+      </span>
+    );
+  }
+  if (p.error === "no probe symbol") return tr("نماد آزمایشی برای این منبع نیست", "No probe symbol for this source");
+  if (p.error === "empty response") return tr("پاسخ خالی", "Empty response");
+  return p.error ?? "-";
 }
 
 function explain(code: string): string {
@@ -113,22 +142,23 @@ export default function AdminMarketHealthPage() {
       <div className="admin-section-title">{tr("هر منبع به‌صورت جدا", "Each provider")}</div>
       <div className="admin-table-wrap">
         <table className="admin-table" dir="ltr">
-          <thead><tr><th>Provider</th><th>{tr("وضعیت", "State")}</th><th>HTTP</th><th>{tr("دلیل", "Reason")}</th><th>Probe</th><th>{tr("کیفیت", "Quality")}</th><th>{tr("نمونه", "Sample")}</th><th>ms</th></tr></thead>
+          <thead><tr><th>Provider</th><th>{tr("وضعیت", "State")}</th><th>{tr("مدار", "Breaker")}</th><th>HTTP</th><th>{tr("دلیل", "Reason")}</th><th>Probe</th><th>{tr("کیفیت", "Quality")}</th><th>{tr("نمونه", "Sample")}</th><th>ms</th></tr></thead>
           <tbody>
             {data.providers.map((p) => (
               <tr key={p.provider} style={rowStyle(p.ok)}>
                 <td><b>{p.name}</b></td>
                 <td>{badge(p)}</td>
-                <td>{p.status ?? "-"}</td>
-                <td>{p.error ?? "-"}</td>
+                <td>{breakerCell(p.diagnosis)}</td>
+                <td>{p.diagnosis?.status ?? p.status ?? "-"}</td>
+                <td>{reasonText(p)}</td>
                 <td>{p.kind === "quote" ? `${p.symbol} quote` : `${p.symbol} ${p.tf ?? ""}`}</td>
                 <td>{p.kind === "quote" ? "-" : <QualityCell q={p.quality} />}</td>
                 <td className="mono">{p.quote ? `bid ${px(p.quote.bid)}  ask ${px(p.quote.ask)}` : sampleText(p.sample)}</td>
                 <td>{p.latencyMs}</td>
               </tr>
             ))}
-            {!data.env.oanda && <tr><td><b>OANDA</b></td><td><span className="admin-badge gray">{tr("بدون توکن", "No token")}</span></td><td colSpan={6}>-</td></tr>}
-            {!data.env.twelvedata && <tr><td><b>Twelve Data</b></td><td><span className="admin-badge gray">{tr("بدون کلید", "No key")}</span></td><td colSpan={6}>-</td></tr>}
+            {!data.env.oanda && <tr><td><b>OANDA</b></td><td><span className="admin-badge gray">{tr("بدون توکن", "No token")}</span></td><td colSpan={7}>-</td></tr>}
+            {!data.env.twelvedata && <tr><td><b>Twelve Data</b></td><td><span className="admin-badge gray">{tr("بدون کلید", "No key")}</span></td><td colSpan={7}>-</td></tr>}
           </tbody>
         </table>
       </div>

@@ -7,7 +7,7 @@ import { applyLiveBar, applySpotToLastCandle, roundCandles, type LiveBarState } 
 import { providerHealth } from "./health";
 import { recordFailure } from "./failureLog";
 import { isStairStep, flatFraction } from "./quality";
-import { providerOrder, type RoutePurpose } from "./routing";
+import { disabledProviders, providerOrder, type RoutePurpose } from "./routing";
 import { UpstreamBusyError } from "./upstream";
 import { yahooProvider } from "./providers/yahoo";
 import { makeTwelveDataProvider } from "./providers/twelvedata";
@@ -18,6 +18,7 @@ import { hyperliquidProvider } from "./providers/hyperliquid";
 import { gateProvider } from "./providers/gate";
 import { dukascopyProvider } from "./providers/dukascopy";
 import { clearKrakenCache, krakenProvider } from "./providers/kraken";
+import { clearYahooFxChoice, yahooFxProvider } from "./providers/yahooFx";
 import { canServe, candlesVia, isSessionTf } from "./tfFetch";
 import { planFetch } from "./timeframes";
 import { swissquoteProvider } from "./providers/swissquote";
@@ -41,6 +42,7 @@ function providers(env: NodeJS.ProcessEnv = process.env): Map<ProviderId, Market
   map.set("gate", gateProvider);
   map.set("dukascopy", dukascopyProvider); // بدون کلید؛ اسپات/CFD واقعی BID، فقط نمادهای نگاشت‌شده و فقط کندل (providerOrder)
   map.set("kraken", krakenProvider); // فقط EURUSD و GBPUSD (بومی 1m تا 4h، بقیه تجمیع)؛ بقیه‌ی نمادها از زنجیره رد می‌شن
+  map.set("yahoofx", yahooFxProvider); // فیوچرز CME فارکس با OHLC واقعی، داخل خود منبع به اسپات یاهو تعدیل می‌شه؛ فقط 7 مجر و USDMXN، فقط زیر روزانه
   map.set("swissquote", swissquoteProvider); // بدون کلید؛ فقط در زنجیره‌ی قیمت لحظه‌ای (providerOrder purpose=quotes)
   if (env.TWELVEDATA_API_KEY) map.set("twelvedata", makeTwelveDataProvider(env.TWELVEDATA_API_KEY));
   if (env.OANDA_API_TOKEN) map.set("oanda", makeOandaProvider({ token: env.OANDA_API_TOKEN, env: env.OANDA_ENV, accountId: env.OANDA_ACCOUNT_ID || undefined, price: oandaPriceMode(env.OANDA_PRICE) }));
@@ -57,7 +59,8 @@ export function registeredProviders(env: NodeJS.ProcessEnv = process.env): Map<P
 export function chainFor(symbol: MarketSymbol, env: NodeJS.ProcessEnv = process.env, purpose: RoutePurpose = "candles"): MarketProvider[] {
   const map = providers(env);
   const order = providerOrder(symbol.category, { oanda: map.has("oanda"), twelvedata: map.has("twelvedata"), forced: env.MARKET_DATA_PROVIDER }, purpose);
-  const chain = order.map((id) => map.get(id)!).filter((p) => p && p.supports(symbol));
+  const off = disabledProviders(env); // MARKET_DATA_DISABLE
+  const chain = order.map((id) => map.get(id)!).filter((p) => p && !off.has(p.id) && p.supports(symbol));
   if (!chain.length) chain.push(yahooProvider);
   return chain;
 }
@@ -142,10 +145,11 @@ function leadId(symbol: MarketSymbol, tf: Timeframe): ProviderId {
 }
 
 function respond(symbol: MarketSymbol, tf: Timeframe, r: CandleResult, p: MarketProvider, hasMore: boolean): CandlesResponse {
-  const d = p.describe(symbol);
+  const d = r.describe ?? p.describe(symbol);
   return {
     symbol: symbol.code, tf, candles: roundCandles(r.candles, symbol.digits), hasMore, source: d.source, at: Date.now(),
     sourceSymbol: d.sourceSymbol, ...(d.isProxy || p.spotBasis ? { isProxy: true } : {}), ...(d.note ? { note: d.note } : {}),
+    ...(r.adjusted ? { adjusted: r.adjusted } : {}),
     ...(r.sessionEnd ? { sessionEnd: r.sessionEnd } : {}),
   };
 }
@@ -475,6 +479,7 @@ export function __resetMarketCaches(resetBasis = true) {
   swissquoteProvider.clear();
   if (resetBasis) clearBasis(); // false: فقط کش‌ها (مثلا شبیه‌سازی گذشت زمان)، basis آموخته‌شده می‌مونه
   clearKrakenCache();
+  clearYahooFxChoice();
   basisInflight.clear();
   registry = null;
 }

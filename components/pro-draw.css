@@ -1,4 +1,4 @@
-/* Chart terminal drawing UI. English-only, LTR; layout follows the reference terminal (52px toolbar, 32px buttons, 520px dialog).
+/* Chart terminal drawing UI. English-only, LTR; layout follows the reference terminal (62px toolbar, 40px buttons, 520px dialog).
    Tokens live on .tvd (light/dark from [data-theme]); everything portaled carries the .tvd class. */
 
 .pd-canvas{ position:absolute; inset:0; z-index:2; pointer-events:none; }
@@ -34,14 +34,14 @@ html body .pc-root.pc-term .pc-left{ width:62px; padding:4px 0 8px; gap:0; align
 .tvd-tb{ display:flex; flex-direction:column; align-items:center; width:62px; gap:0; background:transparent; }
 .tvd-grp{ display:flex; flex-direction:column; align-items:center; width:100%; }
 .tvd-sepline{ display:block; width:32px; height:1px; margin:4px auto; background:var(--tv-border); flex:none; }
-.tvd-cell-grp{ position:relative; display:flex; align-items:center; justify-content:center; width:62px; height:36px; flex:none; }
-html body .tvd .tvd-tb-btn{ position:relative; display:inline-flex; align-items:center; justify-content:center; width:32px; height:32px; border-radius:6px; color:var(--tv-muted); cursor:pointer; flex:none; }
+.tvd-cell-grp{ position:relative; display:flex; align-items:center; justify-content:center; width:62px; height:44px; flex:none; }
+html body .tvd .tvd-tb-btn{ position:relative; display:inline-flex; align-items:center; justify-content:center; width:40px; height:40px; border-radius:6px; color:var(--tv-muted); cursor:pointer; flex:none; }
 html body .tvd .tvd-tb-btn:hover{ background:var(--tv-hover); color:var(--tv-text); }
 html body .tvd .tvd-tb-btn.is-active{ color:var(--tv-accent); background:var(--tv-active); }
 html body .tvd .tvd-tb-btn:focus-visible, html body .tvd .tvd-tb-arrow:focus-visible, html body .tvd .tvd-ib:focus-visible{ outline:2px solid var(--tv-accent); outline-offset:-2px; }
 .tvd-cell-grp.is-open .tvd-tb-btn{ background:var(--tv-hover); }
-/* chevron that opens the flyout: its own small hit target, 4px clear of the tool button (cell 62px, button centred at 31px, arrow at 51-61px), revealed on group hover/focus or while open; always visible on touch */
-html body .tvd .tvd-tb-arrow{ position:absolute; inset-inline-end:1px; inset-block:6px; width:10px; height:24px; display:inline-flex; align-items:center; justify-content:center; color:var(--tv-muted); cursor:pointer; border-radius:3px; opacity:0; transition:opacity .12s ease; }
+/* chevron that opens the flyout: its own small hit target at the cell's inline end, vertically centred (cell 62x44px, button 40px centred at 31px = 11-51px, arrow 52-62px), revealed on group hover/focus or while open; always visible on touch */
+html body .tvd .tvd-tb-arrow{ position:absolute; inset-inline-end:0; inset-block:0; margin-block:auto; width:10px; height:28px; display:inline-flex; align-items:center; justify-content:center; color:var(--tv-muted); cursor:pointer; border-radius:3px; opacity:0; transition:opacity .12s ease; }
 .tvd-cell-grp:hover .tvd-tb-arrow, .tvd-cell-grp:focus-within .tvd-tb-arrow, .tvd-cell-grp.is-open .tvd-tb-arrow{ opacity:1; }
 @media (hover:none){ html body .tvd .tvd-tb-arrow{ opacity:.7; } }
 html body .tvd .tvd-tb-arrow:hover{ background:var(--tv-hover); color:var(--tv-text); }

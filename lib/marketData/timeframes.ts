@@ -4,7 +4,7 @@
 import { BASE_TIMEFRAMES, TF_SECONDS, TIMEFRAMES, type MarketCategory, type Timeframe } from "./types";
 
 /** شناسه‌ی منبع‌ها (هم‌نام UpstreamId؛ اینجا تکرار شده تا کلاینت چیزی از سرور import نکنه) */
-export type TfProviderId = "oanda" | "swissquote" | "binance" | "okx" | "hyperliquid" | "gate" | "dukascopy" | "kraken" | "twelvedata" | "yahoo";
+export type TfProviderId = "oanda" | "swissquote" | "binance" | "okx" | "hyperliquid" | "gate" | "dukascopy" | "kraken" | "yahoofx" | "twelvedata" | "yahoo";
 
 const BASE: readonly Timeframe[] = BASE_TIMEFRAMES;
 
@@ -22,6 +22,8 @@ export const NATIVE_TFS: Record<TfProviderId, readonly Timeframe[]> = {
   dukascopy: ["1s", "10s", "30s", "1m", "5m", "10m", "15m", "30m", "1h", "4h", "1D", "1W", "1M"],
   // Kraken OHLC (فقط EURUSD/GBPUSD): 1 5 15 30 60 240 (دقیقه)؛ روزانه و بالاتر مرز روز متفاوت دارن و نیستن
   kraken: ["1m", "5m", "15m", "30m", "1h", "4h"],
+  // فیوچرز CME فارکس در یاهو: 1m 5m 15m 30m 60m؛ بقیه (2m 3m 10m 45m 2h 3h 4h) تجمیع؛ روزانه و بالاتر از یاهوی اسپات (NO_DAILY_AGGREGATION)
+  yahoofx: ["1m", "5m", "15m", "30m", "1h"],
   // Twelve Data: 1min 5min 15min 30min 45min 1h 2h 4h 1day 1week 1month
   twelvedata: ["1m", "5m", "15m", "30m", "45m", "1h", "2h", "4h", "1D", "1W", "1M"],
   yahoo: BASE,
@@ -45,7 +47,7 @@ function aggregationCandidates(tf: Timeframe): Timeframe[] {
 }
 
 /** منبع‌هایی که مرز روز/هفته/ماهشون با قرارداد فارکس فرق داره و نباید روزانه و بالاتر رو از ریزتر بسازن (کراکن: روز UTC، نه بسته‌شدن نیویورک) */
-const NO_DAILY_AGGREGATION: ReadonlySet<TfProviderId> = new Set<TfProviderId>(["kraken"]);
+const NO_DAILY_AGGREGATION: ReadonlySet<TfProviderId> = new Set<TfProviderId>(["kraken", "yahoofx"]);
 
 /** برنامه‌ی گرفتن یک تایم‌فریم از یک منبع؛ null = اون منبع نمی‌تونه (بدون داده‌ی کافی‌ریز) */
 export function planFetch(id: TfProviderId, tf: Timeframe): TfPlan | null {
@@ -60,7 +62,7 @@ export function planFetch(id: TfProviderId, tf: Timeframe): TfPlan | null {
 
 /** منبع‌هایی که کندل می‌دن به‌ازای دسته (برای تصمیم UI؛ هم‌نظر با routing.ts: فارکس/فلز/انرژی/شاخص/کالا → Dukascopy+Yahoo...) */
 const CATEGORY_SOURCES: Record<MarketCategory, readonly TfProviderId[]> = {
-  forex: ["oanda", "dukascopy", "twelvedata", "kraken", "yahoo"],
+  forex: ["oanda", "dukascopy", "twelvedata", "kraken", "yahoofx", "yahoo"],
   metals: ["oanda", "dukascopy", "twelvedata", "okx", "hyperliquid", "gate", "yahoo"],
   energy: ["oanda", "dukascopy", "twelvedata", "okx", "hyperliquid", "gate", "yahoo"],
   commodities: ["oanda", "dukascopy", "twelvedata", "okx", "hyperliquid", "gate", "yahoo"],
