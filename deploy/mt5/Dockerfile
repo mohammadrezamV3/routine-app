@@ -5,6 +5,7 @@ ENV DEBIAN_FRONTEND=noninteractive \
     WINEARCH=win64 \
     WINEPREFIX=/home/mt5/.wine \
     WINEDEBUG=-all \
+    WINEDLLOVERRIDES="mscoree,mshtml=" \
     DISPLAY=:99
 
 RUN dpkg --add-architecture i386 \

@@ -47,7 +47,7 @@ if [ ! -f "$TERMINAL" ]; then
   wineboot -u >/dev/null 2>&1 || true
   wineserver -w || true
   log "downloading MT5 installer"
-  wget -q -O /tmp/mt5setup.exe "$MT5_SETUP_URL" || die "could not download the MT5 installer (check MT5_SETUP_URL / network)"
+  wget -q -T 60 -t 3 -O /tmp/mt5setup.exe "$MT5_SETUP_URL" || die "could not download the MT5 installer (check MT5_SETUP_URL / network)"
   log "installing MT5 (silent)"
   wine /tmp/mt5setup.exe /auto >/dev/null 2>&1 &
   ok=0
