@@ -38,24 +38,77 @@ if [ "$MT5_VNC" = "1" ]; then
   log "VNC enabled on port 5900 (host side is bound to 127.0.0.1 only)"
 fi
 
-MT5_DIR="$WINEPREFIX/drive_c/Program Files/MetaTrader 5"
-TERMINAL="$MT5_DIR/terminal64.exe"
-EDITOR="$MT5_DIR/metaeditor64.exe"
+DEFAULT_DIR="$WINEPREFIX/drive_c/Program Files/MetaTrader 5"
+DIST_DIR="/opt/mt5-dist"
+DIR_FILE="$WINEPREFIX/.arion-mt5-dir"
+INSTALL_LOG="$WINEPREFIX/mt5-install.log"
 
-if [ ! -f "$TERMINAL" ]; then
-  log "first run: initializing wine prefix"
-  wineboot -u >/dev/null 2>&1 || true
-  wineserver -w || true
+# مسیر پوشه‌ی ترمینال: اول مسیر ذخیره‌شده، بعد جستجو در کل drive_c
+find_terminal() {
+  local f
+  f="$(find "$WINEPREFIX/drive_c" -iname terminal64.exe 2>/dev/null | head -n 1 || true)"
+  [ -n "$f" ] && dirname "$f"
+}
+
+MT5_DIR=""
+if [ -s "$DIR_FILE" ]; then
+  cand="$(cat "$DIR_FILE")"
+  [ -f "$cand/terminal64.exe" ] && MT5_DIR="$cand"
+fi
+[ -n "$MT5_DIR" ] || MT5_DIR="$(find_terminal || true)"
+
+diagnose() {
+  {
+    echo "[mt5] --- diagnostics ---"
+    echo "[mt5] running installer processes:"
+    (pgrep -af 'mt5setup|setup.*\.exe|terminal64' || echo "  (none)") 2>&1 | sed 's/^/  /'
+    echo "[mt5] drive_c/Program Files:"
+    ls -la "$WINEPREFIX/drive_c/Program Files" 2>&1 | sed 's/^/  /'
+    du -sh "$WINEPREFIX/drive_c/Program Files"/* 2>&1 | sed 's/^/  /'
+    echo "[mt5] AppData/Roaming/MetaQuotes:"
+    for d in "$WINEPREFIX"/drive_c/users/*/AppData/Roaming/MetaQuotes; do
+      [ -d "$d" ] && { ls -la "$d" 2>&1; du -sh "$d" 2>&1; } | sed 's/^/  /'
+    done
+    echo "[mt5] last 40 lines of $INSTALL_LOG:"
+    tail -n 40 "$INSTALL_LOG" 2>&1 | sed 's/^/  /'
+    echo "[mt5] MT5 installer could not download the terminal. Copy an installed MetaTrader 5 folder to deploy/mt5/dist (see docs/mt-feeder.md)"
+  } >&2
+}
+
+if [ -z "$MT5_DIR" ] || [ -f "$DIST_DIR/terminal64.exe" ]; then
+  if [ ! -d "$WINEPREFIX/drive_c" ]; then
+    log "first run: initializing wine prefix"
+    wineboot -u >/dev/null 2>&1 || true
+    wineserver -w || true
+  fi
+fi
+
+if [ -f "$DIST_DIR/terminal64.exe" ]; then
+  # نصب آفلاین: پوشه‌ی ترمینال از قبل نصب‌شده
+  if [ -z "$MT5_DIR" ] || [ "$DIST_DIR/terminal64.exe" -nt "$MT5_DIR/terminal64.exe" ]; then
+    log "using pre-installed terminal from deploy/mt5/dist"
+    [ -n "$MT5_DIR" ] || MT5_DIR="$DEFAULT_DIR"
+    mkdir -p "$MT5_DIR"
+    cp -a "$DIST_DIR"/. "$MT5_DIR"/ || die "could not copy $DIST_DIR into $MT5_DIR"
+  fi
+elif [ -z "$MT5_DIR" ]; then
+  wine reg add 'HKEY_CURRENT_USER\Software\Wine' /v Version /t REG_SZ /d win10 /f >>"$INSTALL_LOG" 2>&1 || true
   log "downloading MT5 installer"
   wget -q -T 60 -t 3 -O /tmp/mt5setup.exe "$MT5_SETUP_URL" || die "could not download the MT5 installer (check MT5_SETUP_URL / network)"
-  log "installing MT5 (silent)"
-  wine /tmp/mt5setup.exe /auto >/dev/null 2>&1 &
+  log "installing MT5 (silent), log: $INSTALL_LOG"
+  wine /tmp/mt5setup.exe /auto >>"$INSTALL_LOG" 2>&1 &
   ok=0
   for _ in $(seq 1 180); do
-    if [ -f "$TERMINAL" ]; then ok=1; break; fi
+    found="$(find_terminal || true)"
+    if [ -n "$found" ]; then MT5_DIR="$found"; ok=1; break; fi
     sleep 5
   done
-  [ "$ok" = "1" ] || die "terminal64.exe did not appear after 15 minutes"
+  if [ "$ok" != "1" ]; then
+    diagnose
+    echo "[mt5] ERROR: terminal64.exe did not appear after 15 minutes (sleeping 10 minutes before exit)" >&2
+    sleep 600
+    exit 1
+  fi
   sleep 20
   # ترمینالی که خود نصب‌کننده بالا آورده رو ببند
   pkill -f terminal64.exe || true
@@ -65,7 +118,16 @@ if [ ! -f "$TERMINAL" ]; then
   rm -f /tmp/mt5setup.exe
   log "MT5 installed"
 fi
-[ -f "$TERMINAL" ] || die "terminal64.exe is missing"
+
+[ -n "$MT5_DIR" ] && [ -f "$MT5_DIR/terminal64.exe" ] || { diagnose; die "terminal64.exe is missing"; }
+echo "$MT5_DIR" > "$DIR_FILE"
+TERMINAL="$MT5_DIR/terminal64.exe"
+if [ -f "$MT5_DIR/metaeditor64.exe" ]; then
+  EDITOR="$MT5_DIR/metaeditor64.exe"
+else
+  EDITOR="$(find "$MT5_DIR" -maxdepth 1 -iname metaeditor64.exe | head -n 1)"
+fi
+[ -n "$EDITOR" ] || die "metaeditor64.exe not found in $MT5_DIR"
 
 # ── کامپایل اکسپرت ──
 EA_SRC="/opt/arion/Arion-Feeder-MT5.mq5"
@@ -75,7 +137,7 @@ mkdir -p "$EA_DIR" "$MT5_DIR/MQL5/Presets"
 cp -f "$EA_SRC" "$EA_DIR/Arion-Feeder-MT5.mq5"
 rm -f "$EA_DIR/Arion-Feeder-MT5.ex5" "$EA_DIR/Arion-Feeder-MT5.log"
 log "compiling the expert"
-(cd "$MT5_DIR" && wine "$EDITOR" /compile:"Z:\\home\\mt5\\.wine\\drive_c\\Program Files\\MetaTrader 5\\MQL5\\Experts\\Arion\\Arion-Feeder-MT5.mq5" /log >/dev/null 2>&1) || true
+(cd "$MT5_DIR" && wine "$EDITOR" /compile:"$(winepath -w "$EA_DIR/Arion-Feeder-MT5.mq5")" /log >/dev/null 2>&1) || true
 wineserver -w || true
 if [ ! -f "$EA_DIR/Arion-Feeder-MT5.ex5" ]; then
   echo "[mt5] compile log:" >&2
@@ -123,7 +185,7 @@ umask 022
 
 log "starting terminal (portable) for server $MT5_SERVER"
 set +e
-(cd "$MT5_DIR" && wine terminal64.exe /portable "/config:C:\\Program Files\\MetaTrader 5\\startup.ini")
+(cd "$MT5_DIR" && wine terminal64.exe /portable "/config:$(winepath -w "$INI")")
 rc=$?
 set -e
 log "terminal exited with code $rc"
