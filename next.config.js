@@ -175,7 +175,7 @@ const nextConfig = {
   // node_modules/ws و pg رو کنار server.js کپی می‌کنه.
   serverExternalPackages: ["ws", "pg"],
   // فایل‌های اکسپرت مدیریت سرمایه با fs خونده می‌شن (نه import)، پس باید صریح توی خروجی standalone بیان
-  outputFileTracingIncludes: { "/api/trade/money/ea": ["./ea-src/**"] },
+  outputFileTracingIncludes: { "/api/trade/money/ea": ["./ea-src/**"], "/api/admin/market/feed/ea": ["./ea-src/**"] },
   experimental: {
     // ایمپورت‌های barrel رو به ماژول‌های تکی می‌شکنه تا فقط چیزی که استفاده شده وارد باندل بشه
     agentUpgrade: false,

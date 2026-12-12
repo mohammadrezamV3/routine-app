@@ -131,25 +131,25 @@ describe("symbol mapping", () => {
 describe("routing", () => {
   const env = { oanda: true, twelvedata: true };
   it("forex candles: OANDA → Dukascopy → Twelve Data → Kraken → Yahoo (no perps)", () => {
-    expect(providerOrder("forex", env)).toEqual(["oanda", "dukascopy", "twelvedata", "kraken", "yahoofx", "yahoo"]);
-    expect(providerOrder("forex", { oanda: false, twelvedata: false })).toEqual(["dukascopy", "kraken", "yahoofx", "yahoo"]);
+    expect(providerOrder("forex", env)).toEqual(["mtfeed", "oanda", "dukascopy", "twelvedata", "kraken", "yahoofx", "yahoo"]);
+    expect(providerOrder("forex", { oanda: false, twelvedata: false })).toEqual(["mtfeed", "dukascopy", "kraken", "yahoofx", "yahoo"]);
   });
   it("metals/energy/commodities: OANDA → Dukascopy → Twelve Data → OKX → Hyperliquid → Gate → Yahoo", () => {
-    for (const cat of ["metals", "energy", "commodities"] as const) expect(providerOrder(cat, env)).toEqual(["oanda", "dukascopy", "twelvedata", "okx", "hyperliquid", "gate", "yahoo"]);
-    expect(providerOrder("metals", { oanda: true, twelvedata: false })).toEqual(["oanda", "dukascopy", "okx", "hyperliquid", "gate", "yahoo"]);
-    expect(providerOrder("metals", { oanda: false, twelvedata: false })).toEqual(["dukascopy", "okx", "hyperliquid", "gate", "yahoo"]);
+    for (const cat of ["metals", "energy", "commodities"] as const) expect(providerOrder(cat, env)).toEqual(["mtfeed", "oanda", "dukascopy", "twelvedata", "okx", "hyperliquid", "gate", "yahoo"]);
+    expect(providerOrder("metals", { oanda: true, twelvedata: false })).toEqual(["mtfeed", "oanda", "dukascopy", "okx", "hyperliquid", "gate", "yahoo"]);
+    expect(providerOrder("metals", { oanda: false, twelvedata: false })).toEqual(["mtfeed", "dukascopy", "okx", "hyperliquid", "gate", "yahoo"]);
   });
   it("indices: OANDA → Dukascopy → Twelve Data → Hyperliquid → OKX → Gate → Yahoo", () => {
-    expect(providerOrder("indices", env)).toEqual(["oanda", "dukascopy", "twelvedata", "hyperliquid", "okx", "gate", "yahoo"]);
+    expect(providerOrder("indices", env)).toEqual(["mtfeed", "oanda", "dukascopy", "twelvedata", "hyperliquid", "okx", "gate", "yahoo"]);
   });
   it("crypto: Binance → Yahoo; stocks: Twelve Data → Hyperliquid → OKX → Gate → Yahoo", () => {
     expect(providerOrder("crypto", env)).toEqual(["binance", "yahoo"]);
-    expect(providerOrder("stocks", env)).toEqual(["twelvedata", "hyperliquid", "okx", "gate", "yahoo"]);
-    expect(providerOrder("stocks", { oanda: false, twelvedata: false })).toEqual(["hyperliquid", "okx", "gate", "yahoo"]);
+    expect(providerOrder("stocks", env)).toEqual(["mtfeed", "twelvedata", "hyperliquid", "okx", "gate", "yahoo"]);
+    expect(providerOrder("stocks", { oanda: false, twelvedata: false })).toEqual(["mtfeed", "hyperliquid", "okx", "gate", "yahoo"]);
   });
   it("quotes never use perps", () => {
     for (const cat of ["metals", "energy", "indices", "stocks"] as const) expect(providerOrder(cat, env, "quotes")).not.toEqual(expect.arrayContaining(["okx"]));
-    expect(providerOrder("stocks", env, "quotes")).toEqual(["oanda", "twelvedata", "yahoo"]);
+    expect(providerOrder("stocks", env, "quotes")).toEqual(["mtfeed", "oanda", "twelvedata", "yahoo"]);
   });
   it("MARKET_DATA_PROVIDER forces the first provider (yahoo always last)", () => {
     expect(providerOrder("forex", { ...env, forced: "yahoo" })).toEqual(["yahoo"]);
@@ -157,14 +157,14 @@ describe("routing", () => {
     expect(providerOrder("forex", { oanda: false, twelvedata: false, forced: "twelvedata" })).toEqual(["yahoo"]);
   });
   it("quotes of forex/metals: OANDA → Swissquote → Twelve Data → Yahoo; candles never include Swissquote", () => {
-    expect(providerOrder("forex", env, "quotes")).toEqual(["oanda", "swissquote", "twelvedata", "yahoo"]);
-    expect(providerOrder("metals", { oanda: false, twelvedata: false }, "quotes")).toEqual(["swissquote", "yahoo"]);
-    expect(providerOrder("forex", env, "candles")).toEqual(["oanda", "dukascopy", "twelvedata", "kraken", "yahoofx", "yahoo"]);
+    expect(providerOrder("forex", env, "quotes")).toEqual(["mtfeed", "oanda", "swissquote", "twelvedata", "yahoo"]);
+    expect(providerOrder("metals", { oanda: false, twelvedata: false }, "quotes")).toEqual(["mtfeed", "swissquote", "yahoo"]);
+    expect(providerOrder("forex", env, "candles")).toEqual(["mtfeed", "oanda", "dukascopy", "twelvedata", "kraken", "yahoofx", "yahoo"]);
     expect(providerOrder("forex", env, "quotes")).not.toContain("dukascopy");
     expect(providerOrder("stocks", env, "candles")).not.toContain("dukascopy");
     expect(providerOrder("crypto", env, "candles")).not.toContain("dukascopy");
     expect(providerOrder("forex", env, "quotes")).not.toContain("kraken");
-    expect(providerOrder("indices", env, "quotes")).toEqual(["oanda", "twelvedata", "yahoo"]);
+    expect(providerOrder("indices", env, "quotes")).toEqual(["mtfeed", "oanda", "twelvedata", "yahoo"]);
     expect(providerOrder("crypto", env, "quotes")).toEqual(["binance", "yahoo"]);
     expect(providerOrder("forex", { ...env, forced: "swissquote" }, "quotes")).toEqual(["swissquote", "yahoo"]);
     expect(providerOrder("forex", { ...env, forced: "swissquote" }, "candles")).toEqual(["yahoo"]);

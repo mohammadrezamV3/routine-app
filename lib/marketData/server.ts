@@ -22,6 +22,7 @@ import { clearYahooFxChoice, yahooFxProvider } from "./providers/yahooFx";
 import { canServe, candlesVia, isSessionTf } from "./tfFetch";
 import { planFetch } from "./timeframes";
 import { swissquoteProvider } from "./providers/swissquote";
+import { mtFeedProvider, warmMtFeed } from "./providers/mtFeed";
 import { adjustedNote, basisEligible, basisKey, basisMaxFraction, cachedBasis, clearBasis, heldBasis, roundBasis, shiftCandles, spotFresh, updateBasis } from "./spotBasis";
 import { ProviderError, type CandleResult, type MarketProvider, type ProviderId } from "./providers/types";
 import { TF_SECONDS, type CandlesResponse, type MarketQuote, type MarketSymbol, type Timeframe } from "./types";
@@ -43,6 +44,7 @@ function providers(env: NodeJS.ProcessEnv = process.env): Map<ProviderId, Market
   map.set("dukascopy", dukascopyProvider); // بدون کلید؛ اسپات/CFD واقعی BID، فقط نمادهای نگاشت‌شده و فقط کندل (providerOrder)
   map.set("kraken", krakenProvider); // فقط EURUSD و GBPUSD (بومی 1m تا 4h، بقیه تجمیع)؛ بقیه‌ی نمادها از زنجیره رد می‌شن
   map.set("yahoofx", yahooFxProvider); // فیوچرز CME فارکس با OHLC واقعی، داخل خود منبع به اسپات یاهو تعدیل می‌شه؛ فقط 7 مجر و USDMXN، فقط زیر روزانه
+  map.set("mtfeed", mtFeedProvider); // فید متاتریدر: اولین منبع نمادهای غیرکریپتو (فقط نماد زنده؛ supports)
   map.set("swissquote", swissquoteProvider); // بدون کلید؛ فقط در زنجیره‌ی قیمت لحظه‌ای (providerOrder purpose=quotes)
   if (env.TWELVEDATA_API_KEY) map.set("twelvedata", makeTwelveDataProvider(env.TWELVEDATA_API_KEY));
   if (env.OANDA_API_TOKEN) map.set("oanda", makeOandaProvider({ token: env.OANDA_API_TOKEN, env: env.OANDA_ENV, accountId: env.OANDA_ACCOUNT_ID || undefined, price: oandaPriceMode(env.OANDA_PRICE) }));
@@ -371,6 +373,7 @@ function assertServable(symbol: MarketSymbol, tf: Timeframe) {
 export async function getCandles(code: string, tf: Timeframe, to?: number, opts: { tail?: boolean } = {}): Promise<CandlesResponse> {
   const symbol = findSymbol(code);
   if (!symbol) throw new MarketDataError("unknown_symbol");
+  await warmMtFeed();
   assertServable(symbol, tf);
   if (opts.tail) return getTail(symbol, tf);
   const ttl = historyTtlSeconds(tf, to);
@@ -441,6 +444,7 @@ async function resolveQuotes(syms: MarketSymbol[]): Promise<Map<string, MarketQu
 }
 
 export async function getQuotes(codes: string[]): Promise<MarketQuote[]> {
+  await warmMtFeed();
   const order: string[] = [];
   const found = new Map<string, MarketQuote>();
   const waits: Promise<void>[] = [];

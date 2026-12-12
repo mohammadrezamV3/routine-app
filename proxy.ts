@@ -33,7 +33,7 @@ const SAFE_METHODS = new Set(["GET", "HEAD", "OPTIONS"]);
 
 // مسیرهایی که یا محافظت CSRF خودشان را دارند (next-auth) یا کلاینتشان
 // مرورگر نیست و Origin ندارند (کران، EA، وب‌پوش).
-const EXEMPT_PREFIXES = ["/api/auth/", "/api/cron/", "/api/mt/", "/api/push/"];
+const EXEMPT_PREFIXES = ["/api/auth/", "/api/cron/", "/api/mt/", "/api/push/", "/api/market/feed"];
 
 // آیکون اپ هر بخش: فایل‌های آیکون پیش‌فرض سایت (app/icon.png، app/apple-icon.png و مسیرهایی که
 // iOS خودش بدون لینک امتحان می‌کنه) با آیکون رنگی یکی از سه بخش جایگزین می‌شن (rewrite، نه

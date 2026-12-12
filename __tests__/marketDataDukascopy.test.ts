@@ -91,16 +91,16 @@ describe("dukascopy symbol mapping", () => {
 describe("dukascopy routing", () => {
   const env = { oanda: true, twelvedata: true };
   it("candles: Dukascopy right after OANDA and before Twelve Data / perps / Yahoo", () => {
-    expect(providerOrder("forex", env)).toEqual(["oanda", "dukascopy", "twelvedata", "kraken", "yahoofx", "yahoo"]);
-    expect(providerOrder("metals", env)).toEqual(["oanda", "dukascopy", "twelvedata", "okx", "hyperliquid", "gate", "yahoo"]);
-    expect(providerOrder("energy", env)).toEqual(["oanda", "dukascopy", "twelvedata", "okx", "hyperliquid", "gate", "yahoo"]);
-    expect(providerOrder("indices", env)).toEqual(["oanda", "dukascopy", "twelvedata", "hyperliquid", "okx", "gate", "yahoo"]);
-    expect(providerOrder("forex", { oanda: false, twelvedata: false })).toEqual(["dukascopy", "kraken", "yahoofx", "yahoo"]);
+    expect(providerOrder("forex", env)).toEqual(["mtfeed", "oanda", "dukascopy", "twelvedata", "kraken", "yahoofx", "yahoo"]);
+    expect(providerOrder("metals", env)).toEqual(["mtfeed", "oanda", "dukascopy", "twelvedata", "okx", "hyperliquid", "gate", "yahoo"]);
+    expect(providerOrder("energy", env)).toEqual(["mtfeed", "oanda", "dukascopy", "twelvedata", "okx", "hyperliquid", "gate", "yahoo"]);
+    expect(providerOrder("indices", env)).toEqual(["mtfeed", "oanda", "dukascopy", "twelvedata", "hyperliquid", "okx", "gate", "yahoo"]);
+    expect(providerOrder("forex", { oanda: false, twelvedata: false })).toEqual(["mtfeed", "dukascopy", "kraken", "yahoofx", "yahoo"]);
   });
   it("never used for quotes, crypto or stocks", () => {
-    expect(providerOrder("forex", env, "quotes")).toEqual(["oanda", "swissquote", "twelvedata", "yahoo"]);
+    expect(providerOrder("forex", env, "quotes")).toEqual(["mtfeed", "oanda", "swissquote", "twelvedata", "yahoo"]);
     expect(providerOrder("crypto", env)).toEqual(["binance", "yahoo"]);
-    expect(providerOrder("stocks", env)).toEqual(["twelvedata", "hyperliquid", "okx", "gate", "yahoo"]);
+    expect(providerOrder("stocks", env)).toEqual(["mtfeed", "twelvedata", "hyperliquid", "okx", "gate", "yahoo"]);
   });
   it("chainFor keeps it only for mapped symbols", () => {
     const e = {} as unknown as NodeJS.ProcessEnv;

@@ -86,7 +86,7 @@ function num(env: string | undefined, def: number): number {
   return Number.isFinite(n) && n > 0 ? n : def;
 }
 
-export type UpstreamId = "oanda" | "swissquote" | "binance" | "okx" | "hyperliquid" | "gate" | "dukascopy" | "kraken" | "yahoofx" | "twelvedata" | "yahoo";
+export type UpstreamId = "oanda" | "swissquote" | "binance" | "okx" | "hyperliquid" | "gate" | "dukascopy" | "kraken" | "yahoofx" | "mtfeed" | "twelvedata" | "yahoo";
 
 const gates = new Map<UpstreamId, UpstreamGate>();
 const DEFAULTS: Record<UpstreamId, GateOptions> = {
@@ -107,6 +107,8 @@ const DEFAULTS: Record<UpstreamId, GateOptions> = {
   yahoo: { ratePerSec: 8, burst: 16, concurrency: 6 },
   // کندل فیوچرز CME فارکس از یاهو: درخواست‌ها از دروازه‌ی خود یاهو رد می‌شن (gateFor این رو به yahoo نگاشت می‌کنه)
   yahoofx: { ratePerSec: 8, burst: 16, concurrency: 6 },
+  // فید متاتریدر: فقط خواندن دیتابیس (هیچ درخواست شبکه‌ای)؛ سقف سخاوتمندانه
+  mtfeed: { ratePerSec: 200, burst: 400, concurrency: 32 },
 };
 
 export function gateFor(id: UpstreamId): UpstreamGate {

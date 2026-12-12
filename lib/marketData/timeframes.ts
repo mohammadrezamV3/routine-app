@@ -4,7 +4,7 @@
 import { BASE_TIMEFRAMES, TF_SECONDS, TIMEFRAMES, type MarketCategory, type Timeframe } from "./types";
 
 /** شناسه‌ی منبع‌ها (هم‌نام UpstreamId؛ اینجا تکرار شده تا کلاینت چیزی از سرور import نکنه) */
-export type TfProviderId = "oanda" | "swissquote" | "binance" | "okx" | "hyperliquid" | "gate" | "dukascopy" | "kraken" | "yahoofx" | "twelvedata" | "yahoo";
+export type TfProviderId = "oanda" | "swissquote" | "binance" | "okx" | "hyperliquid" | "gate" | "dukascopy" | "kraken" | "yahoofx" | "mtfeed" | "twelvedata" | "yahoo";
 
 const BASE: readonly Timeframe[] = BASE_TIMEFRAMES;
 
@@ -24,6 +24,8 @@ export const NATIVE_TFS: Record<TfProviderId, readonly Timeframe[]> = {
   kraken: ["1m", "5m", "15m", "30m", "1h", "4h"],
   // فیوچرز CME فارکس در یاهو: 1m 5m 15m 30m 60m؛ بقیه (2m 3m 10m 45m 2h 3h 4h) تجمیع؛ روزانه و بالاتر از یاهوی اسپات (NO_DAILY_AGGREGATION)
   yahoofx: ["1m", "5m", "15m", "30m", "1h"],
+  // فید متاتریدر (اکسپرت): تایم‌فریم‌های بومی بروکر
+  mtfeed: ["1m", "5m", "15m", "30m", "1h", "1D", "1W", "1M"], // 4h بومی نیست: H4 بروکر روی شبکه‌ی UTC نیست، از 1h تجمیع می‌شه
   // Twelve Data: 1min 5min 15min 30min 45min 1h 2h 4h 1day 1week 1month
   twelvedata: ["1m", "5m", "15m", "30m", "45m", "1h", "2h", "4h", "1D", "1W", "1M"],
   yahoo: BASE,

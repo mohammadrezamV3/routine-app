@@ -181,3 +181,6 @@ free -h
 ```
 
 اختیاری: `NEXT_BUILD_MAX_OLD_SPACE=2048` در `.env` سقف heap نود رو در build می‌ذاره (با swap معمولا لازم نیست).
+
+## فیدر متاتریدر روی همین سرور (اختیاری)
+سرویس `mt5` (MT5 + اکسپرت Arion Feeder زیر Wine) پشت پروفایل `mtfeed` است: `docker compose --profile mtfeed up -d --build mt5`. رم حدود 1 تا 1.5 گیگ؛ حساب دمو یا INVESTOR بذار. جزئیات: `docs/mt-feeder.md`.
